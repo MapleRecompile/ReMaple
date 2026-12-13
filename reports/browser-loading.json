@@ -1,0 +1,531 @@
+{
+  "date": "2026-12-12",
+  "environment": "macOS arm64, isolated headless Chrome, WebGPU, local HTTPS fixtures, Cosmic via WSS, channel 1, Ludibrium 220000000, same character",
+  "files": 18,
+  "bytes": 2008434532,
+  "method": {
+    "unit": "ms unless noted",
+    "start": "navigation_to_intro and navigation_to_art start at page navigation. Other startup stages are relative to run().",
+    "intro": "First nonblack fade frame. Artwork requires contrast, sampled every 97 pixels after gpu.draw. Timing excludes physical scanout.",
+    "field": "Second mousedown on character to first textured frame after channel connection and black transition. Channel and fade use the same time origin.",
+    "cache": "Cold uses a new temporary browser profile. Warm uses reopen on the same origin and 18 OPFS hits. Baseline and previous builds rehash all files. The latest regular launch hashes the executable and checks WZ structure.",
+    "comparison": "Single runs with no CPU tracing, varying machine load. Baseline includes full preflight. Optimized play uses direct boot. Checkpoints are not a guarantee for other maps."
+  },
+  "baseline": {
+    "commit": "d189aff",
+    "wasm_sha256": "8767f2e52c450361e26605db2c89060ae36f856f81948dfd4bcde0ce89ce31b7",
+    "cold": {
+      "check_OPFS": 11450,
+      "check_Loading": 16237.9,
+      "check_dispatch": 17529,
+      "game_OPFS": 21850.8,
+      "game_Loading": 21852.4,
+      "game_enter": 23063.5,
+      "game_S4_DISPLAY_MODE": 31912.6,
+      "intro": 60138.8,
+      "navigation_to_intro": 60342.1,
+      "navigation_to_art": 61807,
+      "channel": 350.3,
+      "fade": 2742.1,
+      "field": 56026.8
+    },
+    "earlier_cold_fade_only": {
+      "check_OPFS": 13879.8,
+      "check_Loading": 18698.4,
+      "check_dispatch": 19992.5,
+      "game_OPFS": 23845.5,
+      "game_Loading": 23846.2,
+      "game_enter": 24900.6,
+      "game_S4_DISPLAY_MODE": 33852.9,
+      "intro": 64858.6,
+      "navigation_to_intro": 65266.1,
+      "channel": 367.3,
+      "fade": 2265.1,
+      "field": 56427.4
+    }
+  },
+  "optimized": {
+    "wasm_sha256": "14d63aa1b48247802b1eb1af5033a0600e02518c6b5af678500866803a97ba14",
+    "cold": {
+      "game_Loading": 252.4,
+      "game_OPFS": 7497,
+      "game_Readers": 7527.5,
+      "game_enter": 7530.1,
+      "game_S4_DISPLAY_MODE": 11989.2,
+      "intro": 22773.3,
+      "navigation_to_intro": 23154.2,
+      "navigation_to_art": 24596.2,
+      "channel": 299.8,
+      "fade": 2393.4,
+      "wz_seconds": {
+        "skills": 3.659855,
+        "monster_book": 2.68538,
+        "quest": 5.959405,
+        "pets": 3.440315
+      },
+      "field": 22781
+    },
+    "warm": {
+      "game_Loading": 71.2,
+      "game_OPFS": 202.8,
+      "game_Readers": 1228.8,
+      "game_enter": 1232.5,
+      "game_S4_DISPLAY_MODE": 5158.4,
+      "intro": 15906.7,
+      "navigation_to_intro": 16016.6,
+      "navigation_to_art": 17513.8,
+      "channel": 401.6,
+      "fade": 2289.9,
+      "wz_seconds": {
+        "skills": 3.62136,
+        "monster_book": 2.791265,
+        "quest": 6.021175,
+        "pets": 3.42754
+      },
+      "field": 22868.6
+    },
+    "files": "Reference WZ files via regular launch. WZ structure checks, SHA-256 on executable.",
+    "override_test": "With cached original Base.wz, selected base.WZ with one changed description byte at offset 16. Confirmed the new byte in OPFS and reached login. No gameplay data changed."
+  },
+  "experiments": "First profiled baseline excluded. An additional guest preload thread exhausted the pool and a larger pool encountered a timed-wait abort. Removed both changes. Final runs use the original eight slots.",
+  "previous": {
+    "wasm_sha256": "b9630aa70a8b25b09864b399e28a848aff1dc176fc5a33dbff9a868a6e33112a",
+    "cold": {
+      "game_OPFS": 9501,
+      "game_Loading": 9501.3,
+      "game_Readers": 10770.3,
+      "game_enter": 10773.4,
+      "game_S4_DISPLAY_MODE": 15338.7,
+      "intro": 30469.1,
+      "navigation_to_intro": 30761.4,
+      "navigation_to_art": 32242.7,
+      "channel": 341.1,
+      "fade": 2273.5,
+      "wz_seconds": {
+        "skills": 5.027785,
+        "monster_book": 4.674105,
+        "quest": 9.945595,
+        "pets": 5.628365
+      },
+      "field": 34082.7
+    },
+    "warm": {
+      "game_OPFS": 2007,
+      "game_Loading": 2007.3,
+      "game_Readers": 3312.1,
+      "game_enter": 3313.9,
+      "game_S4_DISPLAY_MODE": 7809,
+      "intro": 23188.2,
+      "navigation_to_intro": 23246.1,
+      "navigation_to_art": 24735.5,
+      "channel": 425.1,
+      "fade": 2342.5,
+      "wz_seconds": {
+        "skills": 5.195555,
+        "monster_book": 4.19631,
+        "quest": 9.504695,
+        "pets": 6.29651
+      },
+      "field": 33680.3
+    }
+  },
+  "progression": {
+    "grouped_leaf_parallel_load": {
+      "wasm_sha256": "e683307dd72429a4382db4c4bb03da33ba38cf46fba796a46a27993598fc718a",
+      "cold": {
+        "game_Loading": 213.9,
+        "game_OPFS": 9068.9,
+        "game_Readers": 9088.2,
+        "game_enter": 9091.1,
+        "game_S4_DISPLAY_MODE": 13469.5,
+        "intro": 28301.5,
+        "navigation_to_intro": 28601.3,
+        "navigation_to_art": 30074.2,
+        "channel": 309.5,
+        "fade": 2514.2,
+        "wz_seconds": {
+          "skills": 5.27991,
+          "monster_book": 3.90855,
+          "quest": 8.69953,
+          "pets": 5.379105
+        },
+        "field": 31734.7
+      }
+    },
+    "heap_and_dispatch_with_full_hashes": {
+      "cold": {
+        "game_Loading": 255.1,
+        "game_OPFS": 10794.7,
+        "game_Readers": 10817.7,
+        "game_enter": 10820.7,
+        "game_S4_DISPLAY_MODE": 14822.6,
+        "intro": 25754,
+        "navigation_to_intro": 26040.4,
+        "navigation_to_art": 27511.1,
+        "channel": 356.6,
+        "fade": 2539.5,
+        "wz_seconds": {
+          "skills": 3.96738,
+          "monster_book": 2.845115,
+          "quest": 5.941215,
+          "pets": 3.315735
+        },
+        "field": 23327.3
+      }
+    }
+  },
+  "property_cache": {
+    "method": "Each build has one fresh profile and one or two same-origin reopens (warm and warm_repeat). Cache counters are cumulative within a run and exclude unindexed fallback. Eligibility depends on resource metadata and import history.",
+    "rounds": [
+      {
+        "change": "Persistent WZ rows and sliced index loading",
+        "cold": {
+          "game_Loading": 188.8,
+          "game_OPFS": 8443.5,
+          "game_Readers": 8462.1,
+          "initial_cache_bytes": 0,
+          "game_enter": 8468.8,
+          "game_S4_DISPLAY_MODE": 12457.2,
+          "intro": 23523.9,
+          "navigation_to_intro": 23772.4,
+          "navigation_to_art": 25264.2,
+          "channel": 382.6,
+          "fade": 2273.6,
+          "events": [
+            "S7_CACHE skills hits=0 misses=272807 saved=272758",
+            "S7_CACHE monster_book hits=0 misses=330098 saved=330049",
+            "S7_CACHE quest hits=0 misses=458374 saved=458283",
+            "S7_CACHE pets hits=0 misses=551248 saved=551157"
+          ],
+          "wz_seconds": {
+            "skills": 4.16736,
+            "monster_book": 3.25733,
+            "quest": 6.68806,
+            "pets": 3.533195
+          },
+          "field": 24799.4
+        },
+        "warm": {
+          "game_Loading": 68.2,
+          "game_OPFS": 219,
+          "game_Readers": 1213,
+          "initial_cache_bytes": 20701322,
+          "game_enter": 1218.2,
+          "game_S4_DISPLAY_MODE": 5228.9,
+          "intro": 16181.9,
+          "navigation_to_intro": 16359.3,
+          "events": [
+            "S7_CACHE_INDEX rows=499170 bytes=20701322",
+            "S7_CACHE skills hits=126901 misses=38 saved=0",
+            "S7_CACHE monster_book hits=184192 misses=38 saved=0",
+            "S7_CACHE quest hits=312426 misses=80 saved=0",
+            "S7_CACHE pets hits=405300 misses=80 saved=0"
+          ],
+          "navigation_to_art": 17845.8,
+          "channel": 290,
+          "fade": 2203.1,
+          "wz_seconds": {
+            "skills": 3.16325,
+            "monster_book": 2.303025,
+            "quest": 4.751875,
+            "pets": 2.38049
+          },
+          "field": 19121.9
+        }
+      },
+      {
+        "change": "Pet lookup filtering and longer prefix indexing",
+        "cold": {
+          "game_Loading": 314.1,
+          "game_OPFS": 10432,
+          "game_Readers": 10453.4,
+          "initial_cache_bytes": 0,
+          "game_enter": 10460.5,
+          "game_S4_DISPLAY_MODE": 14561.7,
+          "intro": 25567.3,
+          "navigation_to_intro": 26005.3,
+          "navigation_to_art": 27497.8,
+          "channel": 367.7,
+          "fade": 2293,
+          "events": [
+            "S7_CACHE skills hits=0 misses=272807 saved=272758",
+            "S7_CACHE monster_book hits=0 misses=330098 saved=330049",
+            "S7_CACHE quest hits=0 misses=458374 saved=458283",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=0 misses=463935 saved=463844"
+          ],
+          "wz_seconds": {
+            "skills": 4.02104,
+            "monster_book": 3.2909,
+            "quest": 7.239255,
+            "pets": 0.148555
+          },
+          "field": 22605.7
+        },
+        "warm": {
+          "game_Loading": 86.2,
+          "game_OPFS": 347.4,
+          "game_Readers": 1691.5,
+          "initial_cache_bytes": 17951288,
+          "game_enter": 1698.2,
+          "game_S4_DISPLAY_MODE": 5807.7,
+          "intro": 14688.3,
+          "navigation_to_intro": 14848.6,
+          "events": [
+            "S7_CACHE_INDEX rows=411857 bytes=17951288",
+            "S7_CACHE skills hits=272758 misses=38 saved=0",
+            "S7_CACHE monster_book hits=330049 misses=38 saved=0",
+            "S7_CACHE quest hits=458283 misses=80 saved=0",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=463844 misses=80 saved=0"
+          ],
+          "navigation_to_art": 16339.4,
+          "channel": 301.3,
+          "fade": 2393.7,
+          "wz_seconds": {
+            "skills": 2.96407,
+            "monster_book": 2.31491,
+            "quest": 5.46556,
+            "pets": 0.11803
+          },
+          "field": 17743.7
+        }
+      },
+      {
+        "change": "Reverse code page mappings, additional profiled functions and read-only fallback on cache write failure",
+        "cold": {
+          "game_Loading": 254.8,
+          "game_OPFS": 8464.7,
+          "game_Readers": 8501.6,
+          "initial_cache_bytes": 0,
+          "game_enter": 8507.5,
+          "game_S4_DISPLAY_MODE": 12520.4,
+          "intro": 21514.5,
+          "navigation_to_intro": 21742.8,
+          "navigation_to_art": 23233.6,
+          "channel": 299.4,
+          "fade": 2196.9,
+          "events": [
+            "S7_CACHE skills hits=0 misses=272807 saved=272758",
+            "S7_CACHE monster_book hits=0 misses=330098 saved=330049",
+            "S7_CACHE quest hits=0 misses=458374 saved=458283",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=0 misses=463935 saved=463844"
+          ],
+          "wz_seconds": {
+            "skills": 4.15311,
+            "monster_book": 3.134645,
+            "quest": 5.662875,
+            "pets": 0.12513
+          },
+          "field": 20125.1
+        },
+        "warm": {
+          "game_Loading": 99.9,
+          "game_OPFS": 403.2,
+          "game_Readers": 1525.3,
+          "initial_cache_bytes": 17951288,
+          "game_enter": 1531.2,
+          "game_S4_DISPLAY_MODE": 6161.7,
+          "intro": 13105.8,
+          "navigation_to_intro": 13368.2,
+          "events": [
+            "S7_CACHE_INDEX rows=411857 bytes=17951288",
+            "S7_CACHE skills hits=272758 misses=38 saved=0",
+            "S7_CACHE monster_book hits=330049 misses=38 saved=0",
+            "S7_CACHE quest hits=458283 misses=80 saved=0",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=463844 misses=80 saved=0"
+          ],
+          "navigation_to_art": 14853.6,
+          "channel": 290.6,
+          "fade": 2206.5,
+          "wz_seconds": {
+            "skills": 2.368365,
+            "monster_book": 1.88258,
+            "quest": 3.81039,
+            "pets": 0.08675
+          },
+          "field": 14182.1
+        },
+        "wasm_sha256": "a009ae4b6b9165d062ee6a43af41855fb418a624ef48611adc4b327b26dda6d7"
+      },
+      {
+        "change": "Reuse checked archive entries and optimize nls/lazy-wz. Experimental nested calls for string reconstruction reverted after slower warm field measurements.",
+        "wasm_sha256": "525800db590c17727b1a861a5e86f919fe476b0aa56a31d2235fec9e2b9fddeb",
+        "cold": {
+          "game_Loading": 201,
+          "game_OPFS": 7263.9,
+          "game_Readers": 7281.9,
+          "initial_cache_bytes": 0,
+          "game_enter": 7285.7,
+          "game_S4_DISPLAY_MODE": 11835.9,
+          "intro": 20605.3,
+          "navigation_to_intro": 20828.8,
+          "navigation_to_art": 22321.4,
+          "channel": 345,
+          "fade": 2443.3,
+          "events": [
+            "S7_CACHE skills hits=0 misses=272807 saved=272758",
+            "S7_CACHE monster_book hits=0 misses=330098 saved=330049",
+            "S7_CACHE quest hits=0 misses=458374 saved=458283",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=0 misses=463935 saved=463844"
+          ],
+          "wz_seconds": {
+            "skills": 3.854585,
+            "monster_book": 2.63824,
+            "quest": 5.35649,
+            "pets": 0.114155
+          },
+          "field": 18818.1
+        },
+        "warm": {
+          "game_Loading": 80.8,
+          "game_OPFS": 304.4,
+          "game_Readers": 1448.3,
+          "initial_cache_bytes": 17951288,
+          "game_enter": 1454.3,
+          "game_S4_DISPLAY_MODE": 5484.7,
+          "intro": 11957.1,
+          "navigation_to_intro": 12025,
+          "events": [
+            "S7_CACHE_INDEX rows=411857 bytes=17951288",
+            "S7_CACHE skills hits=272758 misses=38 saved=0",
+            "S7_CACHE monster_book hits=330049 misses=38 saved=0",
+            "S7_CACHE quest hits=458283 misses=80 saved=0",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=463844 misses=80 saved=0"
+          ],
+          "navigation_to_art": 13520.1,
+          "channel": 319.8,
+          "fade": 2279.1,
+          "wz_seconds": {
+            "skills": 2.749305,
+            "monster_book": 2.103785,
+            "quest": 4.272975,
+            "pets": 0.08634
+          },
+          "field": 15922.8
+        },
+        "warm_repeat": {
+          "game_Loading": 54.5,
+          "game_OPFS": 192.3,
+          "game_Readers": 1072.2,
+          "initial_cache_bytes": 17951288,
+          "game_enter": 1076.8,
+          "game_S4_DISPLAY_MODE": 4955.9,
+          "intro": 11399,
+          "navigation_to_intro": 11516.1,
+          "events": [
+            "S7_CACHE_INDEX rows=411857 bytes=17951288",
+            "S7_CACHE skills hits=272758 misses=38 saved=0",
+            "S7_CACHE monster_book hits=330049 misses=38 saved=0",
+            "S7_CACHE quest hits=458283 misses=80 saved=0",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=463844 misses=80 saved=0"
+          ],
+          "navigation_to_art": 13012.1,
+          "channel": 309.1,
+          "fade": 2273,
+          "wz_seconds": {
+            "skills": 2.727045,
+            "monster_book": 2.33138,
+            "quest": 4.032885,
+            "pets": 0.07975
+          },
+          "field": 15601
+        }
+      },
+      {
+        "change": "Keep archive dispatch and nls/lazy-wz optimization, restore guest_call, enable -O1 for 0068, 0071, 0075, 0076 and 00a0. Inline opcode checks for those shards except 0071, which retains the out-of-line checks.",
+        "cold": {
+          "game_Loading": 433.7,
+          "game_OPFS": 9485.6,
+          "game_Readers": 9512.6,
+          "initial_cache_bytes": 0,
+          "game_enter": 9522,
+          "game_S4_DISPLAY_MODE": 13545.5,
+          "intro": 22437.3,
+          "navigation_to_intro": 22752.2,
+          "navigation_to_art": 24093.3,
+          "channel": 313.3,
+          "fade": 2385.8,
+          "events": [
+            "S7_CACHE skills hits=0 misses=272807 saved=272758",
+            "S7_CACHE monster_book hits=0 misses=330098 saved=330049",
+            "S7_CACHE quest hits=0 misses=458374 saved=458283",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=0 misses=463935 saved=463844"
+          ],
+          "wz_seconds": {
+            "skills": 3.764145,
+            "monster_book": 2.69138,
+            "quest": 5.656385,
+            "pets": 0.125585
+          },
+          "field": 19534.9
+        },
+        "warm": {
+          "game_Loading": 86.5,
+          "game_OPFS": 238,
+          "game_Readers": 1144.3,
+          "initial_cache_bytes": 17951288,
+          "game_enter": 1149.2,
+          "game_S4_DISPLAY_MODE": 5174.5,
+          "intro": 12046.3,
+          "navigation_to_intro": 12205.5,
+          "events": [
+            "S7_CACHE_INDEX rows=411857 bytes=17951288",
+            "S7_CACHE skills hits=272755 misses=38 saved=0",
+            "S7_CACHE monster_book hits=330046 misses=38 saved=0",
+            "S7_CACHE quest hits=458280 misses=80 saved=0",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=463841 misses=80 saved=0"
+          ],
+          "navigation_to_art": 13687.4,
+          "channel": 276.4,
+          "fade": 2154.6,
+          "wz_seconds": {
+            "skills": 2.292935,
+            "monster_book": 2.017425,
+            "quest": 3.60613,
+            "pets": 0.08434
+          },
+          "field": 13960.9
+        },
+        "warm_repeat": {
+          "game_Loading": 55.9,
+          "game_OPFS": 165.8,
+          "game_Readers": 1035.7,
+          "initial_cache_bytes": 17951288,
+          "game_enter": 1038.3,
+          "game_S4_DISPLAY_MODE": 4958.1,
+          "intro": 11483.3,
+          "navigation_to_intro": 11545.8,
+          "events": [
+            "S7_CACHE_INDEX rows=411857 bytes=17951288",
+            "S7_CACHE skills hits=272758 misses=38 saved=0",
+            "S7_CACHE monster_book hits=330049 misses=38 saved=0",
+            "S7_CACHE quest hits=458283 misses=80 saved=0",
+            "S7_PET id=5000066 loaded=1 skipped=53 unknown=0",
+            "S7_CACHE pets hits=463844 misses=80 saved=0"
+          ],
+          "navigation_to_art": 13042,
+          "channel": 386.5,
+          "fade": 2322.7,
+          "wz_seconds": {
+            "skills": 2.68102,
+            "monster_book": 2.11992,
+            "quest": 3.678325,
+            "pets": 0.082095
+          },
+          "field": 15004.1
+        },
+        "wasm_sha256": "e3588988546508abeb99148d103e871b74154d30847f61afdb58d4e8c4281c9d"
+      }
+    ],
+    "verified": "Final warm run showed Nexon, Ludibrium, active pet, quest description and skill list. Returned to login and exited with fallback=0.",
+    "observations": "Rounds 4 and 5 each have two warm measurements. Round 5 averaged 11875.65 ms to first fade, 13364.7 ms to recognizable artwork and 14482.5 ms to field. The single round 3 warm run reached field in 14182.1 ms. No consistent field improvement over round 3 demonstrated."
+  }
+}

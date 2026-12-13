@@ -1,0 +1,69 @@
+reference_path,sha256,native_disposition,verified_milestone,remaining_work
+C:\WINDOWS\WinSxS\x86_Microsoft.Windows.Common-Controls_6595b64144ccf1df_6.0.2600.5512_x-ww_35d4ce83\comctl32.dll,c2ea526d4ff0c18b84bf8958081516e2154c2e39e49a545c2df954c822f7ebea,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\MSCTF.dll,2e7a7c08b56e07d69cb32f335d93f6d2c748efa2cf4c41102a18c7761a4e9cf0,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\MSCTFIME.IME,6504d3d665ac8ab27a44f863f9c1a23ff3b68eac0512f418712cc0d56f739e24,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\advapi32.dll,700325258ca7a2bc2d7aa6e3176194d21229bea76ea37beae117bbf87ce4ecd4,win32_adapters,Native startup completed calls through the adapter,Validate remaining APIs when used
+C:\WINDOWS\system32\clbcatq.dll,4d3095fd8431d0839b6ee785a979d005a1035368a152cdc705804e85b7673198,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\comctl32.dll,e6a0e9fe87def22cff9cb0b421e5e66a6c55c40ee651aa7e5836fe3884728f81,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\comres.dll,9b6e8158e581500c5c417f6453a6414901020123d34fdbc04289750e8b072538,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\crypt32.dll,6a4478f0344243427206ac99047675083e05673acfe9b037b5fa471bcf4694d8,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\d3d8.dll,8e686b669291748bff7dfbab34a9a45ed34a013e36d8630d553b0307f6ea44bf,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\dinput8.dll,8ebc13ed4d96f208c5df940ee51a4d06b64dd789425301b466c9fcd1ef78c64d,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\dsound.dll,4687b8dd40ca9b83aa5ce1268f62476eba886c10cc8b7b5ab716e4c56af1eeaf,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\gdi32.dll,5b387fdef6ad60207fa71f20f92f01e3c5ddd0e0aac78987c0d1269e5a1615f6,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\hid.dll,350120a20f8591c27e68a5903e3175dd3f4f85ba2ff1f8b6e1d3b3758b5b509d,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\hnetcfg.dll,f34db3b3dd65f0135f1f7005703b824d2c9b17f7a43062f1ffbec53b3b26efc3,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\icmp.dll,dd2b489667d9a196d120a9ae73e5da9cecd92e876a59c9c0645da4c641e8f4b4,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\imagehlp.dll,57ed175f0a0b8916181b582100f44c5c7f7382e40e7043952b58c43ced2b7492,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\imm32.dll,9377f61d4b10974d5962e03f54bb89c8f804883245d61c670e51228afe4559eb,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\iphlpapi.dll,4403503f24fb76ab55d347273319b98bc0955ab3e537fa5ada498b9aed76484a,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\kernel32.dll,f4ce4ae026c4da40619ec7a846eb65747d84c5ed88a77c425f545fffd53f1973,verified_pe_view_and_adapters,Native startup read the XP image's export table,Validate additional exports when used
+C:\WINDOWS\system32\ksuser.dll,f64def5213cc6e96dd62125a3d44522200f66ff6a2cba198096484f61d1c088b,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\l3codeca.acm,76b5574adaf8da5aba4da5a35173b1c24bd5babc81bfd6584f793968537febb9,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\lpk.dll,fedd177bd4f0eb589e23aee20fa9492fa4824478b34b46377c43e3a12f8a96d8,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\midimap.dll,621be8e009dc95a8901f701f529ed98bd8e6d62d272ae0e1faf69889a4d5633b,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\msacm32.dll,c4c9f2cfcaff91b4a6f68e28efe12eed216b41f081f8d577597c0634ece57018,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\msacm32.drv,b8165f650f0e24d380601d54bc81a84c06d886a6cf995ea6ca63eabcfa75554a,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\msasn1.dll,c6964e01b3f891cef4959dfc703af5fc5d6e8fe92f1af8dd2c95fecaa0f38eed,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\msvcp71.dll,71d3cc0edd1866c77de6444a260512f54c40a8413f673abf79fa24be27495c23,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\msvcr71.dll,dca0e5faf6c94b6adff4d90d40795d5a91ba3a3059ea408e992a0f039a494d46,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\msvcrt.dll,8619d345c864cd8ea704efaa0a391f5f31aa56bb6d30f62fc60f465873cc1bf9,win32_adapters,Native startup completed calls through the adapter,Validate remaining APIs when used
+C:\WINDOWS\system32\mswsock.dll,ddeae046c1165c41f06933e808b143118208b02bb83fa80bef8f550d4dc78149,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\netapi32.dll,bc8818a9aed7fb447031b24887c0fa6c79c3f457743c7ac7b6218455b272c67c,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\ntdll.dll,ad2d62f604472958c8b3c20df29d9b5f8b7878e7831af8db7c669636e16afb7c,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\ntmarta.dll,ca2ca8561f11cdd5fd5d23d9d88a96a7ffe4af6dfe8ce783b0969b6ed3c4cbf8,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\ole32.dll,b7ac6f4d77a44d4611843457744b1d98f0f96dda6fd0473339eb2e47052f69a0,win32_adapters,Native startup completed calls through the adapter,Validate remaining APIs when used
+C:\WINDOWS\system32\oleaut32.dll,415a3ac2d5beab89e7151e39e639d97bfdeff9646bd416185ec03d10847eaaa7,win32_adapters,Native startup completed calls through the adapter,Validate remaining APIs when used
+C:\WINDOWS\system32\rpcrt4.dll,c3987403cc6bcc21a8513cc3007002c57bc702bb3035c64d33bacbbfd8484f51,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\samlib.dll,1947b2b19f2d0c690ec880b5a92f88903d78c6bb6ee47261b3d744b5a863d562,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\secur32.dll,389d619be775aaba9f8ca9883681510608b117656c5ff05eff6e36678142a92a,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\setupapi.dll,b1c5a16a73250dea900ff6ece71f604e2411b4fdfd497564beb7d867a75640bf,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\shell32.dll,7c201e812138e2b9cbc2aa94e41d5573775d893b8104833a997acc79486d9a3a,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\shfolder.dll,f30873fa983ce21734be1a357cdf855ef33511990c14b454ebaa3d6059cd823d,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\shlwapi.dll,b31589b029d52f8a1e493507cedb58331d1651c2e76d4c7ac3db69c67a366329,win32_adapters,Native startup completed calls through the adapter,Validate remaining APIs when used
+C:\WINDOWS\system32\user32.dll,acd0ae7b4d5f871e148276c6cc4ae3a216e33f67fc78d827c16986e1f945438c,win32_adapters,Native startup completed calls through the adapter,Validate remaining APIs when used
+C:\WINDOWS\system32\usp10.dll,41a703e314eb8e397586b585c93f6e8243eccd44297c240a15c82d01516c35eb,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\version.dll,caeeed45f6bab22f611b2200dc91e68426f169f5646247893cf3ac7efddd07b8,win32_adapters,Native startup completed calls through the adapter,Validate remaining APIs when used
+C:\WINDOWS\system32\wdmaud.drv,c095d8a3a1cead1d78b0ee17b982718cdf4b3fe1f86d9d273875b8c1893c981b,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\wininet.dll,e83a063ed7c796071371e4cf3736b4f4b0572b66219c8cc8458a6a894645e14e,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\winmm.dll,43fd39bee0881d30e784a38fbc57b84e58c28181a66f03f2699823eed18c6f16,win32_adapters,Native startup completed calls through the adapter,Validate remaining APIs when used
+C:\WINDOWS\system32\wintrust.dll,0d47359062dd32a7cca3ea6e9716491e149698827d5e65a80579dd88ed0ffba4,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\wldap32.dll,47c9fb64a4cf3df54f664b2b31a834acf75b504650007e6201546c2d0e44d9c2,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\ws2_32.dll,6e99d2fb4997e54e8b1b7d769cf2c0fae296a6441dc39984850ea26bfeb7e500,win32_adapters,Native startup completed calls through the adapter,Validate remaining APIs when used
+C:\WINDOWS\system32\ws2help.dll,2d17fd78e71bdb5d51b69de6b36d7481a7aa3c61ea7636cd71638af501883a91,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+C:\WINDOWS\system32\wshtcpip.dll,a503bfc29d3936045488edc1771914ec84be80e422f772f53d7961f526d707e6,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+D:\maplestory\mapleStory-client\Canvas.dll,9a14ea054cbde05ac42838047bf5057ccf6847ef78a8551da2d0f31cfe1fbb73,relocated_aot,Mapped and IAT-bound,Finish DllMain/exports along live startup
+D:\maplestory\mapleStory-client\Gr2D_DX8.dll,ab1c942229af33da04d913ed1157ab322bff0812f7368bcf745d64b98698d34d,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+D:\maplestory\mapleStory-client\MapleStory.exe,e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8,static_recompilation,resource_init_enter 009f7159 next=009f715e,
+D:\maplestory\mapleStory-client\NameSpace.dll,7eed6c13a60a99bd3f7c2e22ae4b9f0cdb492361260a81172703f260ab661251,relocated_aot,Mapped and IAT-bound,Finish DllMain/exports along live startup
+D:\maplestory\mapleStory-client\PCOM.DLL,917181e24f3b152302f9f93adf4ac3e13baf086a68224d258f47df5bb3862cf1,relocated_aot,Real DllMain attach returned,Validate remaining live exports
+D:\maplestory\mapleStory-client\ResMan.dll,5e31263f9dbab4b6f161aa85485162d01038bddc859821cafe88ab805530189e,relocated_aot,Mapped and IAT-bound,Finish DllMain/exports along live startup
+D:\maplestory\mapleStory-client\Shape2D.dll,5e9b27d392b4a373fcb21d8b188c8b6864c1fd60fc33563ae24c782b26d97e43,relocated_aot,Mapped and IAT-bound,Finish DllMain/exports along live startup
+D:\maplestory\mapleStory-client\Sound_DX8.dll,607a0c5840a2ed7d45236c9446b8b87df35b0c3c5a8f9161c12b80b4442662c9,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+D:\maplestory\mapleStory-client\WzFlashRenderer.dll,f71d8b5b0806f0c0fd037247442811f05ce996f93ed21b3774f79b785d21af0e,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+D:\maplestory\mapleStory-client\ZLZ.dll,ce65505fc65b3c03c22db309c66443e9b81fc1aa8e246c3bb4757bdd66a98ce9,relocated_aot,Mapped and IAT-bound,Finish DllMain/exports along live startup
+D:\maplestory\mapleStory-client\ijl15.dll,41d37bfb0a39017497e0aa373dc01f71ac9c5046c75f7cd269bee52112a5f3a1,relocated_aot,Real DllMain attach returned,Validate remaining live exports
+D:\maplestory\mapleStory-client\l3codeca.acm,2e7e5892184ff880e0f847fb590cbf78bc74b1be0738f592ff44d4125401b3b3,xp_reference_only,,Provide or verify a Native shim or translated module if reached
+D:\maplestory\mapleStory-client\mss32.dll,b6cff7051614201aa0714b95e703568ebf2ba667b47986352d630a1147df1416,relocated_aot,Real DllMain attach returned,Validate remaining live exports
+D:\maplestory\mapleStory-client\nmcogame.dll,24a3b61afed1fa928d1795a6e2e4d6fe8551089f4344401f442e93d4600854ad,relocated_aot,Real DllMain attach returned,Validate remaining live exports
+D:\maplestory\mapleStory-client\nmconew.dll,8bc0709be19b25a2e0a22ad41d6c2a336f8459464eadec79c8041911458b0472,relocated_aot,Real DllMain attach returned,Validate remaining live exports

@@ -1,0 +1,227 @@
+{
+  "status": "native_login_accepted",
+  "binary_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+  "recomp_kit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+  "resource_init_return": "009f5681",
+  "wz_views": [
+    {
+      "archive": "base.wz",
+      "offset": 0,
+      "bytes": 6540
+    },
+    {
+      "archive": "character.wz",
+      "offset": 0,
+      "bytes": 206267331
+    },
+    {
+      "archive": "mob.wz",
+      "offset": 0,
+      "bytes": 479990067
+    },
+    {
+      "archive": "skill.wz",
+      "offset": 0,
+      "bytes": 76505373
+    },
+    {
+      "archive": "reactor.wz",
+      "offset": 0,
+      "bytes": 54348491
+    },
+    {
+      "archive": "npc.wz",
+      "offset": 0,
+      "bytes": 53498512
+    },
+    {
+      "archive": "ui.wz",
+      "offset": 0,
+      "bytes": 28315281
+    },
+    {
+      "archive": "quest.wz",
+      "offset": 0,
+      "bytes": 5993452
+    },
+    {
+      "archive": "item.wz",
+      "offset": 0,
+      "bytes": 18397440
+    },
+    {
+      "archive": "effect.wz",
+      "offset": 0,
+      "bytes": 63334965
+    },
+    {
+      "archive": "string.wz",
+      "offset": 0,
+      "bytes": 3561285
+    },
+    {
+      "archive": "etc.wz",
+      "offset": 0,
+      "bytes": 1803008
+    },
+    {
+      "archive": "morph.wz",
+      "offset": 0,
+      "bytes": 6204606
+    },
+    {
+      "archive": "tamingmob.wz",
+      "offset": 0,
+      "bytes": 797
+    },
+    {
+      "archive": "sound.wz",
+      "offset": 0,
+      "bytes": 363261964
+    },
+    {
+      "archive": "map.wz",
+      "offset": 0,
+      "bytes": 638428788
+    }
+  ],
+  "intro": {
+    "scene": "Nexon logo rendered by the original client",
+    "surface": [
+      800,
+      600
+    ],
+    "present_calls": 225,
+    "frame_sha256": "3e764d7ce026fc8a3cabac8ea2ad374541baed311e076ed3408d1f513ace0f2e",
+    "screenshot_sha256": "6d45559572a454495f0c4c8453e025108e2f2d30598e943897a5e6836547e9af"
+  },
+  "audio": {
+    "acm_first_decode_bytes": [
+      13824,
+      13824
+    ],
+    "rate_hz": 48000,
+    "duration_seconds": 12.693,
+    "sounding_seconds": 11.945,
+    "peak": 0.679077
+  },
+  "instructions": 4319572755,
+  "interpreter_fallbacks": 0,
+  "stop": "untranslated_pc 005fd8e6 00a61a79",
+  "trace_sha256": "7f47996bf66a1db4b573a55e633887236d285af3a9858a1363ed8d2d2c1d1898",
+  "audio_replay": {
+    "capture_sha256": "c0863eddd5e9b37493d3e4bd05d3ca402b948de4bbcfdc56542fa18e5acef6a8",
+    "trace_sha256": "11a89aa42ac29c13863b96ba368105348c0a22ea41e34454c3879dd97c6ec7fb",
+    "frames": 600064,
+    "rate_hz": 48000,
+    "sounding_seconds": 11.845,
+    "peak": 0.677331
+  },
+  "login_construction": {
+    "api_calls": {
+      "GDI32.dll!CreateFontIndirectW": 20,
+      "GDI32.dll!ExtTextOutW": 8,
+      "GDI32.dll!GetTextMetricsW": 20,
+      "gdi32.dll!CreateCompatibleDC": 40,
+      "gdi32.dll!CreateDIBSection": 1,
+      "gdi32.dll!CreateFontIndirectA": 20,
+      "gdi32.dll!DeleteDC": 20,
+      "gdi32.dll!GetObjectA": 1,
+      "gdi32.dll!GetTextExtentPoint32A": 16,
+      "gdi32.dll!GetTextExtentPoint32W": 16,
+      "gdi32.dll!GetTextMetricsA": 20,
+      "gdi32.dll!SelectObject": 56,
+      "gdi32.dll!SetBkMode": 20,
+      "gdi32.dll!SetTextAlign": 20,
+      "gdi32.dll!SetTextColor": 20,
+      "gdi32.dll!TextOutA": 8
+    },
+    "trace_sha256": "1b9bfabe281184756aa030df51702a407955ae1525d81a9dd2b95c8ded96b71f",
+    "stop": "untranslated_pc 0062054a 009de781"
+  },
+  "login": {
+    "before_input_frame_sha256": "b5c362bb51c664b9c87953157bb19b9e94e294464c294bf49eb8ce5db046bfcb",
+    "before_input_screenshot_sha256": "caf15e0721a123b825791aa9c6ba7b5d180804d034a9ac600da0ecb41ca345bb",
+    "animation_frame_sha256": "f4a7f0d8297bc324ae5de7be487948bfffa466599e657f143bbe4aaae7ed4d64",
+    "animation_changed_pixels": 52483,
+    "xp_reference_sha256": "fb55ae8e0fa5e535d9ae906e5679486ac7e936547f9994a82ff7fe87fe59a5be",
+    "xp_static_book_strip": {
+      "rect": [
+        30,
+        55,
+        70,
+        460
+      ],
+      "mean_max_channel_delta": 0.0,
+      "percent_within_8_per_channel": 100.0
+    },
+    "xp_login_controls_region": {
+      "rect": [
+        380,
+        214,
+        692,
+        397
+      ],
+      "mean_max_channel_delta": 3.327,
+      "percent_within_8_per_channel": 86.54
+    },
+    "audio_capture_sha256": "965d188d9909dcd594d09cbd471ea697adbe569524efe9e4e2500136f93f4859",
+    "audio_sounding_seconds": 43.635,
+    "audio_peak": 0.69298,
+    "trace_sha256": "5bc8421ceb4dee18f79701d0f229c26c171a4de83afb957beacbbbda4dcf7c80",
+    "present_calls": 964,
+    "interaction": {
+      "original_window_messages": {
+        "click": {
+          "0201": 1,
+          "0202": 1
+        },
+        "text": {
+          "0102": 7
+        },
+        "key": {
+          "0100": 1,
+          "0102": 1,
+          "0101": 1
+        },
+        "text_3": {
+          "0102": 7
+        },
+        "blur": {
+          "001c": 1,
+          "0006": 1,
+          "0008": 1
+        },
+        "focus": {
+          "001c": 1,
+          "0006": 1,
+          "0007": 1
+        },
+        "quit": {}
+      },
+      "observed_controls": [
+        "Mouse click focused Login ID",
+        "Seven typed characters displayed in Login ID",
+        "Tab moved focus to Password",
+        "Seven test characters displayed as password masks",
+        "Focus lost and regained through Win32 messages"
+      ],
+      "submitted_login": false,
+      "typed_frame_sha256": "a46625345bfc306c0aeb4d9843372e0a56911dfd18dfa5f96ed26c73b70fc5dc",
+      "controls_screenshot_sha256": "0edd6124def6d233b0527bd32c122956df1f13f7eda061104baf366f3dffb279",
+      "trace_sha256": "a930c01db5ddbc1362382cadac2bfc3c66f7979fa6a25df1de384401563778fa",
+      "audio_capture_sha256": "a3cd8cc533533dacbcbdee05928932344a04eae8865962f6c573fca171da3087",
+      "audio_sounding_seconds": 102.685,
+      "audio_peak": 0.727889,
+      "present_calls": 3368,
+      "guest_instructions": 8102969020,
+      "interpreter_fallbacks": 0,
+      "shutdown_probe_stop": "untranslated_pc 0074aaba 009fa075"
+    }
+  },
+  "shutdown_replay": {
+    "stop": "untranslated_pc 004b57a4 00402d3a",
+    "entry_added_to_aot_seeds": true
+  },
+  "browser_audio_verified": false
+}

@@ -1,0 +1,107 @@
+[
+  {
+    "function": 5824811,
+    "kind": "function",
+    "module": "MapleStory.exe",
+    "pc": 5824811,
+    "source": "locked_pe_slice_entry"
+  },
+  {
+    "function": 5824811,
+    "kind": "block",
+    "module": "MapleStory.exe",
+    "pc": 5824827,
+    "source": "locked_pe_switch_table"
+  },
+  {
+    "function": 5824811,
+    "kind": "block",
+    "module": "MapleStory.exe",
+    "pc": 5824835,
+    "source": "locked_pe_switch_table"
+  },
+  {
+    "function": 5824811,
+    "kind": "block",
+    "module": "MapleStory.exe",
+    "pc": 5824843,
+    "source": "locked_pe_switch_table"
+  },
+  {
+    "function": 5824811,
+    "kind": "block",
+    "module": "MapleStory.exe",
+    "pc": 5824851,
+    "source": "locked_pe_switch_table"
+  },
+  {
+    "function": 5824811,
+    "kind": "block",
+    "module": "MapleStory.exe",
+    "pc": 5824859,
+    "source": "locked_pe_switch_table"
+  },
+  {
+    "function": 5824811,
+    "kind": "block",
+    "module": "MapleStory.exe",
+    "pc": 5824867,
+    "source": "locked_pe_switch_table"
+  },
+  {
+    "function": 5824811,
+    "kind": "block",
+    "module": "MapleStory.exe",
+    "pc": 5824875,
+    "source": "locked_pe_switch_table"
+  },
+  {
+    "function": 5824811,
+    "kind": "block",
+    "module": "MapleStory.exe",
+    "pc": 5824883,
+    "source": "locked_pe_switch_table"
+  },
+  {
+    "function": 10832346,
+    "kind": "function",
+    "module": "MapleStory.exe",
+    "pc": 10832346,
+    "source": "locked_pe_slice_entry"
+  },
+  {
+    "function": 10886079,
+    "kind": "function",
+    "module": "MapleStory.exe",
+    "pc": 10886079,
+    "source": "locked_pe_slice_entry"
+  },
+  {
+    "function": 10886213,
+    "kind": "function",
+    "module": "MapleStory.exe",
+    "pc": 10886213,
+    "source": "locked_pe_slice_entry"
+  },
+  {
+    "function": 10889584,
+    "kind": "function",
+    "module": "MapleStory.exe",
+    "pc": 10889584,
+    "source": "locked_pe_slice_entry"
+  },
+  {
+    "function": 10890528,
+    "kind": "function",
+    "module": "MapleStory.exe",
+    "pc": 10890528,
+    "source": "locked_pe_slice_entry"
+  },
+  {
+    "function": 16781312,
+    "kind": "function",
+    "module": "unsupported-fixture",
+    "pc": 16781312,
+    "source": "self_authored_ud2_probe"
+  }
+]

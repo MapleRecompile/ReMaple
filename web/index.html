@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>v083 · S7 浏览器诊断</title>
+<style>body{margin:6vh auto;max-width:850px;background:#101d2a;color:#edf6ff;font:16px/1.7 system-ui;padding:20px}button,input{font:inherit}button{padding:5px 16px;border:none;border-radius:6px;background:#6be1c6;color:#152939}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#add6fa}</style>
+<h1>v083 · 浏览器诊断</h1>
+<p>首次选择兼容 GMS v083 的 MapleStory.exe 和 17 个 WZ。登录地址和端口由服务配置决定，可使用改过 IP 的客户端。可用同名自定义 WZ 替换本地缓存。完整诊断仅适用于参考版。</p>
+<input id="files" type="file" multiple accept=".exe,.wz"><button id="run">启动游戏</button> <label><input id="diagnose" type="checkbox">启动前运行完整诊断</label>
+<canvas width="800" height="600" tabindex="0" style="max-width:100%;margin-top:1rem;display:none"></canvas>
+<dialog><h2></h2><p></p><form method="dialog"><button value="6">重试</button> <button value="7">关闭</button></form></dialog>
+<pre id="status"></pre>
+<script type="module" src="/page.js"></script></html>

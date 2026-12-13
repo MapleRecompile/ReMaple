@@ -1,0 +1,278 @@
+{
+  "pass": true,
+  "selected": "recomp-kit",
+  "integer_report": "s1-slice-differential.json",
+  "extended": {
+    "source_exe_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+    "real_slices": [
+      {
+        "start": "0x0079608c",
+        "size": 58,
+        "sha256": "48ff3703ca8233c0a0e0ce1f2e2a1005d990bf8ba5a05f16da72efe26315096f"
+      },
+      {
+        "start": "0x009b1703",
+        "size": 22,
+        "sha256": "6bd08a687a4a60e6a322c12b140b1d8c3cd36507e61a968cd01d68ab7e311bb1"
+      },
+      {
+        "start": "0x00a62018",
+        "size": 39,
+        "sha256": "d0a2aca68648a0ae9d5cbfae1b276d4a64d4f797fc0c60f28b64096cdfa3148c"
+      }
+    ],
+    "imports": {
+      "GetFileAttributesA": "0x0040304c",
+      "CallWindowProcA": "0x00403054",
+      "FreeLibrary": "0x00af00b8",
+      "GetProcAddress": "0x00af00bc",
+      "InterlockedDecrement": "0x00af0188"
+    },
+    "guest_entries": [
+      "0x00401000",
+      "0x00401013",
+      "0x00401022"
+    ],
+    "case_counts": {
+      "resource": 2,
+      "release": 3,
+      "copy": 3,
+      "fp": 36
+    },
+    "oracle_call_traces": {
+      "resource": [
+        "216",
+        "216"
+      ],
+      "release": [
+        "3",
+        "3475",
+        "345"
+      ]
+    },
+    "trace_key": {
+      "1": "GetFileAttributesA",
+      "2": "CallWindowProcA",
+      "3": "InterlockedDecrement",
+      "4": "GetProcAddress",
+      "5": "FreeLibrary",
+      "6": "callback returned",
+      "7": "resolved guest export entered"
+    },
+    "candidates": {
+      "kit": {
+        "translation_failures": {},
+        "native": {
+          "passed": 44,
+          "mismatches": [],
+          "completed_waits": 2
+        },
+        "browser_wasm": {
+          "passed": 44,
+          "mismatches": [],
+          "completed_waits": 2
+        },
+        "worker": true,
+        "park_tokens": [
+          1,
+          2
+        ],
+        "native_browser_output_identical": true,
+        "generated_c_sha256": "e2ee012520815b030329b093ee1ac377b5856eaea9b1563d1af6bb47901406c3",
+        "wasm_sha256": "0a6745d283a167b5af458f48edf5aea3ec8b1df19e014fe03cd03b9cc1fa7df8"
+      },
+      "cricket": {
+        "translation_failures": {},
+        "native": {
+          "passed": 44,
+          "mismatches": [],
+          "completed_waits": 2
+        },
+        "browser_wasm": {
+          "passed": 44,
+          "mismatches": [],
+          "completed_waits": 2
+        },
+        "worker": true,
+        "park_tokens": [
+          1,
+          2
+        ],
+        "native_browser_output_identical": true,
+        "generated_c_sha256": "887d591f635175f02336cbf5a4d1db4115df92c42b183943ea539cc984d795b1",
+        "wasm_sha256": "57061335c3e6291c872d088b1c49898b0a7250da3b8988e076de85d9b2740c6e"
+      }
+    }
+  },
+  "render": {
+    "pass": true,
+    "metal": {
+      "adapter": "Apple M1 Pro",
+      "height": 4,
+      "rgba8": [
+        255,
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
+      ],
+      "width": 4
+    },
+    "webgpu": {
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "fallback": false
+      },
+      "width": 4,
+      "height": 4,
+      "rgba8": [
+        255,
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        0,
+        0,
+        255,
+        255,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
+      ]
+    },
+    "expected_rgba8_sha256": "8a22f44db921860083767aa33679b390b0bfca58e40f2fece11942d12a105b2f"
+  },
+  "network": {
+    "browser": {
+      "header": {
+        "bytes": 16,
+        "version": 83
+      },
+      "close_code": 1000,
+      "clean_close": true
+    },
+    "gateway": {
+      "endpoint": {
+        "host": "127.0.0.1",
+        "port": 8484
+      },
+      "connected": true,
+      "closed": true,
+      "bytes_received": 16,
+      "bytes_sent": 0
+    },
+    "pass": true
+  }
+}

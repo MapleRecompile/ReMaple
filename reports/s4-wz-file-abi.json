@@ -1,0 +1,30 @@
+{
+  "guest_operations": [
+    "mixed-case CreateFileW",
+    "absolute and relative SetFilePointer",
+    "ReadFile",
+    "read-only MapViewOfFile after closing the file handle",
+    "unaligned view rejection",
+    "view lifetime after closing the mapping handle",
+    "unmap and double-unmap rejection"
+  ],
+  "image_sha256": "61bf54c2d52a324c0b11794daa05cc464d4cfe7455472f3c3050baea201d2cc8",
+  "missing": "ERROR_FILE_NOT_FOUND",
+  "samples": [
+    {
+      "archive": "Map.wz",
+      "bytes": 128,
+      "disk_offset": 313663456,
+      "file_offset": 65504,
+      "sha256": "95bef063327e4d49eab3dd55424658e3e1b85863ba28c68225ee08b1fef4a96f"
+    },
+    {
+      "archive": "Sound.wz",
+      "bytes": 128,
+      "disk_offset": 1581973632,
+      "file_offset": 69760,
+      "sha256": "57eab726c6a9149a21dcb97031a67e068fe55bd57a8cc77de095290889ae58f2"
+    }
+  ],
+  "status": "pass"
+}

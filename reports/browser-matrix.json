@@ -1,0 +1,531 @@
+{
+  "stage": "S7",
+  "status": "browser_playthrough_passed_server_verification_pending",
+  "date": "2026-12-12",
+  "target": {
+    "browser": "Chrome 158.0.0.0 headless",
+    "os": "macOS arm64",
+    "gpu": "apple metal-3",
+    "fallback_adapter": false,
+    "toolchain": "Emscripten 6.0.0"
+  },
+  "artifact": {
+    "bytes": 445932354,
+    "sha256": "ececa91330a45284918b681d9e1c7e9c18a1f3acbda62f3c4e85c3626743bb6c"
+  },
+  "coverage_scope": "Chrome S5 gameplay covered across incremental S7 builds on one machine. A single chat message was sent on the first build. No S8 strict-AOT claim.",
+  "execution": {
+    "worker": true,
+    "pthread_pool": 8,
+    "cross_origin_isolated": true,
+    "shared_memory": true,
+    "original_dll_execution": false,
+    "static_modules": 13,
+    "system_dll_files": false,
+    "pe_entry": "00a63ff3",
+    "winmain": "009f19f2",
+    "dispatch_checks": 6
+  },
+  "storage": {
+    "backend": "OPFS + WORKERFS",
+    "cold_verified_files": 18,
+    "warm_verified_files": 18,
+    "verified_bytes": 2008434532,
+    "wz_files": 17,
+    "initial_wz_views": 16,
+    "read_cache_bytes": 8388608,
+    "block_bytes": 1048576,
+    "range_check": "UI.wz first header, 1 MiB crossing, last byte, EOF",
+    "scope": "Two dedicated workers on the same origin. Local fixture import, no production HTTP distribution."
+  },
+  "graphics": {
+    "guest": "800x600 RGB565",
+    "renderer": "CPU D3D raster. GPU RGB565 unpack, retained row updates, batched draws and canvas copy",
+    "gpu_test": "Two draws in one render pass, 4x4 readback matched all RGBA bytes",
+    "full_gpu_commands": false,
+    "frame_readback": "800x600, all RGBA channels, exact integer RGB565 expansion",
+    "batch_test": "7x5 RGB565 and BGRA8. Three disjoint updated rows in one submission, unchanged repeat zero draws. Verified readback.",
+    "before_sprite_field_fps": [
+      0.74,
+      0.71,
+      0.78,
+      0.77,
+      0.75
+    ],
+    "before_sprite_login_windows": [
+      {
+        "fps": 2.12,
+        "frames": 22,
+        "draws": 106
+      },
+      {
+        "fps": 1.98,
+        "frames": 21,
+        "draws": 123
+      }
+    ],
+    "sprite": {
+      "matched_draws_at_least": 1000,
+      "comparison": "First covered fragment per recognized draw, exact four-channel comparison against general shader",
+      "login_fps": [
+        6.73,
+        6.84
+      ],
+      "field_fps": [
+        2.35,
+        2.47,
+        2.5,
+        2.47,
+        2.41
+      ],
+      "low_window_fps": 1.05,
+      "scope": "Selected 10+ second headless Chrome windows. Uncontrolled gameplay, not a matched benchmark."
+    }
+  },
+  "audio": {
+    "rate": 48000,
+    "channels": 2,
+    "activation": "mouse click on canvas",
+    "sink_test": "256 frames of stereo signal then 1792 frames of exact silence",
+    "worklet_test": {
+      "seconds": 12,
+      "peak": 0.313114,
+      "clipped_samples": 0,
+      "underruns": 0,
+      "output_muted": true
+    },
+    "scope": "Measured before test mute. No listening test.",
+    "login_windows": [
+      {
+        "frames": 48000,
+        "peak": 0.23248472809791565,
+        "rms": 0.050815613573451955,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.405352383852005,
+        "rms": 0.09191405095433162,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.4086028039455414,
+        "rms": 0.07883377585941095,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.42453357577323914,
+        "rms": 0.07731295584960764,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.3878578245639801,
+        "rms": 0.0830011601256866,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.4602896273136139,
+        "rms": 0.10284737768806797,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.4793132543563843,
+        "rms": 0.08494094840996883,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.2601613402366638,
+        "rms": 0.060962328966588326,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.3160703480243683,
+        "rms": 0.06062488936886125,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.4602976441383362,
+        "rms": 0.09667594909994641,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.4333360195159912,
+        "rms": 0.09207277213747594,
+        "clipped": 0,
+        "gaps": 0
+      },
+      {
+        "frames": 48000,
+        "peak": 0.26170381903648376,
+        "rms": 0.06385252782491159,
+        "clipped": 0,
+        "gaps": 0
+      }
+    ],
+    "regressions": [
+      "Additive mix starts from zero on every block",
+      "Prebuffer after starvation",
+      "Stereo sample order across cursor rollover"
+    ],
+    "field_scope": "No additional clipping or gap alerts observed through channel roundtrip. Only the first 12 non-silent windows are retained."
+  },
+  "network": {
+    "gateway": "loopback WSS with exact origin and registered endpoint allowlist",
+    "hello_v83_ports": [
+      8484,
+      7575,
+      7576,
+      8484
+    ],
+    "native_ports": [
+      8484,
+      7575,
+      7576,
+      7575
+    ],
+    "native_reference": "scenario-results.json#network.channel_roundtrip",
+    "server_source_observed": false,
+    "login": true,
+    "character_select": true,
+    "guest_ports": [
+      8484,
+      7575,
+      7576,
+      7575
+    ],
+    "field_entry": true,
+    "channel_roundtrip": true,
+    "observations": [
+      "Inventory and item tooltip rendered on CH.1",
+      "Map restored after CH.2 connection",
+      "Two return attempts via button had no observed reconnect. Double-click on CH.1 connected and restored map.",
+      "Latest build confirmed CH.1 -> CH.2 -> CH.1 via double click. Robin dialogue visible again after first switch. Escape, inventory and movement restored normal controls. Did not reproduce on return."
+    ],
+    "native_reference_host": "127.0.0.1",
+    "native_source": "native-playable.json#live_channel.actual_target",
+    "browser_guest_targets": [
+      "127.0.0.1:8484",
+      "127.0.0.1:7575",
+      "127.0.0.1:7576"
+    ],
+    "gateway_destination": "same host and port, no packet rewriting",
+    "server_address_selection": "Unknown without server-side evidence"
+  },
+  "known_failures": [
+    "Earlier builds failed on large Wasm locals, missing kernel export metadata, exhausted pthread pool, decoder stack depth, direct WZ memcpy, recursive guest jumps and RGB565 presentation. Resolved on subsequent login replay.",
+    "Unloaded RenderFlash made a null indirect call at 1090129e on first field entry. The empty-media guard was exercised on the successful replay.",
+    "The browser GetAdaptersInfo error path left a stale list pointer at guest 005fce38. Returning an empty list allowed channel connection on replay."
+  ],
+  "remaining": [
+    "Server-side source and HOST/LANHOST/LOCALHOST selection unavailable. Endpoints observed at the client's socket boundary only.",
+    "Additional browsers untested.",
+    "WebGPU tile raster improved throughput but missed the 60 FPS target. See browser-stress.json."
+  ],
+  "lifecycle": {
+    "cache": "cold 18 imports, warm 18 hits, tab closed and reopened on same origin 18 hits",
+    "visibility": [
+      "visible",
+      "hidden",
+      "visible"
+    ],
+    "focus": "clicked canvas after foreground and typed test in login field",
+    "audio": "suspended to running after click; worklet produced samples during background and after foreground",
+    "failure": "gateway rejected unregistered WebSocket route, then v83 login handshake passed"
+  },
+  "ordinary": {
+    "character": "PlayerOne",
+    "level": 6,
+    "map": "Dangerous Forest",
+    "walk": true,
+    "jump_to_rope": true,
+    "climb": true,
+    "npc": "Robin dialogue opened and dismissed",
+    "inventory": "shoes unequipped into first slot and re-equipped",
+    "chat": "s7test, displayed once",
+    "combat": "EXP 257 to 287; damage marker and HP below 119",
+    "mesos_before": 140,
+    "logout": "returned to login and exited",
+    "session": {
+      "passes": [
+        {
+          "gpu": {
+            "adapter": {
+              "vendor": "apple",
+              "architecture": "metal-3",
+              "fallback": false
+            },
+            "width": 4,
+            "height": 4,
+            "draws": 2,
+            "readback": true
+          },
+          "io": 0,
+          "audioCheck": 0,
+          "network": [
+            {
+              "route": "login",
+              "bytes": 16,
+              "version": 83
+            },
+            {
+              "route": "channel/1",
+              "bytes": 16,
+              "version": 83
+            },
+            {
+              "route": "channel/2",
+              "bytes": 16,
+              "version": 83
+            },
+            {
+              "route": "login",
+              "bytes": 16,
+              "version": 83
+            }
+          ],
+          "dispatch": 0,
+          "isolated": true,
+          "resources": {
+            "hits": 18,
+            "imports": 0,
+            "bytes": 2008434532
+          },
+          "checks": [
+            "S6_FIELD_ROTATE_CHECK cases=2048",
+            "S6_PORTAL 1020000 five names, mixed case, missing and empty ok",
+            "S6_EPILOGUE 004105b9 ok",
+            "S6_EPILOGUE 0043feda ok",
+            "S6_SKILL_BUCKETS 007aec55 -> 007aecb2 -> 007ad75b ok",
+            "S6_ATAN2 16 slots, 16 finite pairs ok"
+          ]
+        },
+        {
+          "exit": 0,
+          "milestones": [
+            "S3_MILESTONE pe_entry 00a63ff3",
+            "S3_MILESTONE winmain 009f19f2",
+            "S7_WSS_CONNECTED port=8484 error=0",
+            "S3_MILESTONE resource_init_enter 009f7159 next=009f715e",
+            "S4_MILESTONE resource_init_return 009f5681",
+            "S4_DISPLAY_MODE requested=800x600 bpp=16 refresh=0",
+            "S7_WSS_CONNECTED port=7575 error=0",
+            "S7_WSS_CONNECTED port=8484 error=0",
+            "S3_COUNTER instructions=14256381480 fallback=0"
+          ],
+          "resources": {
+            "hits": 18,
+            "imports": 0,
+            "bytes": 2008434532
+          },
+          "tail": [
+            "S3_IMPORT kernel32.dll!SetUnhandledExceptionFilter 00a656a3",
+            "S4_GUEST_EXIT_PROCESS 0",
+            "[recomp] ExitProcess(0)",
+            "[recomp] guest process exited with code 0",
+            "S3_RETURN 0",
+            "S3_COUNTER instructions=14256381480 fallback=0"
+          ]
+        }
+      ],
+      "frames": 705,
+      "lit": 702,
+      "ui_ticks": 16149,
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "artifact": {
+      "bytes": 406448968,
+      "sha256": "55dc352f31b142e19eb2d7a072a41b623d5b2aae9fd99a58f52d78083eed3c05"
+    },
+    "relogin": {
+      "map": "Dangerous Forest",
+      "exp": 287,
+      "mesos": 140,
+      "etc_slots": 2,
+      "shoes_equipped": true,
+      "artifact": {
+        "bytes": 445930037,
+        "sha256": "bba964d3b875c019d63f9feac8aa2515c6b37258266c6adf5f5aa95df9dc198a"
+      }
+    },
+    "latest": {
+      "character": "PlayerOne",
+      "map_roundtrip": [
+        "Dangerous Forest",
+        "Amherst",
+        "Dangerous Forest"
+      ],
+      "attack_damage_visible": 12,
+      "exp": [
+        287,
+        317
+      ],
+      "mesos": [
+        140,
+        180
+      ],
+      "snail_shells": [
+        3,
+        4
+      ],
+      "after_relogin": {
+        "exp": 317,
+        "mesos": 180,
+        "snail_shells": 4,
+        "map": "Dangerous Forest"
+      },
+      "session": {
+        "passes": [
+          {
+            "gpu": {
+              "adapter": {
+                "vendor": "apple",
+                "architecture": "metal-3",
+                "fallback": false
+              },
+              "width": 4,
+              "height": 4,
+              "draws": 2,
+              "readback": true
+            },
+            "io": 0,
+            "audioCheck": 0,
+            "network": [
+              {
+                "route": "login",
+                "bytes": 16,
+                "version": 83
+              },
+              {
+                "route": "channel/1",
+                "bytes": 16,
+                "version": 83
+              },
+              {
+                "route": "channel/2",
+                "bytes": 16,
+                "version": 83
+              },
+              {
+                "route": "login",
+                "bytes": 16,
+                "version": 83
+              }
+            ],
+            "dispatch": 0,
+            "isolated": true,
+            "resources": {
+              "hits": 18,
+              "imports": 0,
+              "bytes": 2008434532
+            },
+            "checks": [
+              "S6_FIELD_ROTATE_CHECK cases=2048",
+              "S6_PORTAL 1020000 five names, mixed case, missing and empty ok",
+              "S6_EPILOGUE 004105b9 ok",
+              "S6_EPILOGUE 0043feda ok",
+              "S6_SKILL_BUCKETS 007aec55 -> 007aecb2 -> 007ad75b ok",
+              "S6_ATAN2 16 slots, 16 finite pairs ok"
+            ]
+          },
+          {
+            "exit": 0,
+            "milestones": [
+              "S3_MILESTONE pe_entry 00a63ff3",
+              "S3_MILESTONE winmain 009f19f2",
+              "S7_WSS_CONNECTED port=8484 error=0",
+              "S3_MILESTONE resource_init_enter 009f7159 next=009f715e",
+              "S4_MILESTONE resource_init_return 009f5681",
+              "S4_DISPLAY_MODE requested=800x600 bpp=16 refresh=0",
+              "S7_WSS_CONNECTED port=7575 error=0",
+              "S7_WSS_CONNECTED port=8484 error=0",
+              "S7_WSS_CONNECTED port=7575 error=0",
+              "S7_WSS_CONNECTED port=7576 error=0",
+              "S7_WSS_CONNECTED port=7575 error=0",
+              "S7_WSS_CONNECTED port=8484 error=0",
+              "S3_COUNTER instructions=12659977786 fallback=0"
+            ],
+            "resources": {
+              "hits": 18,
+              "imports": 0,
+              "bytes": 2008434532
+            },
+            "tail": [
+              "S3_IMPORT kernel32.dll!SetUnhandledExceptionFilter 00a656a3",
+              "S4_GUEST_EXIT_PROCESS 0",
+              "[recomp] ExitProcess(0)",
+              "[recomp] guest process exited with code 0",
+              "S3_RETURN 0",
+              "S3_COUNTER instructions=12659977786 fallback=0"
+            ]
+          }
+        ],
+        "frames": 1674,
+        "lit": 1657,
+        "ui_ticks": 12772,
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+      }
+    },
+    "local_evidence": {
+      "tools/bin/s7/ordinary/amherst.png": "91a41c27028669c44fda690b98319f7effd92520a5cfe8797ca1d469a2504197",
+      "tools/bin/s7/ordinary/attack.png": "c433a0d48e47789fec6cf0743a9d68601ea3e7742fdbc82201aca8cc111c22f7",
+      "tools/bin/s7/ordinary/bag-shoes.png": "8604902617004e86c51cf70ee2b823d91ea2f4a3a90611a6466798aa4bc5dd0c",
+      "tools/bin/s7/ordinary/chat.png": "d888e85c61e6af45e9ffc673c06e7b4d17ae88d63a7c1e9b214755721c44d47c",
+      "tools/bin/s7/ordinary/climb.png": "6e28eef53d57fac01b574b678a3e83e9d6a867853cf92280818b18b36787fb8d",
+      "tools/bin/s7/ordinary/combat.png": "e5ed0cb7d3a4a9faff4f23e2c6bee2e4abcc80c4f8d4cf996458be8a9a46ea8a",
+      "tools/bin/s7/ordinary/cross.png": "d3aca0b7fff3a4c33e4b60ff15dffabdda5ffe2b88c634a1a39d365ac29ce92d",
+      "tools/bin/s7/ordinary/damage.png": "0547b5eba0b95801054d04425f4557c0d0ab420cd37d221ae425f105bfca85a3",
+      "tools/bin/s7/ordinary/final-ch1.png": "2bb73a52992aa54a9c7abdfced51cc8f68800c59ad570b2d87466c2f10ae146a",
+      "tools/bin/s7/ordinary/final-ch2.png": "3b41340656c604d35bba4c267570ee166a7c96c5f0a4be872b2edf8552054490",
+      "tools/bin/s7/ordinary/final-npc.png": "37e7c32cdb3e8a6d5bc5ad40c091f6c3b2d3cb82ad7b5ff69ece749f0fb02dd4",
+      "tools/bin/s7/ordinary/final-relogin.png": "937b03e39977a5cf9edc77f968741816f05dd6df33e828cd742acd7066127111",
+      "tools/bin/s7/ordinary/final-shell.png": "33b8149b788abae13f60900f54bc0364b2fef7391275f6008a50f63cafa394a3",
+      "tools/bin/s7/ordinary/focus.png": "a45c3654570b3aa2fd280e2c28a21c9ba10cbca43959cdc91fe0f5221d22cd77",
+      "tools/bin/s7/ordinary/gear.png": "e4b4ecb6c7d9901a2b5f90aa60ed0d6cbbf73304fa8cc23104a186b9ac2a83f1",
+      "tools/bin/s7/ordinary/hit.png": "0ba628ae4d25604cef2504aa738893536c0339d23e97993167dabeb120268be2",
+      "tools/bin/s7/ordinary/inventory.png": "062190958cf0e89f81a56280a295f9f5c425e3894bcf5fc0cfeac4596a3b5b65",
+      "tools/bin/s7/ordinary/logout.png": "a0d4c77235925052081839836466a1fd9524be007aa43d46ba787c2b674b1d29",
+      "tools/bin/s7/ordinary/loot-after.png": "667087a85f649562a2356a84f03daaffc437c1b31dc6736faad352ea95f37fc5",
+      "tools/bin/s7/ordinary/loot-before.png": "d8934c379dfff00fc3995b2a3f76db3e8852490a433bb26446a6a606417b4236",
+      "tools/bin/s7/ordinary/new-field.png": "177b5fdf36ea46baa065cf520c5d0ac71ec6326207e0f184452630c0d92b25cf",
+      "tools/bin/s7/ordinary/pickup.png": "1560d14a78b2baf708b6ce2c9de2ba783fd569482fed70fc4f48cdfeddd34441",
+      "tools/bin/s7/ordinary/portal.png": "73d223c385da7cf4961c40ebab0ab448eceaf87db689922619384a73d34d1610",
+      "tools/bin/s7/ordinary/pre-exit.png": "e7cb84e633bc56cdabfef6e7a66a526ba177f9df332d405429dae4d891f4bd30",
+      "tools/bin/s7/ordinary/recovered.png": "036c4a66fe5aff93ba4442e4d9d73fa83904e398cec426abe92396734ae6f716",
+      "tools/bin/s7/ordinary/relogin-bag.png": "da48c7431df3f86203e1c4b78f9d33f2fa708ae33163ee2307f95cd5a7c22c11",
+      "tools/bin/s7/ordinary/relogin.png": "b7e64d1cd751dba0ba2c1ae49c4dd2d6e32b59f61ae7f838e617077524052f9c",
+      "tools/bin/s7/ordinary/restored.png": "018316e391773c2a16a95289e521224ddf2861fd9db8c9b9d7ab66f594e6c6da",
+      "tools/bin/s7/ordinary/return.png": "59b4772eae7ac899ce643a85f25c458c2091bfabaf06590ec867d990a4ab7732",
+      "tools/bin/s7/ordinary/robin.png": "a8497e8cec120a5602b988d6f8cd53c901f50456fe3215502e79d95ea6c497ef",
+      "tools/bin/s7/ordinary/saved.png": "59e0d0f12ac21fe4cac82304cae5d6db47d4d065e8e783541841f4f35eeb98b1",
+      "tools/bin/s7/ordinary/select.png": "c217613933667d21df9cb13065ad4c9b010a30bcd8448fe9105b13fdc556a9a0",
+      "tools/bin/s7/ordinary/spawn.png": "e13ccb905096dc9a5f2a37804ff2ff446b4cf94fcc5c219ea58e563f7980ee4c",
+      "tools/bin/s7/ordinary/upper.png": "3a1b52d68aca84f32b3c5f495bd09f6dfb8f2b3b4ecb92d851f6477ea950e0fd",
+      "tools/bin/s7/ordinary/walk.png": "42673e7bf4e8c61bb30a668d265378f09327cb56bb4a4ab842a8d629988cefa4"
+    }
+  },
+  "other_browsers": {
+    "Safari": "Installed, untested",
+    "Firefox": "Not available in /Applications",
+    "Edge": "Not available in /Applications"
+  },
+  "followup": "See browser-stress.json hot_build for the latest WebGPU staging and CPU specialization measurements. The artifact and playthrough figures here refer to the earlier CPU raster build."
+}

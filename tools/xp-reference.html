@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>S0 Windows XP reference</title>
+<style>
+body { margin: 0; background: #111; color: white; font: 14px monospace; }
+#screen_container div { white-space: pre; line-height: 14px; }
+</style>
+<div id="screen_container"><div></div><canvas></canvas></div>
+<output id="status">Loading the reference VM</output>
+<script src="/site/libv86.js"></script>
+<script src="/site/vendor/v86/glbridge/libv86-webgpu.js"></script>
+<script type="module">
+const config = await fetch("/config").then(response => response.json());
+const status = document.querySelector("#status");
+const vm = window.vm = new V86({
+    memory_size: config.memory_mib * 1024 * 1024,
+    vram_size: 16 * 1024 * 1024,
+    graphics_adapter: config.graphics_adapter,
+    graphics_adapter_path: "/site/v86-bochs-vga.js",
+    graphics_proxy: config.graphics_proxy,
+    cpu_worker: config.cpu_worker,
+    cpu_worker_url: "/site/cpu-worker.js",
+    wasm_path: "/site/v86.wasm",
+    bios: {url: "/site/bios/seabios.bin"},
+    vga_bios: {url: "/site/bios/vgabios.bin"},
+    hda: {url: "/xp.img", size: config.xpSize, async: true},
+    hdb: {url: "/game.img", size: config.gameSize, async: true},
+    screen_container: document.querySelector("#screen_container"),
+    net_device: config.relayUrl ? {
+        type: "ne2k", plugin_path: "/site/v86-ne2k.js",
+        relay_url: config.relayUrl, dns_method: "static",
+    } : {type: "none"},
+    acpi: false,
+    boot_order: 0x213,
+    autostart: true,
+});
+
+vm.add_listener("emulator-ready", async () => {
+    status.value = "XP virtual machine started";
+    if (config.graphicsKit) {
+        try {
+            const files = await Promise.all(config.graphicsKitFiles.map(async name => {
+                const response = await fetch("/graphics-kit/" + name);
+                if (!response.ok) throw new Error("Cannot read " + name);
+                if (name.endsWith(".cmd")) {
+                    const text = (await response.text()).replace(/\r?\n/g, "\r\n");
+                    return {name, contents: new TextEncoder().encode(text)};
+                }
+                return {name, contents: new Uint8Array(await response.arrayBuffer())};
+            }));
+            await vm.set_cdrom_files(files);
+            status.value = "XP started and graphics kit CD inserted";
+        } catch (error) {
+            status.value = String(error);
+        }
+    }
+});
+vm.add_listener("emulator-error", error => { status.value = String(error); });
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+window.guestRun = async command => {
+    await vm.keyboard_send_scancodes([224, 91, 19, 147, 224, 219], 40);
+    await wait(1000);
+    await vm.keyboard_send_text(command, 45);
+    await vm.keyboard_send_scancodes([28, 156], 40);
+};
+</script>
+</html>

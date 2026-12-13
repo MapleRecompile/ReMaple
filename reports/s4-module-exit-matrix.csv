@@ -1,0 +1,19 @@
+reference_path,sha256,native_disposition,verified_milestone,remaining_work
+C:\WINDOWS\system32\d3d8.dll,8e686b669291748bff7dfbab34a9a45ed34a013e36d8630d553b0307f6ea44bf,metal_adapter,XP pixel fixture and original Native login scene including animation,Rendering after login
+C:\WINDOWS\system32\dinput8.dll,8ebc13ed4d96f208c5df940ee51a4d06b64dd789425301b466c9fcd1ef78c64d,win32_adapter,Original DirectInput8Create with SDL input backing,DirectInput use during gameplay
+C:\WINDOWS\system32\dsound.dll,4687b8dd40ca9b83aa5ce1268f62476eba886c10cc8b7b5ab716e4c56af1eeaf,sdl_audio_adapter,Original buffer8 and notification queries with continuous playback,Audio transitions after login
+C:\WINDOWS\system32\imm32.dll,9377f61d4b10974d5962e03f54bb89c8f804883245d61c670e51228afe4559eb,sdl_ime_adapter,Original input context and login text and focus scenario,Composition in additional client screens
+C:\WINDOWS\system32\l3codeca.acm,76b5574adaf8da5aba4da5a35173b1c24bd5babc81bfd6584f793968537febb9,minimp3_adapter,ACM lifecycle and original WZ audio conversion through minimp3,Additional audio formats
+C:\WINDOWS\system32\msacm32.dll,c4c9f2cfcaff91b4a6f68e28efe12eed216b41f081f8d577597c0634ece57018,minimp3_adapter,Original Sound_DX8 decoded the WZ MP3 streams,Additional audio formats
+C:\WINDOWS\system32\msvcr71.dll,dca0e5faf6c94b6adff4d90d40795d5a91ba3a3059ea408e992a0f039a494d46,vc71_crt_adapter,Original WzFlashRenderer DllMain returned,Further CRT imports as reached
+D:\maplestory\mapleStory-client\Canvas.dll,9a14ea054cbde05ac42838047bf5057ccf6847ef78a8551da2d0f31cfe1fbb73,relocated_aot,Original UI and GDI text painted the login controls,Font cases after login
+D:\maplestory\mapleStory-client\Gr2D_DX8.dll,ab1c942229af33da04d913ed1157ab322bff0812f7368bcf745d64b98698d34d,relocated_aot,Original Gr2D created the 800x600 Metal login scene,Rendering after login
+D:\maplestory\mapleStory-client\NameSpace.dll,7eed6c13a60a99bd3f7c2e22ae4b9f0cdb492361260a81172703f260ab661251,relocated_aot,Original NameSpace maps the 16 WZ archives requested during startup,Resource loads after login
+D:\maplestory\mapleStory-client\PCOM.DLL,917181e24f3b152302f9f93adf4ac3e13baf086a68224d258f47df5bb3862cf1,relocated_aot,Original DllMain and COM class creation,Later resource clients
+D:\maplestory\mapleStory-client\ResMan.dll,5e31263f9dbab4b6f161aa85485162d01038bddc859821cafe88ab805530189e,relocated_aot,Original DllMain and resource initialization,Resource loads after login
+D:\maplestory\mapleStory-client\Shape2D.dll,5e9b27d392b4a373fcb21d8b188c8b6864c1fd60fc33563ae24c782b26d97e43,relocated_aot,Original DllMain and login scene layout,Interaction after login
+D:\maplestory\mapleStory-client\Sound_DX8.dll,607a0c5840a2ed7d45236c9446b8b87df35b0c3c5a8f9161c12b80b4442662c9,relocated_aot,Original WZ audio played through DirectSound8 in the Native login run,Audio transitions after login
+D:\maplestory\mapleStory-client\WzFlashRenderer.dll,f71d8b5b0806f0c0fd037247442811f05ce996f93ed21b3774f79b785d21af0e,relocated_aot,Original DllMain and rendering of the Nexon intro,Other Flash scenes
+D:\maplestory\mapleStory-client\ZLZ.dll,ce65505fc65b3c03c22db309c66443e9b81fc1aa8e246c3bb4757bdd66a98ce9,relocated_aot,Original DllMain and decompression code,Remaining resource formats
+D:\maplestory\mapleStory-client\l3codeca.acm,2e7e5892184ff880e0f847fb590cbf78bc74b1be0738f592ff44d4125401b3b3,minimp3_adapter,ACM lifecycle and original WZ audio conversion through minimp3,Additional audio formats
+D:\maplestory\mapleStory-client\mss32.dll,b6cff7051614201aa0714b95e703568ebf2ba667b47986352d630a1147df1416,relocated_aot,Original AIL startup and independently captured quick playback,Additional AIL calls after login

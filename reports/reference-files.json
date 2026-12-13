@@ -1,0 +1,96 @@
+{
+  "config": {
+    "site_tree": "../retro-gaming-site",
+    "windows_disk": "windowsxp/windowsxp_multidisk_C_4G.img",
+    "memory_mib": 1024,
+    "graphics_adapter": "bochs_vga",
+    "graphics_proxy": true,
+    "cpu_worker": true,
+    "boot": "cold",
+    "network": "offline"
+  },
+  "site_commit": "ab570796de97db478726f201551daf0e37093e3e",
+  "graphics_bundle_revision": "9096ba350a20127d1ec0",
+  "files": {
+    "windowsxp/windowsxp_multidisk_C_4G.img": {
+      "bytes": 4294967296,
+      "sha256": "5f53f492626e0ae104f0cf01dbf94174fa6dca21360baa830f84017ee894b4c5"
+    },
+    "libv86.js": {
+      "bytes": 1149631,
+      "sha256": "46523f68ef34ad9edab23da5843d113e30366574936d1ba6b248a6d6be1a80f0"
+    },
+    "cpu-worker.js": {
+      "bytes": 1159597,
+      "sha256": "4588e6c3f56ea73e3d4a412e2edae91ecd50e261cad98f5303667f9cbaa9596a"
+    },
+    "v86.wasm": {
+      "bytes": 3457424,
+      "sha256": "19b02428744c7790d5b498fb5152a7fadc2a6cded64146782d8214e720ebaaa1"
+    },
+    "v86-bochs-vga.js": {
+      "bytes": 44376,
+      "sha256": "ce8415006ca38dc53bd807323fc01fcfc47e9d3c31b7aad3934636e4408d1984"
+    },
+    "v86-ne2k.js": {
+      "bytes": 20401,
+      "sha256": "9d855fa313b769f2f2b6b1dc283b6bd17500bfeb05371053e9105599fde822c9"
+    },
+    "v86-sb16.js": {
+      "bytes": 30290,
+      "sha256": "0f795a57c437877f463674b241d0c27874c07a70fa7caa8d49f147a1fa99b248"
+    },
+    "bios/seabios.bin": {
+      "bytes": 131072,
+      "sha256": "73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98"
+    },
+    "bios/vgabios.bin": {
+      "bytes": 36352,
+      "sha256": "a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880"
+    },
+    "glbridge/d3d8proxy/d3d8.dll": {
+      "bytes": 215040,
+      "sha256": "8e686b669291748bff7dfbab34a9a45ed34a013e36d8630d553b0307f6ea44bf"
+    },
+    "glbridge/v86gl_driver/v86gl.sys": {
+      "bytes": 22357,
+      "sha256": "d241f9517f4811933b89b361a5e0329cc2e80226b474c6d55e9ab9140b8ee7b9"
+    },
+    "vendor/v86/glbridge/manifest.json": {
+      "bytes": 266,
+      "sha256": "fb6e4eb9244d38b2cd603745a95b4e910a831fb6c77604f2ff849e21cd1c62fb"
+    },
+    "vendor/v86/glbridge/libv86-webgpu.js": {
+      "bytes": 4418568,
+      "sha256": "5bd98c9a2abe6a7bd578ec5f0ae9d508e9e1b94b42c4ffdd87fab6368a7bea82"
+    },
+    "vendor/v86/glbridge/d3d9_shader_worker.js": {
+      "bytes": 1023,
+      "sha256": "4ee4a434eddc1325ab7e93f199b4cbd14f5f3d9f04209b0757169eb63c627f55"
+    },
+    "vendor/v86/glbridge/d3d9_shader_pipeline.js": {
+      "bytes": 162000,
+      "sha256": "7582b4bc86e7ef51686a2917eea2c7865fcf21c5e4af8894f0d735d5cee2da50"
+    },
+    "vendor/v86/glbridge/graphics_journal_worker.js": {
+      "bytes": 1165,
+      "sha256": "975ef061d4f29bb68e532fe1e2f5d7695f9063ebac8d4899a637f3fe653ef083"
+    },
+    "vendor/v86/glbridge/d9wg_diagnostics.js": {
+      "bytes": 19987,
+      "sha256": "f7e345be7e23a6e5f683b3f198a3f2b512c2ed22862a14d9012a709a63d4b8b0"
+    },
+    "vendor/v86/glbridge/v86gl-device.js": {
+      "bytes": 956254,
+      "sha256": "7bfa22edbf49b00f98db1b0062827bd04bd696765daa824c72e86470e20b31cf"
+    },
+    "vendor/v86/glbridge/glslang.wasm": {
+      "bytes": 2009065,
+      "sha256": "885787ce056cb506f2cb90854076b155975d7b733dd62f0800cf155743e9f47e"
+    },
+    "vendor/v86/glbridge/vx_naga.wasm": {
+      "bytes": 1739066,
+      "sha256": "e146502a1ae36ddb0a902a7173f581a95e551a03567967bbe01f917a28fa4546"
+    }
+  }
+}

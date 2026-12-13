@@ -1,0 +1,35 @@
+category,operation,static_sites,status
+isa,adc,1,compiled_in_closed_slice
+isa,add,4,compiled_in_closed_slice
+isa,and,1,compiled_in_closed_slice
+isa,call,3,compiled_in_closed_slice
+isa,cmp,8,compiled_in_closed_slice
+isa,dec,3,compiled_in_closed_slice
+isa,div,6,compiled_in_closed_slice
+isa,inc,3,compiled_in_closed_slice
+isa,ja,5,compiled_in_closed_slice
+isa,jb,6,compiled_in_closed_slice
+isa,jbe,3,compiled_in_closed_slice
+isa,je,1,compiled_in_closed_slice
+isa,jmp,14,compiled_in_closed_slice
+isa,jne,4,compiled_in_closed_slice
+isa,lea,9,compiled_in_closed_slice
+isa,mov,46,compiled_in_closed_slice
+isa,mul,4,compiled_in_closed_slice
+isa,neg,4,compiled_in_closed_slice
+isa,or,4,compiled_in_closed_slice
+isa,pop,8,compiled_in_closed_slice
+isa,push,21,compiled_in_closed_slice
+isa,rcr,4,compiled_in_closed_slice
+isa,ret,5,compiled_in_closed_slice
+isa,sbb,3,compiled_in_closed_slice
+isa,shr,4,compiled_in_closed_slice
+isa,sub,2,compiled_in_closed_slice
+isa,test,2,compiled_in_closed_slice
+isa,xchg,1,compiled_in_closed_slice
+isa,xor,6,compiled_in_closed_slice
+abi,cdecl wrapper and return,1,differential
+abi,callee-cleanup calls,3,differential
+abi,stdcall import tail,1,controlled_runtime_boundary
+abi,"guest stack, register and pointer state",,differential
+isa,ud2,1,fixture_fails_closed

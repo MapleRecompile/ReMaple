@@ -1,0 +1,108 @@
+{
+  "method": "Match the main image import descriptors to names observed in LOAD_DLL events",
+  "direct": [
+    {
+      "dll": "advapi32.dll",
+      "observed_module_ids": [
+        4
+      ]
+    },
+    {
+      "dll": "dinput8.dll",
+      "observed_module_ids": [
+        7
+      ]
+    },
+    {
+      "dll": "gdi32.dll",
+      "observed_module_ids": [
+        10
+      ]
+    },
+    {
+      "dll": "kernel32.dll",
+      "observed_module_ids": [
+        3
+      ]
+    },
+    {
+      "dll": "netapi32.dll",
+      "observed_module_ids": [
+        11
+      ]
+    },
+    {
+      "dll": "oleaut32.dll",
+      "observed_module_ids": [
+        12
+      ]
+    },
+    {
+      "dll": "shell32.dll",
+      "observed_module_ids": [
+        14
+      ]
+    },
+    {
+      "dll": "user32.dll",
+      "observed_module_ids": [
+        9
+      ]
+    },
+    {
+      "dll": "version.dll",
+      "observed_module_ids": [
+        16
+      ]
+    },
+    {
+      "dll": "wininet.dll",
+      "observed_module_ids": [
+        17
+      ]
+    },
+    {
+      "dll": "winmm.dll",
+      "observed_module_ids": [
+        20
+      ]
+    },
+    {
+      "dll": "ws2_32.dll",
+      "observed_module_ids": [
+        21
+      ]
+    },
+    {
+      "dll": "ijl15.dll",
+      "observed_module_ids": [
+        23
+      ]
+    },
+    {
+      "dll": "iphlpapi.dll",
+      "observed_module_ids": [
+        24
+      ]
+    },
+    {
+      "dll": "mss32.dll",
+      "observed_module_ids": [
+        25
+      ]
+    },
+    {
+      "dll": "nmcogame.dll",
+      "observed_module_ids": [
+        26
+      ]
+    },
+    {
+      "dll": "ole32.dll",
+      "observed_module_ids": [
+        13
+      ]
+    }
+  ],
+  "delay": []
+}

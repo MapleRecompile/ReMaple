@@ -1,0 +1,70 @@
+"""Isolate the file, mapping and handle implementations from the browser build."""
+from fixture import ROOT
+
+
+def io_sources():
+    runtime=ROOT/'tools/vendor/recomp-kit/runtime'
+    kernel=(runtime/'kernel32.cpp').read_text()
+    stdio=(runtime/'crt_stdio.cpp').read_text()
+    def section(src,a,b):
+        start=src.index(a)
+        return src[start:src.index(b,start)]
+    def body(src,sig):
+        return section(src,sig,'\n}')+'\n}'
+
+    memory=(runtime/'memory.cpp').read_text()
+    for sig in ['std::string gm_str(', 'uint32_t gm_put_str(', 'std::string gm_wstr(', 'uint32_t gm_put_wstr(']:
+        yield body(memory,sig)
+    for sig in ['uint32_t attrs_for(', 'bool wildcard_match_raw(', 'bool wildcard_match(',
+                'void fill_find_data(', 'bool reuse_named_object(', 'bool win32_close_handle(']:
+        yield body(kernel,sig)
+    for name in ['create_file_named','get_file_attributes_named','delete_file_named',
+                 'find_first_named','find_next','volume_information_named','create_event_named',
+                 'create_mutex_named','k_CreateFileA','k_GetFileSize','k_GetFileType','k_SetFilePointer',
+                 'k_CloseHandle','k_GetFileAttributesA','k_DeleteFileA','k_FindFirstFileA','k_FindNextFileA',
+                 'k_GetVolumeInformationA','k_CreateEventA','k_CreateMutexA','k_SetUnhandledExceptionFilter']:
+        yield body(kernel,'void '+name+'(X86 *c'+(') {' if name.startswith('k_') else ','))
+    yield body((runtime/'kernel32_wide.cpp').read_text(),'void k_CreateEventW(')
+    yield section(kernel,'struct VmRegion {','// Pseudo module handles.')
+    yield body(kernel,'std::map<uint32_t, VmRegion>::iterator vm_find(')
+    for name in ['VirtualAlloc','CreateThread','ResumeThread','ExitThread','ExitProcess','RaiseException']:
+        sig='void k_'+name+'(X86 *c) {'
+        code=body(kernel,sig)
+        if code not in (ROOT/'tools/bin/s8/current-guard/build/generated/s4_kernel32.cpp').read_text():
+            raise ValueError('kernel variant '+name)
+        yield code
+    startup=(ROOT/'runtime/startup.cpp').read_text()
+    for name in ['format_log_message','create_child_process']:
+        yield body(startup,'static void '+name+'(')
+    crt=(runtime/'crt_startup.cpp').read_text()
+    yield 'namespace crt {'
+    for sig in ['template <bool Error = false> void initterm(', 'void thread_entry(',
+                'template <bool Ex = true> void beginthread_(']:
+        yield body(crt,sig)
+    yield '}'
+    misc=(runtime/'misc.cpp').read_text()
+    yield section(misc,'struct VersionResource {','\n};')+'\n};'
+    yield 'VersionResource version_resource_named(const std::string &s){return s=="Test.wz"?VersionResource{4096,92}:VersionResource{};}'
+    yield body(misc,'uint32_t version_buffer_size(')
+    yield 'namespace {'; yield section(misc,'struct VerBlock {','void v_VerQueryValueW(')
+    yield body(misc,'void s_SHGetSpecialFolderPathA(')
+    yield 'namespace crt {'
+    yield section(stdio,'constexpr uint32_t bound =','void store(')
+    yield body(stdio,'Units read_units(')
+    yield section(stdio,'struct File {','uint64_t generation')
+    for sig in ['File *file(', 'File *stream(', 'uint32_t stream_address(', 'uint32_t open_file(',
+                'template <bool WidePath = false> void fopen_(', 'int get(File &f)',
+                'uint64_t write(File &f,', 'template <bool Reading, bool Stream> void transfer(',
+                'template <bool Stream> void close_(']:
+        yield body(stdio,sig)
+    yield '}'
+    clipboard=(ROOT/'runtime/clipboard.cpp').read_text()
+    yield 'namespace clip {'
+    yield section(clipboard,'constexpr uint32_t movable','void s6_register_clipboard()')
+    mapping=(ROOT/'runtime/resources/wz-mapping.cpp').read_text()
+    yield section(mapping,'namespace {\nconstexpr uint32_t mapping_granularity','void register_wz_mappings()').replace(
+        '#include "../../platforms/wasm/archive.hpp"','#include "archive.hpp"')
+
+
+if __name__=='__main__':
+    print('\n'.join(io_sources()))

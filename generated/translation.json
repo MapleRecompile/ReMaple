@@ -1,0 +1,143 @@
+{
+  "image": {
+    "base": 4194304,
+    "code_version": "e3b0909c4f498d171e6c411d8e4f2ba2e6d512d3d936080698c8f08218e6330f",
+    "patches": [],
+    "relocation_delta": 0,
+    "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+    "switch_entry": 5824811,
+    "switch_pc": 5824820,
+    "table": 5824897,
+    "table_targets": [
+      5824827,
+      5824835,
+      5824843,
+      5824851,
+      5824859,
+      5824867,
+      5824875,
+      5824883
+    ],
+    "tail_iat": 11468984,
+    "tail_pc": 10832346,
+    "transfers": [
+      {
+        "kind": "interior_switch",
+        "site": 5824820,
+        "source": "locked_pe_absolute_table",
+        "target": 5824827
+      },
+      {
+        "kind": "interior_switch",
+        "site": 5824820,
+        "source": "locked_pe_absolute_table",
+        "target": 5824835
+      },
+      {
+        "kind": "interior_switch",
+        "site": 5824820,
+        "source": "locked_pe_absolute_table",
+        "target": 5824843
+      },
+      {
+        "kind": "interior_switch",
+        "site": 5824820,
+        "source": "locked_pe_absolute_table",
+        "target": 5824851
+      },
+      {
+        "kind": "interior_switch",
+        "site": 5824820,
+        "source": "locked_pe_absolute_table",
+        "target": 5824859
+      },
+      {
+        "kind": "interior_switch",
+        "site": 5824820,
+        "source": "locked_pe_absolute_table",
+        "target": 5824867
+      },
+      {
+        "kind": "interior_switch",
+        "site": 5824820,
+        "source": "locked_pe_absolute_table",
+        "target": 5824875
+      },
+      {
+        "kind": "interior_switch",
+        "site": 5824820,
+        "source": "locked_pe_absolute_table",
+        "target": 5824883
+      },
+      {
+        "iat": 11468984,
+        "import": "kernel32.dll!FreeLibrary",
+        "kind": "import_tail",
+        "site": 10832346,
+        "source": "pe_import_and_runtime_shim",
+        "target": 200704
+      },
+      {
+        "kind": "direct_call",
+        "site": 10886130,
+        "source": "locked_pe_relative_operand",
+        "target": 10890528
+      },
+      {
+        "kind": "direct_call",
+        "site": 10886146,
+        "source": "locked_pe_relative_operand",
+        "target": 10889584
+      },
+      {
+        "kind": "direct_call",
+        "site": 10886230,
+        "source": "locked_pe_relative_operand",
+        "target": 10886079
+      }
+    ]
+  },
+  "real_instructions": 185,
+  "recomp_kit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+  "stats": {
+    "ADC": 1,
+    "ADD": 4,
+    "AND": 1,
+    "CALL": 3,
+    "CMP": 8,
+    "DEC": 3,
+    "DIV": 6,
+    "INC": 3,
+    "JA": 5,
+    "JB": 6,
+    "JBE": 3,
+    "JE": 1,
+    "JMP": 14,
+    "JNE": 4,
+    "LEA": 9,
+    "MOV": 46,
+    "MUL": 4,
+    "NEG": 4,
+    "OR": 4,
+    "POP": 8,
+    "PUSH": 21,
+    "RCR": 4,
+    "RET": 5,
+    "SBB": 3,
+    "SHR": 4,
+    "SUB": 2,
+    "TEST": 2,
+    "XCHG": 1,
+    "XOR": 6,
+    "_jmp_indirect_tail": 1,
+    "_jmp_table": 1,
+    "_jmp_table_bounded": 1,
+    "_jmp_table_entries": 8
+  },
+  "unsupported_fixture": [
+    [
+      16781312,
+      "UD2: unhandled mnemonic UD2"
+    ]
+  ]
+}

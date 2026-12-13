@@ -1,0 +1,5184 @@
+{
+  "first_packet_line": 6973,
+  "counts": {
+    "request_observed": 88,
+    "no_matching_request": 25,
+    "buff_confirmed": 40
+  },
+  "scope": "Separate probes for continuous run misses. NPC restores HP/MP, clears buffs and supplies equipment before each key. HP/MP deltas include damage and regeneration. Requests alone do not verify effects.",
+  "cases": [
+    {
+      "index": 0,
+      "stage": 1,
+      "job": 110,
+      "skill": 1101005,
+      "name": "Axe Booster",
+      "rank_one": {
+        "hpCon": 29,
+        "mpCon": 29
+      },
+      "state": "request_observed",
+      "run": "retry",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:44:58.425",
+        "job": 110,
+        "weapon": 1312000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:45:00.800",
+        "job": 110,
+        "weapon": 1312000,
+        "hp": 29971,
+        "mp": 29971,
+        "buffs": [
+          1101005
+        ]
+      },
+      "requests": [
+        {
+          "line": 6988,
+          "time": "00:44:59.149",
+          "skill": 1101005,
+          "name": "Axe Booster",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 29,
+      "mp_spent_net": 29,
+      "capture_sha256": "a6dd9328e594657a7ddd3a7ef2b3a1fda8b18774ca48d7d8b1123f9d89bf1289"
+    },
+    {
+      "index": 1,
+      "stage": 2,
+      "job": 111,
+      "skill": 1111003,
+      "name": "Panic : Sword",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "no_matching_request",
+      "run": "retry",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:45:09.177",
+        "job": 111,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:45:11.754",
+        "job": 111,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "9420f4c63348e6fad83780d7a658471c53ee1605f83d3e32a6bcb011d9bd13c1"
+    },
+    {
+      "index": 2,
+      "stage": 2,
+      "job": 111,
+      "skill": 1111004,
+      "name": "Panic : Axe",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "no_matching_request",
+      "run": "retry",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:45:12.601",
+        "job": 111,
+        "weapon": 1312000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:45:15.680",
+        "job": 111,
+        "weapon": 1312000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "3f517904d0a6fb77e7b06e6d379d35a60b5d546faf478cffe6e59cb57d00a396"
+    },
+    {
+      "index": 3,
+      "stage": 2,
+      "job": 111,
+      "skill": 1111005,
+      "name": "Coma: Sword",
+      "rank_one": {
+        "hpCon": 15,
+        "mpCon": 12
+      },
+      "state": "no_matching_request",
+      "run": "retry",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:45:33.997",
+        "job": 111,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:45:36.424",
+        "job": 111,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "3f35c4d00d552842b92d15095cf2966f5aa3d40839686e3e0e1725684f7074a2"
+    },
+    {
+      "index": 4,
+      "stage": 2,
+      "job": 111,
+      "skill": 1111006,
+      "name": "Coma: Axe",
+      "rank_one": {
+        "hpCon": 15,
+        "mpCon": 12
+      },
+      "state": "no_matching_request",
+      "run": "retry",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:45:37.278",
+        "job": 111,
+        "weapon": 1312000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:45:39.854",
+        "job": 111,
+        "weapon": 1312000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "1b0da5beaebb646c0acb67472f70c0f853fe25c3086a2eacf14e3640ac5736d7"
+    },
+    {
+      "index": 5,
+      "stage": 2,
+      "job": 111,
+      "skill": 1111008,
+      "name": "Shout",
+      "rank_one": {
+        "mpCon": 8
+      },
+      "state": "request_observed",
+      "run": "retry",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:45:53.257",
+        "job": 111,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:45:55.825",
+        "job": 111,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 29992,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7015,
+          "time": "00:45:54.497",
+          "skill": 1111008,
+          "name": "Shout",
+          "request": "melee_attack",
+          "reported_targets": 2,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 8,
+      "capture_sha256": "a076c86997f73dd824ef2eee734e27e3cbb03721e728af912a1632e00e5104d5"
+    },
+    {
+      "index": 6,
+      "stage": 3,
+      "job": 112,
+      "skill": 1121001,
+      "name": "Monster Magnet",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:45:56.669",
+        "job": 112,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:45:59.280",
+        "job": 112,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7021,
+          "time": "00:45:57.718",
+          "skill": 1121001,
+          "name": "Monster Magnet",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "5285a5e85b39cbe946d090b9514990cb145c53b5723fbcb0a0ebcf2962527c10"
+    },
+    {
+      "index": 7,
+      "stage": 3,
+      "job": 112,
+      "skill": 1121010,
+      "name": "Enrage",
+      "rank_one": {
+        "mpCon": 11,
+        "cooltime": 360
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:47:55.623",
+        "job": 112,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:47:58.478",
+        "job": 112,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "6ed831f6c5756328806e0885e489acaed91ecc0381e724959c30348112fe2cff"
+    },
+    {
+      "index": 8,
+      "stage": 3,
+      "job": 112,
+      "skill": 1121011,
+      "name": "Hero's Will",
+      "rank_one": {
+        "mpCon": 30,
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:47:59.603",
+        "job": 112,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:02.486",
+        "job": 112,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 29970,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7035,
+          "time": "00:48:00.745",
+          "skill": 1121011,
+          "name": "Hero's Will",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 30,
+      "capture_sha256": "6eb9c468d931638afee53586336ca294d1768aa98fc5dab6e7680b467db736bc"
+    },
+    {
+      "index": 9,
+      "stage": 5,
+      "job": 120,
+      "skill": 1201005,
+      "name": "BW Booster",
+      "rank_one": {
+        "hpCon": 29,
+        "mpCon": 29
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:03.628",
+        "job": 120,
+        "weapon": 1322000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:06.505",
+        "job": 120,
+        "weapon": 1322000,
+        "hp": 29971,
+        "mp": 29971,
+        "buffs": [
+          1201005
+        ]
+      },
+      "requests": [
+        {
+          "line": 7040,
+          "time": "00:48:04.787",
+          "skill": 1201005,
+          "name": "BW Booster",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 29,
+      "mp_spent_net": 29,
+      "capture_sha256": "ef4f097620edda964a4962f3b0008d1ad2aa74d1a4f577a4754f4f7052b9f9c5"
+    },
+    {
+      "index": 10,
+      "stage": 6,
+      "job": 121,
+      "skill": 1211002,
+      "name": "Charged Blow",
+      "rank_one": {
+        "hpCon": 15,
+        "mpCon": 12
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:07.640",
+        "job": 121,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:10.519",
+        "job": 121,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "a04ae96752c1cc236a1abcdf5bcb4946ba84ef09195fb13fe176b4936770e045"
+    },
+    {
+      "index": 11,
+      "stage": 6,
+      "job": 121,
+      "skill": 1211004,
+      "name": "Flame Charge: BW",
+      "rank_one": {
+        "mpCon": 25
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:11.653",
+        "job": 121,
+        "weapon": 1322000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:14.536",
+        "job": 121,
+        "weapon": 1322000,
+        "hp": 30000,
+        "mp": 29975,
+        "buffs": [
+          1211004
+        ]
+      },
+      "requests": [
+        {
+          "line": 7049,
+          "time": "00:48:12.790",
+          "skill": 1211004,
+          "name": "Flame Charge: BW",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 25,
+      "capture_sha256": "43b513dc494e427d3e4bcc5351617080e4e190e4b7725d06f6d42f71189d6b6d"
+    },
+    {
+      "index": 12,
+      "stage": 6,
+      "job": 121,
+      "skill": 1211006,
+      "name": "Blizzard Charge: BW",
+      "rank_one": {
+        "mpCon": 25
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:15.673",
+        "job": 121,
+        "weapon": 1322000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:18.539",
+        "job": 121,
+        "weapon": 1322000,
+        "hp": 30000,
+        "mp": 29975,
+        "buffs": [
+          1211006
+        ]
+      },
+      "requests": [
+        {
+          "line": 7054,
+          "time": "00:48:16.812",
+          "skill": 1211006,
+          "name": "Blizzard Charge: BW",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 25,
+      "capture_sha256": "81589f4840af5062e4546d1e43204c1d8173a79de16f2ac2a5344270ca2703f6"
+    },
+    {
+      "index": 13,
+      "stage": 6,
+      "job": 121,
+      "skill": 1211008,
+      "name": "Lightning Charge: BW",
+      "rank_one": {
+        "mpCon": 25
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:19.671",
+        "job": 121,
+        "weapon": 1322000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:22.550",
+        "job": 121,
+        "weapon": 1322000,
+        "hp": 30000,
+        "mp": 29975,
+        "buffs": [
+          1211008
+        ]
+      },
+      "requests": [
+        {
+          "line": 7059,
+          "time": "00:48:20.811",
+          "skill": 1211008,
+          "name": "Lightning Charge: BW",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 25,
+      "capture_sha256": "313382bc94fcff2de61d751b232b25bd1c0af1630086f72abbd718a9d12c696a"
+    },
+    {
+      "index": 14,
+      "stage": 7,
+      "job": 122,
+      "skill": 1221001,
+      "name": "Monster Magnet",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:23.690",
+        "job": 122,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:26.612",
+        "job": 122,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7065,
+          "time": "00:48:25.011",
+          "skill": 1221001,
+          "name": "Monster Magnet",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "70851d2a120c323664bde3964e4eed593373caef3e34cb50714f2fcb3633f708"
+    },
+    {
+      "index": 15,
+      "stage": 7,
+      "job": 122,
+      "skill": 1221004,
+      "name": "Divine Charge : BW",
+      "rank_one": {
+        "mpCon": 20
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:27.727",
+        "job": 122,
+        "weapon": 1322000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:30.609",
+        "job": 122,
+        "weapon": 1322000,
+        "hp": 30000,
+        "mp": 29980,
+        "buffs": [
+          1221004
+        ]
+      },
+      "requests": [
+        {
+          "line": 7070,
+          "time": "00:48:28.918",
+          "skill": 1221004,
+          "name": "Divine Charge : BW",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 20,
+      "capture_sha256": "64a1a72442c099eaf85a003dc347d105e2d0dac6c00cd83e1660db093f886d5a"
+    },
+    {
+      "index": 16,
+      "stage": 7,
+      "job": 122,
+      "skill": 1221007,
+      "name": "Rush",
+      "rank_one": {
+        "mpCon": 22
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:31.737",
+        "job": 122,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:34.632",
+        "job": 122,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 29978,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7075,
+          "time": "00:48:32.979",
+          "skill": 1221007,
+          "name": "Rush",
+          "request": "melee_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 22,
+      "capture_sha256": "1bdf3fa6240bbe1ed2bb0e0c87fc4fb192f4a6d99d25c5848186e739e5d99fcc"
+    },
+    {
+      "index": 17,
+      "stage": 7,
+      "job": 122,
+      "skill": 1221012,
+      "name": "Hero's Will",
+      "rank_one": {
+        "mpCon": 30,
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:35.756",
+        "job": 122,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:38.605",
+        "job": 122,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 29970,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7080,
+          "time": "00:48:36.876",
+          "skill": 1221012,
+          "name": "Hero's Will",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 30,
+      "capture_sha256": "179edfa4914cb50b2c72c417a9336e660c0f8419033d62b0b4d02a6dfc23257d"
+    },
+    {
+      "index": 18,
+      "stage": 9,
+      "job": 130,
+      "skill": 1301005,
+      "name": "Pole Arm Booster",
+      "rank_one": {
+        "hpCon": 29,
+        "mpCon": 29
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:40.883",
+        "job": 130,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:43.753",
+        "job": 130,
+        "weapon": 1442000,
+        "hp": 29971,
+        "mp": 29971,
+        "buffs": [
+          1301005
+        ]
+      },
+      "requests": [
+        {
+          "line": 7087,
+          "time": "00:48:42.007",
+          "skill": 1301005,
+          "name": "Pole Arm Booster",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 29,
+      "mp_spent_net": 29,
+      "capture_sha256": "27232b2ee4f50b6b7c760e658cacd1905ecc6d907f721e93cf813f3799269153"
+    },
+    {
+      "index": 19,
+      "stage": 10,
+      "job": 131,
+      "skill": 1311002,
+      "name": "Pole Arm Crusher",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:44.885",
+        "job": 131,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:47.753",
+        "job": 131,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7092,
+          "time": "00:48:46.085",
+          "skill": 1311002,
+          "name": "Pole Arm Crusher",
+          "request": "melee_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 2
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "e3accd0c9336f22ee9247f22dce3020b43e5b7b47ef7ddd5938024b92f1ad761"
+    },
+    {
+      "index": 20,
+      "stage": 10,
+      "job": 131,
+      "skill": 1311004,
+      "name": "Dragon Fury: Pole Arm",
+      "rank_one": {
+        "hpCon": 20,
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:48.885",
+        "job": 131,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:51.753",
+        "job": 131,
+        "weapon": 1442000,
+        "hp": 29980,
+        "mp": 29990,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7097,
+          "time": "00:48:50.052",
+          "skill": 1311004,
+          "name": "Dragon Fury: Pole Arm",
+          "request": "melee_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 20,
+      "mp_spent_net": 10,
+      "capture_sha256": "5b4d98f0380e8d62681df85b2e1502fbff1488a7850020b13378222bdd896193"
+    },
+    {
+      "index": 21,
+      "stage": 10,
+      "job": 131,
+      "skill": 1311006,
+      "name": "Dragon Roar",
+      "rank_one": {
+        "mpCon": 16
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:54.024",
+        "job": 131,
+        "weapon": 1432000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:48:56.919",
+        "job": 131,
+        "weapon": 1432000,
+        "hp": 12300,
+        "mp": 29984,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7104,
+          "time": "00:48:55.494",
+          "skill": 1311006,
+          "name": "Dragon Roar",
+          "request": "melee_attack",
+          "reported_targets": 1,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 17700,
+      "mp_spent_net": 16,
+      "capture_sha256": "f2e56a07b7d90ca75e2c64dfd3d11ade1f8f9c37cf4fdd3896519167271c66ee"
+    },
+    {
+      "index": 22,
+      "stage": 10,
+      "job": 131,
+      "skill": 1311008,
+      "name": "Dragon Blood",
+      "rank_one": {
+        "mpCon": 12
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:48:58.032",
+        "job": 131,
+        "weapon": 1432000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:00.901",
+        "job": 131,
+        "weapon": 1432000,
+        "hp": 30000,
+        "mp": 29988,
+        "buffs": [
+          1311008
+        ]
+      },
+      "requests": [
+        {
+          "line": 7109,
+          "time": "00:48:59.169",
+          "skill": 1311008,
+          "name": "Dragon Blood",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 12,
+      "capture_sha256": "7d62bafdbce87258e8f6bef8305aa2e2ffbd8e79478c41f9a4a40fc09197a4a5"
+    },
+    {
+      "index": 23,
+      "stage": 11,
+      "job": 132,
+      "skill": 1321001,
+      "name": "Monster Magnet",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:02.035",
+        "job": 132,
+        "weapon": 1432000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:04.902",
+        "job": 132,
+        "weapon": 1432000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7115,
+          "time": "00:49:03.355",
+          "skill": 1321001,
+          "name": "Monster Magnet",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "b59b5a2f4f4c6c8eeb13600d21299a5f9a0ee821bdab5c402793c0b93b06ead2"
+    },
+    {
+      "index": 24,
+      "stage": 11,
+      "job": 132,
+      "skill": 1321010,
+      "name": "Hero's Will",
+      "rank_one": {
+        "mpCon": 30,
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:06.034",
+        "job": 132,
+        "weapon": 1432000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:08.898",
+        "job": 132,
+        "weapon": 1432000,
+        "hp": 30000,
+        "mp": 29970,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7120,
+          "time": "00:49:07.172",
+          "skill": 1321010,
+          "name": "Hero's Will",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 30,
+      "capture_sha256": "de960653558056ec547a591774f3e512bf54a9d12b67f3e34894243cc3c874ec"
+    },
+    {
+      "index": 25,
+      "stage": 12,
+      "job": 200,
+      "skill": 2001003,
+      "name": "Magic Armor",
+      "rank_one": {
+        "mpCon": 8
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:11.181",
+        "job": 200,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:14.033",
+        "job": 200,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29992,
+        "buffs": [
+          2001003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7127,
+          "time": "00:49:12.316",
+          "skill": 2001003,
+          "name": "Magic Armor",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 8,
+      "capture_sha256": "ecdd3e2198e9eec64e7ee413a1728f76fa7e4e6e49c4fd3175f30dd2fae63e78"
+    },
+    {
+      "index": 26,
+      "stage": 13,
+      "job": 210,
+      "skill": 2101002,
+      "name": "Teleport",
+      "rank_one": {
+        "mpCon": 60
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:15.168",
+        "job": 210,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:18.034",
+        "job": 210,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "13181a04ffc9ef493e19da36c1e9a2c0198b9c7d88e0af07a9203a65301d91bf"
+    },
+    {
+      "index": 27,
+      "stage": 14,
+      "job": 211,
+      "skill": 2111003,
+      "name": "Poison Mist",
+      "rank_one": {
+        "mpCon": 21
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:19.169",
+        "job": 211,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:22.014",
+        "job": 211,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29978,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7136,
+          "time": "00:49:20.374",
+          "skill": 2111003,
+          "name": "Poison Mist",
+          "request": "magic_attack",
+          "reported_targets": 1,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 22,
+      "capture_sha256": "283793a710d4976aec0ac0e1ceeacd6483d0106b3afe004e84cb56d36df23b64"
+    },
+    {
+      "index": 28,
+      "stage": 14,
+      "job": 211,
+      "skill": 2111006,
+      "name": "Element Composition",
+      "rank_one": {
+        "mpCon": 14
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:23.169",
+        "job": 211,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:26.015",
+        "job": 211,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29986,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7141,
+          "time": "00:49:24.324",
+          "skill": 2111006,
+          "name": "Element Composition",
+          "request": "magic_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 14,
+      "capture_sha256": "9b32a08bb7965972e75e21dd4db77e1fe44498e36ac6ff1fadb8d64c831f65d5"
+    },
+    {
+      "index": 29,
+      "stage": 15,
+      "job": 212,
+      "skill": 2121001,
+      "name": "Big Bang",
+      "rank_one": {
+        "mpCon": 25
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:27.166",
+        "job": 212,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:31.603",
+        "job": 212,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29974,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7147,
+          "time": "00:49:30.140",
+          "skill": 2121001,
+          "name": "Big Bang",
+          "request": "magic_attack",
+          "reported_targets": 2,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 26,
+      "capture_sha256": "e4c587f1e9e5b0fc2ee892e09b2be5d486194388170ae4762ef2634304122903"
+    },
+    {
+      "index": 30,
+      "stage": 15,
+      "job": 212,
+      "skill": 2121002,
+      "name": "Mana Reflection",
+      "rank_one": {
+        "mpCon": 26
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:32.759",
+        "job": 212,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:35.633",
+        "job": 212,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29973,
+        "buffs": [
+          2121002
+        ]
+      },
+      "requests": [
+        {
+          "line": 7152,
+          "time": "00:49:33.878",
+          "skill": 2121002,
+          "name": "Mana Reflection",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 27,
+      "capture_sha256": "798741653e3bff6f72d19a151c712fabdfcba049494b80998ded52816d375b2e"
+    },
+    {
+      "index": 31,
+      "stage": 15,
+      "job": 212,
+      "skill": 2121004,
+      "name": "Infinity",
+      "rank_one": {
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:36.772",
+        "job": 212,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:39.650",
+        "job": 212,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": [
+          2121004
+        ]
+      },
+      "requests": [
+        {
+          "line": 7157,
+          "time": "00:49:37.905",
+          "skill": 2121004,
+          "name": "Infinity",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "5d480193507e644d1d11e0b740fdd64e504c9c21c56556fe2c5912bf06f278af"
+    },
+    {
+      "index": 32,
+      "stage": 15,
+      "job": 212,
+      "skill": 2121008,
+      "name": "Hero's Will",
+      "rank_one": {
+        "mpCon": 30,
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:40.804",
+        "job": 212,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:43.653",
+        "job": 212,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29969,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7162,
+          "time": "00:49:41.920",
+          "skill": 2121008,
+          "name": "Hero's Will",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 31,
+      "capture_sha256": "4e9589c512419d57ee17533874e9dffcb5b5396d3079514a6d8ecd1a83b302f4"
+    },
+    {
+      "index": 33,
+      "stage": 17,
+      "job": 220,
+      "skill": 2201002,
+      "name": "Teleport",
+      "rank_one": {
+        "mpCon": 60
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:44.787",
+        "job": 220,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:47.652",
+        "job": 220,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "f2a89504dddf73bfc7fa4e1be1e40ef0f13324bf2d833e114a4f856e981842b5"
+    },
+    {
+      "index": 34,
+      "stage": 18,
+      "job": 221,
+      "skill": 2211004,
+      "name": "Seal",
+      "rank_one": {
+        "mpCon": 12
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:48.783",
+        "job": 221,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:51.648",
+        "job": 221,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29988,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7171,
+          "time": "00:49:49.918",
+          "skill": 2211004,
+          "name": "Seal",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 12,
+      "capture_sha256": "812571e7c976103cd2f8d3413ac8591b1b17081cf3df69a3ec4f88036ef50438"
+    },
+    {
+      "index": 35,
+      "stage": 18,
+      "job": 221,
+      "skill": 2211006,
+      "name": "Element Composition",
+      "rank_one": {
+        "mpCon": 14
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:53.915",
+        "job": 221,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:49:56.784",
+        "job": 221,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29986,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7178,
+          "time": "00:49:55.068",
+          "skill": 2211006,
+          "name": "Element Composition",
+          "request": "magic_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 14,
+      "capture_sha256": "39e9d2cb6e32dc774fc0eed934596b8690c38ecf59140f968de5f0ab79d26308"
+    },
+    {
+      "index": 36,
+      "stage": 19,
+      "job": 222,
+      "skill": 2221001,
+      "name": "Big Bang",
+      "rank_one": {
+        "mpCon": 25
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:49:57.924",
+        "job": 222,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:02.407",
+        "job": 222,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29974,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7184,
+          "time": "00:50:00.925",
+          "skill": 2221001,
+          "name": "Big Bang",
+          "request": "magic_attack",
+          "reported_targets": 1,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 26,
+      "capture_sha256": "ce2cf2a24e9428fe60844806969ab90e4e72f95946cddb7a1df3bf5da5c2f465"
+    },
+    {
+      "index": 37,
+      "stage": 19,
+      "job": 222,
+      "skill": 2221004,
+      "name": "Infinity",
+      "rank_one": {
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:03.539",
+        "job": 222,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:06.437",
+        "job": 222,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": [
+          2221004
+        ]
+      },
+      "requests": [
+        {
+          "line": 7189,
+          "time": "00:50:04.678",
+          "skill": 2221004,
+          "name": "Infinity",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "70657134e75b9f2268908fe00bdf0fa9632d5a81e847e58977207ede4271c255"
+    },
+    {
+      "index": 38,
+      "stage": 19,
+      "job": 222,
+      "skill": 2221008,
+      "name": "Hero's Will",
+      "rank_one": {
+        "mpCon": 30,
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:07.584",
+        "job": 222,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:10.541",
+        "job": 222,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29969,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7194,
+          "time": "00:50:08.701",
+          "skill": 2221008,
+          "name": "Hero's Will",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 31,
+      "capture_sha256": "1894fedb946ee293ad0a7d220e801c613d672edb13369ac6ee810f82dd331d01"
+    },
+    {
+      "index": 39,
+      "stage": 21,
+      "job": 230,
+      "skill": 2301001,
+      "name": "Teleport",
+      "rank_one": {
+        "mpCon": 60
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:11.669",
+        "job": 230,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:14.534",
+        "job": 230,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "e7483e3f13a08ce01895849044bf16342f591d19d8aca916a2cf5dcabcf23b95"
+    },
+    {
+      "index": 40,
+      "stage": 22,
+      "job": 231,
+      "skill": 2311003,
+      "name": "Holy Symbol",
+      "rank_one": {
+        "mpCon": 51
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:15.666",
+        "job": 231,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:18.529",
+        "job": 231,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29949,
+        "buffs": [
+          2311003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7203,
+          "time": "00:50:16.799",
+          "skill": 2311003,
+          "name": "Holy Symbol",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 51,
+      "capture_sha256": "080f65a17a0ac22247b1211033484aec86e4c3aa104d1ac955d8e10de3345740"
+    },
+    {
+      "index": 41,
+      "stage": 22,
+      "job": 231,
+      "skill": 2311004,
+      "name": "Shining Ray",
+      "rank_one": {
+        "mpCon": 21
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:19.667",
+        "job": 231,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:22.531",
+        "job": 231,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29979,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7208,
+          "time": "00:50:20.816",
+          "skill": 2311004,
+          "name": "Shining Ray",
+          "request": "magic_attack",
+          "reported_targets": 2,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 21,
+      "capture_sha256": "3c50e46c3ee736882f86d3875d34e1a3fd9d6ad25e6f614369ecc4d8625089ab"
+    },
+    {
+      "index": 42,
+      "stage": 22,
+      "job": 231,
+      "skill": 2311006,
+      "name": "Summon Dragon",
+      "rank_one": {
+        "mpCon": 32,
+        "itemCon": 4006001,
+        "itemConNo": 1
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:23.685",
+        "job": 231,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:26.512",
+        "job": 231,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29968,
+        "buffs": [
+          2311006
+        ]
+      },
+      "requests": [
+        {
+          "line": 7213,
+          "time": "00:50:24.802",
+          "skill": 2311006,
+          "name": "Summon Dragon",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 32,
+      "capture_sha256": "558d7aa5437c2ea0b8e53a82396cc29b5c53f5e403dc42f21fd7374ec91156c0"
+    },
+    {
+      "index": 43,
+      "stage": 23,
+      "job": 232,
+      "skill": 2321000,
+      "name": "Maple Warrior",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:27.650",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:30.646",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": [
+          2321000
+        ]
+      },
+      "requests": [
+        {
+          "line": 7223,
+          "time": "00:50:28.778",
+          "skill": 2321000,
+          "name": "Maple Warrior",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "6042383b08e201ee5ad3a027ce9189fbca85ff7515b3d781aefc3e8a3e428c5a"
+    },
+    {
+      "index": 44,
+      "stage": 23,
+      "job": 232,
+      "skill": 2321001,
+      "name": "Big Bang",
+      "rank_one": {
+        "mpCon": 25
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:31.779",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:36.265",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29975,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7229,
+          "time": "00:50:34.733",
+          "skill": 2321001,
+          "name": "Big Bang",
+          "request": "magic_attack",
+          "reported_targets": 2,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 25,
+      "capture_sha256": "454ab23892050e18eeed2cfb00fec9215749bb79faba6a50c87ba6f8bdb71c3e"
+    },
+    {
+      "index": 45,
+      "stage": 23,
+      "job": 232,
+      "skill": 2321003,
+      "name": "Bahamut",
+      "rank_one": {
+        "mpCon": 13
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:37.382",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:40.248",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29987,
+        "buffs": [
+          2321003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7234,
+          "time": "00:50:38.527",
+          "skill": 2321003,
+          "name": "Bahamut",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 13,
+      "capture_sha256": "73e05f6c7fd2de9bbb0c990de6b2109bf311c249116a38ae5b2fc048b714ce8d"
+    },
+    {
+      "index": 46,
+      "stage": 23,
+      "job": 232,
+      "skill": 2321004,
+      "name": "Infinity",
+      "rank_one": {
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:41.365",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:44.235",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": [
+          2321004
+        ]
+      },
+      "requests": [
+        {
+          "line": 7239,
+          "time": "00:50:42.497",
+          "skill": 2321004,
+          "name": "Infinity",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "4504c6410fd78fed7b07f53a068ab05c8726a8465a5807ee6710d831d36c83e9"
+    },
+    {
+      "index": 47,
+      "stage": 23,
+      "job": 232,
+      "skill": 2321005,
+      "name": "Holy Shield",
+      "rank_one": {
+        "mpCon": 12,
+        "cooltime": 120
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:45.363",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:48.245",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29988,
+        "buffs": [
+          2321005
+        ]
+      },
+      "requests": [
+        {
+          "line": 7244,
+          "time": "00:50:46.513",
+          "skill": 2321005,
+          "name": "Holy Shield",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 12,
+      "capture_sha256": "88ebd15d3319b4038842b0d1e9ae2cc447141ba18cc59b84c9b1c3fca61203a8"
+    },
+    {
+      "index": 48,
+      "stage": 23,
+      "job": 232,
+      "skill": 2321007,
+      "name": "Angel Ray",
+      "rank_one": {
+        "mpCon": 16
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:49.387",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:52.254",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29984,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7249,
+          "time": "00:50:50.549",
+          "skill": 2321007,
+          "name": "Angel Ray",
+          "request": "magic_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 16,
+      "capture_sha256": "634cbd82984d757c7893ea2837df48aa91e7aacc6198f8cce22359fd90772179"
+    },
+    {
+      "index": 49,
+      "stage": 23,
+      "job": 232,
+      "skill": 2321008,
+      "name": "Genesis",
+      "rank_one": {
+        "mpCon": 2100
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:54.511",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:50:57.378",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 27900,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7256,
+          "time": "00:50:55.878",
+          "skill": 2321008,
+          "name": "Genesis",
+          "request": "magic_attack",
+          "reported_targets": 9,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 2100,
+      "capture_sha256": "3c8c91afa9620401da2424ab02ccd108b91c6915f84f4c379a873933b90b6a3d"
+    },
+    {
+      "index": 50,
+      "stage": 23,
+      "job": 232,
+      "skill": 2321009,
+      "name": "Hero's Will",
+      "rank_one": {
+        "mpCon": 30,
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:50:58.530",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:01.381",
+        "job": 232,
+        "weapon": 1372005,
+        "hp": 30000,
+        "mp": 29970,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7261,
+          "time": "00:50:59.639",
+          "skill": 2321009,
+          "name": "Hero's Will",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 30,
+      "capture_sha256": "48ee0fe5c8ea26ecc9fc2966cb70a514542da7195b57ea8d7ac14ffca8997bb1"
+    },
+    {
+      "index": 51,
+      "stage": 24,
+      "job": 300,
+      "skill": 0,
+      "name": "Normal attack",
+      "rank_one": null,
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:02.520",
+        "job": 300,
+        "weapon": 1452002,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:05.379",
+        "job": 300,
+        "weapon": 1452002,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7266,
+          "time": "00:51:03.711",
+          "skill": 0,
+          "name": "Normal attack",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "75a2d1db0731fcf4c90ac5acf5b678cb463081306ef4445cb146db6cb81db24a"
+    },
+    {
+      "index": 52,
+      "stage": 27,
+      "job": 312,
+      "skill": 3121000,
+      "name": "Maple Warrior",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:06.513",
+        "job": 312,
+        "weapon": 1452002,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:09.378",
+        "job": 312,
+        "weapon": 1452002,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": [
+          3121000
+        ]
+      },
+      "requests": [
+        {
+          "line": 7271,
+          "time": "00:51:07.647",
+          "skill": 3121000,
+          "name": "Maple Warrior",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "f23f64a75ae39dca9d227bcc8eeccaa3a37d59cfae7e4ad29a8d97898e32f759"
+    },
+    {
+      "index": 53,
+      "stage": 27,
+      "job": 312,
+      "skill": 3121002,
+      "name": "Sharp Eyes",
+      "rank_one": {
+        "mpCon": 29
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:10.514",
+        "job": 312,
+        "weapon": 1452002,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:13.379",
+        "job": 312,
+        "weapon": 1452002,
+        "hp": 30000,
+        "mp": 29971,
+        "buffs": [
+          3121002
+        ]
+      },
+      "requests": [
+        {
+          "line": 7276,
+          "time": "00:51:11.648",
+          "skill": 3121002,
+          "name": "Sharp Eyes",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 29,
+      "capture_sha256": "fccbbf3ac6454b274dda0e0624a2c381471c556119b13728bbba3cf442a1a2ed"
+    },
+    {
+      "index": 54,
+      "stage": 27,
+      "job": 312,
+      "skill": 3121008,
+      "name": "Concentrate",
+      "rank_one": {
+        "mpCon": 11,
+        "cooltime": 360
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:14.513",
+        "job": 312,
+        "weapon": 1452002,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:17.381",
+        "job": 312,
+        "weapon": 1452002,
+        "hp": 30000,
+        "mp": 29989,
+        "buffs": [
+          3121008
+        ]
+      },
+      "requests": [
+        {
+          "line": 7281,
+          "time": "00:51:15.646",
+          "skill": 3121008,
+          "name": "Concentrate",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 11,
+      "capture_sha256": "d6136de199e735e29e33ecd928bc96e8476d234ee5e7a23e8253a3ebc7dfdea3"
+    },
+    {
+      "index": 55,
+      "stage": 28,
+      "job": 300,
+      "skill": 0,
+      "name": "Normal attack",
+      "rank_one": null,
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:18.520",
+        "job": 300,
+        "weapon": 1462001,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:21.380",
+        "job": 300,
+        "weapon": 1462001,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7286,
+          "time": "00:51:19.702",
+          "skill": 0,
+          "name": "Normal attack",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "83158086c98e5294684312257289b94fc7edec039613c4167d99f9edc35aa6a4"
+    },
+    {
+      "index": 56,
+      "stage": 31,
+      "job": 322,
+      "skill": 3221000,
+      "name": "Maple Warrior",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:22.516",
+        "job": 322,
+        "weapon": 1462001,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:25.380",
+        "job": 322,
+        "weapon": 1462001,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": [
+          3221000
+        ]
+      },
+      "requests": [
+        {
+          "line": 7291,
+          "time": "00:51:23.649",
+          "skill": 3221000,
+          "name": "Maple Warrior",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "a18e86640081507c61b09237275ff67402a5e5a5b328d90aca70e9ee48f0aebe"
+    },
+    {
+      "index": 57,
+      "stage": 31,
+      "job": 322,
+      "skill": 3221001,
+      "name": "Piercing Arrow",
+      "rank_one": {
+        "mpCon": 18
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:26.514",
+        "job": 322,
+        "weapon": 1462001,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:30.987",
+        "job": 322,
+        "weapon": 1462001,
+        "hp": 30000,
+        "mp": 29982,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7297,
+          "time": "00:51:29.461",
+          "skill": 3221001,
+          "name": "Piercing Arrow",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 18,
+      "capture_sha256": "9205aac24cad79e9676bb4f456fa56fd73dbfbd35c635739129c0f8639e99e90"
+    },
+    {
+      "index": 58,
+      "stage": 32,
+      "job": 400,
+      "skill": 0,
+      "name": "Normal attack",
+      "rank_one": null,
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:32.119",
+        "job": 400,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:35.013",
+        "job": 400,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7302,
+          "time": "00:51:33.270",
+          "skill": 0,
+          "name": "Normal attack",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "850724a361be2af90d508c4c0aa5adb4013250dd6025915269a9d13e298ae434"
+    },
+    {
+      "index": 59,
+      "stage": 32,
+      "job": 400,
+      "skill": 4001334,
+      "name": "Double Stab",
+      "rank_one": {
+        "mpCon": 8
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:36.150",
+        "job": 400,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:39.014",
+        "job": 400,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 29992,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7307,
+          "time": "00:51:37.295",
+          "skill": 4001334,
+          "name": "Double Stab",
+          "request": "melee_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 2
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 8,
+      "capture_sha256": "3113c12a74d4fb6e6372b8cba44014050ef58d54f23b4971331469e96e3acf00"
+    },
+    {
+      "index": 60,
+      "stage": 32,
+      "job": 400,
+      "skill": 4001344,
+      "name": "Lucky Seven",
+      "rank_one": {
+        "mpCon": 8,
+        "bulletCount": 2
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:40.148",
+        "job": 400,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:43.013",
+        "job": 400,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 29992,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7312,
+          "time": "00:51:41.285",
+          "skill": 4001344,
+          "name": "Lucky Seven",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 2
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 8,
+      "capture_sha256": "5f23cd2c1aadd0ca170d71c344d28b19b06ce8e4f6588d43c8d686ddba5bc6e8"
+    },
+    {
+      "index": 61,
+      "stage": 33,
+      "job": 410,
+      "skill": 4101003,
+      "name": "Claw Booster",
+      "rank_one": {
+        "hpCon": 29,
+        "mpCon": 29
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:44.148",
+        "job": 410,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:47.056",
+        "job": 410,
+        "weapon": 1472000,
+        "hp": 29971,
+        "mp": 29971,
+        "buffs": [
+          4101003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7317,
+          "time": "00:51:45.319",
+          "skill": 4101003,
+          "name": "Claw Booster",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 29,
+      "mp_spent_net": 29,
+      "capture_sha256": "4ed96ce10774518a34a73f47b9fc7dc5504b5498c9c1646dcca6a80a49791585"
+    },
+    {
+      "index": 62,
+      "stage": 33,
+      "job": 410,
+      "skill": 4101004,
+      "name": "Haste",
+      "rank_one": {
+        "mpCon": 15
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:48.186",
+        "job": 410,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:51.044",
+        "job": 410,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 29985,
+        "buffs": [
+          4101004
+        ]
+      },
+      "requests": [
+        {
+          "line": 7322,
+          "time": "00:51:49.312",
+          "skill": 4101004,
+          "name": "Haste",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 15,
+      "capture_sha256": "ee44a5b16ef0c819420e620ab1c6b5b93633eb6dfa0a8cfadc6f804b116c7424"
+    },
+    {
+      "index": 63,
+      "stage": 33,
+      "job": 410,
+      "skill": 4101005,
+      "name": "Drain",
+      "rank_one": {
+        "mpCon": 12
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:52.179",
+        "job": 410,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:55.047",
+        "job": 410,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 29988,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7327,
+          "time": "00:51:53.337",
+          "skill": 4101005,
+          "name": "Drain",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 12,
+      "capture_sha256": "5be1f22dc9ce1987f9ab1d3aabfbd4442f8477090c94036967e0b022ce2bf1e0"
+    },
+    {
+      "index": 64,
+      "stage": 34,
+      "job": 411,
+      "skill": 4111001,
+      "name": "Meso Up",
+      "rank_one": {
+        "mpCon": 45
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:51:56.180",
+        "job": 411,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:51:59.026",
+        "job": 411,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 29955,
+        "buffs": [
+          4111001
+        ]
+      },
+      "requests": [
+        {
+          "line": 7332,
+          "time": "00:51:57.313",
+          "skill": 4111001,
+          "name": "Meso Up",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 45,
+      "capture_sha256": "b5ac40df88a2dce9ac397983eba1e5ca9b9d7abee0243d3f89d1dbe014bcd3fe"
+    },
+    {
+      "index": 65,
+      "stage": 34,
+      "job": 411,
+      "skill": 4111003,
+      "name": "Shadow Web",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:00.161",
+        "job": 411,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:03.009",
+        "job": 411,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7337,
+          "time": "00:52:01.296",
+          "skill": 4111003,
+          "name": "Shadow Web",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "5d6a013f8bf825af4c9afc64519c1199f2cef01ceb1ceb4c0f86f9d024317693"
+    },
+    {
+      "index": 66,
+      "stage": 34,
+      "job": 411,
+      "skill": 4111006,
+      "name": "Flash Jump",
+      "rank_one": {
+        "mpCon": 60
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:04.147",
+        "job": 411,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:07.064",
+        "job": 411,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "95311b9ae04cc17f8d322eb7c6206530b9d84700ece357a387af78f2f7cd72c9"
+    },
+    {
+      "index": 67,
+      "stage": 35,
+      "job": 412,
+      "skill": 4121000,
+      "name": "Maple Warrior",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:08.179",
+        "job": 412,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:11.041",
+        "job": 412,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": [
+          4121000
+        ]
+      },
+      "requests": [
+        {
+          "line": 7346,
+          "time": "00:52:09.311",
+          "skill": 4121000,
+          "name": "Maple Warrior",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "a0779f8fd836f16d14b40170c5ac256218eaa676d5487dc35ce5db90a3e0ada5"
+    },
+    {
+      "index": 68,
+      "stage": 35,
+      "job": 412,
+      "skill": 4121003,
+      "name": "Taunt",
+      "rank_one": {
+        "mpCon": 21
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:12.175",
+        "job": 412,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:15.044",
+        "job": 412,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 29979,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7351,
+          "time": "00:52:13.358",
+          "skill": 4121003,
+          "name": "Taunt",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 21,
+      "capture_sha256": "c2ccd1c80742b457a06c428517db19a6c10bd90dbf07139ccee4f2d2aa1c438c"
+    },
+    {
+      "index": 69,
+      "stage": 36,
+      "job": 400,
+      "skill": 4001003,
+      "name": "Dark Sight",
+      "rank_one": {
+        "mpCon": 24
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:16.248",
+        "job": 400,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:19.060",
+        "job": 400,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 29976,
+        "buffs": [
+          4001003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7356,
+          "time": "00:52:17.309",
+          "skill": 4001003,
+          "name": "Dark Sight",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 24,
+      "capture_sha256": "126eddf31d97182d32be4e4f880afdf82da2b7491b31338f5695fb28978302ca"
+    },
+    {
+      "index": 70,
+      "stage": 36,
+      "job": 400,
+      "skill": 4001344,
+      "name": "Lucky Seven",
+      "rank_one": {
+        "mpCon": 8,
+        "bulletCount": 2
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:20.198",
+        "job": 400,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:23.068",
+        "job": 400,
+        "weapon": 1472000,
+        "hp": 30000,
+        "mp": 29992,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7361,
+          "time": "00:52:21.347",
+          "skill": 4001344,
+          "name": "Lucky Seven",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 2
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 8,
+      "capture_sha256": "36fbd5133607ff4909622d9ff0174f12f64ec52dd8323c3fa9a2a30d9c6b2ac7"
+    },
+    {
+      "index": 71,
+      "stage": 37,
+      "job": 420,
+      "skill": 4201003,
+      "name": "Haste",
+      "rank_one": {
+        "mpCon": 15
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:24.193",
+        "job": 420,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:27.081",
+        "job": 420,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 29985,
+        "buffs": [
+          4201003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7366,
+          "time": "00:52:25.344",
+          "skill": 4201003,
+          "name": "Haste",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 15,
+      "capture_sha256": "dc5ae1629dbfb8ae27ea05a80ce516b2ce8480909a0441a309e8803e73af9fdb"
+    },
+    {
+      "index": 72,
+      "stage": 38,
+      "job": 421,
+      "skill": 4211001,
+      "name": "Chakra",
+      "rank_one": {
+        "mpCon": 15
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:28.215",
+        "job": 421,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:31.062",
+        "job": 421,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "b1092408c1793ba692af61d695b52904b5bbb1b81b2889543432be546ed6c560"
+    },
+    {
+      "index": 73,
+      "stage": 38,
+      "job": 421,
+      "skill": 4211002,
+      "name": "Assaulter",
+      "rank_one": {
+        "mpCon": 12
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:32.195",
+        "job": 421,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:35.060",
+        "job": 421,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "523c0f1cd2d47e003f19136a9755f9bae1e3549d68ac2476f6430639b2572667"
+    },
+    {
+      "index": 74,
+      "stage": 39,
+      "job": 422,
+      "skill": 4221000,
+      "name": "Maple Warrior",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:36.178",
+        "job": 422,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:39.062",
+        "job": 422,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": [
+          4221000
+        ]
+      },
+      "requests": [
+        {
+          "line": 7379,
+          "time": "00:52:37.312",
+          "skill": 4221000,
+          "name": "Maple Warrior",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "e084db4386834819070b2d93ffaa0df076f7973669850bb4c734b51c33757c03"
+    },
+    {
+      "index": 75,
+      "stage": 39,
+      "job": 422,
+      "skill": 4221001,
+      "name": "Assassinate",
+      "rank_one": {
+        "mpCon": 21
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:40.196",
+        "job": 422,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:43.045",
+        "job": 422,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "90fd1a6d2064b466592900fa2667d2e44445c6730794dde95a2a6178dac01645"
+    },
+    {
+      "index": 76,
+      "stage": 39,
+      "job": 422,
+      "skill": 4221006,
+      "name": "Smokescreen",
+      "rank_one": {
+        "mpCon": 16,
+        "cooltime": 600
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:44.195",
+        "job": 422,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:47.027",
+        "job": 422,
+        "weapon": 1332000,
+        "hp": 30000,
+        "mp": 29984,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7388,
+          "time": "00:52:45.303",
+          "skill": 4221006,
+          "name": "Smokescreen",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 16,
+      "capture_sha256": "78998af0c349f4c56f2442f8dd5867f47580b7ca3b2dc640410f9ded90c9e9ef"
+    },
+    {
+      "index": 77,
+      "stage": 40,
+      "job": 500,
+      "skill": 5001003,
+      "name": "Double Shot",
+      "rank_one": {
+        "mpCon": 4,
+        "bulletCount": 2
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:48.164",
+        "job": 500,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:51.043",
+        "job": 500,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29987,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 13,
+      "capture_sha256": "07fb4ff8c64d6f0f80371395563abcbb8b215f9fbeda96f6a1dc4a2f8acdf690"
+    },
+    {
+      "index": 78,
+      "stage": 42,
+      "job": 511,
+      "skill": 5111002,
+      "name": "Energy Blast",
+      "rank_one": {},
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:52.195",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:55.065",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "62850f32aad7ccbbed1ecfaf6bdeabcb9541ae1ab5398c39d63d6abcccc6d3d8"
+    },
+    {
+      "index": 79,
+      "stage": 42,
+      "job": 511,
+      "skill": 5111004,
+      "name": "Energy Drain",
+      "rank_one": {},
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:52:56.179",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:52:59.059",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "80c2a355afa61062762a0cc8eb9e333fab186e0b4cd6a19cd74e84db704ea613"
+    },
+    {
+      "index": 80,
+      "stage": 42,
+      "job": 511,
+      "skill": 5111005,
+      "name": "Transformation",
+      "rank_one": {
+        "mpCon": 22,
+        "cooltime": 550
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:00.269",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:03.107",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 29978,
+        "buffs": [
+          5111005
+        ]
+      },
+      "requests": [
+        {
+          "line": 7406,
+          "time": "00:53:01.362",
+          "skill": 5111005,
+          "name": "Transformation",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 22,
+      "capture_sha256": "951da20231621ac19b0364df9dc3151b58406e71f31e174456df36b7209e2136"
+    },
+    {
+      "index": 81,
+      "stage": 42,
+      "job": 511,
+      "skill": 5111006,
+      "name": "Shockwave",
+      "rank_one": {
+        "mpCon": 18
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:04.261",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:07.186",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "a4a91c40924e8a765682eb062e5fd42af08536941c9919a38f097cc8f28ee3f0"
+    },
+    {
+      "index": 82,
+      "stage": 43,
+      "job": 512,
+      "skill": 5121000,
+      "name": "Maple Warrior",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:08.333",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:11.196",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": [
+          5121000
+        ]
+      },
+      "requests": [
+        {
+          "line": 7415,
+          "time": "00:53:09.453",
+          "skill": 5121000,
+          "name": "Maple Warrior",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "7679dbf62f3b075d2511609b212816ba17252511834ac5c48b6f683db4660aec"
+    },
+    {
+      "index": 83,
+      "stage": 43,
+      "job": 512,
+      "skill": 5121001,
+      "name": "Dragon Strike",
+      "rank_one": {
+        "mpCon": 21
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:12.330",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:15.207",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 29979,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7420,
+          "time": "00:53:13.566",
+          "skill": 5121001,
+          "name": "Dragon Strike",
+          "request": "melee_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 21,
+      "capture_sha256": "ddb64863149e79b6d2b6abe38a89ad66a4473634e21bdc9c7f5bc83021f94dd2"
+    },
+    {
+      "index": 84,
+      "stage": 43,
+      "job": 512,
+      "skill": 5121002,
+      "name": "Energy Orb",
+      "rank_one": {},
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:16.360",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:19.310",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "4925ed9b52cca740ed9028420e55eb2c01ecf2cd424f2ab5d504578ecb9a846f"
+    },
+    {
+      "index": 85,
+      "stage": 43,
+      "job": 512,
+      "skill": 5121005,
+      "name": "Snatch",
+      "rank_one": {
+        "mpCon": 11
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:20.433",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:23.274",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "60709197f4847c42d28117f898f9398850f6c8cbccfddc5eb20b502444459d30"
+    },
+    {
+      "index": 86,
+      "stage": 43,
+      "job": 512,
+      "skill": 5121007,
+      "name": "Barrage",
+      "rank_one": {
+        "mpCon": 21
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:24.445",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:27.274",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "b9ba94fa4d527296b353b71142b9a13ef1d8f6f8686a55888461b8619941c810"
+    },
+    {
+      "index": 87,
+      "stage": 43,
+      "job": 512,
+      "skill": 5121009,
+      "name": "Speed Infusion",
+      "rank_one": {
+        "hpCon": 78,
+        "mpCon": 78
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:28.412",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:31.276",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 29922,
+        "mp": 29922,
+        "buffs": [
+          5121009
+        ]
+      },
+      "requests": [
+        {
+          "line": 7437,
+          "time": "00:53:29.555",
+          "skill": 5121009,
+          "name": "Speed Infusion",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 78,
+      "mp_spent_net": 78,
+      "capture_sha256": "28e79a3804d81f20b1bca62b744d35d76fc280da7034089f56ba90b72b1e9553"
+    },
+    {
+      "index": 88,
+      "stage": 43,
+      "job": 512,
+      "skill": 5121010,
+      "name": "Time Leap",
+      "rank_one": {
+        "mpCon": 195,
+        "cooltime": 2940
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:32.413",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:35.277",
+        "job": 512,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 29805,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7442,
+          "time": "00:53:33.555",
+          "skill": 5121010,
+          "name": "Time Leap",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 195,
+      "capture_sha256": "2a3f589781ce30fbe78dd76e9aa8d50b6e2636a8b438d6b8a85f9d7de251e807"
+    },
+    {
+      "index": 89,
+      "stage": 44,
+      "job": 500,
+      "skill": 0,
+      "name": "Normal attack",
+      "rank_one": null,
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:36.487",
+        "job": 500,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:39.329",
+        "job": 500,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7447,
+          "time": "00:53:37.614",
+          "skill": 0,
+          "name": "Normal attack",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "7b32b2a27a88caf50c3060b1e4c1a02c84610087994d7efa085250e4e3a52520"
+    },
+    {
+      "index": 90,
+      "stage": 44,
+      "job": 500,
+      "skill": 5001003,
+      "name": "Double Shot",
+      "rank_one": {
+        "mpCon": 4,
+        "bulletCount": 2
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:40.464",
+        "job": 500,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:43.329",
+        "job": 500,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29987,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 13,
+      "capture_sha256": "4254310ff4e2205f155a1bf08e196ab4b9ca6d1aefc1c336cd05a593ef54294b"
+    },
+    {
+      "index": 91,
+      "stage": 45,
+      "job": 520,
+      "skill": 5201002,
+      "name": "Grenade",
+      "rank_one": {
+        "mpCon": 15
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:44.460",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:48.942",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29985,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7459,
+          "time": "00:53:48.220",
+          "skill": 5201002,
+          "name": "Grenade",
+          "request": "melee_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 15,
+      "capture_sha256": "07ed3051d3fc777be0b656c65bd6348ee2341a444af29a03ea177178a635a39c"
+    },
+    {
+      "index": 92,
+      "stage": 45,
+      "job": 520,
+      "skill": 5201003,
+      "name": "Gun Booster",
+      "rank_one": {
+        "hpCon": 29,
+        "mpCon": 29
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:50.077",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:52.942",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 29971,
+        "mp": 29971,
+        "buffs": [
+          5201003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7464,
+          "time": "00:53:51.194",
+          "skill": 5201003,
+          "name": "Gun Booster",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 29,
+      "mp_spent_net": 29,
+      "capture_sha256": "2ab2607d67ef3e5ef55065a11af1e1bdcb639dbde21e8d2fb6a1966ba49dc3b8"
+    },
+    {
+      "index": 93,
+      "stage": 45,
+      "job": 520,
+      "skill": 5201004,
+      "name": "Blank Shot",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:54.074",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:53:56.969",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7469,
+          "time": "00:53:55.220",
+          "skill": 5201004,
+          "name": "Blank Shot",
+          "request": "melee_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "5ece5b5b30398f52a16807fa3314b7f4a4bc55c175c14445e66cb6a46185bab2"
+    },
+    {
+      "index": 94,
+      "stage": 45,
+      "job": 520,
+      "skill": 5201005,
+      "name": "Wings",
+      "rank_one": {
+        "mpCon": 50
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:53:58.094",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:54:00.998",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29950,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7474,
+          "time": "00:53:59.226",
+          "skill": 5201005,
+          "name": "Wings",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 50,
+      "capture_sha256": "fcf23ec6d27a759a58b22495ed9867981eda9a0e300e008e9f48c94b6b32e065"
+    },
+    {
+      "index": 95,
+      "stage": 45,
+      "job": 520,
+      "skill": 5201006,
+      "name": "Recoil Shot",
+      "rank_one": {
+        "mpCon": 14
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:54:02.109",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:54:35.919",
+        "job": 520,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29995,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7479,
+          "time": "00:54:03.251",
+          "skill": 5201006,
+          "name": "Recoil Shot",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": null,
+      "mp_spent_net": null,
+      "delayed_snapshot": true,
+      "capture_sha256": "ed37be13af6b939ac8e2753a70d0a923485ad053052d5b63528c97cd4cedd403"
+    },
+    {
+      "index": 96,
+      "stage": 46,
+      "job": 521,
+      "skill": 5211001,
+      "name": "Octopus",
+      "rank_one": {
+        "mpCon": 11,
+        "cooltime": 10
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:09.263",
+        "job": 521,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:12.140",
+        "job": 521,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29974,
+        "buffs": [
+          5220002
+        ]
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 26,
+      "capture_sha256": "09d66d4e6ce0237355d80230eb7e0954d2dbaabf0f1291aeee779c1d31abe85c"
+    },
+    {
+      "index": 97,
+      "stage": 46,
+      "job": 521,
+      "skill": 5211004,
+      "name": "Flamethrower",
+      "rank_one": {
+        "mpCon": 25
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:13.294",
+        "job": 521,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:16.144",
+        "job": 521,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29975,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7519,
+          "time": "00:58:14.416",
+          "skill": 5211004,
+          "name": "Flamethrower",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 25,
+      "capture_sha256": "ad5f0af34d7ddf3ce851a34088ec22cd0f803fc7875e8eeace2c16592fc799ad"
+    },
+    {
+      "index": 98,
+      "stage": 46,
+      "job": 521,
+      "skill": 5211005,
+      "name": "Ice Splitter",
+      "rank_one": {
+        "mpCon": 25
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:17.276",
+        "job": 521,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:20.153",
+        "job": 521,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29975,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7524,
+          "time": "00:58:18.422",
+          "skill": 5211005,
+          "name": "Ice Splitter",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 25,
+      "capture_sha256": "c4eaf856940e728236792a517e8aa1b390bfee8fa1196628a939dba744513ef2"
+    },
+    {
+      "index": 99,
+      "stage": 46,
+      "job": 521,
+      "skill": 5211006,
+      "name": "Homing Beacon",
+      "rank_one": {
+        "mpCon": 20
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:21.278",
+        "job": 521,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:24.133",
+        "job": 521,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29965,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 35,
+      "capture_sha256": "9c3fcb0e33a3a42caa1124dababb5c077d3abaaa8cbed89322a86164a3cf2c55"
+    },
+    {
+      "index": 100,
+      "stage": 47,
+      "job": 522,
+      "skill": 5221000,
+      "name": "Maple Warrior",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:25.269",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:28.143",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": [
+          5221000
+        ]
+      },
+      "requests": [
+        {
+          "line": 7534,
+          "time": "00:58:26.404",
+          "skill": 5221000,
+          "name": "Maple Warrior",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "6483274ec805f55869805cbbe42056a1e1422e92ef8a484f887dd216441d3b6b"
+    },
+    {
+      "index": 101,
+      "stage": 47,
+      "job": 522,
+      "skill": 5221003,
+      "name": "Aerial Strike",
+      "rank_one": {
+        "mpCon": 31,
+        "cooltime": 5
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:29.277",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:32.159",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29969,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7539,
+          "time": "00:58:30.656",
+          "skill": 5221003,
+          "name": "Aerial Strike",
+          "request": "melee_attack",
+          "reported_targets": 5,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 31,
+      "capture_sha256": "1bfc69cee547377f8cd7975ec7c4d2095f3c2a7af87b8c96b02668acdffcf7f9"
+    },
+    {
+      "index": 102,
+      "stage": 47,
+      "job": 522,
+      "skill": 5221004,
+      "name": "Rapid Fire",
+      "rank_one": {
+        "mpCon": 6
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:33.274",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:37.734",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29904,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7545,
+          "time": "00:58:34.423",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7546,
+          "time": "00:58:34.519",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7547,
+          "time": "00:58:34.628",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7548,
+          "time": "00:58:34.737",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7549,
+          "time": "00:58:34.862",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7550,
+          "time": "00:58:34.991",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7551,
+          "time": "00:58:35.104",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7552,
+          "time": "00:58:35.217",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7553,
+          "time": "00:58:35.336",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7554,
+          "time": "00:58:35.461",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7555,
+          "time": "00:58:35.575",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7556,
+          "time": "00:58:35.707",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7557,
+          "time": "00:58:35.824",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7558,
+          "time": "00:58:35.938",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7559,
+          "time": "00:58:36.056",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        },
+        {
+          "line": 7560,
+          "time": "00:58:36.171",
+          "skill": 5221004,
+          "name": "Rapid Fire",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 96,
+      "capture_sha256": "86468c830d63e49436ae93bdeec358990ed1b6c207e879620501a1ac908ced97"
+    },
+    {
+      "index": 103,
+      "stage": 47,
+      "job": 522,
+      "skill": 5221007,
+      "name": "Battleship Cannon",
+      "rank_one": {
+        "mpCon": 22,
+        "bulletCount": 3
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:38.870",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:41.754",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "1cab0e3a0bdd7ff6d63411d9686d9c037ae5e1be81efdf97c84245a914765177"
+    },
+    {
+      "index": 104,
+      "stage": 47,
+      "job": 522,
+      "skill": 5221008,
+      "name": "Battleship Torpedo",
+      "rank_one": {
+        "mpCon": 22
+      },
+      "state": "no_matching_request",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:42.886",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:45.757",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 0,
+      "capture_sha256": "a144ea90bab35c8a1773d6eb83b45c242ac35f45571b6f05e70b3458b59eff7d"
+    },
+    {
+      "index": 105,
+      "stage": 47,
+      "job": 522,
+      "skill": 5221009,
+      "name": "Hypnotize",
+      "rank_one": {
+        "mpCon": 31
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:46.888",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:58:49.744",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29969,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7574,
+          "time": "00:58:48.037",
+          "skill": 5221009,
+          "name": "Hypnotize",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 31,
+      "capture_sha256": "09e5f140f178aed4739397d2bd5ebf0ac8dd16eb592a5e578b5e2bea278336bb"
+    },
+    {
+      "index": 106,
+      "stage": 48,
+      "job": 2100,
+      "skill": 21001001,
+      "name": "Combat Step",
+      "rank_one": {
+        "mpCon": 1
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "00:58:50.879",
+        "job": 2100,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "00:59:17.104",
+        "job": 2100,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "requests": [
+        {
+          "line": 7579,
+          "time": "00:58:52.037",
+          "skill": 21001001,
+          "name": "Combat Step",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": null,
+      "mp_spent_net": null,
+      "delayed_snapshot": true,
+      "capture_sha256": "479ee1fb897655f89a53f7cd08062d256f76dffc02c972b9f227bef02ccead70"
+    },
+    {
+      "index": 107,
+      "stage": 48,
+      "job": 2100,
+      "skill": 21001003,
+      "name": "Polearm Booster",
+      "rank_one": {
+        "hpCon": 29,
+        "mpCon": 29
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "01:00:22.539",
+        "job": 2100,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:00:25.361",
+        "job": 2100,
+        "weapon": 1442000,
+        "hp": 29971,
+        "mp": 29971,
+        "buffs": [
+          21001003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7590,
+          "time": "01:00:23.588",
+          "skill": 21001003,
+          "name": "Polearm Booster",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 29,
+      "mp_spent_net": 29,
+      "capture_sha256": "62f6a1e696f263cc0ca5a35c0734b58000513dec5f1b84b4c2e2cc9b391d4cdb"
+    },
+    {
+      "index": 108,
+      "stage": 49,
+      "job": 2110,
+      "skill": 21101003,
+      "name": "Body Pressure",
+      "rank_one": {
+        "mpCon": 40
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "01:00:26.491",
+        "job": 2110,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:00:29.367",
+        "job": 2110,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 29960,
+        "buffs": [
+          21101003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7595,
+          "time": "01:00:27.629",
+          "skill": 21101003,
+          "name": "Body Pressure",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 40,
+      "capture_sha256": "9c6d2e40c74a33ff945a8e22da09e5574f1b9721b15b205a1d5e24bd9583c828"
+    },
+    {
+      "index": 109,
+      "stage": 50,
+      "job": 2111,
+      "skill": 21111001,
+      "name": "Smart Knockback",
+      "rank_one": {
+        "mpCon": 60
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "01:00:30.494",
+        "job": 2111,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:00:33.351",
+        "job": 2111,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 29940,
+        "buffs": [
+          21111001
+        ]
+      },
+      "requests": [
+        {
+          "line": 7600,
+          "time": "01:00:31.618",
+          "skill": 21111001,
+          "name": "Smart Knockback",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 60,
+      "capture_sha256": "3a53a87b79ed31ab898bcf6c29976ff9d753f850f68f57895b6bb8f4f88d0d0a"
+    },
+    {
+      "index": 110,
+      "stage": 50,
+      "job": 2111,
+      "skill": 21111005,
+      "name": "Snow Charge",
+      "rank_one": {
+        "mpCon": 25
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "01:00:34.504",
+        "job": 2111,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:00:37.383",
+        "job": 2111,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 29975,
+        "buffs": [
+          21111005
+        ]
+      },
+      "requests": [
+        {
+          "line": 7605,
+          "time": "01:00:35.616",
+          "skill": 21111005,
+          "name": "Snow Charge",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 25,
+      "capture_sha256": "414f8413c6f1ad5a3fc8ad7b39c81d58e0ea16f56033f3da8c0d5672be1f8f08"
+    },
+    {
+      "index": 111,
+      "stage": 51,
+      "job": 2112,
+      "skill": 21121000,
+      "name": "Maple Warrior",
+      "rank_one": {
+        "mpCon": 10
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "01:00:38.518",
+        "job": 2112,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:00:41.383",
+        "job": 2112,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 29990,
+        "buffs": [
+          21121000
+        ]
+      },
+      "requests": [
+        {
+          "line": 7610,
+          "time": "01:00:39.649",
+          "skill": 21121000,
+          "name": "Maple Warrior",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 10,
+      "capture_sha256": "d69b3b5a1d89d4bd178379bd6829a11db0616ff032f7e97dec62c433e3de90b8"
+    },
+    {
+      "index": 112,
+      "stage": 51,
+      "job": 2112,
+      "skill": 21121003,
+      "name": "Freeze Standing",
+      "rank_one": {
+        "mpCon": 30
+      },
+      "state": "request_observed",
+      "run": "retry2",
+      "wasm_sha256": "1d975e957e94b50a8cd2432c5c9a5321d10373501cc7eb7281f319aad27b8092",
+      "before": {
+        "time": "01:00:42.536",
+        "job": 2112,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:00:45.422",
+        "job": 2112,
+        "weapon": 1442000,
+        "hp": 30000,
+        "mp": 29970,
+        "buffs": [
+          21121003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7615,
+          "time": "01:00:43.672",
+          "skill": 21121003,
+          "name": "Freeze Standing",
+          "request": "special_move",
+          "requested_rank": 1
+        }
+      ],
+      "new_buff": true,
+      "hp_spent_net": 0,
+      "mp_spent_net": 30,
+      "capture_sha256": "b59477f63b3940857e42c3469cbbf6ab91721e8bc96b9a1ec41e4d0a02070a26"
+    }
+  ],
+  "conditional_retests": [
+    {
+      "index": 10,
+      "stage": 6,
+      "name": "Charged Blow",
+      "skill": 1211002,
+      "request_order": [
+        1211003,
+        1211002
+      ],
+      "capture_sha256": "a156b20e88a59c46bada78a5a824f0e7907eb6efab48a1634c7547c1adb8c91a",
+      "before": {
+        "time": "01:00:53.489",
+        "job": 121,
+        "weapon": 1302000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:01:03.741",
+        "job": 121,
+        "weapon": 1302000,
+        "hp": 29985,
+        "mp": 29963,
+        "buffs": [
+          1211003
+        ]
+      },
+      "requests": [
+        {
+          "line": 7621,
+          "time": "01:00:59.064",
+          "skill": 1211002,
+          "name": "Charged Blow",
+          "request": "melee_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 15,
+      "mp_spent_net": 37
+    },
+    {
+      "index": 81,
+      "stage": 42,
+      "name": "Shockwave",
+      "skill": 5111006,
+      "request_order": [
+        5111005,
+        5111006
+      ],
+      "capture_sha256": "b859b98f6dc1a95a1020c3b6b686013c0d886eed99a3cac02671378041b5fd0d",
+      "before": {
+        "time": "01:01:07.766",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:01:19.163",
+        "job": 511,
+        "weapon": 1482000,
+        "hp": 30000,
+        "mp": 29960,
+        "buffs": [
+          5111005
+        ]
+      },
+      "requests": [
+        {
+          "line": 7628,
+          "time": "01:01:14.303",
+          "skill": 5111006,
+          "name": "Shockwave",
+          "request": "melee_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 40
+    },
+    {
+      "index": 103,
+      "stage": 47,
+      "name": "Battleship Cannon",
+      "skill": 5221007,
+      "request_order": [
+        5221006,
+        5221007
+      ],
+      "capture_sha256": "56980f2994a822dedceb55bd65922ce4dc65892205d820ec892825e800a326dd",
+      "before": {
+        "time": "01:01:22.961",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:01:33.209",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29956,
+        "buffs": [
+          5221006
+        ]
+      },
+      "requests": [
+        {
+          "line": 7635,
+          "time": "01:01:28.567",
+          "skill": 5221007,
+          "name": "Battleship Cannon",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 3
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 44
+    },
+    {
+      "index": 104,
+      "stage": 47,
+      "name": "Battleship Torpedo",
+      "skill": 5221008,
+      "request_order": [
+        5221006,
+        5221008
+      ],
+      "capture_sha256": "d2637e85f7571e9db98739b32229f3c3db032c96512a470ee319c86ab87eee28",
+      "before": {
+        "time": "01:01:37.250",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 30000,
+        "buffs": []
+      },
+      "after": {
+        "time": "01:01:47.678",
+        "job": 522,
+        "weapon": 1492000,
+        "hp": 30000,
+        "mp": 29956,
+        "buffs": [
+          5221006
+        ]
+      },
+      "requests": [
+        {
+          "line": 7642,
+          "time": "01:01:43.007",
+          "skill": 5221008,
+          "name": "Battleship Torpedo",
+          "request": "ranged_attack",
+          "reported_targets": 0,
+          "reported_hits_per_target": 1
+        }
+      ],
+      "new_buff": false,
+      "hp_spent_net": 0,
+      "mp_spent_net": 44
+    }
+  ],
+  "conditional_note": "Both keys are inside the same window. HP and MP are combined net changes. Request order includes prerequisite skills.",
+  "matched_indices": [
+    0,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    34,
+    35,
+    36,
+    37,
+    38,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    67,
+    68,
+    69,
+    70,
+    71,
+    74,
+    76,
+    80,
+    81,
+    82,
+    83,
+    87,
+    88,
+    89,
+    91,
+    92,
+    93,
+    94,
+    95,
+    97,
+    98,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "status": "passed",
+  "scope": "wasm_audio_component",
+  "source": {
+    "recomp_kit_commit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+    "binary_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+    "capture_sha256": "a3cd8cc533533dacbcbdee05928932344a04eae8865962f6c573fca171da3087",
+    "clips_seconds": {
+      "logo": 2.5,
+      "title": 22
+    },
+    "frames_per_clip": 12000
+  },
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "cross_origin_isolated": true,
+  "context_before": "suspended",
+  "pre_activation_rms": 0,
+  "synthetic_click_blocked": true,
+  "gesture": {
+    "trusted": true,
+    "active": true
+  },
+  "context_after_activation": "running",
+  "context_after_shutdown": "closed",
+  "sample_rate": 48000,
+  "music_rms": 0.05067548808521203,
+  "title_source_error": 0,
+  "loop_error_rms": 0,
+  "gain_ratio": 0.24760229630062355,
+  "effects": {
+    "frequencies_hz": [
+      1000,
+      1900
+    ],
+    "baseline": [
+      0.000023825827789367756,
+      0.000005680145553007159
+    ],
+    "mixed": [
+      0.09164671535119101,
+      0.09159528381067947
+    ],
+    "after_effects": [
+      0.00008364372850401678,
+      0.000024190197527903177
+    ]
+  },
+  "switched_scene_rms": 0.15034083998603806,
+  "switched_scene_source_error": 3.663072002518023e-10,
+  "sink": [
+    "[host] audio device running: mixer 48000 Hz stereo, Web Audio worklet, 4096 frames ahead",
+    "[host] audio sink: 1548 quanta played, 0 underruns, 712 renders, max render 7.1 ms, max queued 4096 / min queued 2048 frames, ahead 4096"
+  ]
+}

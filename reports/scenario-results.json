@@ -1,0 +1,1342 @@
+{
+  "status": "in_progress",
+  "profile": "retro-img-v083",
+  "native_executable": {
+    "path": "tools/bin/s4/native/bin/v083-startup",
+    "sha256": "0253fe2a34166d09a43c8913938b255f0012975ae180f66671baf073620da896",
+    "scope": "Binary used for the first live S6 observations. Later builds replaced the local file."
+  },
+  "recomp_kit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+  "cosmic_reference": "fec53bc7714dc0f1ae3f50b2986cdf2727e0912a",
+  "coverage_inventory": {
+    "routes": 13,
+    "unique_job_stages": 45,
+    "locked_skill_ids": 346,
+    "skill_id_sets_match_reference": true,
+    "locked_ui_images": 19,
+    "uiwindow_resource_roots": 110,
+    "locked_wz_index": {
+      "path": "tools/bin/s6/locked-wz-index.json",
+      "sha256": "8b370c8e1ccb197081724654f7ea2acc80f81bcb23739be7ec38909726a0ae03"
+    },
+    "candidate_skill_catalog": {
+      "path": "tools/bin/s6/skill-catalog.json",
+      "sha256": "4ffb1e1791e6910234c5bb6458a15583c5a1691e98075029d56c244947920115"
+    },
+    "mapped_locked_ui_resources": 129,
+    "ui_scenario_groups": 15,
+    "rank_parameters": {
+      "compared_integers": 29885,
+      "differences": 0,
+      "scope": "Integer properties under each skill rank in the locked WZ and pinned Cosmic reference.",
+      "comparison": {
+        "path": "tools/bin/s6/skill-rank-comparison.json",
+        "sha256": "9fb4003084c3e00c221b8c5660f6f8ef3ab504a971a599ccad5411547513d903"
+      }
+    },
+    "native_skill_effect_observations": 7,
+    "skills_without_native_effect_observations": 339,
+    "skills_with_direct_xp_mp_comparison": 1
+  },
+  "live_setup": {
+    "role": "TestGM",
+    "initial_map": "Terrace Hall",
+    "world": "Scania",
+    "gear_requests": 20,
+    "gear_capture": [
+      {
+        "path": "tools/bin/s5/native.jfpl106j/s6_equip_tab.jpg",
+        "sha256": "2873cb23faf8813dca53ee24eca1c37b46895050d3b21bc9d9a473442a40defb"
+      },
+      {
+        "path": "tools/bin/s5/native.jfpl106j/s6_ammo_tab.jpg",
+        "sha256": "7d93a04c9c7b7368f5dd62f8b95dade0926a76d314266f6f1dc166191c8eb061"
+      },
+      {
+        "path": "tools/bin/s5/native.jfpl106j/s6_gear_confirm.jpg",
+        "sha256": "b4ff90022a408657131881048ef91b4d00efc90b392f63a4aee4992db94fe381"
+      }
+    ],
+    "gear_replay": {
+      "inputs": {
+        "path": "tools/bin/s6/s6_prepare_gear-1796998303922453000/inputs.json",
+        "sha256": "2d78bc47c245931c2164f0db7b1478fadf229316dbdd89c005de1605c6834314"
+      },
+      "events": {
+        "path": "tools/bin/s6/s6_prepare_gear-1796998303922453000/events.jsonl",
+        "sha256": "a5df79583171fe569cf595e9fd4002a7abc2f4de197a3bae8fa6b8f415e4548c"
+      }
+    },
+    "hide_for_attacks": true,
+    "scope": "GM smoke run. Real numeric and prerequisite acceptance remains pending.",
+    "gm_after_testing": {
+      "map": "Terrace Hall",
+      "hide": true,
+      "exit_code": 0,
+      "capture": {
+        "path": "tools/bin/s5/native.h9o2hetu/s6_gm_restored_after_cross_trade.jpg",
+        "sha256": "6fa965b0c92d4858faadf9049764145e397e26db9370a47783d1ede91fb5be0d"
+      },
+      "trace": {
+        "path": "tools/bin/s5/native.h9o2hetu/startup.log",
+        "sha256": "fa14beb8204c4a325b80fcaf23b11be8d43152ea194af6192763960398b312c8"
+      }
+    }
+  },
+  "skills": [
+    {
+      "id": 2321000,
+      "name": "Maple Warrior",
+      "rank": 30,
+      "stage": 232,
+      "hide": false,
+      "status": "native_smoke",
+      "observed": "Visual effect, buff icon and 60 MP deduction at the sampled frame.",
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_bishop_fourth.jpg",
+          "sha256": "530376e0886bffc7235b01fbb778aaa60947df9313931f9d4970360dd0933d24"
+        },
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_maple_warrior.jpg",
+          "sha256": "547c0410599923414362ce901aae639b2bf4aaf073dcd9d12006798b173f1d77"
+        }
+      ]
+    },
+    {
+      "id": 2311003,
+      "name": "Holy Symbol",
+      "rank": 30,
+      "stage": 231,
+      "hide": true,
+      "status": "native_smoke",
+      "observed": "Visual effect, buff icon and 80 MP deduction at the sampled frame.",
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_priest_tab.jpg",
+          "sha256": "4cb85820992958e27969b4257632d8d3b1dda1b62f1bbd4603f80da6131a5078"
+        },
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_holy_symbol.jpg",
+          "sha256": "250764cd474d0d77a272e9f96fd050e285075c9a75c4a57f0e604017d558d616"
+        }
+      ]
+    },
+    {
+      "id": 2311004,
+      "name": "Shining Ray",
+      "rank": 30,
+      "stage": 231,
+      "hide": true,
+      "status": "native_smoke",
+      "observed": "Nearby enemies disappeared and dropped items after the cast.",
+      "replay": {
+        "inputs": {
+          "path": "tools/bin/s6/s6_priest_shining_ray-1796998526166690000/inputs.json",
+          "sha256": "fc9b77b9b510fac54557f04aca726d6c69d40260197dce8b31f4a42cb6fecd8b"
+        },
+        "events": {
+          "path": "tools/bin/s6/s6_priest_shining_ray-1796998526166690000/events.jsonl",
+          "sha256": "e6ee3926c05173f27bfddc4a7b12b576d5d3841a2328f2b4bb05349309af0385"
+        }
+      }
+    },
+    {
+      "id": 2321001,
+      "name": "Big Bang",
+      "rank": 30,
+      "stage": 232,
+      "hide": true,
+      "status": "native_smoke",
+      "observed": "Bound Page Up, held it, and observed the charge marker and release animation. Cleared the temporary binding after capture.",
+      "replay": {
+        "inputs": {
+          "path": "tools/bin/s6/s6_bishop_big_bang-1796998462900131000/inputs.json",
+          "sha256": "3e881679290b67a2675438ba7f92817ba19cf8b9a07d13121dd64c330efbf028"
+        },
+        "events": {
+          "path": "tools/bin/s6/s6_bishop_big_bang-1796998462900131000/events.jsonl",
+          "sha256": "1755f94bed2c59e85200b367c5e1fa045763c74bacfa7081e49197b6a802ee8f"
+        }
+      },
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.h9o2hetu/s6_big_bang_pre_cast.jpg",
+          "sha256": "fe9218f682de353ec730137459c03d21c98b6f4bbe124c19fb230ce579075cb2"
+        },
+        {
+          "path": "tools/bin/s5/native.h9o2hetu/s6_big_bang_charged.jpg",
+          "sha256": "c5f3a483ad2504e3a737d0df65513e04017337d467f4fb8ef15165881bd5fb02"
+        },
+        {
+          "path": "tools/bin/s5/native.h9o2hetu/s6_big_bang_released.jpg",
+          "sha256": "d44de24320410849e3437528ae8bc008169d2f3172485abd41b478d5bc17dd71"
+        },
+        {
+          "path": "tools/bin/s5/native.h9o2hetu/s6_bishop_binding_restored.jpg",
+          "sha256": "5f8fb334ad3aea302709779c80859275c0e9ed43b62c9e7ed4c644ae7f15115c"
+        }
+      ],
+      "pending": [
+        "confirmed hits",
+        "numeric cost and cooldown",
+        "XP parity"
+      ]
+    }
+  ],
+  "ui": [
+    {
+      "id": "menu",
+      "status": "native_observed",
+      "observed": "Opened Game Menu, Game Option and System Option.",
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_menu_ui.jpg",
+          "sha256": "f9183682f54722c1f5e0c8e020a2dbdd41e5771e3b7394ba1dcb47418cd20952"
+        },
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_game_option.jpg",
+          "sha256": "fb5d1336a5c2cfabb26e7fd235a9ef6001ee662596fd476b272cee8e586e79ae"
+        },
+        {
+          "path": "tools/bin/s5/native.h9o2hetu/s6_gm_system_options.jpg",
+          "sha256": "1acebd965ae359652e2e9ed55aaab9ae5b8e7052b9509726fa5b2e5338402a95"
+        }
+      ],
+      "game_option_toggle": {
+        "status": "native_observed",
+        "observed": "Trade Request remained checked after cancel, saved the unchecked state, and restored the original setting.",
+        "captures": [
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_game_options_before.jpg",
+            "sha256": "cf962ae41c8dc02f4d6a6c703ff4a57982f3b7ef98b6030e7d910a43faaa7082"
+          },
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_trade_option_after_cancel.jpg",
+            "sha256": "eb8f67ab0d40f1da2068e5d185ec40dd266703c8fda9a2ad4c27e575044a072d"
+          },
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_trade_option_applied.jpg",
+            "sha256": "d754ecf3b1cd185bc495a553ebc215a409a9d1ae3668300224d8569221f95d10"
+          }
+        ]
+      }
+    },
+    {
+      "id": "shortcut",
+      "status": "native_entries_observed",
+      "observed": "Opened Item, Equipment, Character Stats, Skill, Community, Quest, Monster Book and Messenger through ShortCut.",
+      "captures": [
+        {
+          "path": "tools/bin/s6/s6_shortcut_entries-1797001830042213000/character_stats.ppm",
+          "sha256": "97b29fc7e8c5910fa6ba58c992b1e634a507b1a52d7c502aeda418522f21baba"
+        },
+        {
+          "path": "tools/bin/s6/s6_shortcut_entries-1797001830042213000/community.ppm",
+          "sha256": "6e32faf1e67b89a48d059f0e6655afcf82e289e159adedaedaefe026d84476b0"
+        },
+        {
+          "path": "tools/bin/s6/s6_shortcut_entries-1797001830042213000/equipment.ppm",
+          "sha256": "13db4bf498de41792ba95fe33e82ac05ec4be12f686379265bedd4721dd6838a"
+        },
+        {
+          "path": "tools/bin/s6/s6_shortcut_entries-1797001830042213000/item.ppm",
+          "sha256": "378a917469c482bcfda08caa6085f2dbc5b428b6417243994146085dd749898b"
+        },
+        {
+          "path": "tools/bin/s6/s6_shortcut_entries-1797001830042213000/messenger.ppm",
+          "sha256": "c1b4ff2c6da79b784dc141a15684bcbe0091542765352c199c063daa35ba8002"
+        },
+        {
+          "path": "tools/bin/s6/s6_shortcut_entries-1797001830042213000/monster_book.ppm",
+          "sha256": "e29daecd17efb9ce6468f187f88b53cadf9a197b91f4b3c08343f263d60f0dec"
+        },
+        {
+          "path": "tools/bin/s6/s6_shortcut_entries-1797001830042213000/quest.ppm",
+          "sha256": "6acd6e19567132ca448ba7d2fbc61d5d987db9d4569078b864214ca08b4db8d1"
+        },
+        {
+          "path": "tools/bin/s6/s6_shortcut_entries-1797001830042213000/skill.ppm",
+          "sha256": "98b0ef68065c9dfbf656c5e1f81d4ad93b11c0d1bf103bd19ff4fefc8fa1bc31"
+        }
+      ],
+      "replay": {
+        "path": "tools/bin/s6/s6_shortcut_entries-1797001830042213000/events.jsonl",
+        "sha256": "9cf998ad903617fd198cecc327ea3690e335f43138e0f7680c41e90c2e006817"
+      },
+      "entry_count": 8,
+      "pending": [
+        "individual panel actions",
+        "XP parity"
+      ]
+    },
+    {
+      "id": "keyboard_and_quick_slots",
+      "status": "native_observed",
+      "observed": "Changed the first slot from Shift to F8. The F8 slot remained on the HUD after a channel change and a fresh login. The restore control changed the local HUD back to Shift. Confirmed restored Shift after a fresh login to Terrace Hall.",
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_key_config.jpg",
+          "sha256": "d27b86ae4a9d0f77d4faf36d5c549cd09e8ec37a7d395c79d0e5d79232fc8517"
+        },
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_change_quick_slots.jpg",
+          "sha256": "858cc73ba55941c3b4cbf578b1cd12fda96e6308f5f991663280ec483e7fd82e"
+        },
+        {
+          "path": "tools/bin/s6/s6_quick_slot_f8-1796999295316458000/hud.jpg",
+          "sha256": "f83ed78974588a6bd5d071dbb843873e4bdff4ca2de29c6a2c28ea5a645b3eab"
+        },
+        {
+          "path": "tools/bin/s6/s6_quick_slot_channel_reload-1796999342280227000/after_channel_reload.jpg",
+          "sha256": "1dfb4a11b6979271d10f695970410819f7ffadcdfaf854b2bfd4a256fc4032f7"
+        },
+        {
+          "path": "tools/bin/s5/native.hbjwcdct/s6_quick_restore_second.jpg",
+          "sha256": "d358d1275cfeb1f58a4455841cf1ff0dabdd446c35e48d84a3a011906bda98c2"
+        },
+        {
+          "path": "tools/bin/s5/native.1n83x4h0/s6_gm_relogin_restored.jpg",
+          "sha256": "6d6863b1cac3bdebadd8bc099514a759597e78155c5ebbb3ab8cda2ef74a2c0c"
+        }
+      ],
+      "pending": [
+        "cancel, defaults, keyboard action remap, macros and XP parity"
+      ],
+      "macro_setup": {
+        "status": "native_observed",
+        "observed": "Assigned Magic Guard and Magic Claw to one skill macro and confirmed save. Macro activation requires separate verification.",
+        "captures": [
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_skill_macro_two_actions.jpg",
+            "sha256": "a558179d73c28580ea22d58ef9b4ad16c115a4559620c10448dcf7060b13c072"
+          },
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_skill_macro_saved.jpg",
+            "sha256": "ac88aef9981c4012aae308ab0373454d2c23aeeb9a0c869361582ce09439bd60"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cash_shop",
+      "status": "native_observed",
+      "observed": "Opened catalog and search dialog, submitted a search, and exited to Terrace Hall.",
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_cash_shop_loaded.jpg",
+          "sha256": "4e045e4b5bcf5b9aa0f5ca21ecd14eefbd09333cda3ab8359b8aa9a3203ac627"
+        },
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_cash_shop_search.jpg",
+          "sha256": "5fcba198b9485867263a0f73977b68caf0177fe4ad4e3237f8ebbb8e05bf31ad"
+        },
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_cash_shop_search_result.jpg",
+          "sha256": "1348b5d56846081a231870f4857180878c13e4c86934b3d4c0de15b6678ae0d8"
+        },
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_cash_shop_current.jpg",
+          "sha256": "44e7912d4443b6e35f61059f51411df9943b63c45e15b66d7b6fe6cd1be0aff0"
+        }
+      ],
+      "isolated_purchase": {
+        "status": "native_observed",
+        "observed": "Previewed and bought Orange Mushroom Scholar with 2,700 test NX Credit. Balance changed from 50,000 to 47,300 and cash inventory contained the item. Added Pink Bow to the wishlist and returned to the field.",
+        "captures": [
+          {
+            "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_cash_preview_product.jpg",
+            "sha256": "79e2cdfdcb90f715ee0a1dd691970333fde77fd337aaeb4177c05bfd9723489c"
+          },
+          {
+            "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_cash_balance_after_purchase.jpg",
+            "sha256": "bc3fba9939e3c33f17270d900b2d791a7069d838289edc272dce0c343f5ac885"
+          },
+          {
+            "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_cash_wishlist.jpg",
+            "sha256": "03ea2ff5cfe91bc6143768fa4bc15cebc4788b4cb1c563752cb289a3af8c4540"
+          },
+          {
+            "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_ui_cash_return.jpg",
+            "sha256": "8e32a4f1e425b6093d3c2790ad29395c93857fb480d1a20ffb7c3c38b5350b70"
+          }
+        ],
+        "persisted_fixture_balance": 47300
+      },
+      "isolated_gift": {
+        "status": "passed_on_isolated_fixture",
+        "observed": "The test account sent Pink Bow (SN 10002313) to S6Gift. The receipt persisted and the sender's test NX Prepaid balance changed from 50,000 to 46,900. The confirmation closed and the client exited with code 0. Returning from the shop to the field was verified in the separate purchase replay.",
+        "initial_failure": "The isolated Cosmic fixture initially rejected the submitted eight-digit synthetic account birthday, with no gift row or NX Prepaid deduction.",
+        "captures": [
+          {
+            "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_cash_gift_birthday_filled.jpg",
+            "sha256": "356adb05db3801f0125a2088acb446b93a437b1825b837d0c7d78a6226fa33b5"
+          },
+          {
+            "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_cash_gift_final_result.jpg",
+            "sha256": "36f2871ce905d882d511e47173178b35d6548e376ce6674b295b998520879236"
+          }
+        ],
+        "confirmed_server_validation": {
+          "observed": "The instrumented loopback Cosmic received the exact synthetic date 20050511 from the Native client and returned a failed birthday check. A separate read through Cosmic JDBC returned 20050511 from the disposable account row.",
+          "trace": {
+            "path": "tools/bin/s6/cosmic-gift-diagnostic.log",
+            "sha256": "4858a0d1ca20657363e0a9ab37f0a9fc072bc066691ef1ec97ec1b114e070748"
+          },
+          "capture": {
+            "path": "tools/bin/s6/gift-diagnostic-client/native.dsxq1rvs/s6_gift_diag_birthday_result.jpg",
+            "sha256": "35902560731eafd76950625b538b2c56cc47511c181b9b5514aef3a123c894f8"
+          }
+        },
+        "cause": {
+          "observed": "The disposable account and client packet contained 2005-05-11. With Java initially in Asia/Shanghai and Cosmic switching to GMT after the connection pool was initialized, the channel cached 2005-05-10 and rejected the gift. Launching the fixture with -Duser.timezone=GMT made the submitted and cached dates match.",
+          "server_trace": {
+            "path": "tools/bin/s6/cosmic-gift-date-comparison.log",
+            "sha256": "610f4a9ba839806e42217608c32cc1824cb275ae2d4870e655d65bd14edc13ea"
+          }
+        },
+        "retest": {
+          "server_trace": {
+            "path": "tools/bin/s6/cosmic-gift-gmt-retest.log",
+            "sha256": "462a52578f03ce65b450c579b3209e6c2804e4af2c88439a513deab3a156c6f4"
+          },
+          "receipt": {
+            "path": "tools/bin/s6/gift-gmt-receipt.tsv",
+            "sha256": "093006b0fee860c314fed8e7762744b43ecd1244d9cf86a1ef1a5ce64635572d"
+          },
+          "captures": [
+            {
+              "path": "tools/bin/s6/gift-diagnostic-client/native.qm9phxan/s6_gmt_gift_result.jpg",
+              "sha256": "8ed0a115ce8589b43de44f296f4a4ceec6dd725e05660bdefea81d1fa1aad851"
+            },
+            {
+              "path": "tools/bin/s6/gift-diagnostic-client/native.qm9phxan/s6_gmt_gift_returned.jpg",
+              "sha256": "b7ea389c5b8ecf517efc86373e1cd45af232b2e2fb8f3b9734c621e18f24f9f3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mts",
+      "status": "native_isolated_observed",
+      "observed": "Live click stayed in the field. The isolated instance opened For Sale, Wanted, Auction and My Page, then returned to Terrace Hall.",
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.jfpl106j/s6_trade_button.jpg",
+          "sha256": "7a8c4f469f9795b42c3fa658a9301cd052be2767a1a5581249f4ce078e10c80e"
+        },
+        {
+          "path": "tools/bin/s6/isolated-client/native.k_myss73/s6_mts_enabled_capture.jpg",
+          "sha256": "6b747bb486be228f3fa9af97adaceca0f57cadb58512a38ec82b09455b473b56"
+        },
+        {
+          "path": "tools/bin/s6/isolated-client/native.k_myss73/s6_mts_wanted.jpg",
+          "sha256": "de64da35d34a0ae304dab4cc92add10c7fa26fb3d02c00c8dafc5364d6b20356"
+        },
+        {
+          "path": "tools/bin/s6/isolated-client/native.k_myss73/s6_mts_auction.jpg",
+          "sha256": "388677e57848e230952730ba4ec05a26bb7b3f30ddb31e8a628f496afea7fcb8"
+        },
+        {
+          "path": "tools/bin/s6/isolated-client/native.k_myss73/s6_mts_my_page.jpg",
+          "sha256": "e22297a4b0569a84f8779e61714cb9fc02118d78ff67e49620ec54e340be2cf0"
+        },
+        {
+          "path": "tools/bin/s6/isolated-client/native.k_myss73/s6_mts_return.jpg",
+          "sha256": "9954f7f44734ebc54dc31c5b7777ed31c45504b81f2db7781fc9a61ddc4d1d9b"
+        }
+      ],
+      "pending": [
+        "XP parity"
+      ],
+      "fixed_price_transactions": {
+        "status": "native_transaction_and_persistence_passed",
+        "observed": "S6Ui listed a Sword for 1,000 test NX, cancelled the listing, and retrieved the item. S6Gift searched by seller, cancelled the first confirmation, bought the relisted Sword for 2,300 test NX including tax, and collected it. The buyer balance persisted at 7,700 and the inventory contained item 1302000. The seller received 2,000 NX, bringing the balance to 48,900.",
+        "captures": [
+          {"path": "tools/bin/s6/latest-ui/native.bugddmk7/mts-listing-confirmed.jpg", "sha256": "2cfc8028722f506d15e9e34b972226607528622775c2b276d3d54247dfe2c6cd"},
+          {"path": "tools/bin/s6/latest-ui/native.bugddmk7/mts-cancelled-transfer.jpg", "sha256": "f81ffe19835a2b7656a5e427cb40b70cc956d15bfb6dbe3a5b5c4694ec0fcf31"},
+          {"path": "tools/bin/s6/latest-ui/native.bugddmk7/mts-cancel-collection.jpg", "sha256": "49b4694b0ad06b638bc5730df3ea6c7be7d3ed6c0c1df09b23ca829112a4e1c9"},
+          {"path": "tools/bin/s6/mts-peer/native.mkdxbi59/mts-search-seller.jpg", "sha256": "1dae7e120a4f60b66d6420d9ab88b2d1b29a3befcdfbfc323dc63c68cf3c0804"},
+          {"path": "tools/bin/s6/mts-peer-retest/native.3l3qwc93/mts-buy-confirm.jpg", "sha256": "c12f06e66491878fbf74579875250c8314204912a8ebbd4a72fb906b3161d524"},
+          {"path": "tools/bin/s6/mts-peer-retest/native.3l3qwc93/mts-purchase-done.jpg", "sha256": "4f1b8a208b317ec44b4ee5c120c567fae720f0633100b797c4f82cf8e9825d7a"},
+          {"path": "tools/bin/s6/mts-peer-retest/native.3l3qwc93/mts-buy-collection.jpg", "sha256": "edc9079a8f6d13d74150abe8596d168f2b22f8eac56cfb78e52d976c364488d7"}
+        ],
+        "database": {"path": "tools/bin/s6/mts-fixed-price-db.tsv", "sha256": "6137bacfd11d6ef62f955162f84f20577080f98f796c544ddef0c924fffa6cd5"},
+        "initial_buy_failure": {
+          "observed": "The Buy Now button reached a case-insensitive owner-name comparison at 005bc3be. The shim rejected the previously unvalidated caller. Four original MTS equality call sites now use the existing XP ANSI compare.",
+          "trace": {"path": "tools/bin/s6/mts-peer/native.mkdxbi59/startup.log", "sha256": "332ee96a0ad1b0932fd67325741005d76edc630545240c8bf2d51e8b5d3eb7c1"}
+        },
+        "initial_shutdown_failure": {
+          "observed": "After collecting the Sword, exiting the client reached an untranslated original CRT callback at 007a02a8. The observed address was added to the AOT seed list for retest.",
+          "trace": {"path": "tools/bin/s6/mts-peer-retest/native.3l3qwc93/startup.log", "sha256": "f262fe85a99f867c4ce1d1dc252e35ba8080cd32954f8cdfa5b99c5b729dc965"}
+        },
+        "shutdown_retest": {
+          "observed": "S6Gift re-entered MTS, opened My Page, returned to Ludibrium with the earlier purchase persisted, and closed the client. Guest and host exit codes were zero and media shutdown completed.",
+          "capture": {"path": "tools/bin/s6/mts-exit-retest/native.r6l2kpjk/mts-return-before-quit.jpg", "sha256": "0b8cc58be045f6d3eb3265d50e70fb341a04f6f3374a6b62d3ebcb93756def32"},
+          "build": {"path": "tools/bin/s6/mts-exit-retest/native.r6l2kpjk/build.json", "sha256": "951612b4fd00aacdeceff102e05bfe2f6b39fa765d57e9c7e64c730fff5dccc8"},
+          "trace": {"path": "tools/bin/s6/mts-exit-retest/native.r6l2kpjk/startup.log", "sha256": "b26033e15fabd741cf18e7ce90aee0793dadd92482c3300bc1f828156a9c1cf5"}
+        }
+      },
+      "reference_deployment_limit": {
+        "status": "server_limitation",
+        "acceptance_scope": "Wanted and Auction transaction completion is exempt from S6 on the pinned Cosmic deployment. Their UI and standard fixed-price trading remain in scope.",
+        "observed": "On pinned Cosmic, MTS cases 3, 12, 13 and 14 return without an operation, and case 4 only parses the request. Wanted offers, wanted listing, and auction transactions cannot be confirmed against this fixture.",
+        "reference": "https://github.com/P0nk/Cosmic/blob/fec53bc7714dc0f1ae3f50b2986cdf2727e0912a/src/main/java/net/server/channel/handlers/MTSHandler.java",
+        "source_sha256": "c6cc404c805561e2a6527255ca2da88b31a3ca38fb0a868507136d5bb22a98e5"
+      }
+    },
+    {
+      "id": "pin_pic",
+      "status": "native_isolated_observed",
+      "observed": "Displayed the PIN prompt and opened the world list with the fixture PIN. Used the on-screen PIC keypad to reach Terrace Hall.",
+      "captures": [
+        {
+          "path": "tools/bin/s6/isolated-client/native.k_myss73/s6_isolated_short_pass.jpg",
+          "sha256": "3978aa41019541dba9f8794be56ddbc6c360454912f08bd722edb314d6bc5316"
+        },
+        {
+          "path": "tools/bin/s6/isolated-client/native.k_myss73/s6_pin_accepted.jpg",
+          "sha256": "e851b249100db3cb6037a838ffd8763b98a5c90c819c2f16f806db9f692ab44b"
+        },
+        {
+          "path": "tools/bin/s6/isolated-client/native.k_myss73/s6_pic_prompt.jpg",
+          "sha256": "6ac724035a76d352f443a404db872d333cb399e9c3d55fbfe1830ec812383fdd"
+        },
+        {
+          "path": "tools/bin/s6/isolated-client/native.k_myss73/s6_isolated_field.jpg",
+          "sha256": "035f73a85c671be5036dca34fda67eaf2f7adffaa201d0da0be2d9e61b6cc362"
+        }
+      ]
+    },
+    {
+      "id": "player_trade",
+      "status": "cross_client_item_trade_passed",
+      "observed": "Both Native and XP opened the live trade. Native offered one Blue Potion after using the guest clipboard in the quantity field. Both roles saw success, and the XP inventory showed the received potion. An earlier cancellation was also visible. The same potion was traded back. Both clients confirmed the return and the XP inventory returned to its previous contents.",
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.hbjwcdct/s6_trade_sender_invite.jpg",
+          "sha256": "a3e2d7a53894fc06a68038c0600339c240abbd8bb0dc12c83e7901abb686a4cc"
+        },
+        {
+          "path": "tools/bin/s5/native.hbjwcdct/s6_trade_visible_sender.jpg",
+          "sha256": "3f9f4458099a41226ce57aba5c3da225f0844f1c1da2493e8d916f06e0c1f3fe"
+        },
+        {
+          "path": "tools/bin/s6/trade-peer/native.r10rvyc9/s6_trade_peer_invite.jpg",
+          "sha256": "6fe39d8224467a07f178dba799014afa55fdce6731977f5eacb6e88e7572c114"
+        },
+        {
+          "path": "tools/bin/s5/native.1n83x4h0/s6_trade_gm_confirmed_window.jpg",
+          "sha256": "f9596c4ec6203d6bf3997501f8f0f05a5c9990ba665adcb79f763a49c67def96"
+        },
+        {
+          "path": "tools/bin/s6/trade-peer/native.r10rvyc9/s6_trade_peer_confirmed_window.jpg",
+          "sha256": "a3570ce27e7b56336c4c827d637e2d4a6e70ed52b87403ea303cac5ec941c41c"
+        },
+        {
+          "path": "tools/bin/s5/native.1n83x4h0/s6_trade_offer_blue_gm.jpg",
+          "sha256": "d4faa039cced87366e438f1bec1a68b1cbb905b0510fdff0aab7513b66b6ce26"
+        },
+        {
+          "path": "tools/bin/s6/trade-peer/native.r10rvyc9/s6_peer_visible_check.jpg",
+          "sha256": "2efb323db3541616ae12585cbd4b78f0c0d2c91371918f358193193f014cbc45"
+        },
+        {
+          "path": "tools/bin/s5/native.h9o2hetu/s6_gm_xp_trade_offer.jpg",
+          "sha256": "d465e2267eb175954fc008bfa029c6e44aa108a7ace6222d79d3133b704e486e"
+        },
+        {
+          "path": "tools/bin/s5/native.h9o2hetu/s6_native_item_delivered.jpg",
+          "sha256": "5b34a9dd3798ce504db90aa9cd77a943e285366bdf9d8c698d6e021f26b774cc"
+        },
+        {
+          "path": "tools/bin/s6/xp/s6-xp-trade-blue-potion.png",
+          "sha256": "9a22f3256a292d97dde4a6b48514b082888fa7e69cbe986520d3c9c299de128a"
+        },
+        {
+          "path": "tools/bin/s6/xp/s6-xp-use-inventory-after-trade.png",
+          "sha256": "d75317e6428ba696181a6c981a3803c5ecb48dc69cb247b8a56a6a6003329a0b"
+        },
+        {
+          "path": "tools/bin/s5/native.h9o2hetu/s6_native_blue_return_complete.jpg",
+          "sha256": "d643c582243f46ab67e612aa3270bfed70497a4eb4a4d5c804d52ab3c4fff4c1"
+        },
+        {
+          "path": "tools/bin/s6/xp/s6-xp-blue-return-complete.png",
+          "sha256": "928ad58c52a055f8d4554ed42361fcba704b5bda6b32f102b07b55d360e63982"
+        }
+      ],
+      "pending": [
+        "meso offers",
+        "Cash Trading Room"
+      ],
+      "prior_stops": [
+        {
+          "target": "00950323",
+          "trace": {
+            "path": "tools/bin/s5/native.y9cdssm2/startup.log",
+            "sha256": "9b884023c628d6a2055cc1bf7b47f092971464cbd8771bfcc9f7ccdcd1006701"
+          }
+        },
+        {
+          "target": "kernel32.dll!lstrcmpiA",
+          "trace": {
+            "path": "tools/bin/s5/native.5yurc1_2/startup.log",
+            "sha256": "bb49d53cbab63c7619e8b37470afbabc9f3b4d068ca26340d6692e5a281f19ad"
+          }
+        },
+        {
+          "target": "kernel32.dll!lstrlenA",
+          "trace": {
+            "path": "tools/bin/s5/native.1n83x4h0/startup.log",
+            "sha256": "bbeb2ed537b952957b2f48ab543fdf6d4fbae49e7943eb23ca5d2c605938c341"
+          }
+        },
+        {
+          "target": "kernel32.dll!GlobalAlloc",
+          "trace": {
+            "path": "tools/bin/s5/native.8xog71cq/startup.log",
+            "sha256": "edf5685361de0c49af062a388d7a73096528f37ce2dc08d18f07cc827f74dcd0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "npc_quests_and_storage",
+      "status": "native_dialogue_observed",
+      "observed": "Opened Nina\u2019s NPC dialogue in Snail Field of Flowers.",
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.h9o2hetu/s6_npc_nina_dialog.jpg",
+          "sha256": "646857ea8092adf43ff9571360b08019dfa2d4800c4bfc2e5f251202cfaa6856"
+        }
+      ],
+      "pending": [
+        "quest acceptance and completion",
+        "storage item transfer",
+        "actual package delivery"
+      ],
+      "isolated_storage": {
+        "status": "native_observed",
+        "observed": "Opened Seppy storage in Ludibrium, deposited 1,000,000 test mesos, withdrew the full amount, and verified both displayed balances.",
+        "captures": [
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_seppy_storage.jpg",
+            "sha256": "af7f0f24a0361f5a75690df14e2a67e7c9c62fd994d063a8bbf47031dee91cf9"
+          },
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_seppy_mesos_deposited.jpg",
+            "sha256": "7efa1262754ba4aebfd5f29604542250f140e80922b3b71f0dfcd30e7762f644"
+          },
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_seppy_mesos_withdrawn.jpg",
+            "sha256": "9838bafb5cb548a84bc91a102e695b6ec918d70972d185d38ab787ca4ad2d0b4"
+          }
+        ]
+      },
+      "isolated_shop": {
+        "status": "native_observed",
+        "captures": [
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_hid_purchase_canceled.jpg",
+            "sha256": "331c216d6052e3b45f98eb4a4f003f2afb120d03eb99eb06138c1ce907ad82b1"
+          },
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_hid_purchase_complete.jpg",
+            "sha256": "13bbe1896acdab3a0ad4be585fc03c66c53257023cbc85d0e4bfd4190ae39524"
+          },
+          {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_hid_sale_complete.jpg",
+            "sha256": "759a92989f1aa98eaf569a6def48d8e956f891736597204d8442a8eb0df2425f"
+          }
+        ],
+        "observed": "Canceled a purchase, bought a Wizard Staff for 20,000 mesos and sold it for 10,000 mesos."
+      },
+      "isolated_delivery_ui": {
+        "status": "native_observed",
+        "observed": "Opened Duey and selected Package Storage, Send Package, and Quick Delivery tabs.",
+        "captures": [
+          {
+            "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/s6_regular_duey_panel.jpg",
+            "sha256": "ccb334e70e07029c9ea1f619bb3a2e61cc804bceb96204b534cb40a04171cff3"
+          },
+          {
+            "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/s6_regular_duey_storage_tab.jpg",
+            "sha256": "d3e689e3ddd900e4e9538baf88519c4a3dd818a1dc36e9f6ab09ba7652037de1"
+          },
+          {
+            "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/s6_regular_duey_quick_tab.jpg",
+            "sha256": "8fb637173ccf875c7882283d6fea34f9bb18265f8721c5f06a9c6a74e24bb207"
+          }
+        ]
+      }
+    },
+    {
+      "id": "progression_and_events",
+      "status": "native_dialogue_observed",
+      "observed": "Opened Spiegelmann\u2019s Monster Carnival selection and ended the conversation.",
+      "captures": [
+        {
+          "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_monster_carnival_interaction.jpg",
+          "sha256": "cb9442387f17bd01290ed17b67719ba02fb89fd072c8697647ff2fc5fc3c289c"
+        }
+      ]
+    },
+    {
+      "id": "social",
+      "status": "native_observed",
+      "observed": "Two fixture clients completed a buddy request and a party invitation. Both buddy lists and two-member party panels updated.",
+      "captures": [
+        {
+          "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_buddy_invite_received.jpg",
+          "sha256": "1aee62e5ed836c8f3142b12356afda52f2378d6ff37060cae2f16767bf420cf4"
+        },
+        {
+          "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_buddy_receiver_list.jpg",
+          "sha256": "38cd1204edddf15c23402925765b7a7e6d9a782a5ced34b617f3829255455b3f"
+        },
+        {
+          "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/s6_buddy_sender_list.jpg",
+          "sha256": "9438b97f33df70711ada90456eb82ac348fa203adb3da60acce2effc467c1bcb"
+        },
+        {
+          "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_party_invite_received.jpg",
+          "sha256": "e2dea81c790c04e0341274c53d3717a5aac7bfc44ba12ce1ab95c650970b310d"
+        },
+        {
+          "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_party_receiver_list.jpg",
+          "sha256": "ed4b9aedcd65749765396c21a427ddcbb470ae114488713846bbd7379d1c3d38"
+        },
+        {
+          "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/s6_party_sender_list.jpg",
+          "sha256": "210ee095f583fba34663b0a97a613496aae4fd8622a23d572dc4a7dce7cda878"
+        }
+      ],
+      "pending": [
+        "guild, alliance, family, messenger actions and remaining moderation checks"
+      ]
+    },
+    {
+      "id": "hud_chat_and_map",
+      "status": "native_world_map_retest_passed",
+      "observed": "The World button in Ludibrium reached an unhandled VC6 resource fallback. After recompiling its original catch and continuation, the Ludus Lake map loaded, accepted region hover, and closed to the field.",
+      "previous_failure": {
+        "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/startup.log",
+        "sha256": "2287a88e947f2b82624c82533865f533bb9fdb0b078f902910d6e6eb61edff4b"
+      },
+      "captures": [
+        {
+          "path": "tools/bin/s6/ordinary-combat/native.m1r4grzh/s6_world_map_live_observation.jpg",
+          "sha256": "d98f6987a44843a75df9a89175b73cd9f9b34ace11a5f264acc1cf4843a48ef8"
+        },
+        {
+          "path": "tools/bin/s6/ordinary-combat/native.m1r4grzh/s6_world_map_omega_tooltip.jpg",
+          "sha256": "157ee63ea87d779bf52acf9760ee8160f7d4fe5fb8107f21a700d5131e2a7ac5"
+        },
+        {
+          "path": "tools/bin/s6/ordinary-combat/native.m1r4grzh/s6_world_map_closed.jpg",
+          "sha256": "317da9899261142615ae17cad7d5c6b51ce9a0043499fda669bb4fe94d91aa43"
+        }
+      ],
+      "build": {
+        "path": "tools/bin/s6/ordinary-combat/native.m1r4grzh/build.json",
+        "sha256": "b0f7b718fc70b29f8e78ce48c8454561e96ea572bff3a4ff590029cdba0689f4"
+      }
+    }
+  ],
+  "negative": [
+    {
+      "id": "connection_refused_delayed_response",
+      "status": "passed",
+      "observed": "A run failed during startup before the isolated login listener was online and reached RegQueryValueA. After adding the ANSI unnamed registry-value query, the isolated client handled three TCP refusals with the prompt left open for 25 seconds, then accepted No and cleaned up with code zero.",
+      "trace": {"path": "tools/bin/s6/delayed-refusal/native.dg18ekpc/startup.log", "sha256": "3dc8f1513f51ee4afe31078dc641f0662f311385e49a016d7b7a61bdad6034c9"}
+    },
+    {
+      "id": "version_mismatch",
+      "scope": "locked Native loader",
+      "status": "passed",
+      "trace": {
+        "path": "tools/bin/s6/version-mismatch.log",
+        "sha256": "cb840f74ddcc8765bdb5d1cbfe0a7add3b9446bdc1736aa614dd8ca097915a26"
+      }
+    },
+    {
+      "id": "missing_wz",
+      "scope": "Win32 file API probe",
+      "status": "passed",
+      "trace": {
+        "path": "tools/bin/s6/missing-wz.log",
+        "sha256": "2bcd2e9e25da4a6cd3eb46525017de4ca17c441cee2f8b2414b9029ce50c1768"
+      },
+      "full_client": {
+        "status": "passed",
+        "observed": "With Base.wz omitted from a separate client directory, resource startup threw HRESULT 80030002. Recompiled missing exception cleanup entry 00a953ac.",
+        "trace": {
+          "path": "tools/bin/s6/missing-archive.wknhd4oo/connected.f0gbs3w3/startup.log",
+          "sha256": "260678aa6a21e7fd129a07ebaa06c2efc7a89516b1761bfe391685fbaa221b09"
+        },
+        "latest_status": "passed",
+        "latest_trace": {
+          "path": "tools/bin/s6/missing-archive.wknhd4oo/connected.5hd9oizj/startup.log",
+          "sha256": "5f6148cc1384013aa008c0c935a05bfee820cb0b610fcd8bea5abc9715a080de"
+        },
+        "observed_after_fix": "Launched the locked client from a sibling test directory without Base.wz. The original storage error 80030002 reached the one-button error dialog. Selecting OK returned through the original callback, and workers, socket, and media shut down with exit code 0."
+      }
+    },
+    {
+      "id": "wrong_password",
+      "scope": "original Native login UI on isolated Cosmic",
+      "status": "passed",
+      "captures": [
+        {
+          "path": "tools/bin/s6/isolated-client/native.k1udcce7/s6_wrong_password.jpg",
+          "sha256": "a136b95a61ac600d7b96eb46ffb80b56c8b301a078a189b250a38571e90a38a5"
+        }
+      ]
+    },
+    {
+      "id": "server_shutdown",
+      "scope": "connected Native field session on isolated Cosmic",
+      "status": "passed",
+      "observed": "Confirmed socket closure and CDisconnectException. The guest stopped at an untranslated exception handler stub, 00a81258. Added that stub as an observed compile seed for the next run.",
+      "trace": {
+        "path": "tools/bin/s6/isolated-client/native.k_myss73/startup.log",
+        "sha256": "cf8c370e2a009d172181d31e3bbdfec65d8245b18efd509acd5fa2a12afca6db"
+      },
+      "latest_status": "passed",
+      "observed_after_fix": "Repeated verified local service shutdowns reached the original field disconnect catch and then the outer catch. Added the observed 009f1d10 continuation after the last test reached it in two Native clients.",
+      "latest_traces": [
+        {
+          "path": "tools/bin/s6/connected-retest/native.o4njhfhq/startup.log",
+          "sha256": "3abb2f99cb772aebfa2dd781c77db1e5c26af08aa147ba9906d5b22e4bac6c8d"
+        },
+        {
+          "path": "tools/bin/s6/gift-diagnostic-client/native.dsxq1rvs/startup.log",
+          "sha256": "4636823347080b4dabc18c80715c1d7ce0ae781629dcc98a3f2cd139a12fc98b"
+        }
+      ],
+      "original_xp_dialog": {
+        "path": "tools/bin/s6/xp-local/local-xp-service-disconnect.png",
+        "sha256": "656ac3b5cf0d99368454e55d8d64afbfe47b7218d3f11c76538a140bed764a0f"
+      },
+      "completion": {
+        "observed": "While the client was connected in the field, the isolated server was terminated. The original exception handling caught socket loss, retried the login port three times, displayed the same decision dialog as XP, and closed cleanly when No was selected.",
+        "connected_field": {
+          "path": "tools/bin/s6/gift-diagnostic-client/native.7t5pksh2/s6_giftdiag_before_server_stop.jpg",
+          "sha256": "d8aa61e856b94324e52dd6242cabc28c43a2d8996ad12cf2cd640ddb10e598e7"
+        },
+        "new_native_trace": {
+          "path": "tools/bin/s6/gift-diagnostic-client/native.7t5pksh2/startup.log",
+          "sha256": "17e5d19b51335e8b629fba75f24be1b23d315113645317f11ae0bcf041f9858e"
+        },
+        "build": {
+          "path": "tools/bin/s6/gift-diagnostic-client/native.7t5pksh2/build.json",
+          "sha256": "9a230210589ffb2ef531db91decdfdf3b3cefe91080850ecef21f41bdcad1c58"
+        },
+        "server_trace": {
+          "path": "tools/bin/s6/cosmic-gift-date-comparison.log",
+          "sha256": "610f4a9ba839806e42217608c32cc1824cb275ae2d4870e655d65bd14edc13ea"
+        }
+      }
+    },
+    {
+      "id": "login_connection_refused",
+      "status": "passed",
+      "observed": "Native reached the original refusal catch after three loopback refusals. The following error dialog calls unimplemented USER32!DialogBoxParamA.",
+      "trace": {
+        "path": "tools/bin/s6/isolated-refusal/native.mmf_7cqv/startup.log",
+        "sha256": "817c8ed42c9f77dcb82d90a2e79b377c290ae8a2bf73c3c00ec82b8407aafd7a"
+      },
+      "latest_status": "passed",
+      "observed_after_fix": "Three real refusals from an unused loopback port, original dialog callback after selecting No, and normal shutdown with exit code 0.",
+      "latest_trace": {
+        "path": "tools/bin/s6/rebuild-refusal._c_eohff/native.74pz1170/startup.log",
+        "sha256": "5638efaf829080a2b594e43a7e1a99cec02a74c613f3d6763879b737f681dcd8"
+      },
+      "build": {
+        "path": "tools/bin/s6/rebuild-refusal._c_eohff/native.74pz1170/build.json",
+        "sha256": "279e31fb02ed892dbea046b2ba008ed7dfd7e7409ce5d434b7bec511e910411d"
+      }
+    }
+  ],
+  "network": {
+    "first_channel_change_attempt": {
+      "advertised": "127.0.0.1:7576",
+      "host_exit": -6,
+      "failure": "CDisconnectException reached a VC6 handler without an AOT landing checkpoint.",
+      "trace": {
+        "path": "tools/bin/s5/native.jfpl106j/startup.log",
+        "sha256": "c76c2dff9d0dcf96ac3da7621ca575a82ff9562adb0deb571050b166b42a9a16"
+      }
+    },
+    "channel_roundtrip": {
+      "status": "passed",
+      "ports": [
+        7575,
+        7576,
+        7575
+      ],
+      "old_sockets_closed": true,
+      "guest_exit": 0,
+      "trace": {
+        "path": "tools/bin/s5/native.a7ymet3r/startup.log",
+        "sha256": "fcdf295b7f91fcb2590fb81ae104bfc7997ce26600b94ce84ea3330e8e336512"
+      },
+      "phase_counters": {
+        "path": "tools/bin/s6/roundtrip-counters.json",
+        "sha256": "a840e97caa841ec2f5aff5422bb0fed77a905519d4e717ebae7480b5712986f1"
+      },
+      "captures": [
+        {
+          "path": "tools/bin/s5/native.a7ymet3r/s6_ch2_field.jpg",
+          "sha256": "3e49b2546235cc25f09979eeb494e5ff94db70b5f96a0cb5ae5fc6a286f7b116"
+        },
+        {
+          "path": "tools/bin/s5/native.a7ymet3r/s6_return_ch1.jpg",
+          "sha256": "59870c72599d1f8686384b4a21cc370be674b8655d19ebbb79a081830432dd74"
+        }
+      ]
+    }
+  },
+  "latest_native_build": {
+    "path": "tools/bin/s4/native/bin/v083-startup",
+    "sha256": "20b5af714da2ce29c40d840bf7f2ab4243faa1814d34a62d62ca5b4afa87279b"
+  },
+  "latest_build_stability_replay": {
+    "status": "incomplete",
+    "last_event_seconds": 2612.704,
+    "captured_frames": 87,
+    "guest_exit": 0,
+    "role": "S6Long",
+    "build": {
+      "path": "tools/bin/s6/skill-build-stability/native.sgjq_6xo/build.json",
+      "sha256": "492c7f0b65e94862600b17f888c884fe56c5b0eea0cae2bbc322794fa67da275"
+    },
+    "replay": "tools/bin/s6/s6_stability_replay-1797037205151178000"
+  },
+  "magician_keyboard_fixture_pilot": {
+    "status": "partial_direct_comparison",
+    "observed": "The same S6Ui role on isolated Scania CH.2 had a Wooden Wand and matching rank-one inputs. Native and XP both sent rank-one Magic Guard and Magic Armor requests and Energy Bolt requests. Native Energy Bolt reported one target and XP reported none at the sampled positions. XP also sent Magic Claw with two reported hits per target, and sampled its 10 MP cost. The Native Magic Claw attempt reached an untranslated original continuation at 00a698dc before dispatching a packet. The continuation is included in the current build for retest.",
+    "native_requests": {"path": "tools/bin/s6/magician-native-observed-packets.json", "sha256": "53778c1e6a9254663fd714720fd0f0b7056705592b23ec8b8c472288dba19fd7"},
+    "xp_requests": {"path": "tools/bin/s6/magician-xp-observed-packets.json", "sha256": "7d308385bc440bcaccbbe6256866d000e935ff8a9c23545cdd0e9d3298ea4d21"},
+    "xp_mp_frames": {"path": "tools/bin/s6/xp-local/s6-magician-mp-comparison.png", "sha256": "d8da3619f2c1e44409e76f641380de01f87c06bbcf6482eb337d8d67975f1f19"}
+  },
+  "job_switch_smoke": {
+    "status": "native_smoke",
+    "distinct_stage_commands": 45,
+    "observed": "Adventurer stage names changed in the HUD. The four Aran stages use the same HUD label.",
+    "events": {
+      "path": "tools/bin/s6/s6_job_switch_smoke-1796999540849617000/events.jsonl",
+      "sha256": "ba130fd117107cfb00038871f6f54b3df148011ae956f3ee049dba9d090e7dee"
+    },
+    "montage": {
+      "path": "tools/bin/s6/s6_job_switch_smoke-1796999540849617000/job_hud_montage.png",
+      "sha256": "ed927a25060e4d4e76665fe1c96dfda1b335331d00314279772eab8c596143d8"
+    }
+  },
+  "isolated_cosmic": {
+    "reference_commit": "fec53bc7714dc0f1ae3f50b2986cdf2727e0912a",
+    "host": "127.0.0.1",
+    "login_port": 8484,
+    "channel_ports": [
+      7575,
+      7576,
+      7577
+    ],
+    "fixture_changes": [
+      "Bind Login and Channel listeners to loopback",
+      "USE_MTS=true",
+      "Disposable database and test role"
+    ],
+    "server_shutdown_trace": {
+      "path": "tools/bin/s6/cosmic-isolated-final.log",
+      "sha256": "5a40aad65d6b0bbdfa6d782b26029c13ce00dbe50a156f5751ba0bce09d10642"
+    },
+    "recovery_capture": {
+      "path": "tools/bin/s6/isolated-recovery/native._fvs8b2m/s6_server_restarted_terrace.jpg",
+      "sha256": "6bd2976cae6c5904a1a778cd44715c729404f220ac915794b67111011333955d"
+    },
+    "verified_stop_trace": {
+      "path": "tools/bin/s6/cosmic-final-replay.log",
+      "sha256": "e672e89cab5e2048508e3e2046b6402795c19dc77e73733de06fc3922342dc36"
+    },
+    "native_relogin_after_restart": {
+      "status": "passed",
+      "observed": "Restarted the verified loopback Cosmic process and signed in again as S6Gift. The profile\u2019s advertised login and channel ports both routed to that test service, and Ludibrium rendered.",
+      "capture": {
+        "path": "tools/bin/s6/ordinary-combat/native.l_63mrm7/s6_recovery_field_final.jpg",
+        "sha256": "cea4eb3d37bc37d3f64c8bcfa7b9292e603038a03fb4b8960c2a08527547d5e1"
+      },
+      "build": {
+        "path": "tools/bin/s6/ordinary-combat/native.l_63mrm7/build.json",
+        "sha256": "226bb78c5440088fff2eb1bc7a07e195b77fe0b0a125b1def8330dd661e1f9c8"
+      }
+    }
+  },
+  "stability": {
+    "status": "passed_on_replay_build",
+    "required_minutes": 60,
+    "pilot": {
+      "path": "tools/bin/s6/s6_stability_replay-1797001817031298000/events.jsonl",
+      "sha256": "3ded47dec3eed72469d904a479e58e1f4c8dda025de10311da35503f9adaccfd"
+    },
+    "replay_inputs": {
+      "path": "tools/bin/s6/s6_stability_replay-1797001898799663000/inputs.json",
+      "sha256": "5868f0c22e874d353f7a070832953e893f1173bc7209506133963a3c40bbdd55"
+    },
+    "runtime_trace": {
+      "path": "tools/bin/s6/isolated-stability/native.fazgqp0v/startup.log",
+      "sha256": "0e5b9d9bc73bb7fb9c79d5a2c5bc17983ae712a25e797b53e7011bc1fb94f80e"
+    },
+    "seconds": 3600.085,
+    "map_captures": 120,
+    "sample_count": 121,
+    "post_warmup_ranges": {
+      "textures": [
+        2449,
+        2459
+      ],
+      "sound_objects": [
+        6,
+        9
+      ],
+      "sockets": [
+        1,
+        1
+      ],
+      "rss_bytes": [
+        121978880,
+        205619200
+      ]
+    },
+    "guest_exit": 0,
+    "final_sample": {
+      "marker": "s6_stability_end",
+      "textures": 2451,
+      "sound_objects": 7,
+      "sockets": 1,
+      "rss_bytes": 183812096
+    },
+    "build_scope": "Full replay preceded the later clipboard and connection-dialog changes.",
+    "summary": {
+      "path": "tools/bin/s6/stability-final.json",
+      "sha256": "91851f74ea211c75b894fe8de42706e02c8434c7f729bf57477b1d7225f96e76"
+    },
+    "replay_events": {
+      "path": "tools/bin/s6/s6_stability_replay-1797001898799663000/events.jsonl",
+      "sha256": "3d107e92c2b53276cfa9ebb25a38c40d8219ddedff9c76e45590339f15fd1ccb"
+    }
+  },
+  "xp_reference": {
+    "status": "live_field_observed",
+    "role": "PlayerTwo",
+    "world": "Scania",
+    "channel": 1,
+    "map": "Snail Field of Flowers",
+    "captures": [
+      {
+        "path": "tools/bin/s6/xp/s6-xp-world-fast.png",
+        "sha256": "81e69cd0de3ed8f3f2ff13a4ee5a3abd823b630cdf3cd62548619bc82ed8fe8b"
+      },
+      {
+        "path": "tools/bin/s6/xp/s6-xp-map-migration.png",
+        "sha256": "8a0ee5e4e3c1a50608c46264c95c511275e870d3764fe439ee589e94296e1451"
+      },
+      {
+        "path": "tools/bin/s6/xp/s6-xp-field-fresh.png",
+        "sha256": "42a7f59b4e54437f5c06db5bc9740d51f7a7d5ae44fdbb6fc9f1dfc7808a04f0"
+      }
+    ],
+    "network_trace": {
+      "path": "tools/bin/s6/xp/system32-proxy-status.json",
+      "sha256": "dd5e395a25b401c4ee4665893fe8f5898bb7096e611e66e99a99c1fd25167568"
+    },
+    "exit_capture": {
+      "path": "tools/bin/s6/xp/s6-xp-exit-after-trade.png",
+      "sha256": "61639f6623878058d219eb50958af58ecc8362edb213e08d518cc17b8b323fd2"
+    },
+    "isolated_relogin": {
+      "status": "passed",
+      "observed": "Original XP client used the local-only relay and entered the same isolated Cosmic channel with S6Ui.",
+      "capture": {
+        "path": "tools/bin/s6/xp-local/local-xp-magician-panel.png",
+        "sha256": "0c0be8a784f227e9ac5b0c0bf451ed15ec5f79a227dfac5ec7000eabf40a01f2"
+      }
+    }
+  },
+  "remaining_acceptance": [
+    "Complete the remaining UI behavior checks",
+    "Finish controlled XP and Native comparison of effects for 346 skills",
+    "Run the remaining acceptance cases on the final build and mark each case's runtime counter boundaries",
+    "Verify the latest Native build separately from the two completed S6 stability baselines"
+  ],
+  "runtime_counter_intervals": {
+    "status": "partial",
+    "complete_native_traces": 17,
+    "marker_intervals": 314,
+    "scope": "Recorded marker intervals, including classified historical failures and repeated stability cycles. Multiple actions between the same markers share an interval.",
+    "summary": {
+      "path": "tools/bin/s6/counter-summary.json",
+      "sha256": "c6b592797ad1d8240165cb398ed890c600dcefa6a4ffa80f260155f84ecb4985"
+    }
+  },
+  "native_unit_regression": {
+    "status": "matched_existing_failures_in_controlled_retest",
+    "observed": "31 of 34 tests passed initially. With the project-local Python dependencies and RECOMP_CS=0, d3d9_device_tests passed and the remaining two suites reproduced the same failed assertions on cfc7b92 with the same locked media profile. The integrated build omits host_common required by null_host_link. Both project Metal probes passed.",
+    "initial": {
+      "path": "tools/bin/s6/native-regression-tests.log",
+      "sha256": "4d2754178b9163bef7863337d8f44a9e4204077a28c8d898962613e4824af0cd"
+    },
+    "retest": {
+      "path": "tools/bin/s6/native-regression-retest.log",
+      "sha256": "705e538f54041bc166f0ebc682591fafd886b4d71f43ebfc07850d1bd2abf4ce"
+    },
+    "pre_s6_comparison": {
+      "path": "tools/bin/s6/native-pre-s6.ak1m7wn5/tests-matched.log",
+      "sha256": "aaa16cca609054df34aaa8999b515d0d573e94d115777aa62294f863f05ff0bb"
+    },
+    "metal_pixel_probes": {
+      "path": "tools/bin/s6/native-metal-pixel-regression.log",
+      "sha256": "fc27f63b0be4fc1c2c33a9b96c85f4e89cd3be73846c2b262962aa1feb5b398b"
+    }
+  },
+  "controlled_magician": {
+    "native_build": {
+      "path": "tools/bin/s6/final-ui/native.by40gsjx/build.json",
+      "sha256": "1d04880080df0bdf1941272e5d9e38c768572f4461178ac4ac9f9f99e7c73a98"
+    },
+    "rank": 1,
+    "sp": "Started with 10 SP. Confirmed first SP allocation and disabled Improved MaxMP Increase before prerequisite. Energy Bolt and Magic Claw both reached rank 1.",
+    "skills": [
+      {
+        "id": 2001002,
+        "status": "native_observed",
+        "observed": "MP 600 to 594, matching locked rank cost of 6 MP. Took place in a Hidden GM character, so damage absorption remains pending.",
+        "captures": [
+          {
+            "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_magic_guard_rank1_cast.jpg",
+            "sha256": "ec4cb3707dd7f7fe298462a84ea8409f564c006097bef597d81579b3a676d3b2"
+          }
+        ]
+      },
+      {
+        "id": 2001004,
+        "status": "native_observed",
+        "observed": "Cast animation and MP 594 to 588, matching locked rank cost of 6 MP. Target was out of range at this position.",
+        "captures": [
+          {
+            "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_energy_bolt_rank1_cast.jpg",
+            "sha256": "754260737b40a55992f4a4a68346071928b568b1ec66be3ab4c21b3a8b48c193"
+          }
+        ]
+      },
+      {
+        "id": 2001005,
+        "status": "native_retest_passed",
+        "observed": "Combat initially reached opcode D7 at 00a695cd, an untranslated XLATB in the pinned translator. The process aborted. The retest used the added native lowering for XLATB.",
+        "trace": {
+          "path": "tools/bin/s6/final-ui/native.by40gsjx/startup.log",
+          "sha256": "2d92e0d6620ac5332baaf13c83f928f8a638b2ac87d434acc579f928f181ed39"
+        },
+        "retest": {
+          "observed": "Rank 1 cast reduced MP 600 to 590 and submitted an attack packet. The client played decoded audio and remained in the map. Logged 256 matching instruction cases against Unicorn for all AL byte values.",
+          "build": {
+            "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/build.json",
+            "sha256": "3b41dd13bce33a9ffc1c0c2ea96efafc812d6fd31a1e9c05808bd11c1fae6d1d"
+          },
+          "captures": [
+            {
+              "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_retest_claw_mage_before.jpg",
+              "sha256": "0a11ce3e6b913678c529436bf55ee8ecb7c5da7a4bd788c074bdef9a3163a3e2"
+            },
+            {
+              "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_retest_claw_mage_cast.jpg",
+              "sha256": "e08fe53e7249581ed5afe244221edcc626960f75f29c2078474b5f3e9fdf0cd8"
+            },
+            {
+              "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_retest_claw_mage_after.jpg",
+              "sha256": "cac1f97ad50717373eed6d08dc07d362670c51a8ea47e2da6dab4874c60ef4a8"
+            }
+          ],
+          "instruction_oracle": {
+            "path": "tools/bin/s6/xlat-oracle/result.json",
+            "sha256": "01f0ae3f1a7f5b5d7a8798d7989d9c82c859d979e412def278dbf7d250115647"
+          }
+        },
+        "xp_direct_comparison": {
+          "status": "matched_mp_cost",
+          "observed": "Original XP cast rank 1 Magic Claw with the same isolated character, INT 80, 600 max MP and the same map. MP changed 600 to 590, matching Native and the locked WZ. XP frame also shows the genuine skill tooltip with a 10 MP cost.",
+          "captures": [
+            {
+              "path": "tools/bin/s6/xp-local/local-xp-claw-ready.png",
+              "sha256": "77c7a8aedb897e6168e5b4407963ebd8a7f280c28505bdd691ee704c5da10af4"
+            },
+            {
+              "path": "tools/bin/s6/xp-local/local-xp-claw-cast.png",
+              "sha256": "e070254411a2929b53aaff40858beff35a059183b1aa275fabdcc0e30cad2496"
+            },
+            {
+              "path": "tools/bin/s6/xp-local/local-xp-claw-real-cast.png",
+              "sha256": "90b5f60a7d563bffa6eb46f3cf0c5d955cf050239c368199822cd51463ddc4a6"
+            }
+          ]
+        }
+      }
+    ],
+    "prerequisite_captures": [
+      {
+        "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_magic_initial_tab.jpg",
+        "sha256": "8553c59ced69fac2ae376eb300c241f99e799284ab14f0d630886ac5ba5bf9a2"
+      },
+      {
+        "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_sp_prompt_fresh.jpg",
+        "sha256": "96ea2874e907bf025fc23e8c03ca5c1c1977ec415b0ea6fb3842bcf478bdb53b"
+      },
+      {
+        "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_magic_guard_bolt_claw_ranks.jpg",
+        "sha256": "a96a49aefdad3621840bdd509a54c84b52a762d1fc44618b17e790fb0d2138a8"
+      }
+    ],
+    "ap": {
+      "observed": "One allocated AP changed INT 80 to 81 and remaining AP 3 to 2.",
+      "captures": [
+        {
+          "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_stats_ap_before.jpg",
+          "sha256": "3ea25d9529a65562f853072b787ab163c13a8f055824446accf12abed8f49db2"
+        },
+        {
+          "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_stats_ap_after.jpg",
+          "sha256": "f1653f71b190a324ec20ddd3ce323a814a1cd709b82a4596dd747602a17e73d1"
+        }
+      ]
+    }
+  },
+  "appearance_check": {
+    "status": "native_observed",
+    "scope": "S6Ui appearance in the loopback fixture.",
+    "observed": "Locked String.wz identifies 30030 as Black Buzz. The same character rendered Black Toben (30000), Black Rebel (30020), and Black Buzz (30030) in place. Restored 30030 during the check. The original XP client showed the same close-cropped hairstyle on the same isolated account and map.",
+    "captures": [
+      {
+        "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_hair_30000_field.jpg",
+        "sha256": "837d79626da4bf64588a9b214d393315232448d8d3ddea2c2585c78442b5fd59"
+      },
+      {
+        "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_hair_30020_field.jpg",
+        "sha256": "7a5deecb042074c9c602a5a92be3beec122e14ac9f79e9ecd3a69a4c7578a43f"
+      },
+      {
+        "path": "tools/bin/s6/final-ui/native.by40gsjx/s6_hair_30030_same_position.jpg",
+        "sha256": "f6193ca2f3e2606af15a2ee9d6a8beb5b6eb8772aa6825d3d17fe6251ac632f3"
+      },
+      {
+        "path": "tools/bin/s6/magician-retest/native.ky7nmrq5/s6_login_state.jpg",
+        "sha256": "c0448af1cc9f279770306d054e394aa8de827c1f43e37044f5f9133208f8d467"
+      }
+    ],
+    "xp_locked_reference": {
+      "path": "tools/bin/s6/xp-local/local-xp-magician-panel.png",
+      "sha256": "0c0be8a784f227e9ac5b0c0bf451ed15ec5f79a227dfac5ec7000eabf40a01f2"
+    }
+  },
+  "ordinary_combat": {
+    "status": "native_observed",
+    "fixture_role": "S6Gift",
+    "gm_level": 0,
+    "map_id": 220010300,
+    "observed": "Resting at 500 HP, contact with pink bears reduced HP to 284 and then zero. Confirming the revival prompt returned the character to Ludibrium with 70 HP.",
+    "captures": [
+      {
+        "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/s6_regular_full_hp.jpg",
+        "sha256": "ee36969f12b0eafff358362fea3db4ba227dc97c12e0b0053aa9af021410aa79"
+      },
+      {
+        "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/s6_regular_contact_damage.jpg",
+        "sha256": "05e5b87441489ce17a21183a490103640e7cb573143fc33c3ea8a3a3fdbb88bf"
+      },
+      {
+        "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/s6_regular_combat_field.jpg",
+        "sha256": "8c8b6cf041b0b67c0519b2f9d9e30db15424006c229cd7ade3c0560f86737412"
+      },
+      {
+        "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/s6_regular_recovered.jpg",
+        "sha256": "b28c6f3a6eaba60499ccb8172d01bac9eb44aedd1c0170b3a77740c7527f54d7"
+      }
+    ],
+    "build": {
+      "path": "tools/bin/s6/ordinary-combat/native.5o3z3ssq/build.json",
+      "sha256": "3b41dd13bce33a9ffc1c0c2ea96efafc812d6fd31a1e9c05808bd11c1fae6d1d"
+    }
+  },
+  "stability_final_replay": {
+    "status": "passed_on_replay_build",
+    "seconds": 3600.494,
+    "map_captures": 120,
+    "sample_count": 121,
+    "post_warmup_ranges": {
+      "textures": [
+        2450,
+        4198
+      ],
+      "sound_objects": [
+        6,
+        17
+      ],
+      "sockets": [
+        1,
+        1
+      ],
+      "rss_bytes": [
+        96092160,
+        391249920
+      ]
+    },
+    "guest_exit": 0,
+    "final_sample": {
+      "marker": "s6_stability_end",
+      "textures": 2450,
+      "sound_objects": 7,
+      "sockets": 1,
+      "rss_bytes": 137297920
+    },
+    "build_scope": "Includes clipboard and the native connection dialog bridge. Later skill and exception repros used newer builds.",
+    "build": {
+      "path": "tools/bin/s6/final-stability/native._78_a4u1/build.json",
+      "sha256": "0410afa9652da1a2a386c27bb873369d984ba4689e8a4ea818e9f3fdc8ae61bb"
+    },
+    "runtime_trace": {
+      "path": "tools/bin/s6/final-stability/native._78_a4u1/startup.log",
+      "sha256": "c1d1a0e92c4961d4a63579d3a899ebc1cef643d7dc342c65c6ba130cbb9a9a35"
+    },
+    "summary": {
+      "path": "tools/bin/s6/final-stability-summary.json",
+      "sha256": "c04ba697255e219c6bf7111e14a98bb6ecc05eb6962fd4e1c05bfbd9b6495ba8"
+    },
+    "replay_inputs": {
+      "path": "tools/bin/s6/s6_stability_replay-1797023843317363000/inputs.json",
+      "sha256": "5868f0c22e874d353f7a070832953e893f1173bc7209506133963a3c40bbdd55"
+    },
+    "replay_events": {
+      "path": "tools/bin/s6/s6_stability_replay-1797023843317363000/events.jsonl",
+      "sha256": "1487367568eb019c37d9f7506020c6cab0dd01a4353b3c96058f3cccd13bb18d"
+    },
+    "last_ten_cycle_ranges": {
+      "textures": [
+        2450,
+        2456
+      ],
+      "sound_objects": [
+        6,
+        7
+      ],
+      "sockets": [
+        1,
+        1
+      ],
+      "rss_bytes": [
+        96501760,
+        135118848
+      ]
+    }
+  }
+}

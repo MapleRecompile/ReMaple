@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "profile_id": "retro-img-v083",
+  "state": "local_input_locked",
+  "baseline_manifest": "tests/baseline/baseline-manifest.json",
+  "source": {
+    "path": "../retro-gaming-site/game/maplestory.img",
+    "bytes": 2202009600,
+    "sha256": "61bf54c2d52a324c0b11794daa05cc464d4cfe7455472f3c3050baea201d2cc8",
+    "filesystem": "FAT32",
+    "client_dir": "maplestory/mapleStory-client",
+    "entry": {
+      "path": "MapleStory.exe",
+      "bytes": 8503296,
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8"
+    }
+  },
+  "files_manifest": {
+    "path": "reports/client-files.json",
+    "bytes": 7251,
+    "sha256": "20bcb73d889a0f50024a7921b6ca3d3e2b5d3a297c794f27ce18a8eef6c7ccdb"
+  },
+  "reference_manifest": {
+    "path": "reports/reference-files.json",
+    "bytes": 3405,
+    "sha256": "b97f8fb0498094b022b6ab02b5e29cde22abaf5c17c7b446a111cddf8c0c12ff"
+  },
+  "wz_summary": {
+    "count": 17,
+    "bytes": 1999931236
+  },
+  "server": {
+    "deployment": "local",
+    "login_endpoint": {
+      "host": "127.0.0.1",
+      "port": 8484
+    },
+    "channel_endpoints": [
+      {
+        "world": "Scania",
+        "channel": 1,
+        "host": "127.0.0.1",
+        "port": 7575,
+        "evidence": "local_default"
+      }
+    ]
+  },
+  "toolchain": {
+    "python": "3.14.0",
+    "pefile": "2024.8.26",
+    "7zz": {
+      "bytes": 2408288,
+      "sha256": "7c19499649716b0fb8534f57bcb7cef8aad087b7703fb816db7dcfe343608208"
+    }
+  }
+}

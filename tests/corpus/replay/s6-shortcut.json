@@ -1,0 +1,181 @@
+{
+  "scene": "s6_shortcut_entries",
+  "steps": [
+    {
+      "at": 0,
+      "input": [
+        "click 770 581"
+      ]
+    },
+    {
+      "at": 0.7,
+      "input": [
+        "click 752 334"
+      ]
+    },
+    {
+      "at": 2,
+      "capture": "item"
+    },
+    {
+      "at": 3.8,
+      "input": [
+        "key 41"
+      ]
+    },
+    {
+      "at": 5,
+      "input": [
+        "click 770 581"
+      ]
+    },
+    {
+      "at": 5.7,
+      "input": [
+        "click 752 360"
+      ]
+    },
+    {
+      "at": 7,
+      "capture": "equipment"
+    },
+    {
+      "at": 8.8,
+      "input": [
+        "key 41"
+      ]
+    },
+    {
+      "at": 10,
+      "input": [
+        "click 770 581"
+      ]
+    },
+    {
+      "at": 10.7,
+      "input": [
+        "click 752 386"
+      ]
+    },
+    {
+      "at": 12,
+      "capture": "character_stats"
+    },
+    {
+      "at": 13.8,
+      "input": [
+        "key 41"
+      ]
+    },
+    {
+      "at": 15,
+      "input": [
+        "click 770 581"
+      ]
+    },
+    {
+      "at": 15.7,
+      "input": [
+        "click 752 412"
+      ]
+    },
+    {
+      "at": 17,
+      "capture": "skill"
+    },
+    {
+      "at": 18.8,
+      "input": [
+        "key 41"
+      ]
+    },
+    {
+      "at": 20,
+      "input": [
+        "click 770 581"
+      ]
+    },
+    {
+      "at": 20.7,
+      "input": [
+        "click 752 439"
+      ]
+    },
+    {
+      "at": 22,
+      "capture": "community"
+    },
+    {
+      "at": 23.8,
+      "input": [
+        "key 41"
+      ]
+    },
+    {
+      "at": 25,
+      "input": [
+        "click 770 581"
+      ]
+    },
+    {
+      "at": 25.7,
+      "input": [
+        "click 752 466"
+      ]
+    },
+    {
+      "at": 27,
+      "capture": "quest"
+    },
+    {
+      "at": 28.8,
+      "input": [
+        "key 41"
+      ]
+    },
+    {
+      "at": 30,
+      "input": [
+        "click 770 581"
+      ]
+    },
+    {
+      "at": 30.7,
+      "input": [
+        "click 752 492"
+      ]
+    },
+    {
+      "at": 32,
+      "capture": "monster_book"
+    },
+    {
+      "at": 33.8,
+      "input": [
+        "key 41"
+      ]
+    },
+    {
+      "at": 35,
+      "input": [
+        "click 770 581"
+      ]
+    },
+    {
+      "at": 35.7,
+      "input": [
+        "click 752 519"
+      ]
+    },
+    {
+      "at": 37,
+      "capture": "messenger"
+    },
+    {
+      "at": 38.8,
+      "input": [
+        "key 41"
+      ]
+    }
+  ]
+}

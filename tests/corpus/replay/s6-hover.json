@@ -1,0 +1,16 @@
+{
+  "scene": "s6_hover",
+  "steps": [
+    {"at": 0, "input": ["move 215 145"]},
+    {"at": 1, "input": ["scene s6_hover_begin", "move 47 91"]},
+    {"at": 1.5, "input": ["move 86 91"]},
+    {"at": 2, "input": ["move 123 91"]},
+    {"at": 2.5, "input": ["move 86 91"]},
+    {"at": 3, "input": ["move 47 91"]},
+    {"at": 3.5, "input": ["move 86 91"]},
+    {"at": 4, "input": ["move 123 91"]},
+    {"at": 4.5, "input": ["move 86 91"]},
+    {"at": 5, "input": ["scene s6_hover_end"]},
+    {"at": 5.1, "capture": "green_apple_tooltip"}
+  ]
+}

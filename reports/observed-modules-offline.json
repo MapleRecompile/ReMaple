@@ -1,0 +1,17 @@
+{
+  "capture": "tests/baseline/xp/maple-startup-modules.png",
+  "method": "Windows XP tasklist /m /fo csv, observed during the offline connection error",
+  "process": "MapleStory.exe",
+  "pid": 648,
+  "evidence": "module_names_only",
+  "modules": [
+    "ntdll.dll", "kernel32.dll", "advapi32.dll", "RPCRT4.dll", "Secur32.dll",
+    "dinput8.dll", "msvcrt.dll", "USER32.dll", "GDI32.dll", "netapi32.dll",
+    "oleaut32.dll", "ole32.dll", "shell32.dll", "SHLWAPI.dll", "version.dll",
+    "wininet.dll", "CRYPT32.dll", "MSASN1.dll", "winmm.dll", "ws2_32.dll",
+    "WS2HELP.dll", "ijl15.dll", "iphlpapi.dll", "mss32.dll", "nmcogame.dll",
+    "SHFOLDER.DLL", "IMM32.DLL", "LPK.DLL", "USP10.dll", "comctl32.dll",
+    "comctl32.dll", "MSCTF.dll", "nmconew.dll", "ICMP.dll", "msctfime.ime",
+    "mswsock.dll", "hnetcfg.dll", "wshtcpip.dll"
+  ]
+}

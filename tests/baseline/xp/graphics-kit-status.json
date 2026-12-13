@@ -1,0 +1,19 @@
+{
+  "status": "XP started and graphics kit CD inserted",
+  "errors": [],
+  "graphics": {
+    "batches": 0,
+    "presents": 0,
+    "commandsFailed": 0
+  },
+  "cosmic_tcp": [
+    {
+      "host": "192.168.87.1",
+      "port": 80,
+      "status": "refused_by_relay",
+      "sent_bytes": 0,
+      "received_bytes": 0
+    }
+  ],
+  "graphics_kit": true
+}

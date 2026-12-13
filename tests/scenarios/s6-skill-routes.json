@@ -1,0 +1,42 @@
+{
+  "profile": "retro-img-v083",
+  "world": "Scania",
+  "map": "Terrace Hall",
+  "gear": {
+    "sword": [1302000, 1],
+    "axe": [1312000, 1],
+    "blunt": [1322000, 1],
+    "spear": [1432000, 1],
+    "polearm": [1442000, 1],
+    "wand": [1372005, 1],
+    "staff": [1382000, 1],
+    "bow": [1452002, 1],
+    "crossbow": [1462001, 1],
+    "claw": [1472000, 1],
+    "dagger": [1332000, 1],
+    "shield": [1092000, 1],
+    "knuckle": [1482000, 1],
+    "gun": [1492000, 1],
+    "arrows": [2060000, 500],
+    "bolts": [2061000, 500],
+    "stars": [2070000, 500],
+    "bullets": [2330000, 500],
+    "magic_rock": [4006000, 50],
+    "summoning_rock": [4006001, 50]
+  },
+  "routes": {
+    "hero": {"jobs": [100, 110, 111, 112], "gear": ["sword", "axe"]},
+    "paladin": {"jobs": [100, 120, 121, 122], "gear": ["sword", "blunt", "shield"]},
+    "dark_knight": {"jobs": [100, 130, 131, 132], "gear": ["spear", "polearm"]},
+    "fire_poison": {"jobs": [200, 210, 211, 212], "gear": ["wand", "staff"]},
+    "ice_lightning": {"jobs": [200, 220, 221, 222], "gear": ["wand", "staff"]},
+    "bishop": {"jobs": [200, 230, 231, 232], "gear": ["wand", "staff", "magic_rock", "summoning_rock"]},
+    "bowmaster": {"jobs": [300, 310, 311, 312], "gear": ["bow", "arrows"]},
+    "marksman": {"jobs": [300, 320, 321, 322], "gear": ["crossbow", "bolts"]},
+    "night_lord": {"jobs": [400, 410, 411, 412], "gear": ["claw", "stars", "summoning_rock"]},
+    "shadower": {"jobs": [400, 420, 421, 422], "gear": ["dagger", "shield"]},
+    "buccaneer": {"jobs": [500, 510, 511, 512], "gear": ["knuckle"]},
+    "corsair": {"jobs": [500, 520, 521, 522], "gear": ["gun", "bullets"]},
+    "aran": {"jobs": [2100, 2110, 2111, 2112], "gear": ["polearm"]}
+  }
+}

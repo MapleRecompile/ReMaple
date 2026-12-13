@@ -1,0 +1,175 @@
+import {tileRenderer} from './tiles.mjs'
+// One render pass per target. Upload, scissored draws and readback share a
+// submission. No Wasm view survives the first asynchronous operation.
+export async function render(module) {
+    const ptr = module._s7_surface();
+    const rgba8 = new Uint8Array(module.HEAPU8.subarray(ptr, ptr+16));
+    const source_width = 2, source_height = 2, width = 4, height = 4;
+    const adapter = await navigator.gpu?.requestAdapter();
+    if (!adapter) throw new Error("WebGPU adapter unavailable");
+    const device = await adapter.requestDevice();
+    device.pushErrorScope("validation");
+    try {
+        const sourceSize = [source_width, source_height];
+        const outputSize = [width, height];
+        const format = "rgba8unorm";
+        const source = device.createTexture({size: sourceSize, format,
+            usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST});
+        const target = device.createTexture({size: outputSize, format,
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC});
+        device.queue.writeTexture({texture: source}, rgba8, {bytesPerRow: source_width * 4}, sourceSize);
+        const shader = device.createShaderModule({code: `
+            @group(0) @binding(0) var tex: texture_2d<f32>;
+            @vertex fn vertex_main(@builtin(vertex_index) id: u32) -> @builtin(position) vec4f {
+                let vertices = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
+                return vec4f(vertices[id], 0, 1);
+            }
+            @fragment fn fragment_main(@builtin(position) p: vec4f) -> @location(0) vec4f {
+                return textureLoad(tex, vec2u(p.xy) / 2u, 0);
+            }`});
+        const pipeline = await device.createRenderPipelineAsync({layout: "auto",
+            vertex: {module: shader, entryPoint: "vertex_main"},
+            fragment: {module: shader, entryPoint: "fragment_main", targets: [{format}]}});
+        const bindGroup = device.createBindGroup({layout: pipeline.getBindGroupLayout(0),
+            entries: [{binding: 0, resource: source.createView()}]});
+        const rowPitch = 256;
+        const buffer = device.createBuffer({size: rowPitch * height,
+            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ});
+        const encoder = device.createCommandEncoder();
+        const pass = encoder.beginRenderPass({colorAttachments: [{view: target.createView(),
+            clearValue: [0, 0, 0, 0], loadOp: "clear", storeOp: "store"}]});
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, bindGroup);
+        for (let y = 0; y < height; y += 2) {
+            pass.setScissorRect(0, y, width, 2);
+            pass.draw(3);
+        }
+        pass.end();
+        encoder.copyTextureToBuffer({texture: target}, {buffer, bytesPerRow: rowPitch}, outputSize);
+        device.queue.submit([encoder.finish()]);
+        await buffer.mapAsync(GPUMapMode.READ);
+        const mapped = new Uint8Array(buffer.getMappedRange());
+        const pixels = Array.from({length: height}, (_, y) =>
+            [...mapped.subarray(y * rowPitch, y * rowPitch + 4 * width)]).flat();
+        buffer.unmap();
+        for (let i=0; i<pixels.length; ++i) {
+            const x = (i >> 2) % width, y = (i >> 2) / width | 0;
+            if (pixels[i] !== rgba8[4*((y>>1)*2+(x>>1))+(i&3)])
+                throw Error("WebGPU readback mismatch at byte " + i);
+        }
+        source.destroy();
+        target.destroy();
+        buffer.destroy();
+        return {adapter: {vendor: adapter.info.vendor, architecture: adapter.info.architecture,
+            fallback: adapter.info.isFallbackAdapter}, width, height, draws: 2, readback: true};
+    } finally {
+        const error = await device.popErrorScope();
+        device.destroy();
+        if (error) throw error;
+    }
+}
+
+// Consecutive dirty rows share one scissored draw. Compare raw pixels,
+// including the last row, without relying on a collision-prone checksum.
+export function bands(bytes,previous,pitch) {
+    if(!previous) return [[0,bytes.length/pitch]]
+    const ranges=[]
+    for(let i=0;i<bytes.length;i+=pitch){
+        for(let j=i;j<i+pitch;j++) if(bytes[j]!==previous[j]){
+            const last=ranges.at(-1),y=i/pitch
+            if(last && last[0]+last[1]===y) last[1]++
+            else ranges.push([y,1])
+            break
+        }
+    }
+    return ranges
+}
+
+export async function presenter(canvas) {
+    const adapter=await navigator.gpu?.requestAdapter()
+    if(!adapter) throw Error('WebGPU unavailable')
+    const device=await adapter.requestDevice()
+    const context=canvas.getContext('webgpu')
+    const format=navigator.gpu.getPreferredCanvasFormat()
+    context.configure({device,format,alphaMode:'opaque',
+        usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
+    let texture,target,group,pipeline,depth,previous
+    async function allocate(width,height,bpp){
+        texture?.destroy()
+        target?.destroy()
+        previous=null
+        canvas.width=width
+        canvas.height=height
+        depth=bpp
+        const shader=device.createShaderModule({code:`
+            @group(0) @binding(0) var tex: texture_2d<${bpp===16?'u32':'f32'}>;
+            @vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
+                let vertices=array(vec2f(-1,-1),vec2f(3,-1),vec2f(-1,3));
+                return vec4f(vertices[i],0,1);
+            }
+            @fragment fn fs(@builtin(position) p:vec4f)->@location(0) vec4f {
+                let v=textureLoad(tex,vec2i(p.xy),0);
+                ${bpp===16?`
+                let rgb=vec3u(v.r>>11u,(v.r>>5u)&63u,v.r&31u);
+                return vec4f(vec3f(rgb*255u/vec3u(31,63,31))/255.,1);`:
+                'return vec4f(v.rgb,1);'}
+            }`})
+        pipeline=await device.createRenderPipelineAsync({layout:'auto',
+            vertex:{module:shader,entryPoint:'vs'},fragment:{module:shader,entryPoint:'fs',targets:[{format}]}})
+        texture=device.createTexture({size:[width,height],format:bpp===16?'r16uint':'bgra8unorm',
+            usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST})
+        group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
+            entries:[{binding:0,resource:texture.createView()}]})
+        target=device.createTexture({size:[width,height],format,
+            usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC})
+    }
+    return {
+        compute:await tileRenderer(device),
+        async draw({width,height,pitch,frame,bpp},verify=false){
+            if(![16,32].includes(bpp)||pitch!==width*bpp/8||frame.byteLength!==pitch*height)
+                throw Error('Invalid framebuffer layout')
+            if(depth!==bpp || width!==canvas.width || height!==canvas.height)
+                await allocate(width,height,bpp)
+            const bytes=new Uint8Array(frame)
+            const ranges=bands(bytes,previous,pitch)
+            const encoder=device.createCommandEncoder()
+            if(ranges.length){
+                const pass=encoder.beginRenderPass({colorAttachments:[{view:target.createView(),
+                    loadOp:previous?'load':'clear',clearValue:[0,0,0,1],storeOp:'store'}]})
+                pass.setPipeline(pipeline)
+                pass.setBindGroup(0,group)
+                for(const [y,h] of ranges){
+                    device.queue.writeTexture({texture,origin:[0,y]},bytes,{offset:y*pitch,bytesPerRow:pitch},[width,h])
+                    pass.setScissorRect(0,y,width,h)
+                    pass.draw(3)
+                }
+                pass.end()
+            }
+            encoder.copyTextureToTexture({texture:target},{texture:context.getCurrentTexture()},[width,height])
+            const stride=Math.ceil(width/64)*256
+            let buffer
+            if(verify){
+                buffer=device.createBuffer({size:stride*height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+                encoder.copyTextureToBuffer({texture:target},{buffer,bytesPerRow:stride},[width,height])
+            }
+            device.queue.submit([encoder.finish()])
+            await device.queue.onSubmittedWorkDone()
+            previous=bytes
+            if(buffer) try {
+                await buffer.mapAsync(GPUMapMode.READ)
+                const actual=new Uint8Array(buffer.getMappedRange())
+                const red=format==='bgra8unorm'?2:0
+                for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+                    const i=y*pitch+x*bpp/8,j=y*stride+x*4
+                    const v=bytes[i]|bytes[i+1]<<8
+                    if(actual[j+red]!== (bpp===16?Math.floor((v>>11)*255/31):bytes[i+2]) ||
+                       actual[j+1]!== (bpp===16?Math.floor(((v>>5)&63)*255/63):bytes[i+1]) ||
+                       actual[j+2-red]!== (bpp===16?Math.floor((v&31)*255/31):bytes[i]) ||
+                       actual[j+3]!==255) throw Error('GPU mismatch at '+x+','+y)
+                }
+            } finally {buffer.destroy()}
+            return ranges.length
+        },
+        close(){context.unconfigure();texture?.destroy();target?.destroy();device.destroy()}
+    }
+}

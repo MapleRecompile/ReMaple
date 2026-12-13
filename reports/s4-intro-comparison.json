@@ -1,0 +1,325 @@
+{
+  "status": "native_nexon_and_wizet_presented",
+  "binary_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+  "xp_reference": {
+    "nexon": {
+      "capture": "tools/bin/s4/intro/xp-online-frames/intro-29804.png",
+      "sha256": "912abf7142fe2ab122bbf68599ffa2079930411cef286e6a31e8fd97333872cc"
+    },
+    "wizet": {
+      "capture": "tools/bin/s4/intro/xp-online-frames/intro-34133.png",
+      "sha256": "cd379609812f23a3ee6aebc19271357f8f4f599e6344da21e08ee7abe04f1311"
+    },
+    "logged_in": false
+  },
+  "native": {
+    "first_captured_frame_seconds": [
+      128.6,
+      135.6,
+      146.9,
+      140.9
+    ],
+    "checked_guest_instructions_before_first_present_lower_bound": 3600000000,
+    "wizet_presented": false,
+    "nexon_to_title_gap": {
+      "seconds": 11.853,
+      "before": {
+        "capture": "tools/bin/s4/shutdown/replay.lpbsrg/15/frames/present_00342.ppm",
+        "sha256": "f2c59b7c12de786b3eff4d2a3ff350df46319c592bf88716e29e4d64b8138c1d"
+      },
+      "after": {
+        "capture": "tools/bin/s4/shutdown/replay.lpbsrg/15/frames/present_00343.ppm",
+        "sha256": "ea5264bdc0bb019b40f7cbe8e0118e96b9fd874e10b67feefb29a0a8150c2450"
+      }
+    }
+  },
+  "zlz_o2_experiment": {
+    "only_zlz_generated_shard_recompiled": true,
+    "wizet_presented": false,
+    "longest_gap_near_transition": {
+      "seconds": 7.811,
+      "before": {
+        "capture": "tools/bin/s4/intro/optimized-run/frames/present_00303.ppm",
+        "sha256": "85097db14cb06328593111dfb8ded3208044e656c7d8c8201d620fb5a072e44e"
+      },
+      "after": {
+        "capture": "tools/bin/s4/intro/optimized-run/frames/present_00304.ppm",
+        "sha256": "55841c1dfdaa8acfb1ea1888c3b9b63d8a36f4d865e9810c3f4ead76b1a1eeea"
+      }
+    }
+  },
+  "native_launch_latency": {
+    "scope": "New Native processes on the same macOS ARM64 host, 800x600 Metal window. Filesystem caches were not flushed.",
+    "protocol": "Same locked PE, recomp-kit and Cosmic profile. No credentials entered. A fresh isolated guest registry per run. Guest output sampled every third frame. Actual first presentation is a Metal completion event. Visual milestone times use captured frame timestamps from the start of trace capture.",
+    "recomp_kit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+    "baseline_commit": "23ae230",
+    "baseline": {
+      "window_ready_seconds": 0.833,
+      "resource_init_return_seconds": 4.907,
+      "first_metal_present_seconds": 90.52,
+      "nexon": {
+        "observed_seconds": 94.975,
+        "path": "tools/bin/s5/boot-performance/baseline/frames/present_00186.png",
+        "sha256": "468e45b3df943a82c7c76eff26c02821056e0a8d59874924b9a0d2ccbae9daf6"
+      },
+      "login": {
+        "observed_seconds": 107.394,
+        "path": "tools/bin/s5/boot-performance/baseline/frames/present_00342.png",
+        "sha256": "cd7bfa0e2921825232497c916377fbdcf0d8652c1c1beb87afc7c4ecb127ce43"
+      },
+      "host_return_seconds": 121.863,
+      "exit_code": 0,
+      "interpreter_fallbacks": 0,
+      "trace": {
+        "path": "tools/bin/s5/boot-performance/baseline/trace.txt",
+        "sha256": "17be3a48d2c56af7229c98d95dcd23449fab9940156d6e9b2e46e6a53e774551"
+      },
+      "startup_cpu_sample": {
+        "path": "tools/bin/s5/boot-performance/baseline/cpu-15.txt",
+        "sha256": "d0086fd10478c18add4434dded2a9d7674e3dfe4e7e1fa4edffc719ebb2fbc92"
+      }
+    },
+    "optimized": {
+      "window_ready_seconds": 0.538,
+      "resource_init_return_seconds": 2.635,
+      "first_metal_present_seconds": 45.17,
+      "nexon": {
+        "observed_seconds": 46.734,
+        "path": "tools/bin/s5/boot-performance/profiled-o2/frames/present_00180.png",
+        "sha256": "f36a1f03cca28486909b34a615d9bfe3522ff0b3127320ba0a9c8d5fece0ad02"
+      },
+      "login": {
+        "observed_seconds": 60.051,
+        "path": "tools/bin/s5/boot-performance/profiled-o2/frames/present_00351.png",
+        "sha256": "81a7f3bfc5a4ac8b7331e94059ecd1f7d5431e5fbd5b9d389330f2778fbc28b7"
+      },
+      "host_return_seconds": 70.202,
+      "exit_code": 0,
+      "interpreter_fallbacks": 0,
+      "trace": {
+        "path": "tools/bin/s5/boot-performance/profiled-o2/trace.txt",
+        "sha256": "2fe400683de6103593cc927e70992798836ff7b96f130278557352efbbee34d9"
+      },
+      "startup_cpu_sample": {
+        "path": "tools/bin/s5/boot-performance/profiled-o2/cpu-15.txt",
+        "sha256": "ecc2a8968b7a147b7e67da6ff67530e896c3f3ff177e274c6603816a5becad4d"
+      }
+    },
+    "smaller_optimization_set_first_metal_present_seconds": 45.25,
+    "discarded_inline_check_first_metal_present_seconds": 51.827,
+    "changes": [
+      "Index executable sections, translated entries and return addresses once per process.",
+      "Observe DLL attachment on the real loader boundaries instead of each guest call.",
+      "Compile resource-loading and startup AOT shards with optimization. Retain per-instruction byte validation."
+    ],
+    "limit": "The original client still preloads WZ resources before Nexon. Wizet timing remains pending."
+  },
+  "native_intro_retest": {
+    "protocol": "Same locked PE and kit, native ARM64 Metal, fresh isolated guest registry and identical frame-dump interval. Timing uses actual Metal drawable presentation timestamps through the observed login transition. Filesystem caches were not flushed.",
+    "recording_review": {
+      "duration_seconds": 56.392,
+      "nexon_visible": true,
+      "wizet_visible": true,
+      "opening_recorded_before_first_frame": true
+    },
+    "baseline_build": "58002e2",
+    "baseline": {
+      "first_present_seconds": 46.405,
+      "login_capture_seconds": 61.405,
+      "presented_frames_through_login": 301,
+      "p95_gap_ms": 8.33,
+      "longest_gap_ms": 6133.28,
+      "gaps_over_1s": 2,
+      "host_exit_code": 0,
+      "interpreter_fallbacks": 0,
+      "trace": {
+        "path": "tools/bin/s5/boot-performance/intro-baseline/trace.txt",
+        "sha256": "7fc5dec52b7f10ec4bfc9a5e0bb896590f79578503b5f14f36b87e511914f625"
+      }
+    },
+    "optimized": {
+      "first_present_seconds": 33.481,
+      "login_capture_seconds": 45.631,
+      "presented_frames_through_login": 1298,
+      "p95_gap_ms": 8.33,
+      "longest_gap_ms": 700.0,
+      "gaps_over_1s": 0,
+      "host_exit_code": 0,
+      "interpreter_fallbacks": 0,
+      "trace": {
+        "path": "tools/bin/s5/boot-performance/intro-final/trace.txt",
+        "sha256": "af58023708ec0d9bd5f1c35414bba65d17b3b234bfecd6be5e5fb987995d5c39"
+      }
+    },
+    "rendered_evidence": {
+      "nexon": {
+        "path": "tools/bin/s5/boot-performance/intro-final/frames/present_00468.png",
+        "sha256": "0c2b218dea8b570730a4ec131989dd443160188458512bc13781a38ed2dc45a5"
+      },
+      "wizet": {
+        "path": "tools/bin/s5/boot-performance/intro-final/frames/present_01242.png",
+        "sha256": "dc037b06c2b99cc6bc29cad8274ed6fd99225558d6fb4283caaffd5a2171bffb"
+      },
+      "login": {
+        "path": "tools/bin/s5/boot-performance/intro-final/frames/present_01293.png",
+        "sha256": "b02b93c0473bb4f02f1c41a5e2e46ae26117c6bd2d947fa8891083aec008cd57"
+      }
+    },
+    "optimized_native_calls": {
+      "zlib_inflate": 381627,
+      "decompressed_bytes": 140997230,
+      "zlib_streams_live_on_exit": 0,
+      "pcom_aes_compared_to_original": 16,
+      "pcom_aes_accelerated": 554602,
+      "pcom_expanded_keys_reused": 363300
+    },
+    "remaining_latency": "WZ preload before the first frame and a smaller stall when the login scene is loaded.",
+    "shutdown_acceptance": {
+      "path": "tools/bin/s4/shutdown/acceptance.u5mw3n1v/result.json",
+      "sha256": "aa39c57e1462d3aa65f2e026e4e07889ac766b06448f712dc0f9dd0edd59823d"
+    }
+  },
+  "native_wz_on_demand": {
+    "protocol": "Sequential starts on the same macOS ARM64 host with the locked PE and kit, isolated guest registries, filesystem caches retained, and the same build. Eager trial uses V083_EAGER_WZ=1. Login timing refers to the visible login form, before credentials. Metal timestamps report completed drawable presentations.",
+    "previous_native_first_present_seconds": 33.481,
+    "eager": {
+      "window_ready_seconds": 1.075,
+      "first_metal_present_seconds": 40.09,
+      "login_screen_seconds": 52.853,
+      "title_frame": {
+        "path": "tools/bin/s5/boot-performance/wz-eager-final/frames/present_01278.ppm",
+        "sha256": "028aef74dad27b3a8af5c6e7bd049bfbd6ca0f5df910e9d72e2165839eb05325"
+      },
+      "presented_frames_through_login": 1275,
+      "p95_frame_gap_ms_through_login": 8.33,
+      "longest_frame_gap_ms_through_login": 1358.32,
+      "manager_demands": 0,
+      "exit_code": 0,
+      "trace": {
+        "path": "tools/bin/s5/boot-performance/wz-eager-final/trace.txt",
+        "sha256": "f6fc41e02c12a3e761b44065c383889cc57cb9c3bf023fadd554eca3548f4c14"
+      }
+    },
+    "lazy": {
+      "window_ready_seconds": 0.761,
+      "first_metal_present_seconds": 20.346,
+      "login_screen_seconds": 32.712,
+      "title_frame": {
+        "path": "tools/bin/s5/boot-performance/wz-lazy-final/frames/present_01308.ppm",
+        "sha256": "028aef74dad27b3a8af5c6e7bd049bfbd6ca0f5df910e9d72e2165839eb05325"
+      },
+      "presented_frames_through_login": 1311,
+      "p95_frame_gap_ms_through_login": 8.33,
+      "longest_frame_gap_ms_through_login": 874.99,
+      "manager_demands": 0,
+      "exit_code": 0,
+      "trace": {
+        "path": "tools/bin/s5/boot-performance/wz-lazy-final/trace.txt",
+        "sha256": "158117dd79bdcc6be86f53187b0681d2719b52abe96bea1baf1e6c2735420d75"
+      }
+    },
+    "preload_profile": {
+      "trace": {
+        "path": "tools/bin/s5/boot-performance/wz-preload-profile/trace.txt",
+        "sha256": "72f0499b62b0b2168643241cc57d9951b087f70c8f86c53514bbb9dd7f094f7f"
+      },
+      "measured_seconds": {
+        "009f8f14": 0.0,
+        "005ca71c": 9.02,
+        "009f940c": 0.0,
+        "005e6a24": 0.97,
+        "0067cd07": 0.0,
+        "006883cf": 0.071,
+        "007af814": 0.005,
+        "006dcaf5": 0.0,
+        "0070a9c3": 3.641,
+        "00739a71": 0.0,
+        "00513194": 0.01,
+        "009f8d62": 0.0,
+        "0075c060": 3.177,
+        "00761a2d": 0.444,
+        "0076333d": 0.005,
+        "00763815": 0.003,
+        "00761ddb": 0.007,
+        "009f8b61": 17.366,
+        "009f7034": 0.004,
+        "0049ea33": 0.001,
+        "009f9da6": 0.002,
+        "00406abd": 0.239,
+        "009f9dfc": 0.012,
+        "009f9f87": 0.0,
+        "00636f4e": 0.008,
+        "009f9ac2": 0.001,
+        "0071d8df": 7.139,
+        "00723341": 0.041,
+        "007247a1": 0.002,
+        "009f9b73": 0.0,
+        "0068487c": 2.676,
+        "009fa078": 0.708
+      }
+    },
+    "intro_frames": {
+      "nexon": {
+        "path": "tools/bin/s5/boot-performance/wz-lazy-final/frames/present_00477.png",
+        "sha256": "0c2b218dea8b570730a4ec131989dd443160188458512bc13781a38ed2dc45a5"
+      },
+      "wizet": {
+        "path": "tools/bin/s5/boot-performance/wz-lazy-final/frames/present_01257.png",
+        "sha256": "dc037b06c2b99cc6bc29cad8274ed6fd99225558d6fb4283caaffd5a2171bffb"
+      },
+      "login": {
+        "path": "tools/bin/s5/boot-performance/wz-lazy-final/frames/present_01308.png",
+        "sha256": "4ddf2e833e46763d536679f7592120d4d379d33389c279153a1fee825b045c15"
+      }
+    },
+    "cosmic_live": {
+      "status": "login_channel_field_monster_book_and_exit_verified",
+      "observed_first_use_seconds": {
+        "skills": 3.788,
+        "quest": 7.706,
+        "monster_book": 2.576
+      },
+      "crafting": "Pending through process exit in the tested scenario.",
+      "field": {
+        "path": "tools/bin/s5/boot-performance/wz-lazy-live/field.png",
+        "sha256": "d47ad369fe4b2f7ae7e8f923c7302336c153327b3ffdaa59c2b2ec115c4b884f"
+      },
+      "monster_book": {
+        "path": "tools/bin/s5/boot-performance/wz-lazy-live/monster-book.png",
+        "sha256": "fcd4db82d5661dee4b2ed5f76cf9483e2bbbab60fab61bfab8e4397d9b26e193"
+      },
+      "trace": {
+        "path": "tools/bin/s5/boot-performance/wz-lazy-live/trace.txt",
+        "sha256": "7b012d1b5bbf08dbc7d67e5a108c762234c1cd6cd39d1c5c749de57e1effbe96"
+      },
+      "exit_code": 0
+    },
+    "remaining_startup": "Original item name, map name and pet template loading still runs before the intros. The live role loads skill and quest tables during its first map entry.",
+    "final_build_repeat": {
+      "first_metal_present_seconds": 18.322,
+      "login_screen_seconds": 30.652,
+      "longest_frame_gap_ms_through_login": 899.99,
+      "longest_gap_phase": "transition to the login form",
+      "manager_demands": 0,
+      "exit_code": 0,
+      "trace": {
+        "path": "tools/bin/s5/boot-performance/wz-lazy-release/trace.txt",
+        "sha256": "12124ae5af339cd9ea0c00ef7cd87471e7e638f9c6088ddace951d0c953cdf8d"
+      },
+      "frames": {
+        "nexon": {
+          "path": "tools/bin/s5/boot-performance/wz-lazy-release/frames/present_00477.png",
+          "sha256": "0c2b218dea8b570730a4ec131989dd443160188458512bc13781a38ed2dc45a5"
+        },
+        "wizet": {
+          "path": "tools/bin/s5/boot-performance/wz-lazy-release/frames/present_01266.png",
+          "sha256": "dc037b06c2b99cc6bc29cad8274ed6fd99225558d6fb4283caaffd5a2171bffb"
+        },
+        "login": {
+          "path": "tools/bin/s5/boot-performance/wz-lazy-release/frames/present_01314.png",
+          "sha256": "b02b93c0473bb4f02f1c41a5e2e46ae26117c6bd2d947fa8891083aec008cd57"
+        }
+      }
+    }
+  }
+}

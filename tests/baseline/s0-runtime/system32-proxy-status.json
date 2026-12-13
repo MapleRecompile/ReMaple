@@ -1,0 +1,28 @@
+{
+  "status": "XP started and graphics kit CD inserted",
+  "errors": [],
+  "graphics": {
+    "batches": 6971,
+    "presents": 6963,
+    "commandsFailed": 0
+  },
+  "cosmic_tcp": [
+    {
+      "host": "127.0.0.1",
+      "port": 8484,
+      "status": "connected",
+      "sent_bytes": 135,
+      "received_bytes": 727,
+      "closed": true
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 7575,
+      "status": "connected",
+      "sent_bytes": 614,
+      "received_bytes": 3564,
+      "closed": true
+    }
+  ],
+  "graphics_kit": true
+}

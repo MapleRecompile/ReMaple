@@ -1,0 +1,441 @@
+{
+  "case_counts": {
+    "changed-code": 1,
+    "interior": 8,
+    "quotient": 36,
+    "remainder": 36,
+    "signed": 36,
+    "switch": 10,
+    "tail": 2,
+    "unknown-indirect": 1,
+    "unknown-pc": 1,
+    "unsigned": 316,
+    "unsupported": 1,
+    "wrong-hash": 1,
+    "wrong-patches": 1,
+    "wrong-relocation": 1
+  },
+  "clean_generations": 2,
+  "dispatch": {
+    "code_guard": "per_guest_instruction",
+    "entries": 15,
+    "interior_entries": 8
+  },
+  "failure_examples": [
+    {
+      "case": 444,
+      "code_version": "e3b0909c4f498d171e6c411d8e4f2ba2e6d512d3d936080698c8f08218e6330f",
+      "eflags": 706,
+      "failure": "unknown_pc",
+      "guest_pc": 5824812,
+      "module": "MapleStory.exe",
+      "registers": [
+        3316670313,
+        2808166753,
+        1635045985,
+        274462032,
+        69632,
+        1782732239,
+        380324056,
+        378605549
+      ],
+      "scenario": "unknown-pc",
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+      "stack": "0000030000000000d9acc1ac25c4258e7b21057ce60c825ece13b54156d0b6d8",
+      "target": 5824812
+    },
+    {
+      "case": 445,
+      "code_version": "e3b0909c4f498d171e6c411d8e4f2ba2e6d512d3d936080698c8f08218e6330f",
+      "eflags": 663,
+      "failure": "unknown_indirect_target",
+      "guest_pc": 5824820,
+      "module": "MapleStory.exe",
+      "registers": [
+        0,
+        3885305922,
+        3488443572,
+        1777530723,
+        69632,
+        1663020271,
+        1137504848,
+        514053452
+      ],
+      "scenario": "unknown-indirect",
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+      "stack": "0000030000000000c2a3588f866cf989acdc1ddb5201103032463ce5ae6842de",
+      "target": 201728
+    },
+    {
+      "case": 446,
+      "code_version": "e3b0909c4f498d171e6c411d8e4f2ba2e6d512d3d936080698c8f08218e6330f",
+      "eflags": 663,
+      "failure": "code_version_mismatch",
+      "guest_pc": 5824827,
+      "module": "MapleStory.exe",
+      "registers": [
+        0,
+        971311571,
+        350647321,
+        2453238492,
+        69632,
+        3514145884,
+        783731531,
+        2141241312
+      ],
+      "scenario": "changed-code",
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+      "stack": "000003000000000083e91cd4bb82472e76076281663f4f56be7098e8ce423ee4",
+      "target": 5824827
+    },
+    {
+      "case": 447,
+      "code_version": "e3b0909c4f498d171e6c411d8e4f2ba2e6d512d3d936080698c8f08218e6330f",
+      "eflags": 2695,
+      "failure": "module_identity_mismatch",
+      "guest_pc": 5824811,
+      "module": "MapleStory.exe",
+      "registers": [
+        3811754593,
+        1716013376,
+        2888542726,
+        2170851162,
+        69632,
+        2400797513,
+        3436862103,
+        3777986527
+      ],
+      "scenario": "wrong-hash",
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+      "stack": "00000300000000005c8ec72491dcdcfd64db202b4466c5e0e164854db31044d5",
+      "target": 5824811
+    },
+    {
+      "case": 448,
+      "code_version": "e3b0909c4f498d171e6c411d8e4f2ba2e6d512d3d936080698c8f08218e6330f",
+      "eflags": 1618,
+      "failure": "module_identity_mismatch",
+      "guest_pc": 5824811,
+      "module": "MapleStory.exe",
+      "registers": [
+        2545833385,
+        1835118234,
+        2280763369,
+        2349579806,
+        69632,
+        2940206262,
+        1964655194,
+        4118733634
+      ],
+      "scenario": "wrong-relocation",
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+      "stack": "000003000000000027df6f51dd31bd8e59545baf2612e19efe3a9832c2ffe354",
+      "target": 5824811
+    },
+    {
+      "case": 449,
+      "code_version": "e3b0909c4f498d171e6c411d8e4f2ba2e6d512d3d936080698c8f08218e6330f",
+      "eflags": 1746,
+      "failure": "module_identity_mismatch",
+      "guest_pc": 5824811,
+      "module": "MapleStory.exe",
+      "registers": [
+        340918230,
+        3725956981,
+        472609079,
+        1933452152,
+        69632,
+        2534213020,
+        1262817164,
+        3584763516
+      ],
+      "scenario": "wrong-patches",
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+      "stack": "0000030000000000b6bdff947b6e803f87ebbd070f777a35accaffa4afe86d8a",
+      "target": 5824811
+    },
+    {
+      "case": 450,
+      "code_version": "48fb537492f319bdde6dee2ba2c203fc626132f1b0c48f5258d610740c241f7e",
+      "eflags": 3795,
+      "failure": "unsupported_instruction",
+      "guest_pc": 16781312,
+      "module": "unsupported-fixture",
+      "registers": [
+        68269212,
+        774280195,
+        2971389352,
+        1698607193,
+        69632,
+        1894472324,
+        2681053974,
+        2667534416
+      ],
+      "scenario": "unsupported",
+      "sha256": "a39505c346869cb767ca740fbc96111004c2a2fc1a53b6fdd7585a12d5a70f52",
+      "stack": "00000300a8e7e90e7acfc09f14f3227cf344f4886ed3d7cbb793d203b1c0200d",
+      "target": 16781312
+    }
+  ],
+  "fallback_count": 0,
+  "identical_generated_files": {
+    "blocks_0058.cpp": "d806d64a9a17add9bd899a9b813c748302dd494e2916757d4bf67b19abd73f6c",
+    "blocks_00a5.cpp": "8773e6139313b2b993b0abcf087177dcc7cc80f1ca9de95062a9b92165ac56b5",
+    "blocks_00a6.cpp": "6de85c579bf47f13775d26cb17a258e055d4aa2fd37f13aaa364555501092060",
+    "blocks_0100.cpp": "7b956dd6136215edd316981cb976c3804a90d6d4a0b83737ee3f8c19efa04850",
+    "dispatch.cpp": "9a6e1a5975dcf6da924e19b9281726d7518e046fb850393600dafc508a71f346",
+    "dispatch.json": "0c4a4df8e9aca29ddf440c8bfb32d666e4e08ebad8af091ccf77d4533ebb4efe",
+    "source-map.json": "15104d916f4fde7e01028aa00fe8483ff39fe85427eb007199d5a7a807fdbb6e",
+    "translated.hpp": "8d21335fdf5275864cc338e1af1995fbb9ee2f6fd5c9dd52f7882265c0bd8c62",
+    "translation.json": "9bab7cb4ea75c59bb6b3904f86a8de4d8b79d473f7d522a26e52e30dae550b3a"
+  },
+  "results": {
+    "native-O0": {
+      "negative_passed": 7,
+      "output_sha256": "7b05fb99973459096a96ad88c2aa92951aeb5f9de05cc15f57772641062d7192",
+      "passed": 444
+    },
+    "native-O2": {
+      "negative_passed": 7,
+      "output_sha256": "7b05fb99973459096a96ad88c2aa92951aeb5f9de05cc15f57772641062d7192",
+      "passed": 444
+    },
+    "wasm-O0": {
+      "negative_passed": 7,
+      "output_sha256": "7b05fb99973459096a96ad88c2aa92951aeb5f9de05cc15f57772641062d7192",
+      "passed": 444
+    },
+    "wasm-O2": {
+      "negative_passed": 7,
+      "output_sha256": "7b05fb99973459096a96ad88c2aa92951aeb5f9de05cc15f57772641062d7192",
+      "passed": 444
+    }
+  },
+  "source_exe_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+  "status": "pass",
+  "toolchain": {
+    "native": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "wasm": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.0 (afa15e0c56d1292e073c2c91bafc1d5e0cdf0dd3)"
+  },
+  "translation": {
+    "image": {
+      "base": 4194304,
+      "code_version": "e3b0909c4f498d171e6c411d8e4f2ba2e6d512d3d936080698c8f08218e6330f",
+      "patches": [],
+      "relocation_delta": 0,
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+      "switch_entry": 5824811,
+      "switch_pc": 5824820,
+      "table": 5824897,
+      "table_targets": [
+        5824827,
+        5824835,
+        5824843,
+        5824851,
+        5824859,
+        5824867,
+        5824875,
+        5824883
+      ],
+      "tail_iat": 11468984,
+      "tail_pc": 10832346,
+      "transfers": [
+        {
+          "kind": "interior_switch",
+          "site": 5824820,
+          "source": "locked_pe_absolute_table",
+          "target": 5824827
+        },
+        {
+          "kind": "interior_switch",
+          "site": 5824820,
+          "source": "locked_pe_absolute_table",
+          "target": 5824835
+        },
+        {
+          "kind": "interior_switch",
+          "site": 5824820,
+          "source": "locked_pe_absolute_table",
+          "target": 5824843
+        },
+        {
+          "kind": "interior_switch",
+          "site": 5824820,
+          "source": "locked_pe_absolute_table",
+          "target": 5824851
+        },
+        {
+          "kind": "interior_switch",
+          "site": 5824820,
+          "source": "locked_pe_absolute_table",
+          "target": 5824859
+        },
+        {
+          "kind": "interior_switch",
+          "site": 5824820,
+          "source": "locked_pe_absolute_table",
+          "target": 5824867
+        },
+        {
+          "kind": "interior_switch",
+          "site": 5824820,
+          "source": "locked_pe_absolute_table",
+          "target": 5824875
+        },
+        {
+          "kind": "interior_switch",
+          "site": 5824820,
+          "source": "locked_pe_absolute_table",
+          "target": 5824883
+        },
+        {
+          "iat": 11468984,
+          "import": "kernel32.dll!FreeLibrary",
+          "kind": "import_tail",
+          "site": 10832346,
+          "source": "pe_import_and_runtime_shim",
+          "target": 200704
+        },
+        {
+          "kind": "direct_call",
+          "site": 10886130,
+          "source": "locked_pe_relative_operand",
+          "target": 10890528
+        },
+        {
+          "kind": "direct_call",
+          "site": 10886146,
+          "source": "locked_pe_relative_operand",
+          "target": 10889584
+        },
+        {
+          "kind": "direct_call",
+          "site": 10886230,
+          "source": "locked_pe_relative_operand",
+          "target": 10886079
+        }
+      ]
+    },
+    "real_instructions": 185,
+    "recomp_kit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+    "stats": {
+      "ADC": 1,
+      "ADD": 4,
+      "AND": 1,
+      "CALL": 3,
+      "CMP": 8,
+      "DEC": 3,
+      "DIV": 6,
+      "INC": 3,
+      "JA": 5,
+      "JB": 6,
+      "JBE": 3,
+      "JE": 1,
+      "JMP": 14,
+      "JNE": 4,
+      "LEA": 9,
+      "MOV": 46,
+      "MUL": 4,
+      "NEG": 4,
+      "OR": 4,
+      "POP": 8,
+      "PUSH": 21,
+      "RCR": 4,
+      "RET": 5,
+      "SBB": 3,
+      "SHR": 4,
+      "SUB": 2,
+      "TEST": 2,
+      "XCHG": 1,
+      "XOR": 6,
+      "_jmp_indirect_tail": 1,
+      "_jmp_table": 1,
+      "_jmp_table_bounded": 1,
+      "_jmp_table_entries": 8
+    },
+    "unsupported_fixture": [
+      [
+        16781312,
+        "UD2: unhandled mnemonic UD2"
+      ]
+    ]
+  },
+  "x86_reference": {
+    "computed_edges_and_calls": [
+      {
+        "hits": 1,
+        "site": 5824820,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 5824827
+      },
+      {
+        "hits": 1,
+        "site": 5824820,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 5824835
+      },
+      {
+        "hits": 1,
+        "site": 5824820,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 5824843
+      },
+      {
+        "hits": 1,
+        "site": 5824820,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 5824851
+      },
+      {
+        "hits": 1,
+        "site": 5824820,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 5824859
+      },
+      {
+        "hits": 1,
+        "site": 5824820,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 5824867
+      },
+      {
+        "hits": 1,
+        "site": 5824820,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 5824875
+      },
+      {
+        "hits": 1,
+        "site": 5824820,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 5824883
+      },
+      {
+        "hits": 2,
+        "site": 10832346,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 200704
+      },
+      {
+        "hits": 5899,
+        "site": 10886130,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 10890528
+      },
+      {
+        "hits": 5899,
+        "site": 10886146,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 10889584
+      },
+      {
+        "hits": 316,
+        "site": 10886230,
+        "source": "unicorn_locked_x86_control_transfer",
+        "target": 10886079
+      }
+    ],
+    "instructions_executed": 378948,
+    "unique_slice_instructions": 185
+  }
+}

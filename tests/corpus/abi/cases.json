@@ -1,0 +1,9 @@
+{
+  "existing_path": "Data\\probe.wz",
+  "missing_path": "Data\\missing.wz",
+  "release_cases": [
+    {"references": 2, "export_available": true},
+    {"references": 1, "export_available": true},
+    {"references": 1, "export_available": false}
+  ]
+}

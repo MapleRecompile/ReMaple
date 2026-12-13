@@ -1,0 +1,89 @@
+{
+  "metal": {
+    "height": 16,
+    "rgb": [
+      [
+        144,
+        32,
+        64
+      ],
+      [
+        32,
+        64,
+        128
+      ]
+    ],
+    "width": 16
+  },
+  "metal_rgb565": {
+    "packed_samples": [
+      "9108",
+      "2210"
+    ],
+    "rgb": [
+      [
+        148,
+        32,
+        65
+      ],
+      [
+        32,
+        64,
+        131
+      ]
+    ],
+    "row_pitch": 32
+  },
+  "sample_positions": [
+    [
+      2,
+      2
+    ],
+    [
+      14,
+      14
+    ]
+  ],
+  "scope": "D3D8 probe with clear, fixed-function triangle, alpha blend and present",
+  "status": "pass",
+  "stock_xp_device_probe": {
+    "capture_sha256": "992c30aaa46eff451038a19d0e1c6d6d1f41e27453adf66bfd84057dca8c6051",
+    "device_type": 2,
+    "hresult": 0,
+    "rgb": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "scene_confirmed": false
+  },
+  "xp_d3d8_proxy": {
+    "bridge": {
+      "batches": 2,
+      "commandsFailed": 0,
+      "presents": 1
+    },
+    "capture_sha256": "8a20c6119489bf147ecb12496ae8879aacfe109fb9d1d2bf478eff9e9c7c2cb4",
+    "device_type": 1,
+    "hresult": 0,
+    "rgb": [
+      [
+        144,
+        32,
+        64
+      ],
+      [
+        32,
+        64,
+        128
+      ]
+    ]
+  }
+}

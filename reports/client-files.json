@@ -1,0 +1,217 @@
+{
+  "client_dir": "maplestory/mapleStory-client",
+  "files": {
+    "ASPLnchr.exe": {
+      "bytes": 248568,
+      "sha256": "ceb494e83c32a28958ee55e5a2334d5524184e920eb3333ea88798e1e99a54b7"
+    },
+    "Base.wz": {
+      "bytes": 6540,
+      "sha256": "83fa0a8c2e11f8cbc4e92f46b5f9e8137fb1d0f7dd4b6cdc7ea337087c854cf4"
+    },
+    "Canvas.dll": {
+      "bytes": 118784,
+      "sha256": "9a14ea054cbde05ac42838047bf5057ccf6847ef78a8551da2d0f31cfe1fbb73"
+    },
+    "Character.wz": {
+      "bytes": 206267331,
+      "sha256": "ed787285951c1388f3cf2a515999ab1c45307265ba9b9d01f2ba3f75f81c371c"
+    },
+    "Effect.wz": {
+      "bytes": 63334965,
+      "sha256": "3504500e6891895f747cbac9bd707f8faf0815c9d0df79ecd468c6b15b33d660"
+    },
+    "Etc.wz": {
+      "bytes": 1803008,
+      "sha256": "94c5bad3e4afa1a4797be9bacb916258d052d2112236f002bc913e57b2cdd2c9"
+    },
+    "GMSv83_4GB.exe": {
+      "bytes": 8503296,
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8"
+    },
+    "Gr2D_DX8.dll": {
+      "bytes": 258048,
+      "sha256": "ab1c942229af33da04d913ed1157ab322bff0812f7368bcf745d64b98698d34d"
+    },
+    "HShield/AhnUpCtl.dll": {
+      "bytes": 153280,
+      "sha256": "994cf5e8e2b810ef6456c68c5129137cc907cd8effe261818de0f31696a82a5e"
+    },
+    "HShield/AhnUpGS.dll": {
+      "bytes": 217186,
+      "sha256": "f293f94460a600c048758c3ffa20f6f107a1a8fceacf0aa0a82a6e4098bde43c"
+    },
+    "HShield/AspINet.dll": {
+      "bytes": 37012,
+      "sha256": "197a4cd860e30facb05bb82190bbf2f7e4e2d21a3d4efd76a8502b281262f528"
+    },
+    "HShield/Bz32Ex.dll": {
+      "bytes": 82060,
+      "sha256": "1fdc007d96f90d675e67550569ad3c99f88ea13d7d603e36d99d43cb4de61e4f"
+    },
+    "HShield/HSInst.dll": {
+      "bytes": 188512,
+      "sha256": "1507e4391951ee5dcbeb7d5a4f8a8a495b02454af2c0b58b69855a5d171d9339"
+    },
+    "HShield/HSUpdate.env": {
+      "bytes": 559,
+      "sha256": "16be7adaf3e0cdbf08279d57069d93d4bbeb57239f395a8e836c7ae945bfbd58"
+    },
+    "HShield/HSUpdate.exe": {
+      "bytes": 143460,
+      "sha256": "82c0b2d827f20f4baf341fe7ae504269b2601d5789628398ad12225541b73dd8"
+    },
+    "HShield/V3Hunt.dll": {
+      "bytes": 141008,
+      "sha256": "20bb45fcd52f6e3a66c2276431deebe324c1f2ff98d239d439114dfbca11318d"
+    },
+    "HShield/V3InetGS.dll": {
+      "bytes": 36964,
+      "sha256": "372bfdec19ac5619fad6f2222546a66a43f3e7972ebc383ab2aeea012043ddc5"
+    },
+    "HShield/hsupdate.jpg": {
+      "bytes": 78434,
+      "sha256": "eda500587bc7de392da3086c957ede17d06ca1958c50ffb2ed7885a3dc340903"
+    },
+    "HShield/mspatcha.dll": {
+      "bytes": 27136,
+      "sha256": "b173df5082cea4d34543c22c531555103719cece2cae211dcab4f17d7e59b7dd"
+    },
+    "HShield/splash.jpg": {
+      "bytes": 112063,
+      "sha256": "b45f157a3ac70cfbf9e285c37db4ba82585d6066326bb4158064704d1d03532b"
+    },
+    "HeavenMS-localhost-WINDOW.exe": {
+      "bytes": 9920523,
+      "sha256": "16ecd815abcdf5a709c0017f8b16d7a4582b309462fc53fdcf25677002560ba6"
+    },
+    "Item.wz": {
+      "bytes": 18397440,
+      "sha256": "33d7e2d8416a6523935e9fc933107ca3b66f6dde869667ffb0551746a36c5e44"
+    },
+    "List.wz": {
+      "bytes": 13336,
+      "sha256": "7f9b67d010d8901f81b541b4c611f2ffa0b166001e4762d44fedab6ab7dfad8b"
+    },
+    "Map.wz": {
+      "bytes": 638428788,
+      "sha256": "a39da5ac66cb3cb1803b1a8f70f19cdf67ca191016e16c853f521b3c8156aca4"
+    },
+    "MapleStory.exe": {
+      "bytes": 8503296,
+      "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8"
+    },
+    "Mob.wz": {
+      "bytes": 479990067,
+      "sha256": "bec9d9e15c1d16e7b9cce1a900938363411fbfd44c52be7db86735a2bcb210f1"
+    },
+    "Morph.wz": {
+      "bytes": 6204606,
+      "sha256": "9bf57995efcd331f23e8fd0ff818e00ec159ab1995f8d9bca7ef856e301f6782"
+    },
+    "NameSpace.dll": {
+      "bytes": 143360,
+      "sha256": "7eed6c13a60a99bd3f7c2e22ae4b9f0cdb492361260a81172703f260ab661251"
+    },
+    "Npc.wz": {
+      "bytes": 53498512,
+      "sha256": "2992910ac5f65fa3d1ca4b2469fa4105f948f6ceb4a6c47ee6953be9d04dee17"
+    },
+    "PCOM.dll": {
+      "bytes": 114688,
+      "sha256": "917181e24f3b152302f9f93adf4ac3e13baf086a68224d258f47df5bb3862cf1"
+    },
+    "Patcher.exe": {
+      "bytes": 1392640,
+      "sha256": "ac4e77b3da6aeb4b831cb4e94f55697e70741e5880821e805716db1b110a740e"
+    },
+    "Quest.wz": {
+      "bytes": 5993452,
+      "sha256": "41e1c0cbfeea1acb735df91794c802143a4bfd25db17bfe774039211aaa176e8"
+    },
+    "Reactor.wz": {
+      "bytes": 54348491,
+      "sha256": "9f10fc59d51d355750e55e3d252003b8f325f03ef13f2e6db123056bbd84f66d"
+    },
+    "ResMan.dll": {
+      "bytes": 49152,
+      "sha256": "5e31263f9dbab4b6f161aa85485162d01038bddc859821cafe88ab805530189e"
+    },
+    "Setup.exe": {
+      "bytes": 409600,
+      "sha256": "1d2dc8d83181ce8a5d153f9a0310fe6c0e80822e5dcea6be1f39960b2f151d19"
+    },
+    "Shape2D.dll": {
+      "bytes": 86016,
+      "sha256": "5e9b27d392b4a373fcb21d8b188c8b6864c1fd60fc33563ae24c782b26d97e43"
+    },
+    "Skill.wz": {
+      "bytes": 76505373,
+      "sha256": "5830382fbf1515695559b1cd9366f6fba705a936c3244927555b28c5756c98d5"
+    },
+    "Sound.wz": {
+      "bytes": 363261964,
+      "sha256": "bc6570d39ae1c021af433616ed4ec5f0c8917513b63d28536d116aac74bdfd76"
+    },
+    "Sound_DX8.dll": {
+      "bytes": 147456,
+      "sha256": "607a0c5840a2ed7d45236c9446b8b87df35b0c3c5a8f9161c12b80b4442662c9"
+    },
+    "String.wz": {
+      "bytes": 3561285,
+      "sha256": "9437deb8ce481dae4909097ebfb366d24baccd73d55d3ed00fa3198603cae499"
+    },
+    "TamingMob.wz": {
+      "bytes": 797,
+      "sha256": "d23604f70c25cabd83e5c30a2ed9390ba1078c0966fd7d76a4adfc03cb2cae0d"
+    },
+    "UI.wz": {
+      "bytes": 28315281,
+      "sha256": "bebd65f77f167cd5484423842e3000e5ba26ccb51c6463f355cad404041d4053"
+    },
+    "WzFlashRenderer.dll": {
+      "bytes": 524288,
+      "sha256": "f71d8b5b0806f0c0fd037247442811f05ce996f93ed21b3774f79b785d21af0e"
+    },
+    "ZLZ.dll": {
+      "bytes": 81973,
+      "sha256": "ce65505fc65b3c03c22db309c66443e9b81fc1aa8e246c3bb4757bdd66a98ce9"
+    },
+    "aossdk.dll": {
+      "bytes": 254083,
+      "sha256": "2a4aa5b75372c7f1aff830f5937b7953442dd3856e8d93e4349a3ef76d877d42"
+    },
+    "bz32ex.dll": {
+      "bytes": 87536,
+      "sha256": "67ff9952d102811c89c56198e55c31d9f79c591e316303c4241d34a0c604c7e0"
+    },
+    "ijl15.dll": {
+      "bytes": 352256,
+      "sha256": "41d37bfb0a39017497e0aa373dc01f71ac9c5046c75f7cd269bee52112a5f3a1"
+    },
+    "l3codeca.acm": {
+      "bytes": 290816,
+      "sha256": "2e7e5892184ff880e0f847fb590cbf78bc74b1be0738f592ff44d4125401b3b3"
+    },
+    "mss32.dll": {
+      "bytes": 450048,
+      "sha256": "b6cff7051614201aa0714b95e703568ebf2ba667b47986352d630a1147df1416"
+    },
+    "nmcogame.dll": {
+      "bytes": 315392,
+      "sha256": "24a3b61afed1fa928d1795a6e2e4d6fe8551089f4344401f442e93d4600854ad"
+    },
+    "nmconew.dll": {
+      "bytes": 1638400,
+      "sha256": "8bc0709be19b25a2e0a22ad41d6c2a336f8459464eadec79c8041911458b0472"
+    },
+    "suipre.dll": {
+      "bytes": 417937,
+      "sha256": "287eb2257ffd1dd3eaaab2a5a6debb1a6c80bebe04c186788e8b01498684c000"
+    },
+    "v3hunt.dll": {
+      "bytes": 131201,
+      "sha256": "f4afe407bea443adbb18387de30bf139e8ff8cd6028464f200efc55d1348cce9"
+    }
+  }
+}

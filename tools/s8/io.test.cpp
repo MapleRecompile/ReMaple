@@ -1,0 +1,355 @@
+// No game data. All host I/O is confined to a disposable synthetic archive.
+#define GUEST_SIZE 0x00400000u
+#include "guest.h"
+#include "load-profile.hpp"
+#include "game_config.h"
+#include <algorithm>
+#include <cassert>
+#include <cstdio>
+#include <cstdlib>
+#include <deque>
+#include <map>
+#include <unordered_map>
+#include <vector>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+uint8_t *g_mem;
+uint32_t g_watch_len,g_watch_base,g_dirty_count;
+RecompDirty g_dirty[RECOMP_DIRTY_SLOTS];
+void recomp_watch_hit(uint32_t,uint32_t,uint64_t){assert(false);}
+static unsigned arg(X86 *c,unsigned i){return rd32(c->r[R_ESP]+4+4*i);}
+static void set_eax(X86 *c,unsigned v){c->r[R_EAX]=v;}
+static uint32_t last_error;
+static void set_last_error(uint32_t v){last_error=v;}
+[[noreturn]] static void s3_unsupported_arguments(X86*){std::abort();}
+static uint32_t call(void(*fn)(X86*),std::initializer_list<uint32_t> args){
+    X86 cpu{};
+    cpu.r[R_ESP]=64;
+    cpu.r[R_EAX]=123456;
+    memset(g_mem+68,0,64);
+    uint32_t p=68;
+    for(auto a:args){wr32(p,a);p+=4;}
+    fn(&cpu);
+    return cpu.r[R_EAX];
+}
+static std::map<unsigned,unsigned> allocated;
+static uint32_t heap_alloc(uint32_t n,bool clear,unsigned align=4){
+    static uint32_t next=8192;
+    auto p=(next+align-1)&~(align-1);
+    if(!gm_valid(p,n))return 0;
+    next=p+n;
+    allocated[p]=n;
+    if(clear)memset(g_mem+p,0,n);
+    return p;
+}
+static bool heap_free(uint32_t p){return allocated.erase(p)!=0;}
+static constexpr int OS_O_RDONLY=O_RDONLY,OS_O_WRONLY=O_WRONLY,OS_O_RDWR=O_RDWR,
+    OS_O_CREAT=O_CREAT,OS_O_EXCL=O_EXCL,OS_O_TRUNC=O_TRUNC,OS_SEEK_CUR=SEEK_CUR,
+    OS_SEEK_END=SEEK_END,OS_SEEK_SET=SEEK_SET;
+constexpr unsigned FILE_ATTRIBUTE_DIRECTORY_=16,FILE_ATTRIBUTE_NORMAL_=128,FILE_ATTRIBUTE_ARCHIVE_=32,
+    FILE_ATTRIBUTE_READONLY_=1,ERROR_SUCCESS_=0,ERROR_FILE_NOT_FOUND_=2,ERROR_PATH_NOT_FOUND_=3,
+    ERROR_ACCESS_DENIED_=5,ERROR_INVALID_HANDLE_=6,ERROR_NO_MORE_FILES_=18,ERROR_ALREADY_EXISTS_=183,
+    INVALID_HANDLE_VALUE_=UINT32_MAX;
+enum {WIN32_FILE_READ,WIN32_FILE_WRITE,WIN32_FILE_DELETE,WIN32_FILE_LIST};
+enum HKind {H_FILE,H_STD,H_FIND,H_MAPPING,H_THREAD,H_EVENT,H_MUTEX};
+struct HObj {
+    HKind kind;
+    unsigned thread_start=0,thread_param=0,exit_code=0;
+    bool thread_ran=false,thread_suspended=false;
+    int fd=-1,write_flags=0;
+    std::string path,guest_name,find_dir,object_name;
+    bool write_pending=false,manual_reset=false,signalled=false;
+    unsigned find_pos=0,references=1,owner_tid=0,owner_recursion=0;
+    std::vector<std::string> matches,match_paths;
+};
+static auto &handles(){static std::map<unsigned,HObj> table;return table;}
+static uint32_t handle_new(HKind kind){
+    static unsigned next=100;
+    handles()[next].kind=kind;
+    return next++;
+}
+static HObj *handle_any(unsigned h){return handles().contains(h)?&handles().at(h):nullptr;}
+static HObj *handle_get(unsigned h,HKind kind){
+    auto *o=handle_any(h);
+    return o && o->kind==kind?o:nullptr;
+}
+static unsigned g_unhandled_filter;
+static unsigned cur_thread_id(){return 11;}
+static std::string fixture;
+static std::string win32_host_path(std::string name){return name=="Test.wz" || name==RECOMP_GUEST_ROOT?fixture:"";}
+static std::string win32_host_path_op(const std::string &name,int){return win32_host_path(name);}
+static std::string normalised_relative(const std::string &s){return s;}
+static void win32_invalidate_dir_cache(){}
+static void (*g_file_list)(const char*,void(*)(void*,const char*,const char*),void*);
+static auto listing(const std::string&){return std::map<std::string,std::string>{};}
+static bool win32_file_handle_position(unsigned h,std::string *path,int64_t *at){
+    auto *o=handle_get(h,H_FILE);
+    if(!o)return false;
+    *path=o->path; *at=lseek(o->fd,0,SEEK_CUR);
+    return true;
+}
+struct Wz {std::string name;};
+static Wz wz_read_position(unsigned){return {"Test.wz"};}
+#ifdef __EMSCRIPTEN__
+static unsigned cached;
+static void wz_cache_map(unsigned base,unsigned,std::string name){assert(name=="Test.wz");cached=base;}
+static void wz_cache_unmap(unsigned base){if(cached==base)cached=0;}
+static unsigned returns;
+#define recomp_return(c) (++returns)
+#endif
+struct OsStat {uint64_t size=0;unsigned ctime=0,atime=0,mtime=0;bool is_dir=false,is_readonly=false;};
+static int os_fd_stat(int fd,OsStat *out){
+    struct stat s{};
+    if(fstat(fd,&s))return -1;
+    out->size=s.st_size;
+    return 0;
+}
+static int os_stat(const char *s,OsStat *out){
+    int fd=open(s,O_RDONLY);
+    if(fd<0)return -1;
+    int rc=os_fd_stat(fd,out);
+    close(fd);
+    return rc;
+}
+static void put_filetime(unsigned,unsigned){}
+static auto os_fd_seek(int fd,int64_t off,int origin){return lseek(fd,off,origin);}
+static int os_fd_open(const char *s,int flags){assert(fixture==s);return open(s,flags,0600);}
+static int os_unlink(const char *s){assert(fixture==s);return unlink(s);}
+#define os_fd_read ::read
+#define os_fd_write ::write
+#define os_fd_close ::close
+#define recomp_env(k) nullptr
+#undef LOGW
+#undef LOGV
+#define LOGW(...) ((void)0)
+#define LOGV(...) ((void)0)
+#define log_once(...) ((void)0)
+namespace crt {
+constexpr int EINVAL_=22,EBADF_=9,EACCES_=13;
+static unsigned err;
+static void set_errno(X86*,unsigned value){err=value;}
+static unsigned host_error(X86*){err=errno;return UINT32_MAX;}
+static void reset(){}
+static std::string path(unsigned p,bool wide,int op){return win32_host_path_op(wide?gm_wstr(p):gm_str(p),op);}
+static void range(unsigned p,uint64_t n){assert(n<=UINT32_MAX && gm_valid(p,n));}
+[[noreturn]] static void fail(const char*,...){std::abort();}
+}
+#include "io-lifecycle.hpp"
+namespace clip {
+static unsigned thread=1;
+static unsigned guest_current_thread_id(){return thread;}
+static unsigned heap_size(unsigned p){return allocated.contains(p)?allocated.at(p):UINT32_MAX;}
+}
+#include "io-bodies.inc"
+
+static void clipboard_test(){
+    auto h=call(clip::allocate,{2,32});
+    assert(!call(clip::get_text,{1}) && !call(clip::empty,{}));
+    assert(call(clip::open,{42}) && !call(clip::open,{43}));
+    assert(!call(clip::set_text,{1,h}) && call(clip::empty,{}));
+    auto p=call(clip::lock_block,{h});
+    assert(p && call(clip::lock_block,{h})==p);
+    wr32(p,0x636261);
+    assert(!call(clip::set_text,{1,h}) && call(clip::unlock_block,{h}));
+    assert(!call(clip::unlock_block,{h}) && !last_error);
+    assert(!call(clip::unlock_block,{h}) && last_error==158);
+    assert(!call(clip::set_text,{2,h}) && call(clip::set_text,{1,h})==h);
+    assert(call(clip::free_block,{h})==h && last_error==6);
+    clip::thread=2;
+    assert(!call(clip::close,{}) && !call(clip::empty,{}) && !call(clip::get_text,{1}));
+    clip::thread=1;
+    assert(call(clip::close,{}) && call(clip::available,{1}) && !call(clip::available,{2}));
+    assert(call(clip::open,{43}) && call(clip::get_text,{1})==h);
+    assert(rd32(call(clip::lock_block,{h}))==0x636261 && !call(clip::unlock_block,{h}));
+    assert(call(clip::empty,{}) && !allocated.contains(p) && !call(clip::available,{1}));
+    assert(!call(clip::lock_block,{h}) && last_error==6 && call(clip::close,{}));
+}
+
+constexpr unsigned name=512,mode=640,out=1024,hi=2048,total=65536+11;
+static void stream_test(){
+    gm_put_str(mode,"?",8);
+    assert(!call(crt::fopen_<>,{name,mode}) && crt::err==22);
+    gm_put_str(mode,"rb",8);
+    auto p=call(crt::fopen_<>,{name,mode});
+    assert(p && rd32(p+12)==128);
+    assert(call(crt::transfer<true,true>,{out,2,3,p})==3);
+    assert(!memcmp(g_mem+out,"A\r\nB\x1aZ",6));
+    assert(!call(crt::transfer<true,true>,{out,0,1,p}));
+    auto &file=crt::files.at(rd32(p+16));
+    assert(lseek(file.host,total-3,SEEK_SET)==total-3);
+    wr8(out+3,255);
+    assert(call(crt::transfer<true,true>,{out,2,2,p})==1 && file.eof && rd8(out+3)==255);
+    assert(!call(crt::close_<true>,{p}) && !rd32(p+12));
+    assert(call(crt::close_<true>,{p})==UINT32_MAX && crt::err==9);
+    gm_put_str(mode,"r",8);
+    p=call(crt::fopen_<>,{name,mode});
+    assert(call(crt::transfer<true,true>,{out,1,6,p})==3 && !memcmp(g_mem+out,"A\nB",3));
+    assert(!call(crt::close_<true>,{p}) && crt::files.empty());
+}
+static void mapping_test(unsigned fd){
+    assert(!call(create_mapping,{0,0,2,0,0,0}) && last_error==6);
+    assert(!call(create_mapping,{fd,0,4,0,0,0}) && last_error==87);
+    assert(!call(create_mapping,{fd,0,2,0,total+1,0}) && last_error==5);
+    auto h=call(create_mapping,{fd,0,2,0,0,0});
+    assert(h);
+    assert(!call(map_view,{h,2,0,0,1}) && last_error==5);
+    assert(!call(map_view,{h,4,0,1,1}) && last_error==1132);
+    assert(!call(map_view,{h,4,0,65536,12}) && last_error==87);
+    auto full=call(map_view,{h,4,0,0,0});
+    auto tail=call(map_view,{h,4,0,65536,0});
+    assert(full && tail && full!=tail && views.at(full)==131072 && views.at(tail)==65536);
+    assert(close_wz_mapping(h) && !close_wz_mapping(h));
+    assert(!call(map_view,{h,4,0,0,0}) && last_error==6);
+#ifdef __EMSCRIPTEN__
+    assert(cached==full && s7_copy_view(out,full+65535,12));
+    assert(misses==2 && !hits && rd8(out)==255 && rd8(out+11)==10);
+    assert(s7_copy_view(out,tail,11) && rd8(out)==0 && rd8(out+10)==10);
+    assert(!s7_copy_view(out,tail,12));
+    X86 cpu{};
+    cpu.r[R_ESP]=64;
+    wr32(64,1234);wr32(72,hi);wr32(76,full+total);wr32(80,out);
+    wr32(84,32);wr32(88,hi+4);wr32(hi,full+total-3);
+    wr8(out+3,99);
+    assert(s7_archive_read(&cpu) && cpu.eip==1234 && cpu.r[R_ESP]==92 && returns==1);
+    assert(rd32(hi+4)==3 && rd32(hi)==full+total && rd8(out)==8 && rd8(out+3)==99 && hits==1);
+#else
+    assert(rd8(full+65535)==255 && rd8(full+total-1)==10 && rd8(tail+10)==10);
+#endif
+    assert(!call(unmap_view,{tail+1}) && last_error==87);
+    assert(call(unmap_view,{full}) && call(unmap_view,{tail}) && views.empty());
+    assert(!call(unmap_view,{full}) && last_error==87);
+#ifdef __EMSCRIPTEN__
+    assert(!cached && browser_views.empty() && !s7_copy_view(out,full,1));
+    for(const auto &page:pages)assert(!page.address);
+#else
+    wr8(full,123);assert(rd8(full)==123);
+#endif
+}
+static void file_test(){
+    assert(call(k_GetFileAttributesA,{name})==32 && call(k_GetFileAttributesA,{0})==UINT32_MAX);
+    assert(call(k_CreateFileA,{0,0,0,0,3})==UINT32_MAX);
+    auto h=call(k_CreateFileA,{name,0x80000000u,0,0,3});
+    assert(h!=UINT32_MAX && call(k_GetFileType,{h})==1);
+    wr32(hi,7);
+    assert(call(k_GetFileSize,{h,hi})==total && !rd32(hi));
+    assert(call(k_SetFilePointer,{h,65536,hi,0})==65536 && !rd32(hi));
+    assert(call(k_SetFilePointer,{h,1,0,1})==65537);
+    assert(call(k_SetFilePointer,{h,UINT32_MAX,0,2})==total-1);
+    mapping_test(h);
+    assert(call(k_CloseHandle,{h}) && !call(k_CloseHandle,{h}) && last_error==6);
+    assert(!call(k_GetFileType,{h}) && call(k_GetFileSize,{h,0})==UINT32_MAX);
+    g_file_list=[](const char*,auto emit,void *ctx){
+        for(auto file:{"Test.wz","other.txt","B.WZ"})emit(ctx,file,fixture.c_str());
+    };
+    gm_put_str(mode,"*.wz",16);
+    h=call(k_FindFirstFileA,{mode,out});
+    assert(h!=UINT32_MAX && gm_str(out+44)=="Test.wz" && rd32(out+32)==total);
+    assert(call(k_FindNextFileA,{h,out}) && gm_str(out+44)=="B.WZ");
+    assert(!call(k_FindNextFileA,{h,out}) && last_error==18);
+    assert(call(k_CloseHandle,{h}));
+    gm_put_str(mode,"*.missing",16);
+    assert(call(k_FindFirstFileA,{mode,out})==UINT32_MAX && last_error==2);
+    assert(call(k_GetVolumeInformationA,{0,out,8,hi,hi+4,hi+8,mode,16}));
+    assert(!rd8(out) && rd32(hi+4)==255 && gm_str(mode)=="FAT32");
+    assert(!call(k_DeleteFileA,{0}) && last_error==2);
+    assert(call(k_DeleteFileA,{name}) && access(fixture.c_str(),F_OK)!=0);
+}
+static void handles_test(){
+    gm_put_wstr(out,"Test.wz",32);
+    auto h=call(k_CreateEventA,{0,1,1,name});
+    assert(handles().at(h).signalled && handles().at(h).manual_reset);
+    assert(call(k_CreateEventW,{0,0,0,out})==h && last_error==183 && handles().at(h).references==2);
+    assert(!call(k_CreateMutexA,{0,1,name}) && last_error==6);
+    assert(call(k_CloseHandle,{h}) && handles().contains(h) && call(k_CloseHandle,{h}));
+    h=call(k_CreateMutexA,{0,1,name});
+    assert(handles().at(h).owner_tid==11 && handles().at(h).owner_recursion==1);
+    assert(call(k_CloseHandle,{h}) && handles().empty());
+    assert(!call(k_SetUnhandledExceptionFilter,{123}) && call(k_SetUnhandledExceptionFilter,{0})==123);
+    clipboard_test();
+    auto fixed=call(clip::allocate,{64,32});
+    assert(fixed && !rd32(fixed) && !call(clip::free_block,{fixed}));
+    auto movable=call(clip::allocate,{2,40});
+    assert(clip::blocks.contains(movable) && !call(clip::free_block,{movable}));
+    assert(call(clip::free_block,{movable})==movable && last_error==6);
+    assert(!call(clip::allocate,{0,GUEST_SIZE}) && last_error==8 && allocated.empty());
+}
+static void lifecycle_test(){
+    const auto base=call(k_VirtualAlloc,{0,4100,0x2000});
+    assert(base && !(base%65536) && vm_regions().at(base).size==8192);
+    wr8(base,99);
+    assert(call(k_VirtualAlloc,{base,4100,0x1000})==base && !rd8(base));
+    wr8(base,100);
+    assert(call(k_VirtualAlloc,{base,4100,0x1000})==base && rd8(base)==100);
+    assert(!call(k_VirtualAlloc,{0,UINT32_MAX,0}) && last_error==8);
+    vm_regions().erase(base);assert(heap_free(base));
+    auto h=call(k_CreateThread,{0,0,1234,99,4,out});
+    assert(h && child.handle==h && child.suspend_count==1 && rd32(out)==17);
+    assert(handles()[h].thread_param==99 && handles()[h].thread_start==1234);
+    assert(call(k_ResumeThread,{h})==1 && !child.suspend_count && notified==1);
+    assert(call(k_ResumeThread,{0})==UINT32_MAX && last_error==6);
+    if(!setjmp(child.exit_jmp)){call(k_ExitThread,{57});assert(false);}
+    assert(child.exit_code==57 && call(k_CloseHandle,{h}));
+    g_exit_jmp_valid=true;
+    if(!setjmp(g_exit_jmp)){call(k_ExitProcess,{25});assert(false);}
+    g_exit_jmp_valid=false;
+    assert(g_exited && published==25 && g_exit_code==25);
+    call(k_RaiseException,{0x406d1388});assert(!raised);
+    call(k_RaiseException,{0xe06d7363,1,2,512});assert(raised==0xe06d7363);
+    wr32(out,123);wr32(out+4,0);wr32(out+8,777);
+    assert(!call(crt::initterm<>,{out,out+12}));
+    assert((crt::callbacks==std::vector<unsigned>{123,777}));
+    assert(call(crt::beginthread_<>,{0,0,456,88,0,0})==25);
+    auto desc=crt::trampoline_desc;
+    assert(rd32(desc+12)==25);
+    call(crt::thread_entry,{desc});
+    assert(crt::callbacks.back()==456 && crt::exit_status==88 && !allocated.contains(desc));
+    gm_put_str(mode,"%d%02d%02d.LOG",32);
+    assert(call(format_log_message,{out,mode,2026,7,8})==12 && gm_str(out)=="20260708.LOG");
+    gm_put_str(mode,"Unknown error 0x%0lX",32);
+    assert(call(format_log_message,{out,mode,0xabc}) && gm_str(out)=="Unknown error 0xABC");
+    gm_put_str(mode,RECOMP_GUEST_ROOT "\\absent.exe",128);
+    assert(!call(create_child_process,{mode}) && last_error==2);
+    assert(call(s_SHGetSpecialFolderPathA,{0,out,5,0}) && gm_str(out)=="C:\\Docs");
+    assert(!call(s_SHGetSpecialFolderPathA,{0,0,5,0}));
+    wr16(4096,92);wr16(4098,52);wr16(4100,0);
+    gm_put_wstr(4102,"VS_VERSION_INFO",16);
+    wr32(4136,0xfeef04bd);
+    assert(!call(v_GetFileVersionInfoSizeA,{mode,hi}) && last_error==1813);
+    assert(call(v_GetFileVersionInfoSizeA,{name,hi})==184 && !rd32(hi));
+    assert(!call(v_GetFileVersionInfoA,{name,0,183,out}) && last_error==122);
+    assert(call(v_GetFileVersionInfoA,{name,0,184,out}));
+    gm_put_str(mode,"\\",8);
+    assert(call(v_VerQueryValueA,{out,mode,hi,hi+4}) && rd32(hi+4)==52 && rd32(rd32(hi))==0xfeef04bd);
+    gm_put_str(mode,"\\missing",16);
+    assert(!call(v_VerQueryValueA,{out,mode,hi,hi+4}));
+}
+int main(){
+#ifdef __EMSCRIPTEN__
+    g_mem=new uint8_t[GUEST_SIZE]();
+#else
+    // Reserve a private arena before the production view mapper replaces its own pages.
+    g_mem=static_cast<uint8_t*>(mmap(nullptr,GUEST_SIZE,PROT_READ|PROT_WRITE,MAP_ANONYMOUS|MAP_PRIVATE,-1,0));
+    assert(g_mem!=MAP_FAILED);
+#endif
+    char path[]="tools/bin/s8/semantics/sample-XXXXXX";
+    int fd=mkstemp(path);
+    assert(fd>=0);
+    fixture=path;
+    std::vector<uint8_t> bytes(total);
+    for(unsigned i=0;i<total;i++)bytes[i]=uint8_t(i);
+    memcpy(bytes.data(),"A\r\nB\x1aZ",6);
+    assert(write(fd,bytes.data(),total)==total && !close(fd));
+    gm_put_str(name,"Test.wz",32);
+    stream_test();
+    file_test();
+    handles_test();
+    lifecycle_test();
+#ifdef __EMSCRIPTEN__
+    delete[] g_mem;
+#else
+    assert(!munmap(g_mem,GUEST_SIZE));
+#endif
+}

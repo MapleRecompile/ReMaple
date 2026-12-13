@@ -1,0 +1,11 @@
+{
+  "status": "pass",
+  "scope": "Original mss32.dll quick playback of a generated 440 Hz PCM tone through DirectSound and SDL/CoreAudio",
+  "source_sha256": "71a0aacdab3e260015da1aadfead735d21230b1248e8231bbd5434f8ba271b6a",
+  "capture_sha256": "0c49b394f775ab9c7eb5f91d80292f9ff27b9d2470866272123e4bc085aacf8d",
+  "source_seconds": 0.6009,
+  "capture_hz": 48000,
+  "capture_seconds": 1.152,
+  "non_silent_seconds": 0.5989,
+  "peak_pcm16": 13317
+}

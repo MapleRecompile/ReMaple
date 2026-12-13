@@ -1,0 +1,11 @@
+{
+  "scene": "s6_green_apple",
+  "steps": [
+    {"at": 0, "input": ["move 86 91"]},
+    {"at": 0.6, "capture": "apple_before"},
+    {"at": 2, "input": ["dblclick 86 91"]},
+    {"at": 3, "input": ["move 215 145"]},
+    {"at": 4, "capture": "apple_after"},
+    {"at": 5, "input": ["scene s6_green_apple_end"]}
+  ]
+}

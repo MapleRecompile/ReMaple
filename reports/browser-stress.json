@@ -1,0 +1,2408 @@
+{
+  "stage": "S7",
+  "date": "2026-12-12",
+  "environment": "macOS arm64, Apple Metal 3, Chrome 158 headless, 800x600",
+  "target_fps": 120,
+  "passed": false,
+  "measurement": "Page GPU submission completions over windows of at least 10 seconds. Excludes map load unless marked. Not monitor scanout. Frame cost samples are individual Presents.",
+  "baseline": {
+    "renderer": "CPU raster with WebGPU presentation",
+    "map": 220000000,
+    "channel": 2,
+    "empty_fps_range": [
+      1.8,
+      1.94
+    ],
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "both_fps": [
+      1.4,
+      1.27,
+      1.25
+    ],
+    "present_ms": [
+      803.05,
+      737.24,
+      743.57
+    ],
+    "raster_ms": [
+      334.69,
+      338.1,
+      331.25
+    ],
+    "cleaned": true
+  },
+  "tiled": {
+    "renderer": "WebGPU compute for supported sprites, fallback CPU raster",
+    "coverage_test": "passed",
+    "login_fps": [
+      38.56,
+      39.74,
+      40.78,
+      39.97,
+      40.51
+    ],
+    "robin_window_fps": 31.6,
+    "map": 220000000,
+    "channel": 2,
+    "empty_fps": [
+      11.14,
+      11.5,
+      11.8
+    ],
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "both_fps": [
+      9.57,
+      9.98,
+      9.52,
+      9.46
+    ],
+    "median_ms": [
+      99.3,
+      94.77,
+      100.29,
+      101.63
+    ],
+    "p95_ms": [
+      145.85,
+      133.59,
+      140.5,
+      135
+    ],
+    "max_ms": [
+      187.12,
+      170.55,
+      175.87,
+      188.98
+    ],
+    "summon_window_max_ms": 1429.47,
+    "post_clear_fps": 12.99,
+    "cleaned": true,
+    "cleanup": "Only GM present before and after summoning. Reloaded map, whereami ended with NPC listing and no mobs. Exited client with status 0.",
+    "artifact": {
+      "bytes": 442377033,
+      "sha256": "81ff6cea3ba3161d350d704e06ceedc6a7f31b7718b2acda95c67cc37fd2fd3b"
+    }
+  },
+  "channel_regression": {
+    "map_npc": "Robin",
+    "before": "CH2 double click at (266,313) delivered 0x203 to 009957f7, then 0x202 to field forwarder 009e2f3c. Unsolicited dialog also reproduced on CH1 at (253,313).",
+    "after": "CH1 to CH2 and back, same two coordinates, both connected with one picker release consumed each. No Escape required. Subsequent single left click (253,313) opened Robin.",
+    "channel_switch_present_ms": [
+      1014.77,
+      1014.57
+    ],
+    "first_field_load_ms": 37613.27
+  },
+  "local_evidence_sha256": {
+    "tools/bin/s7/ludi/before.png": "ceccd2e640785b23b0dbc23e882c2b58cd663146a61692602f41e7285496add9",
+    "tools/bin/s7/ludi/both.png": "cae923037fd8024952a9a35ead78d801b7de11387b98c6412c7d05d159394b37",
+    "tools/bin/s7/ludi/cleared.png": "8a5e93761461ca358d047ea83cd32c02259170a2913ebf3189839b87cf99524b",
+    "tools/bin/s7/ludi/final-before.png": "fd7d5f56dca48cfdf351291635e1e169b66077b62197d4610a7fb1d8a35bc25d",
+    "tools/bin/s7/ludi/final-both.png": "27275184720378ec78047c7f9d2795ad16e7b9b77e7ec8b5722ce7d04e0be8c2",
+    "tools/bin/s7/ludi/final-centered.png": "9652d4d5fea488521111cbcd5ad7f03d30c01f620b2cc8303eb78eec69c2a279",
+    "tools/bin/s7/ludi/final-cleared.png": "4d177b9dfb87a662ef697ee141803abf749eedb54b7ee73fc45ff2796f126039",
+    "tools/bin/s7/ludi/fixed-ch1.png": "e30813ae851ffdaa1c1ceed40d7e07fcdeacd3cef11b8b10b48b4a8d9802b17c",
+    "tools/bin/s7/ludi/fixed-ch2.png": "ad00a692fe1b841bb30628fc3cfa7fccf0dc8f314f701b83e4d2ed852b458f27",
+    "tools/bin/s7/ludi/gpu-before.png": "a04eef4047b3accfbcde847c64e9e5fc2abaedfbda48444dc71f8aa56d9b93b8",
+    "tools/bin/s7/ludi/gpu-both.png": "a8b29e383233f4103adb8e20170e9cad39da3b650b54f57eab26b732cceb7cc0",
+    "tools/bin/s7/ludi/gpu-both2.png": "66a07a184c2d8109b4e2c6b85cdaa2f32c99581459ded2c3a94b7aa69037711c",
+    "tools/bin/s7/ludi/gpu-cleared.png": "753d3e6ac1be6b8f1432dcde8c153633f546b35e5743b064769fcc9180fb5442",
+    "tools/bin/s7/ludi/gpu-zakum.png": "8a042faa2d5a18449060363e6640b4f244791d22200592ae80d31656458237b0",
+    "tools/bin/s7/ludi/horntail.png": "a9ad41f0f4c3e8b60f60bb125413fd9548951b8565b463df475a6cd3731a03b7",
+    "tools/bin/s7/ludi/intentional-robin.png": "e3b504029057f8cbc5edadd63154d4f29c46a16bf0b512099c1d6cd3f85e0c4a",
+    "tools/bin/s7/ludi/npc-through.png": "bdcff45482d12d41f1059fd08d0bf5360fefd70e285914d68c0dac79a83fe0d2",
+    "tools/bin/s7/ludi/zakum.png": "4bfa682b262c10a7bbf597a634930a5d10c41bef0955762c40c9792f06b43ba7",
+    "tools/bin/s7/ludi/hot-before.png": "1c7a8e594724012d546b19b25d777e5e02cca6c0f4ad6cf9c1b0692d77939621",
+    "tools/bin/s7/ludi/hot-both.png": "720c9996ce4eddff1638133f419410e3aa1bf6fa01d514fac544392aa6ab26f4",
+    "tools/bin/s7/ludi/hot-cleared.png": "f82e22647f0282a7a858cb66bbaa9ab72c81cde6ce1898b3cc1e171959ff8037",
+    "tools/bin/s7/ludi/hot-channel.png": "7993281e7e94e5624ca7704d8f4fd9d1da17d164396d03123d10bc5ba23fd5b4",
+    "tools/bin/s7/ludi/hot-robin.png": "315d4600ec381f67304423f3724887ef4709f81d263a025d2aa48c7a01d1e796"
+  },
+  "canvas_build": {
+    "artifact": {
+      "bytes": 442378420,
+      "sha256": "035f1d133afc80b5138ec1b1ad3392cd5de6c0d7b1fe7b9a654567e6ce5e5eae"
+    },
+    "canvas": "ARGB4444 isolated rectangle rows, original last row. Five native differential cases plus 8192 pixel tests.",
+    "selection_load_blit_pixels_sample": 14294,
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "first_map_load_max_ms": 71961.41,
+    "channel_change_max_ms": 3356.22,
+    "empty_fps": [
+      11.53,
+      10.51,
+      10.83
+    ],
+    "summon_max_ms": [
+      1607.19,
+      1351.17
+    ],
+    "both_fps": [
+      9.04,
+      9.57,
+      10,
+      9.51
+    ],
+    "median_ms": [
+      105.08,
+      99.86,
+      94.1,
+      95.62
+    ],
+    "p95_ms": [
+      168.7,
+      144.13,
+      126,
+      167.32
+    ],
+    "max_ms": [
+      232.21,
+      170.56,
+      161.91,
+      201
+    ],
+    "movement": "Camera and boss coverage varied during knockback and player movement. Excludes spawn and reload windows.",
+    "sample": {
+      "present_ms": 104.89,
+      "raster_ms": 1.32,
+      "compute_ms": 6.27,
+      "draws": 350,
+      "blit_pixels": 5700
+    },
+    "post_clear_fps": 13.2,
+    "cleaned": true,
+    "cleanup": "Only GM present before spawn and reload. No monsters listed after reload. GM logged out in Ludibrium.",
+    "exit": 0
+  },
+  "minimum_fps": 60,
+  "minimum_passed": false,
+  "hot_build": {
+    "artifact": {
+      "bytes": 442922518,
+      "sha256": "6192b93d62fa523e49dfcb465ff420066c48d8a96b7acfb68eec360d646b4db1"
+    },
+    "changes": [
+      "1033 specialized main-thread functions with live opcode checks",
+      "optimized Miles audio conversion shards and checked rotate left",
+      "asynchronous RGB565 staging at Present"
+    ],
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "windows": {
+      "login": [
+        [
+          102.13,
+          1022,
+          9.58,
+          11.47,
+          13.74,
+          0,
+          980
+        ],
+        [
+          100.7,
+          1007,
+          9.62,
+          11.79,
+          28.06,
+          5,
+          968
+        ],
+        [
+          100.23,
+          1003,
+          9.73,
+          11.57,
+          20.48,
+          2,
+          986
+        ]
+      ],
+      "empty": [
+        [
+          35.34,
+          354,
+          26.61,
+          41.36,
+          99.02,
+          354,
+          354
+        ],
+        [
+          33.81,
+          339,
+          26.62,
+          41.35,
+          265.4,
+          339,
+          339
+        ],
+        [
+          34.36,
+          344,
+          26.29,
+          41.04,
+          311.2,
+          344,
+          344
+        ]
+      ],
+      "both": [
+        [
+          30.06,
+          301,
+          31.33,
+          47.09,
+          96.32,
+          301,
+          301
+        ],
+        [
+          30.36,
+          304,
+          30.45,
+          47.25,
+          104.95,
+          304,
+          304
+        ],
+        [
+          32.06,
+          321,
+          29.86,
+          43.67,
+          98.38,
+          321,
+          321
+        ],
+        [
+          31.84,
+          319,
+          29.44,
+          42.74,
+          102.86,
+          319,
+          319
+        ],
+        [
+          29.5,
+          295,
+          31.24,
+          48.68,
+          103.79,
+          295,
+          295
+        ]
+      ],
+      "robin": [
+        [
+          70.74,
+          710,
+          13.44,
+          15.95,
+          92.53,
+          26,
+          710
+        ],
+        [
+          72.63,
+          729,
+          13.31,
+          15.63,
+          56.46,
+          19,
+          728
+        ],
+        [
+          71.17,
+          712,
+          13.46,
+          16.51,
+          51.67,
+          32,
+          712
+        ]
+      ]
+    },
+    "first_load_max_ms": 60484.74,
+    "channel_change_max_ms": 2817.68,
+    "summon_max_ms": [
+      1374.05,
+      1256.61
+    ],
+    "reload_max_ms": 2803.73,
+    "notes": "One host. Scene windows exclude loading and summon spikes. Camera position changes with movement and knockback. No frame interpolation. Audio stats included a 48000-frame block with 2 clipped samples and zero gaps during summon. Muted test, no listening assessment.",
+    "cleanup": "Only GM present before spawn and map reload. No mobs reported after reload. GM logged out in Ludibrium.",
+    "exit": 0,
+    "ordinary": "Dangerous Forest near Robin, CH1, included movement and jump. CH1 to CH2 and back using overlapping slots did not trigger NPC dialogue.",
+    "ordinary_switch_max_ms": [
+      1011.49,
+      823.94
+    ],
+    "web_sources": {
+      "web/audio.js": "cacbc46abbe52fdf2c637a588c5c0cabaf42821f3d71b1b078fad850932e8c23",
+      "web/gpu.mjs": "aa6d2c3de77fb064bdd44b5107d64364d44d86965000828961503f5c93422478",
+      "web/input.mjs": "dd02c0ba101eddfe0eb8b7870c575cb9b693f09c16c2a9471d045a958feeb27d",
+      "web/network.mjs": "97e5d66000b6811b9ed2ab3be6f85b4685c7d7f80ad69fe50021f245f4816180",
+      "web/page.js": "8e612128611037ca2ed654698d3fdbb1f431c5e14e564ab0bddc32c1db49e457",
+      "web/resources.mjs": "0e7860530101974f7ade1f6ffe07bc312606a5167c8738ba0748723b641b764b",
+      "web/socket-worker.mjs": "022f37cdc19e0badc2f5bd1662ac69c22cacd1ad433c3b110b81573d1bae4ed2",
+      "web/tiles.mjs": "a2ab16168e7fb3109d17abf8cecf6f036ccbb048a6b50d525f21c60a73f80c92",
+      "web/worker.js": "fdb79fe022ac3fe4cc8d7ac6f06e2783e24279cace3d7a25ed6cbff2ea0faf37"
+    },
+    "comparison": "Rows are ten-second windows from one machine. Initial load times are single observations, not controlled comparisons. Earlier canvas_build used the synchronous readback."
+  },
+  "span_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "09849f0fd1a3795301db7bfb73b5a0d3b6ea0cb70fe1ecb45341ae0fdfe296dc",
+    "wasm_bytes": 445269206,
+    "windows": {
+      "login": [
+        [
+          118.73,
+          1188,
+          8.21,
+          9.83,
+          22.83,
+          4,
+          479
+        ]
+      ],
+      "ch1": [
+        [
+          43.4,
+          434,
+          21.88,
+          32.24,
+          75.95,
+          433,
+          434
+        ]
+      ],
+      "ch2": [
+        [
+          44.09,
+          442,
+          21.68,
+          28.67,
+          95.91,
+          442,
+          442
+        ],
+        [
+          40.48,
+          405,
+          22.06,
+          33.86,
+          261.95,
+          405,
+          405
+        ],
+        [
+          44.35,
+          444,
+          21.89,
+          28.63,
+          84.3,
+          443,
+          444
+        ]
+      ],
+      "both": [
+        [
+          39.03,
+          391,
+          24.69,
+          34.27,
+          86.51,
+          391,
+          391
+        ],
+        [
+          38.3,
+          384,
+          25.21,
+          34.6,
+          85.13,
+          384,
+          384
+        ],
+        [
+          38.86,
+          389,
+          24.78,
+          33.89,
+          83.24,
+          389,
+          389
+        ],
+        [
+          38.77,
+          388,
+          24.78,
+          35.48,
+          81.21,
+          388,
+          388
+        ],
+        [
+          37.93,
+          380,
+          25.05,
+          36.77,
+          94.59,
+          379,
+          380
+        ]
+      ],
+      "after": [
+        [
+          47.36,
+          474,
+          20.51,
+          26.18,
+          79.98,
+          466,
+          474
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "span-both.png": "140a55743f303b85baca1eceb0a9b5e6231d1051fccb410fe8cb2953f0e40436",
+      "span-center.png": "59868ec5ca212118c64744c1c9f1e1abe6d468afce83204db09d411ae2f602bd",
+      "span-clear.png": "dc5c67c83873cad726505d8df5bad00b8a16dbdabf85ef668c93b3bcdc4d22dc"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "first_load_max_ms": 60873.4,
+    "channel_change_max_ms": 1963.73,
+    "summon_max_ms": [
+      1208.4,
+      1095.42
+    ],
+    "reload_max_ms": 1995.16
+  },
+  "wide_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "8a2772d7c9c36d46d7536ab0d6b2a9d2fb960217b8ebc93128d0bd7f7370acdc",
+    "wasm_bytes": 443813981,
+    "windows": {
+      "login": [
+        [
+          140.01,
+          1401,
+          6.93,
+          8.88,
+          13.48,
+          0,
+          150
+        ],
+        [
+          133.04,
+          1331,
+          7.24,
+          9.58,
+          17.02,
+          1,
+          285
+        ]
+      ],
+      "ch1": [
+        [
+          55.8,
+          558,
+          17.16,
+          23.66,
+          58.28,
+          313,
+          558
+        ],
+        [
+          54.88,
+          549,
+          16.98,
+          24.25,
+          103.94,
+          305,
+          549
+        ]
+      ],
+      "ch2": [
+        [
+          52.19,
+          522,
+          17.6,
+          24.95,
+          315.52,
+          334,
+          522
+        ],
+        [
+          52.02,
+          521,
+          17.69,
+          24.75,
+          216.31,
+          346,
+          521
+        ]
+      ],
+      "start": [
+        [
+          46.12,
+          462,
+          20.54,
+          28.77,
+          165.01,
+          428,
+          462
+        ]
+      ],
+      "both": [
+        [
+          48,
+          480,
+          20.2,
+          28.88,
+          72.11,
+          408,
+          480
+        ],
+        [
+          48.93,
+          490,
+          20.09,
+          26.68,
+          64.29,
+          421,
+          490
+        ],
+        [
+          45.06,
+          451,
+          21.2,
+          31.27,
+          84.97,
+          424,
+          451
+        ],
+        [
+          46.74,
+          468,
+          20.44,
+          28.14,
+          65.5,
+          448,
+          468
+        ],
+        [
+          49.11,
+          492,
+          19.8,
+          26.92,
+          63.19,
+          420,
+          492
+        ],
+        [
+          45.94,
+          460,
+          20.44,
+          30.27,
+          77.5,
+          432,
+          460
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "wide-both.png": "3765016f2f00001e52560eef5c25c2046844615398b3cbf7dab9808d2b8b5085",
+      "wide-center.png": "90c82116ee1b0fcf699afd3d1d7984fc1e043d27bf4cf7fb65442b5b59c0549c",
+      "wide-check.png": "702fb96bc6e64d650f6ae96c190a7cac962503c63bf3529a076950177c33e35f",
+      "wide-clear.png": "144809e2a443489dcff7047a9336a2de146a38eaf5e486ebbb72df6b429991c1"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "changes": "1785 hot entries. Group up to eight instructions across pure reads and register operations, 16 bytes maximum. Direct import dispatch for common D3D8 and time calls.",
+    "first_load_max_ms": 58376.57,
+    "channel_change_max_ms": 1717.61,
+    "summon_max_ms": [
+      1301.9,
+      1156.74
+    ],
+    "reload_max_ms": 2744.64,
+    "window_notes": "start includes the transition into the Horntail animation. both begins after visual confirmation of both bosses. ch1 and ch2 are before summoning. CH2 includes GM checks."
+  },
+  "fixed_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "7fa864184f205c9a2c9bb7c4a5dd049e3d059ab03cacea149277f76999e75697",
+    "wasm_bytes": 443604622,
+    "windows": {
+      "login": [
+        [
+          152.36,
+          1524,
+          6.4,
+          7.79,
+          17.14,
+          2,
+          40
+        ]
+      ],
+      "ch1": [
+        [
+          54.39,
+          544,
+          16.67,
+          24.3,
+          285.96,
+          274,
+          544
+        ],
+        [
+          58.95,
+          590,
+          16.36,
+          22.05,
+          61.49,
+          254,
+          590
+        ],
+        [
+          57.59,
+          577,
+          16.68,
+          22.86,
+          66.68,
+          290,
+          577
+        ]
+      ],
+      "ch2": [
+        [
+          58.49,
+          585,
+          16.32,
+          22.67,
+          108.34,
+          248,
+          585
+        ],
+        [
+          55.44,
+          555,
+          16.25,
+          25.29,
+          228.09,
+          232,
+          555
+        ],
+        [
+          59.68,
+          597,
+          16.2,
+          21.41,
+          61.86,
+          226,
+          597
+        ]
+      ],
+      "spawn": [
+        [
+          44.51,
+          446,
+          17.77,
+          26,
+          1284.07,
+          279,
+          446
+        ],
+        [
+          37.79,
+          378,
+          19.77,
+          31.34,
+          1192.87,
+          304,
+          378
+        ]
+      ],
+      "both": [
+        [
+          48.9,
+          489,
+          19.53,
+          28.99,
+          71.31,
+          394,
+          489
+        ],
+        [
+          51.49,
+          515,
+          18.54,
+          27.01,
+          61.49,
+          366,
+          515
+        ],
+        [
+          52.89,
+          530,
+          18.26,
+          25.09,
+          62.68,
+          376,
+          530
+        ],
+        [
+          53.78,
+          538,
+          18,
+          24.75,
+          61.14,
+          359,
+          538
+        ],
+        [
+          53.1,
+          532,
+          18.11,
+          25.24,
+          67.12,
+          344,
+          532
+        ],
+        [
+          54.9,
+          549,
+          17.59,
+          24.58,
+          60.14,
+          324,
+          549
+        ],
+        [
+          54.92,
+          550,
+          17.7,
+          24.47,
+          53.78,
+          326,
+          550
+        ],
+        [
+          53.03,
+          531,
+          18.07,
+          25.2,
+          66.47,
+          355,
+          531
+        ]
+      ],
+      "after": [
+        [
+          57.18,
+          572,
+          16.12,
+          25.54,
+          114.94,
+          229,
+          572
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "fixed-both.png": "3364bce99f9be381902b47490abe2b0805836c17d70f58de6fc1d9242b0668a5",
+      "fixed-center.png": "2cd3fb3b9d753779fe917e3fe16b2bcee049f9e5667c6db5a6a4ae6479d5f0aa",
+      "fixed-ch1.png": "e30813ae851ffdaa1c1ceed40d7e07fcdeacd3cef11b8b10b48b4a8d9802b17c",
+      "fixed-ch2.png": "ad00a692fe1b841bb30628fc3cfa7fccf0dc8f314f701b83e4d2ed852b458f27",
+      "fixed-clear.png": "5f8696a4a2ec43e77e021818c24284ad6e64f841c44c097c7f2f29148c760f41",
+      "fixed-recenter.png": "ba7fbab7b823d33acdda4d0fb85f17a1a0f67b50cd86a54d2405eb21805daa38",
+      "fixed-verify.png": "0ed2c3b4c50cadb9d6dd5afc0916d81125d10ba8ef839e9e8e0f918a76adfd9f"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "changes": "Live flag analysis in generated routines, grouped stack pushes, cached reviewed import routing and per-device fixed-function programs.",
+    "first_load_max_ms": 61576.16,
+    "channel_change_max_ms": 1805.63,
+    "summon_max_ms": [
+      1284.07,
+      1192.87
+    ],
+    "reload_max_ms": 3141.59,
+    "window_notes": "ch1 includes the first complete window after loading. ch2 includes map checks. spawn includes loading the two bosses. both covers eight consecutive windows following spawn, including movement and knockback. No profiler or interpolation.",
+    "cpu_only_ch1": [
+      [
+        45.83,
+        459,
+        18.67,
+        29.92,
+        338.29,
+        362,
+        459
+      ],
+      [
+        53.11,
+        532,
+        17.79,
+        24.05,
+        73.02,
+        363,
+        532
+      ],
+      [
+        54.03,
+        541,
+        17.68,
+        25.25,
+        62.87,
+        358,
+        540
+      ],
+      [
+        55.16,
+        552,
+        17.47,
+        24.27,
+        90.49,
+        331,
+        552
+      ]
+    ],
+    "both_summary": {
+      "fps": 52.88,
+      "intervals": 4234,
+      "over_16.667_ms": 2844,
+      "over_8.333_ms": 4234,
+      "window_p95_ms_range": [
+        24.47,
+        28.99
+      ],
+      "minimum_passed": false,
+      "target_passed": false
+    }
+  },
+  "pipeline_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "73f451a1cff516054d55339c66634452a415a542fba794d78783ae35b20ae446",
+    "wasm_bytes": 445985578,
+    "windows": {
+      "login": [
+        [
+          207.69,
+          2077,
+          4.45,
+          7.34,
+          100.48,
+          5,
+          59
+        ],
+        [
+          210.51,
+          2106,
+          4.48,
+          6.74,
+          17.84,
+          1,
+          13
+        ],
+        [
+          207.66,
+          2077,
+          4.48,
+          6.87,
+          14.87,
+          0,
+          18
+        ],
+        [
+          197.01,
+          1971,
+          4.65,
+          7.34,
+          40.76,
+          3,
+          36
+        ],
+        [
+          204.81,
+          2049,
+          4.57,
+          7.05,
+          15.07,
+          0,
+          21
+        ]
+      ],
+      "ch1": [
+        [
+          78.4,
+          784,
+          10.91,
+          19.4,
+          212.05,
+          89,
+          729
+        ],
+        [
+          87.42,
+          875,
+          10.3,
+          17.41,
+          47.09,
+          56,
+          795
+        ],
+        [
+          87.6,
+          876,
+          10.32,
+          17.17,
+          48.66,
+          65,
+          815
+        ]
+      ],
+      "ch2": [
+        [
+          86.94,
+          870,
+          10.25,
+          17.19,
+          57.46,
+          55,
+          835
+        ],
+        [
+          83.4,
+          834,
+          10.41,
+          17.81,
+          190.02,
+          59,
+          797
+        ],
+        [
+          84.15,
+          842,
+          10.32,
+          18.02,
+          90.45,
+          79,
+          808
+        ],
+        [
+          86.58,
+          866,
+          10.38,
+          17.51,
+          46.89,
+          67,
+          817
+        ]
+      ],
+      "spawn": [
+        [
+          65.54,
+          656,
+          12.36,
+          21,
+          1067.82,
+          112,
+          630
+        ],
+        [
+          61.69,
+          617,
+          12.39,
+          23.13,
+          984.78,
+          99,
+          607
+        ]
+      ],
+      "both": [
+        [
+          77.59,
+          777,
+          11.17,
+          20.29,
+          51.9,
+          133,
+          734
+        ],
+        [
+          79.01,
+          791,
+          10.91,
+          20.29,
+          47.06,
+          132,
+          736
+        ],
+        [
+          76.55,
+          766,
+          11.38,
+          20.87,
+          51.21,
+          138,
+          719
+        ],
+        [
+          75.61,
+          757,
+          11.71,
+          21.14,
+          48.47,
+          140,
+          732
+        ],
+        [
+          74.87,
+          749,
+          11.51,
+          20.21,
+          69.39,
+          126,
+          733
+        ],
+        [
+          77.21,
+          773,
+          11.17,
+          20.72,
+          48.63,
+          133,
+          734
+        ],
+        [
+          79.17,
+          792,
+          10.66,
+          20.11,
+          48.57,
+          135,
+          741
+        ],
+        [
+          67.25,
+          674,
+          13.72,
+          24.09,
+          192.4,
+          186,
+          649
+        ],
+        [
+          73.65,
+          737,
+          12.38,
+          22.01,
+          54.59,
+          151,
+          708
+        ],
+        [
+          74.79,
+          748,
+          12.13,
+          20.15,
+          52.37,
+          137,
+          718
+        ]
+      ],
+      "after": [
+        [
+          83.62,
+          837,
+          10.55,
+          17.59,
+          94.68,
+          72,
+          799
+        ],
+        [
+          85.51,
+          856,
+          10.41,
+          17.39,
+          51.8,
+          69,
+          829
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "pipeline-both.png": "5f7dafd08461503b670534976526825a3f157fb36befc5e22fc807fcb1756747",
+      "pipeline-center.png": "2a990d7250f33a5a3ea24ff43210eb6e30525d30483105f300f1e16a061f521f",
+      "pipeline-check.png": "e66749cf96feee3824dbdcbecbcc1462fb10419cfb6a8b308b22e7d7a6dfa559",
+      "pipeline-clear.png": "52c446851c4298a28fcdf202a661a3f79ddb04a8b8bdd569605202a24987a848",
+      "pipeline-hit.png": "111f85526303f69877bf0827480709e8064d2bdcc84837e987c6d2b223d93d8e",
+      "pipeline-return.png": "5189ef033e8b2db1516ecd3bd42efaf8a978357ab130d99d9425babfcbcf488c"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "changes": "2,561 hot entries including shared exception prologues. Scheduled import routing for variant and time queries. Separate per-second UTC/local conversion caches. Overlap the previous color readback with the next complete RGB565 clear and display list.",
+    "first_load_max_ms": 58135.24,
+    "channel_change_max_ms": 1380.14,
+    "summon_max_ms": [
+      1067.82,
+      984.78
+    ],
+    "reload_max_ms": 2973.45,
+    "window_notes": "The both series consists of 10 consecutive windows after the spawn spikes and before tracing. Boss visibility was checked at intervals. Movement and knockback change screen coverage. Includes the 192.40 ms outlier. One machine, separate runs, not a controlled hardware comparison.",
+    "profile": "Separate 6 s sample after the both series. 34,241 worker samples. Layer traversal 1080da7c 6.9% self, coordinate update 10086cf7 6.5%, dispatch recomp_call 5.5%, coordinate getter 10086adc 4.7%. Two AudioWorklet reports with gaps=1 during profiling. Muted test, no listening assessment.",
+    "both_summary": {
+      "fps": 75.57,
+      "intervals": 7564,
+      "over_16.667_ms": 1411,
+      "over_8.333_ms": 7204,
+      "window_p95_ms_range": [
+        20.11,
+        24.09
+      ],
+      "minimum_passed": false,
+      "target_passed": false
+    }
+  },
+  "vertex_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "d8cbaf8ab8871c34a600fbb63f2cc574f8ea82090ad35321d2f8e8a5b325372b",
+    "wasm_bytes": 446549667,
+    "windows": {
+      "login": [
+        [
+          223.53,
+          2236,
+          4.17,
+          6.52,
+          41.41,
+          5,
+          26
+        ],
+        [
+          209.44,
+          2095,
+          4.53,
+          6.47,
+          14.54,
+          0,
+          10
+        ]
+      ],
+      "ch1": [
+        [
+          90.64,
+          907,
+          9.16,
+          16.62,
+          179.3,
+          45,
+          671
+        ],
+        [
+          96.81,
+          971,
+          8.98,
+          16.32,
+          48.26,
+          45,
+          710
+        ],
+        [
+          98.5,
+          988,
+          8.93,
+          15.86,
+          49.16,
+          31,
+          696
+        ]
+      ],
+      "ch2": [
+        [
+          98.12,
+          982,
+          8.98,
+          15.5,
+          67.77,
+          28,
+          727
+        ],
+        [
+          92.73,
+          928,
+          9.08,
+          16.45,
+          247.54,
+          41,
+          689
+        ],
+        [
+          95.33,
+          954,
+          9.07,
+          16.09,
+          148.19,
+          34,
+          706
+        ]
+      ],
+      "summon": [
+        [
+          81.86,
+          819,
+          9.24,
+          17.06,
+          1048.87,
+          48,
+          612
+        ],
+        [
+          71.87,
+          719,
+          10.54,
+          18.47,
+          935.86,
+          59,
+          642
+        ]
+      ],
+      "both": [
+        [
+          87.44,
+          875,
+          9.93,
+          18.12,
+          49.81,
+          90,
+          736
+        ],
+        [
+          89.19,
+          892,
+          9.59,
+          17.94,
+          44.32,
+          92,
+          684
+        ],
+        [
+          88.24,
+          883,
+          9.62,
+          17.95,
+          46.57,
+          80,
+          743
+        ],
+        [
+          86.09,
+          861,
+          9.91,
+          18.44,
+          48.79,
+          96,
+          748
+        ],
+        [
+          85.77,
+          858,
+          10.05,
+          18.55,
+          49.05,
+          97,
+          752
+        ],
+        [
+          87.96,
+          880,
+          9.62,
+          18.07,
+          50.19,
+          87,
+          691
+        ],
+        [
+          85.21,
+          853,
+          10,
+          18.67,
+          51.21,
+          104,
+          741
+        ],
+        [
+          87.43,
+          875,
+          9.71,
+          18.26,
+          47.63,
+          82,
+          716
+        ],
+        [
+          93.11,
+          932,
+          9.11,
+          17.33,
+          47.64,
+          69,
+          659
+        ],
+        [
+          92.33,
+          924,
+          9.13,
+          17.54,
+          43.7,
+          72,
+          675
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "vertex-both.png": "dcd4d84b2441dd1ec4b4aab8c84a60faf52a6897b7aacb5825ee7030a24cec5a",
+      "vertex-center.png": "3a1f8cb542257bd708899e6b34cd4cbbd212269084e148d757389357a470bc3b",
+      "vertex-check.png": "3ee9476810d1ce4545976c87691fe663cb23c08bd86880f415b788f995c6ecc7",
+      "vertex-clear.png": "8e77c3cf13fb70d4706a4781752aa11d4259cf5803f6df7ac3439e5e8876e9ae",
+      "vertex-move.png": "ea3edcdc24915ab8f264041b7f52de66d33b807e750b2fa8256c73dc7a3cc75d"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "changes": "17 additional checked functions including augmented seeds, direct Shape2D epilogue with SEH interception, per-thread declaration reuse, four per-instance vertex slots, sampled raster timers.",
+    "first_load_max_ms": 52286.61,
+    "channel_change_max_ms": 1333.73,
+    "summon_max_ms": [
+      1048.87,
+      935.86
+    ],
+    "reload_max_ms": 2888.24,
+    "window_notes": "First 10 consecutive windows after both spawn windows. Includes repositioning and knockback. CH1 includes first rendered map window. CPU profile taken separately afterward, 33687 samples. During profiling a 573.79 ms spike and AudioWorklet gaps=1 were observed.",
+    "both_summary": {
+      "fps": 88.28,
+      "intervals": 8833,
+      "over_16.667_ms": 869,
+      "over_8.333_ms": 7145,
+      "window_p95_ms_range": [
+        17.33,
+        18.67
+      ],
+      "minimum_passed": false,
+      "target_passed": false
+    }
+  },
+  "pace_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "7b8ae14a4605d0cbbbe16518c380836b2b11bc989840c85c9fa702775af43318",
+    "wasm_bytes": 446552874,
+    "windows": {
+      "login": [
+        [
+          156.77,
+          1568,
+          6.35,
+          8.57,
+          13.36,
+          0,
+          139
+        ]
+      ],
+      "ch1": [
+        [
+          51.67,
+          517,
+          17.58,
+          30.16,
+          215.17,
+          315,
+          514
+        ],
+        [
+          57.43,
+          576,
+          17.03,
+          25.52,
+          93.82,
+          316,
+          576
+        ]
+      ],
+      "ch2": [
+        [
+          61.12,
+          612,
+          16.44,
+          24.66,
+          73.14,
+          283,
+          612
+        ],
+        [
+          56.49,
+          565,
+          16.99,
+          27.04,
+          260.11,
+          314,
+          565
+        ]
+      ],
+      "both": [
+        [
+          51.55,
+          516,
+          19.43,
+          28.38,
+          68.61,
+          332,
+          515
+        ],
+        [
+          51.48,
+          515,
+          19.27,
+          29.47,
+          74.24,
+          336,
+          514
+        ],
+        [
+          51.99,
+          520,
+          19.44,
+          28.16,
+          75.19,
+          335,
+          520
+        ],
+        [
+          50.77,
+          508,
+          19.52,
+          28.89,
+          80.54,
+          343,
+          508
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "pace-both.png": "20859213bc2406cdefe81e40becbf62d431cc72e95a07db0949c71364b024d0e",
+      "pace-center.png": "ff7c4a204cd85f05be3fa2cdd71da6822a71bcf0f90a1c9954b1dd04dec3d420",
+      "pace-check.png": "663bf27545274877656255ea67c6f67f95b5c81ad73fa96b6596427bce97bd88",
+      "pace-clear.png": "906226c0f520c0a61551aa28f887c46401dc42bfe4dad910c89ad8a8da0e8d44"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "changes": "Guarded Shape2D query, D3D8 leaf dispatch, adaptive frame-end yield",
+    "first_load_max_ms": 65877.32,
+    "channel_change_max_ms": 1921.23,
+    "summon_max_ms": [
+      1212.07,
+      1085.05
+    ],
+    "reload_max_ms": 3960.02,
+    "window_notes": "Exploratory, 4 consecutive windows under concurrent CPU load. CH1 profiler separate. Audio clipping logged on summon.",
+    "both_summary": {
+      "fps": 51.45,
+      "intervals": 2059,
+      "over_16.667_ms": 1346,
+      "over_8.333_ms": 2057,
+      "window_p95_ms_range": [
+        28.16,
+        29.47
+      ],
+      "minimum_passed": false,
+      "target_passed": false
+    }
+  },
+  "word_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "89b29f0d11e9ad07b5dc0af4dad97e4703aed9399afdac7108ef4b2787604fce",
+    "wasm_bytes": 446561241,
+    "windows": {
+      "ch1": [
+        [
+          101.91,
+          1020,
+          8.46,
+          15.97,
+          164.91,
+          32,
+          538
+        ],
+        [
+          106.72,
+          1068,
+          8.43,
+          15.4,
+          47.18,
+          34,
+          560
+        ]
+      ],
+      "ch2": [
+        [
+          103.02,
+          1031,
+          8.38,
+          15.64,
+          216.96,
+          30,
+          525
+        ],
+        [
+          104.56,
+          1046,
+          8.27,
+          16.01,
+          127.68,
+          33,
+          508
+        ]
+      ],
+      "settle": [
+        [
+          98.18,
+          982,
+          8.61,
+          17.91,
+          45.64,
+          77,
+          547
+        ]
+      ],
+      "both": [
+        [
+          101.63,
+          1017,
+          8.15,
+          17.61,
+          45.5,
+          86,
+          473
+        ],
+        [
+          102.06,
+          1021,
+          8.18,
+          17.31,
+          51.25,
+          79,
+          481
+        ],
+        [
+          99.05,
+          991,
+          8.26,
+          17.95,
+          46.42,
+          98,
+          484
+        ],
+        [
+          101.72,
+          1018,
+          8.16,
+          17.62,
+          46.58,
+          85,
+          479
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "word-both.png": "51eb3eae60cb438d3ffe26744e1bd8160aaa40317b1c909d9b309be95935eccc",
+      "word-center.png": "d76a7a83146ac4d671a464f649889c35cf97af06b0c1752cc46a0658832909d3",
+      "word-check.png": "0f9606e88d0aaed8dc6b36b3addc45def41e96c5c5d4ab9b5c4d07396c3520e9",
+      "word-clear.png": "c6880f60511ba68302f7a3f60442c125a0ce1dfe2bd8f3f8993ef95aeff441ee"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "changes": "Fixed-width byte comparisons, Wasm SIMD, field import routing and D3D8/rectangle leaves",
+    "first_load_max_ms": 52785.41,
+    "channel_change_max_ms": 1343.17,
+    "summon_max_ms": [
+      1055.75,
+      914.88
+    ],
+    "reload_max_ms": 2569.21,
+    "window_notes": "Four consecutive windows after both became visible, prior to profiling. Profiler captured separately (31008 samples). Audio clipping at spawn, gap during profiling.",
+    "both_summary": {
+      "fps": 101.12,
+      "intervals": 4047,
+      "over_16.667_ms": 348,
+      "over_8.333_ms": 1917,
+      "window_p95_ms_range": [
+        17.31,
+        17.95
+      ],
+      "minimum_passed": false,
+      "target_passed": false
+    }
+  },
+  "blocks_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "7662edf3d704c9666809e9ba169f26d830836dec64584dd1ec345fb61011bb73",
+    "wasm_bytes": 446580134,
+    "windows": {
+      "ch1": [
+        [
+          117.18,
+          1172,
+          6.81,
+          15.16,
+          167.02,
+          28,
+          379
+        ],
+        [
+          123.27,
+          1233,
+          6.95,
+          13.77,
+          41.93,
+          16,
+          405
+        ]
+      ],
+      "ch2": [
+        [
+          123.35,
+          1234,
+          7.1,
+          13.34,
+          85.11,
+          17,
+          410
+        ],
+        [
+          117.84,
+          1179,
+          6.98,
+          14.87,
+          191.84,
+          20,
+          387
+        ]
+      ],
+      "settle": [
+        [
+          118.05,
+          1181,
+          6.72,
+          16.47,
+          49.24,
+          52,
+          387
+        ]
+      ],
+      "both": [
+        [
+          117.87,
+          1179,
+          6.75,
+          16.23,
+          49.43,
+          50,
+          394
+        ],
+        [
+          116.4,
+          1164,
+          6.75,
+          16.59,
+          112.99,
+          56,
+          383
+        ],
+        [
+          118.16,
+          1182,
+          6.66,
+          16.46,
+          45.84,
+          54,
+          395
+        ],
+        [
+          114.67,
+          1147,
+          6.91,
+          17.11,
+          46.32,
+          80,
+          382
+        ],
+        [
+          118.1,
+          1181,
+          6.7,
+          16.57,
+          43.97,
+          54,
+          385
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "blocks-both.png": "13613fa176a80781cf047ee969d9d1f1787f0d7bd1e8a2637529822b41046ff7",
+      "blocks-center.png": "1908108458234251f8f54396b246562740f189519bb1373db6e6b3d4f59a8052",
+      "blocks-check.png": "5f2abff98c5150ed155f59a2636cf27e2cb1b1530db0ac0ae246f401fb80cdd0",
+      "blocks-clear.png": "345609c46c114d0ec7af8121ca9296c4bebc32fb9a01fb2f9e03d2cc7d2e7cff",
+      "blocks-full.png": "40b689375a1d428d6fb820edaa7d6cad9cdc7561ddfa87d2f8e222df50f5ef4f",
+      "blocks-move.png": "0ca2bef8fc6c7a9d565a2a1541b7f38bf474d405e5d53d279713a1c535a7b5d1"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "changes": "Checked frame stores, D3D8 fixed vertex programs, bounded pacing debt, texture reference and timer routing",
+    "first_load_max_ms": 52272.73,
+    "channel_change_max_ms": 1277.08,
+    "summon_max_ms": [
+      902.83,
+      607.75
+    ],
+    "reload_max_ms": 2670.89,
+    "window_notes": "Five full windows following movement into view. Both bosses overlapped. Profiler captured afterward (30914 samples). Audio clipping seen at spawn.",
+    "both_summary": {
+      "fps": 117.04,
+      "intervals": 5853,
+      "over_16.667_ms": 294,
+      "over_8.333_ms": 1939,
+      "window_p95_ms_range": [
+        16.23,
+        17.11
+      ],
+      "minimum_passed": false,
+      "target_passed": false
+    }
+  },
+  "inline_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "71d2c9a9694a4089948b51cb6046df1b190928f04922c2eb0cc0de0b97574db5",
+    "wasm_bytes": 446586770,
+    "windows": {
+      "login": [
+        [
+          243.07,
+          2431,
+          3.91,
+          5.7,
+          15.93,
+          0,
+          2
+        ]
+      ],
+      "ch1": [
+        [
+          119.98,
+          1201,
+          6.78,
+          14.97,
+          217.48,
+          39,
+          368
+        ],
+        [
+          128.98,
+          1290,
+          6.47,
+          13.42,
+          51.15,
+          21,
+          361
+        ]
+      ],
+      "ch2": [
+        [
+          132.19,
+          1322,
+          6.64,
+          12.85,
+          50.75,
+          14,
+          347
+        ],
+        [
+          128.44,
+          1285,
+          6.44,
+          13.61,
+          178.11,
+          18,
+          360
+        ],
+        [
+          97.76,
+          978,
+          7.63,
+          16.25,
+          305.92,
+          43,
+          383
+        ]
+      ],
+      "settle": [
+        [
+          88.72,
+          888,
+          8.86,
+          19.7,
+          142.12,
+          121,
+          514
+        ]
+      ],
+      "both": [
+        [
+          89.69,
+          897,
+          9.05,
+          19.69,
+          63.58,
+          115,
+          573
+        ],
+        [
+          88.7,
+          888,
+          9.05,
+          19.39,
+          56.65,
+          116,
+          546
+        ],
+        [
+          86.68,
+          867,
+          9.43,
+          19.45,
+          59.31,
+          116,
+          592
+        ],
+        [
+          103,
+          1030,
+          7.86,
+          17.42,
+          45.93,
+          67,
+          455
+        ]
+      ],
+      "recheck": [
+        [
+          112.95,
+          1130,
+          7.33,
+          16.37,
+          48.81,
+          44,
+          394
+        ],
+        [
+          110.14,
+          1102,
+          7.22,
+          16.91,
+          45.54,
+          58,
+          411
+        ],
+        [
+          113.26,
+          1133,
+          7.27,
+          15.37,
+          45.77,
+          39,
+          414
+        ],
+        [
+          115.58,
+          1156,
+          6.89,
+          16.1,
+          44.93,
+          45,
+          395
+        ],
+        [
+          117.49,
+          1175,
+          6.86,
+          15.61,
+          46.73,
+          37,
+          390
+        ],
+        [
+          116.5,
+          1165,
+          6.83,
+          15.83,
+          45.64,
+          39,
+          386
+        ],
+        [
+          115.55,
+          1156,
+          6.85,
+          15.96,
+          49.37,
+          44,
+          392
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "inline-both.png": "21d1e9e489bc01e42863967c7810133be51db911baeb64e5fd6d20422f1f8496",
+      "inline-center.png": "72e3af9fc0898ea9ced9b642c24fb9f8263bd279c8b90297d84886fe34d1f9b6",
+      "inline-check.png": "23ca427f65c980640c752aed2640d04443857c7ac617a48e3986cc1d31a0b3e4",
+      "inline-clear.png": "cdc7f1854f53b57c3a330e6075090d6a609bb059ab06f71f8e8f91bcffbea231"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "changes": "Speculative virtual calls verified against runtime slots, adaptive yield headroom and field import specialization",
+    "first_load_max_ms": 55741.07,
+    "channel_change_max_ms": 1298.32,
+    "summon_max_ms": [
+      1154.14,
+      971.84
+    ],
+    "reload_max_ms": 3050,
+    "window_notes": "Four windows before profiling, seven consecutive windows on recheck after profiling. High concurrent load and an audio gap before summon. Separate profiler window was not counted.",
+    "both_summary": {
+      "fps": 92.02,
+      "intervals": 3682,
+      "over_16.667_ms": 414,
+      "over_8.333_ms": 2166,
+      "window_p95_ms_range": [
+        17.42,
+        19.69
+      ],
+      "minimum_passed": false,
+      "target_passed": false
+    }
+  },
+  "frame_build": {
+    "map": 220000000,
+    "channel": 2,
+    "bosses": [
+      "Zakum",
+      "Horntail"
+    ],
+    "columns": [
+      "fps",
+      "intervals",
+      "median_ms",
+      "p95_ms",
+      "max_ms",
+      "over_16.667_ms",
+      "over_8.333_ms"
+    ],
+    "wasm_sha256": "8767f2e52c450361e26605db2c89060ae36f856f81948dfd4bcde0ce89ce31b7",
+    "wasm_bytes": 446598063,
+    "windows": {
+      "login": [
+        [
+          247.3,
+          2473,
+          3.64,
+          6.13,
+          15.26,
+          0,
+          10
+        ]
+      ],
+      "ch1": [
+        [
+          132.63,
+          1327,
+          5.68,
+          13.96,
+          186.49,
+          26,
+          349
+        ],
+        [
+          143.18,
+          1433,
+          5.6,
+          13.41,
+          45.56,
+          18,
+          364
+        ]
+      ],
+      "ch2": [
+        [
+          134.07,
+          1341,
+          5.98,
+          12.3,
+          213.99,
+          20,
+          351
+        ],
+        [
+          138.79,
+          1389,
+          5.7,
+          12.45,
+          99.14,
+          16,
+          368
+        ]
+      ],
+      "settle": [
+        [
+          121.18,
+          1213,
+          6.83,
+          15.09,
+          52.83,
+          23,
+          384
+        ]
+      ],
+      "both": [
+        [
+          127.67,
+          1277,
+          6.23,
+          14.17,
+          46.41,
+          28,
+          367
+        ],
+        [
+          129.73,
+          1298,
+          6.16,
+          14.05,
+          45.46,
+          20,
+          377
+        ],
+        [
+          128.74,
+          1288,
+          6.23,
+          13.9,
+          38.64,
+          18,
+          381
+        ],
+        [
+          121.15,
+          1212,
+          6.76,
+          15.48,
+          46.67,
+          37,
+          404
+        ],
+        [
+          127.84,
+          1279,
+          6.14,
+          14.39,
+          43.18,
+          26,
+          386
+        ],
+        [
+          122.49,
+          1225,
+          6.41,
+          14.64,
+          82.41,
+          28,
+          378
+        ],
+        [
+          119.71,
+          1198,
+          6.93,
+          15.57,
+          42.26,
+          45,
+          408
+        ],
+        [
+          121.87,
+          1220,
+          6.93,
+          14.38,
+          48.02,
+          23,
+          398
+        ],
+        [
+          120.33,
+          1204,
+          7.07,
+          14.58,
+          41.96,
+          29,
+          425
+        ],
+        [
+          124.03,
+          1241,
+          6.94,
+          13.49,
+          42.76,
+          25,
+          403
+        ],
+        [
+          119.08,
+          1191,
+          7.01,
+          14.25,
+          60.84,
+          29,
+          399
+        ],
+        [
+          121.12,
+          1212,
+          6.92,
+          14.29,
+          71.36,
+          28,
+          346
+        ]
+      ],
+      "cleanup": [
+        [
+          122.2,
+          1223,
+          7.05,
+          14.45,
+          46.14,
+          30,
+          360
+        ],
+        [
+          92.86,
+          929,
+          6.67,
+          13.77,
+          3109.79,
+          12,
+          177
+        ]
+      ]
+    },
+    "local_evidence_sha256": {
+      "frame-both.png": "bedca4106e67a9849146df4168432fb3a54a4ec2bbaa114e5c317306e56ade46",
+      "frame-center.png": "0c817386d7e4e2beffab5d7a99e0483066160e0a702bf952c1e01c0d626758ba",
+      "frame-check.png": "8a38b3c6050edcffefd1e362ff3a9cca45717f0d3db749df693560408863669d",
+      "frame-clear.png": "10b50bff19d6e0925b3127e7b25fce8853f08a35291cdae9cff53d595e46e819",
+      "frame-end.png": "c21cda930d4d4b44b3b93d4e03fba343d58800314f753e1c0115ede56f40a1e8",
+      "frame-late.png": "bc19c1d0e6b86fdcc218e3c3918eacb87dfa3d07c852e0dd714d06d1a0d6d49a",
+      "frame-middle.png": "c1bdfd87197dafad4398c08aaf44a2f338f400a72f5118c59c87a4dd593e8b46",
+      "frame-move.png": "2f30aaa2fa083791b47c2ed20bc2dc265ce1987d18b1cf9ae1cf765bbd3fdf1f"
+    },
+    "cleanup": "Only GM present before spawn and reload. No mobs reported after reload. Normal logout.",
+    "exit": 0,
+    "notes": "Chrome headless with OPFS imports. Both includes movement and knockback. Spawn, loading and reload spikes listed separately.",
+    "changes": "Web D3D9 import queue off by default, per-thread immutable shader and classification reuse, SIMD and O3 on raster and D3D8, earlier cooperative frame yield.",
+    "first_load_max_ms": 55039.96,
+    "channel_change_max_ms": 1245.38,
+    "summon_max_ms": [
+      1020.03,
+      937.65
+    ],
+    "reload_max_ms": 3109.79,
+    "window_notes": "12 consecutive page submission windows after settling through the GM player check. Next window during cleanup command kept separate. AudioWorklet reported 15 clipped samples at spawn and 2 during settling.",
+    "both_summary": {
+      "fps": 123.65,
+      "intervals": 14845,
+      "over_16.667_ms": 336,
+      "over_8.333_ms": 4672,
+      "window_p95_ms_range": [
+        13.49,
+        15.57
+      ],
+      "minimum_passed": false,
+      "target_passed": false,
+      "mean_120_fps_reached": true,
+      "windows_at_least_120": 10,
+      "window_fps_range": [
+        119.08,
+        129.73
+      ],
+      "max_ms": 82.41
+    }
+  }
+}

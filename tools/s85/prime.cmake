@@ -1,0 +1,13 @@
+set(prime_script "${CMAKE_CURRENT_SOURCE_DIR}/../tools/s85/prime.py")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${prime_script}")
+execute_process(COMMAND "${Python3_EXECUTABLE}" "${prime_script}" "${SEED_DIR}" "${CMAKE_BINARY_DIR}/prime"
+    OUTPUT_VARIABLE prime_files OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+string(REPLACE "\n" ";" prime_files "${prime_files}")
+foreach(shard IN LISTS prime_files)
+    list(FIND S3_GENERATED "${SEED_DIR}/${shard}" slot)
+    if(slot LESS 0)
+        message(FATAL_ERROR "Review changed checkpoint or missing first-map shard: ${shard}")
+    endif()
+    list(REMOVE_AT S3_GENERATED ${slot})
+    list(INSERT S3_GENERATED ${slot} "${CMAKE_BINARY_DIR}/prime/${shard}")
+endforeach()

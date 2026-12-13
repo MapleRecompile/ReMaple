@@ -1,0 +1,11 @@
+{
+  "input": "MAPLE",
+  "code_page": 0,
+  "flags": 0,
+  "capacity": 5,
+  "required_bytes": 6,
+  "return_value": 0,
+  "last_error": 122,
+  "buffer_hex": "4d41504c452121212121212121212121",
+  "capture_sha256": "d207c54b9a76543dc8366ed7a68ca5308452f189ae7a1098a40b0a466e4a340d"
+}

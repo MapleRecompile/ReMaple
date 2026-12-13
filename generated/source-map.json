@@ -1,0 +1,1685 @@
+[
+  {
+    "bytes": 4,
+    "file": "blocks_0058.cpp",
+    "line": 15,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824811
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_0058.cpp",
+    "line": 17,
+    "mnemonic": "cmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824815
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0058.cpp",
+    "line": 29,
+    "mnemonic": "ja",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824818
+  },
+  {
+    "bytes": 7,
+    "file": "blocks_0058.cpp",
+    "line": 31,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824820
+  },
+  {
+    "bytes": 6,
+    "file": "blocks_0058.cpp",
+    "line": 47,
+    "mnemonic": "lea",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824827
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0058.cpp",
+    "line": 49,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824833
+  },
+  {
+    "bytes": 6,
+    "file": "blocks_0058.cpp",
+    "line": 52,
+    "mnemonic": "lea",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824835
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0058.cpp",
+    "line": 54,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824841
+  },
+  {
+    "bytes": 6,
+    "file": "blocks_0058.cpp",
+    "line": 57,
+    "mnemonic": "lea",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824843
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0058.cpp",
+    "line": 59,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824849
+  },
+  {
+    "bytes": 6,
+    "file": "blocks_0058.cpp",
+    "line": 62,
+    "mnemonic": "lea",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824851
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0058.cpp",
+    "line": 64,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824857
+  },
+  {
+    "bytes": 6,
+    "file": "blocks_0058.cpp",
+    "line": 67,
+    "mnemonic": "lea",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824859
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0058.cpp",
+    "line": 69,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824865
+  },
+  {
+    "bytes": 6,
+    "file": "blocks_0058.cpp",
+    "line": 72,
+    "mnemonic": "lea",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824867
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0058.cpp",
+    "line": 74,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824873
+  },
+  {
+    "bytes": 6,
+    "file": "blocks_0058.cpp",
+    "line": 77,
+    "mnemonic": "lea",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824875
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0058.cpp",
+    "line": 79,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824881
+  },
+  {
+    "bytes": 6,
+    "file": "blocks_0058.cpp",
+    "line": 82,
+    "mnemonic": "lea",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824883
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0058.cpp",
+    "line": 84,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824889
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_0058.cpp",
+    "line": 87,
+    "mnemonic": "lea",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824891
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_0058.cpp",
+    "line": 90,
+    "mnemonic": "ret",
+    "module": "MapleStory.exe",
+    "owner": 5824811,
+    "pc": 5824894
+  },
+  {
+    "bytes": 6,
+    "file": "blocks_00a5.cpp",
+    "line": 5,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 10832346,
+    "pc": 10832346
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 4,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886079
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 9,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886080
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 11,
+    "mnemonic": "cmp",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886082
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 24,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886086
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 29,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886087
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 34,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886088
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 36,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886091
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 41,
+    "mnemonic": "je",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886092
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 43,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886094
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 45,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886097
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 47,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886100
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 49,
+    "mnemonic": "inc",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886103
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 61,
+    "mnemonic": "neg",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886104
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 74,
+    "mnemonic": "adc",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886106
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 87,
+    "mnemonic": "neg",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886109
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 100,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886111
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 103,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886113
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 105,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886116
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 108,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886119
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 111,
+    "mnemonic": "xor",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886122
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 121,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886124
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 126,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886125
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 131,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886128
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 136,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886129
+  },
+  {
+    "bytes": 5,
+    "file": "blocks_00a6.cpp",
+    "line": 141,
+    "mnemonic": "call",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886130
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 146,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886135
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 148,
+    "mnemonic": "xor",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886138
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 158,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886140
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 163,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886141
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 168,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886144
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 173,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886145
+  },
+  {
+    "bytes": 5,
+    "file": "blocks_00a6.cpp",
+    "line": 178,
+    "mnemonic": "call",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886146
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 183,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886151
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 185,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886153
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 187,
+    "mnemonic": "cmp",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886156
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 199,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886159
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 201,
+    "mnemonic": "jbe",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886161
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 203,
+    "mnemonic": "add",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886163
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 216,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886165
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 219,
+    "mnemonic": "add",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886167
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 233,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886169
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 235,
+    "mnemonic": "inc",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886171
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 247,
+    "mnemonic": "test",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886172
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 256,
+    "mnemonic": "ja",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886174
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 258,
+    "mnemonic": "jb",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886176
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 260,
+    "mnemonic": "test",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886178
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 269,
+    "mnemonic": "ja",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886180
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 272,
+    "mnemonic": "and",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886182
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 283,
+    "mnemonic": "dec",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886185
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 296,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886186
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 298,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886189
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 300,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886191
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 302,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886193
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 304,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886195
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 306,
+    "mnemonic": "dec",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886197
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 318,
+    "mnemonic": "inc",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886198
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 330,
+    "mnemonic": "cmp",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886199
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 342,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886201
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 344,
+    "mnemonic": "jb",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886204
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 346,
+    "mnemonic": "pop",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886206
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 351,
+    "mnemonic": "pop",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886207
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 356,
+    "mnemonic": "pop",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886208
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 361,
+    "mnemonic": "pop",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886209
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 366,
+    "mnemonic": "ret",
+    "module": "MapleStory.exe",
+    "owner": 10886079,
+    "pc": 10886210
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 371,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886213
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 376,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886214
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 378,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886216
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 383,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886218
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 388,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886221
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 393,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886224
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 398,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886227
+  },
+  {
+    "bytes": 5,
+    "file": "blocks_00a6.cpp",
+    "line": 403,
+    "mnemonic": "call",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886230
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 408,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886235
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 410,
+    "mnemonic": "pop",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886238
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 415,
+    "mnemonic": "ret",
+    "module": "MapleStory.exe",
+    "owner": 10886213,
+    "pc": 10886239
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 420,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889584
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 425,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889585
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 430,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889586
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 432,
+    "mnemonic": "or",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889590
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 442,
+    "mnemonic": "jne",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889592
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 444,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889594
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 446,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889598
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 448,
+    "mnemonic": "xor",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889602
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 458,
+    "mnemonic": "div",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889604
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 460,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889606
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 462,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889608
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 464,
+    "mnemonic": "div",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889612
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 466,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889614
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 468,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889616
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 471,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889618
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 473,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889620
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 475,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889624
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 477,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889628
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 480,
+    "mnemonic": "shr",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889632
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 482,
+    "mnemonic": "rcr",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889634
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 484,
+    "mnemonic": "shr",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889636
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 486,
+    "mnemonic": "rcr",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889638
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 488,
+    "mnemonic": "or",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889640
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 498,
+    "mnemonic": "jne",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889642
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 500,
+    "mnemonic": "div",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889644
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 502,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889646
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 504,
+    "mnemonic": "mul",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889648
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 506,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889652
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 508,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889654
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 510,
+    "mnemonic": "mul",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889658
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 512,
+    "mnemonic": "add",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889660
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 525,
+    "mnemonic": "jb",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889662
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 527,
+    "mnemonic": "cmp",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889664
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 539,
+    "mnemonic": "ja",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889668
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 541,
+    "mnemonic": "jb",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889670
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 543,
+    "mnemonic": "cmp",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889672
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 555,
+    "mnemonic": "jbe",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889676
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 558,
+    "mnemonic": "dec",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889678
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 571,
+    "mnemonic": "xor",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889679
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 581,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889681
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 584,
+    "mnemonic": "pop",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889683
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 589,
+    "mnemonic": "pop",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889684
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 594,
+    "mnemonic": "ret",
+    "module": "MapleStory.exe",
+    "owner": 10889584,
+    "pc": 10889685
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 599,
+    "mnemonic": "push",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890528
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 604,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890529
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 606,
+    "mnemonic": "or",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890533
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 616,
+    "mnemonic": "jne",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890535
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 618,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890537
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 620,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890541
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 622,
+    "mnemonic": "xor",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890545
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 632,
+    "mnemonic": "div",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890547
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 634,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890549
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 636,
+    "mnemonic": "div",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890553
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 638,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890555
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 640,
+    "mnemonic": "xor",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890557
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 650,
+    "mnemonic": "jmp",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890559
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 653,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890561
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 655,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890563
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 657,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890567
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 659,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890571
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 662,
+    "mnemonic": "shr",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890575
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 664,
+    "mnemonic": "rcr",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890577
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 666,
+    "mnemonic": "shr",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890579
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 668,
+    "mnemonic": "rcr",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890581
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 670,
+    "mnemonic": "or",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890583
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 680,
+    "mnemonic": "jne",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890585
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 682,
+    "mnemonic": "div",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890587
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 684,
+    "mnemonic": "mov",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890589
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 686,
+    "mnemonic": "mul",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890591
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 688,
+    "mnemonic": "xchg",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890595
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 694,
+    "mnemonic": "mul",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890596
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 696,
+    "mnemonic": "add",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890600
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 709,
+    "mnemonic": "jb",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890602
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 711,
+    "mnemonic": "cmp",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890604
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 723,
+    "mnemonic": "ja",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890608
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 725,
+    "mnemonic": "jb",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890610
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 727,
+    "mnemonic": "cmp",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890612
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 739,
+    "mnemonic": "jbe",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890616
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 742,
+    "mnemonic": "sub",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890618
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 755,
+    "mnemonic": "sbb",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890622
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 769,
+    "mnemonic": "sub",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890626
+  },
+  {
+    "bytes": 4,
+    "file": "blocks_00a6.cpp",
+    "line": 782,
+    "mnemonic": "sbb",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890630
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 795,
+    "mnemonic": "neg",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890634
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_00a6.cpp",
+    "line": 808,
+    "mnemonic": "neg",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890636
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 821,
+    "mnemonic": "sbb",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890638
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_00a6.cpp",
+    "line": 835,
+    "mnemonic": "pop",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890641
+  },
+  {
+    "bytes": 3,
+    "file": "blocks_00a6.cpp",
+    "line": 840,
+    "mnemonic": "ret",
+    "module": "MapleStory.exe",
+    "owner": 10890528,
+    "pc": 10890642
+  },
+  {
+    "bytes": 2,
+    "file": "blocks_0100.cpp",
+    "line": 4,
+    "mnemonic": "ud2",
+    "module": "unsupported-fixture",
+    "owner": 16781312,
+    "pc": 16781312
+  },
+  {
+    "bytes": 1,
+    "file": "blocks_0100.cpp",
+    "line": 6,
+    "mnemonic": "ret",
+    "module": "unsupported-fixture",
+    "owner": 16781312,
+    "pc": 16781314
+  }
+]

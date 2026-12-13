@@ -1,0 +1,14 @@
+{
+  "functions": [
+    {"kind": "bounded-switch", "start": "0x0058e12b", "end": "0x0058e181", "sha256": "9908288b34189036e6ceea1ac56d0c2bb5f3716406103c972810e17e4b32c7f8"},
+    {"kind": "import-tail", "start": "0x00a549da", "end": "0x00a549e0", "sha256": "0e133955ff7a6ab20ca9774fd318e69d142b4450158d5eddfb597a604bed1e70"},
+    {"kind": "format-core", "start": "0x00a61bbf", "end": "0x00a61c45", "sha256": "c6142758c7f12a4164d39f2a3e9559461221f54b6be8fa5856add2b33bc2980c"},
+    {"kind": "format-entry", "start": "0x00a61c45", "end": "0x00a61c60", "sha256": "05957d43cd25e8c2a6143ac164d5a7ca7e192cebf1f470482f9234ac2ff6d1e2"},
+    {"kind": "unsigned-quotient", "start": "0x00a62970", "end": "0x00a629d8", "sha256": "84d17e172ff5e6bce23b7837cc15439649f685d00b3cdff9cc07cae79a0a88f2"},
+    {"kind": "unsigned-remainder", "start": "0x00a62d20", "end": "0x00a62d95", "sha256": "e85ca4198a284fa33b4141d18479ff2edfded90a25e35567ac9d55bd2bccb611"}
+  ],
+  "switch": {"site": "0x0058e134", "table": "0x0058e181", "slots": 8, "sha256": "98590f63b550fc7c692a86fe57aa7254f3ac5d717ea7aede0f03e9fa081dc26e"},
+  "tail": {"site": "0x00a549da", "iat": "0x00af00b8", "import": "KERNEL32.dll!FreeLibrary"},
+  "relocation_delta": 0,
+  "patches": []
+}

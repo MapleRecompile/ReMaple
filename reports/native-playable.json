@@ -1,0 +1,2220 @@
+{
+  "status": "s5_accepted_native_development_build",
+  "binary_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+  "recomp_kit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+  "test_character": "PlayerOne",
+  "native_tcp_probe": {
+    "status": "passed",
+    "cases": [
+      "allowlisted IPv4 endpoints",
+      "asynchronous connect and refusal",
+      "partial send and recv",
+      "would-block and fd-read rearming",
+      "drain before fd-close",
+      "address queries",
+      "fresh-handle reconnect"
+    ],
+    "trace": {
+      "path": "tools/bin/s5/tcp-probe.log",
+      "sha256": "1aa3a067f1529b4780109fc3e46417d3c722c9d82a77dc054959469b255599b3"
+    }
+  },
+  "live_login": {
+    "status": "passed",
+    "world": "Scania",
+    "world_list": {
+      "path": "tools/bin/s5/native.5edsil2c/world.png",
+      "sha256": "ba255dcc5abd0bbe6d8997cd3d63eed45038ff7a3c5ae0590359d4b74d4c92cd"
+    },
+    "channel_list": {
+      "path": "tools/bin/s5/native.5edsil2c/channel-list.png",
+      "sha256": "a43a10ea4d85dae80403a60d44deb898bfb7255373f084822e84c9101951773f"
+    },
+    "target": {
+      "host": "127.0.0.1",
+      "port": 8484
+    }
+  },
+  "live_channel": {
+    "status": "passed",
+    "configured_target": {
+      "host": "127.0.0.1",
+      "port": 7575
+    },
+    "first_start_checkpoint": {
+      "phase": "character_start",
+      "untranslated_targets": 0,
+      "unsupported_import": "iphlpapi.dll!GetAdaptersInfo",
+      "fallback_instructions": 0,
+      "trace": {
+        "path": "tools/bin/s5/native.e5yvyzz7/role-network.log",
+        "sha256": "03999f7b5c43bd3987fed4fb9204b59af119b6aa38218c2e0410de9f9e545f4a"
+      }
+    },
+    "actual_target": {
+      "host": "127.0.0.1",
+      "port": 7575
+    },
+    "selection_reply_read_bytes": 23,
+    "handshake_bytes": 16,
+    "login_connection_closed": {
+      "sent": 118,
+      "received": 727
+    },
+    "channel_connection": {
+      "sent": 12,
+      "received": 3419
+    },
+    "interpreted_or_jit_instructions": 0,
+    "trace": {
+      "path": "tools/bin/s5/native.t7c7nrx1/channel-network.log",
+      "sha256": "a90f3508cadba8a420c8a282964ede51507d5bb13029f6a715e0562b9fa2861e"
+    },
+    "trace_counts": {
+      "scope": "cold_start_through_channel_handshake_and_first_map_stop",
+      "original_module_entry_calls": {
+        "Canvas.dll": 1,
+        "Gr2D_DX8.dll": 1,
+        "NameSpace.dll": 1,
+        "PCOM.dll": 1,
+        "ResMan.dll": 1,
+        "Shape2D.dll": 1,
+        "Sound_DX8.dll": 1,
+        "WzFlashRenderer.dll": 1,
+        "ZLZ.dll": 1,
+        "ijl15.dll": 1,
+        "mss32.dll": 1,
+        "nmcogame.dll": 1,
+        "nmconew.dll": 1
+      },
+      "platform_fallback_api_calls": {
+        "kernel32.dll!CreateToolhelp32Snapshot": 1,
+        "netapi32.dll!Netbios": 170
+      },
+      "manual_game_behavior_patches": 0
+    }
+  },
+  "role_selection": {
+    "status": "passed",
+    "world": "Scania",
+    "channel": 1,
+    "slot": 3,
+    "role": "PlayerOne",
+    "server_bytes_received_after_choice": 497,
+    "screen": {
+      "path": "tools/bin/s5/native.e5yvyzz7/characters.png",
+      "sha256": "8204c6eeef5ccccccff0baa9e24ad1fa3303663726c203c263b31040bbf68353"
+    },
+    "trace": {
+      "path": "tools/bin/s5/native.e5yvyzz7/role-network.log",
+      "sha256": "03999f7b5c43bd3987fed4fb9204b59af119b6aa38218c2e0410de9f9e545f4a"
+    },
+    "selection_screen": {
+      "path": "tools/bin/s5/native.dvkuhcoa/last.png",
+      "sha256": "7a705e9b9be84619d95df51fb16373e6f6b3001f46b584d7abd7fb25aea606b0"
+    },
+    "initial_stats": {
+      "job": "Beginner",
+      "level": 6,
+      "str": 37,
+      "dex": 5,
+      "int": 4,
+      "luk": 4,
+      "fame": 0
+    }
+  },
+  "live_map": {
+    "status": "passed",
+    "first_untranslated_target": "00a234d1",
+    "switch_site": "00a229b9",
+    "registration_apis_verified": [
+      "GetAdaptersInfo",
+      "RegEnumValueA",
+      "RegDeleteValueA",
+      "MapVirtualKeyA",
+      "CompareFileTime",
+      "GetFocus"
+    ],
+    "screen": {
+      "path": "tools/bin/s5/native.v29b7i2m/map-entry.png",
+      "sha256": "c61627f85df87c8c1ab2577b957fbb920ff67b52125049a5b4224a16b5c26653"
+    },
+    "trace": {
+      "path": "tools/bin/s5/native.v29b7i2m/field-network.log",
+      "sha256": "221fe748ba48f7f20d1f7dc8d23bfac0c0c548459cd888e94e2e7887efa220e3"
+    },
+    "visible_state": {
+      "character": "PlayerOne",
+      "level": 6,
+      "hp": 119,
+      "max_hp": 119,
+      "mp": 58,
+      "max_mp": 58,
+      "nearby_npc": "Nina",
+      "map": "Snail Garden"
+    }
+  },
+  "relogin": {
+    "status": "passed",
+    "first_field_exit": {
+      "channel_socket_closed": true,
+      "untranslated_target": "004150d5",
+      "trace": {
+        "path": "tools/bin/s5/native.jyne9sbg/field-quit.log",
+        "sha256": "a160dac005fd4a2cec5b10e2e4f5d18b407aef20e9659a2b17def7f8ea107eea"
+      }
+    },
+    "map": "Dangerous Forest",
+    "exp": 227,
+    "mesos": 100,
+    "etc_slots_occupied": 2,
+    "spawn_screen": {
+      "path": "tools/bin/s5/native.6bv2m6rg/map-after-relog.png",
+      "sha256": "bc073ebd78a35eacc862830626f24bdbbcccc1e0d5ee3b6eb8992eca604ef950"
+    },
+    "inventory_after": {
+      "path": "tools/bin/s5/native.6bv2m6rg/loot-bag-after-relog.png",
+      "sha256": "a6f99bbad108d8e455192ea36c6a46af049143a71eaeadb5703291c6c0615250"
+    },
+    "graceful_quit": {
+      "guest_exit": 0,
+      "host_exit": 0,
+      "trace": {
+        "path": "tools/bin/s5/native.6bv2m6rg/relog-and-graceful-quit.log",
+        "sha256": "bfd48d89839f7a04949bf4865ca90a711e3ba881e2ac83011373b903ff046c88"
+      },
+      "trace_counts": {
+        "original_module_entry_calls": {
+          "Canvas.dll": 2,
+          "Gr2D_DX8.dll": 2,
+          "NameSpace.dll": 2,
+          "PCOM.dll": 2,
+          "ResMan.dll": 2,
+          "Shape2D.dll": 2,
+          "Sound_DX8.dll": 2,
+          "WzFlashRenderer.dll": 2,
+          "ZLZ.dll": 2,
+          "ijl15.dll": 1,
+          "mss32.dll": 1,
+          "nmcogame.dll": 1,
+          "nmconew.dll": 1
+        },
+        "platform_fallback_api_calls": {
+          "kernel32.dll!CreateToolhelp32Snapshot": 1,
+          "netapi32.dll!Netbios": 170
+        },
+        "interpreted_or_jit_instructions": 0,
+        "manual_game_behavior_patches": 0
+      }
+    }
+  },
+  "gameplay": {
+    "walk": {
+      "status": "passed",
+      "screen_x_before": 97,
+      "screen_x_after": 228,
+      "screen": {
+        "path": "tools/bin/s5/native.v29b7i2m/map-walk.png",
+        "sha256": "1273b7979d88303a5ddd33976d1c3cc3914cfe6e3889f4c5f18da89a2e6f1183"
+      }
+    },
+    "npc_dialogue": {
+      "status": "passed",
+      "npc": "Nina",
+      "screen": {
+        "path": "tools/bin/s5/native.v29b7i2m/map-npc.png",
+        "sha256": "557af1c2c6178d63b2545cc34f6888bce97a8f227e37f459dfb48ad59a1a44a0"
+      }
+    },
+    "inventory_open": {
+      "status": "passed",
+      "screen": {
+        "path": "tools/bin/s5/native.v29b7i2m/map-inventory.png",
+        "sha256": "b210fde91d62fd06295f5d9a13252d847ad06a4671f9964fca125482741509e5"
+      }
+    },
+    "jump_and_climb": {
+      "status": "passed",
+      "sequence": "Jumped from the lower ground, caught the rope, and climbed to the upper platform.",
+      "on_rope": {
+        "path": "tools/bin/s5/native.5cpedl5j/map-climb.png",
+        "sha256": "4df53f70991d2b2f3f3ebc8c496e0f7f433d254aec17b7238831918f7251dc76"
+      },
+      "at_top": {
+        "path": "tools/bin/s5/native.5cpedl5j/map-gear-before.png",
+        "sha256": "84f442c115f0075afbe6b2ca5925662fb5ccdcc271264e74213c8f3a17647793"
+      }
+    },
+    "equipment_and_chat": {
+      "status": "passed",
+      "equipped_items_visible": {
+        "path": "tools/bin/s5/native.5cpedl5j/map-gear-before.png",
+        "sha256": "84f442c115f0075afbe6b2ca5925662fb5ccdcc271264e74213c8f3a17647793"
+      },
+      "unequipped_screen": {
+        "path": "tools/bin/s5/native.ybdkvk1w/map-shoes-unequipped.png",
+        "sha256": "fcdf9dbcb42871ea57071f7dcff500cb9d431a61d4a72f6f4b1a60f689a27e4c"
+      },
+      "bag_with_shoes": {
+        "path": "tools/bin/s5/native.ybdkvk1w/map-shoes-bag.png",
+        "sha256": "5f4b37a8e3727d31e884fb3e0b08a79360891de1bf9a1aa5fa796d38340f78f3"
+      },
+      "reequipped_screen": {
+        "path": "tools/bin/s5/native.ybdkvk1w/map-shoes-reequipped.png",
+        "sha256": "10aebfb37046d9ce017a993f580ec8be43fe33df2e68218f3e6f3e3cd7adb1b0"
+      },
+      "chat_echo": {
+        "path": "tools/bin/s5/native.ybdkvk1w/map-chat.png",
+        "sha256": "c0a5a9d841ecca6d091a1038eec35e5a417709de29ce386104d8bf26c1756064"
+      },
+      "trace": {
+        "path": "tools/bin/s5/native.ybdkvk1w/interaction-network.log",
+        "sha256": "4815b1eafbf2341b7ba58919cf1e0c276ba75f41506ea1ae48e79fc3f858d50c"
+      }
+    },
+    "combat_damage_and_loot": {
+      "status": "passed",
+      "map": "Dangerous Forest",
+      "observed_hp_before": 119,
+      "observed_hp_after": 117,
+      "tutorial_exp_before": 157,
+      "tutorial_exp_after": 167,
+      "regular_combat_exp_after": 227,
+      "loot": {
+        "mesos": 100,
+        "etc_slots_occupied": 2
+      },
+      "before": {
+        "path": "tools/bin/s5/native.jyne9sbg/regular-combat-before.png",
+        "sha256": "25301d6e953fdaaea0a4edbbc5ef6dbf49cb0918163888cd85c8cf9b291f175d"
+      },
+      "damage": {
+        "path": "tools/bin/s5/native.jyne9sbg/regular-combat-damage.png",
+        "sha256": "7a76c50a40f55b87307939a786f2b4acdca1ddbbc390076cb7d3465602e13cb6"
+      },
+      "loot_notice": {
+        "path": "tools/bin/s5/native.jyne9sbg/regular-combat-loot.png",
+        "sha256": "2c30304dd47137b2ea3ebe4a89e2487427f2ac3f92f48121fbd242e402ba0345"
+      },
+      "inventory": {
+        "path": "tools/bin/s5/native.jyne9sbg/loot-bag-before-relog.png",
+        "sha256": "112c3e722fc69fbd563bf0de4853e1a892fcda51c9dc2bac1f29834048cdfc76"
+      }
+    },
+    "adjacent_map": {
+      "status": "passed",
+      "origin": "Snail Garden",
+      "destination": "Mushroom Town Townstreet",
+      "at_portal": {
+        "path": "tools/bin/s5/native.ybdkvk1w/map-portal-before.png",
+        "sha256": "5d5e433d49ccfcf08010b1b6a1d2379084b2314ebd9c5a94da0abbd8146f654a"
+      },
+      "destination_screen": {
+        "path": "tools/bin/s5/native.ybdkvk1w/map-portal-after.png",
+        "sha256": "d94c17b7c5d7b09a391e9b4866877a458235b19b0b7988f918a823789d7566b2"
+      },
+      "returned_to_origin": {
+        "path": "tools/bin/s5/native.ybdkvk1w/map-name-snail-garden.png",
+        "sha256": "c7a0babf4f10812652f337572ec35018cbd3d78fb69d26cba01a8776e9584607"
+      },
+      "trace": {
+        "path": "tools/bin/s5/native.ybdkvk1w/interaction-network.log",
+        "sha256": "4815b1eafbf2341b7ba58919cf1e0c276ba75f41506ea1ae48e79fc3f858d50c"
+      }
+    },
+    "latest_stop": {
+      "phase": "after_portal_reentry",
+      "untranslated_target": "0095ed60",
+      "caller": "0095eed0",
+      "trace": {
+        "path": "tools/bin/s5/native.ybdkvk1w/interaction-network.log",
+        "sha256": "4815b1eafbf2341b7ba58919cf1e0c276ba75f41506ea1ae48e79fc3f858d50c"
+      }
+    }
+  },
+  "native_rendering": {
+    "face": {
+      "status": "passed",
+      "cause": "WZ face visibility short returned the default before VT_I2 conversion was supported.",
+      "role_screen": {
+        "path": "tools/bin/s5/native.jyne9sbg/face-restored-character.png",
+        "sha256": "14c23052370162aef6a6bfbc09e484618e46aa5b16c5c73d332801d29947552a"
+      },
+      "field_screen": {
+        "path": "tools/bin/s5/native.jyne9sbg/face-restored-map.png",
+        "sha256": "32b89d87cf608e7985204825c85d99e73b3d7d393eb6826d4056ce8151c3c79f"
+      }
+    },
+    "map_resource_conversion": {
+      "status": "passed",
+      "id": 9300018,
+      "trace": {
+        "path": "tools/bin/s5/native.jyne9sbg/resource-verification.log",
+        "sha256": "41a8bb2deac521268eee1c2a3fa9ea0fa2927b7c72515621635e9a723b37e5a4"
+      }
+    },
+    "performance": {
+      "original_exit_capture_gap_seconds": 29.597,
+      "same_location_retest": "60_fps_verified_with_hint_refresh",
+      "first_sampled_present_seconds": {
+        "variant_logging_before": 118.2,
+        "quiet_before_heap_optimization": 136.8,
+        "quiet_after_heap_optimization": 89.7
+      },
+      "original_gap_frames": {
+        "before": {
+          "path": "tools/bin/s5/native.crk4cntu/present_02460-gap-before.png",
+          "sha256": "9c095da2ae6922529936f6dd288f88b16d24b03c44758c0919753c49c29633db"
+        },
+        "after": {
+          "path": "tools/bin/s5/native.crk4cntu/present_02460-gap-after.png",
+          "sha256": "694a1fcdf4692285c1e1b28a008c7c5d38e3c5f4007217abcaae21e9765bc61e"
+        }
+      },
+      "character_reset": {
+        "status": "original_kept_separate_character_used",
+        "old_character_deleted": false,
+        "screenshot": {
+          "path": "tools/bin/s5/native.na2jlran/delete-requires-pic.png",
+          "sha256": "6853aa96bc521fbc0cfd81d3a403ba005802d4c8e94be9137d38e715931ea492"
+        },
+        "test_character": "PlayerTwo"
+      },
+      "same_map_comparison": {
+        "map": "Snail Garden",
+        "actor": "PlayerTwo",
+        "window_seconds": 10,
+        "source": "Distinct positive Metal drawable presentation timestamps in each wall-clock interval after the player arrived.",
+        "sign_with_warning": {
+          "frame_count": 158,
+          "fps": 16.38,
+          "median_gap_ms": 16.67,
+          "p95_gap_ms": 466.66,
+          "max_gap_ms": 666.66,
+          "gaps_over_250_ms": 14,
+          "screenshot": {
+            "path": "tools/bin/s5/native.02boyg4v/manual-sign-arrival.png",
+            "sha256": "1c05b541b8131cce7e0d57fd21c9c8dd4c9e32b4cf81eda2b3f3f0ab4218baf1"
+          },
+          "present_times": {
+            "path": "tools/bin/s5/native.02boyg4v/manual-sign-presents.tsv",
+            "sha256": "7d90a67f4ffbf2df2f2100d68311c2600a0d6533b881339bee38e4e6f0b29bc2"
+          },
+          "profile": {
+            "path": "tools/bin/s5/sign-hotspot-sample.txt",
+            "sha256": "457fef6023b9d59a37848b67c57b209cba8a006c8657abac451d948a485db0bb"
+          }
+        },
+        "clearing_without_warning": {
+          "frame_count": 451,
+          "fps": 45.11,
+          "median_gap_ms": 16.67,
+          "p95_gap_ms": 41.67,
+          "max_gap_ms": 216.66,
+          "gaps_over_250_ms": 0,
+          "screenshot": {
+            "path": "tools/bin/s5/native.02boyg4v/manual-clearing.png",
+            "sha256": "978b3fc86ffdd6f6fe0b98fdaf1f393564457c866e2774d754ff89a3b8b6fecb"
+          },
+          "present_times": {
+            "path": "tools/bin/s5/native.02boyg4v/manual-clearing-presents.tsv",
+            "sha256": "8ed1423a4295cd990842f2f8432cbd81d58bd64e7f4b564d082d2e3d46bc2856"
+          },
+          "profile": {
+            "path": "tools/bin/s5/clearing-sample.txt",
+            "sha256": "4f5849b43bba76e5fb19a46d22bae846de851e0f216e4050bb60fa49c6606afa"
+          }
+        },
+        "hotspot": {
+          "main_thread_samples": 3360,
+          "guest_warning_composition_chain_samples": 2296,
+          "surface_stage_heap_alloc_chain_samples": 514
+        }
+      },
+      "player_hint_retest": {
+        "status": "passed",
+        "date": "2026-12-11",
+        "map": "Snail Garden",
+        "character": "PlayerTwo",
+        "target_fps": 60,
+        "source": "Distinct Metal drawable presentation times. The minimum counts frames in each rolling one-second window.",
+        "baseline_commit": "6f9fe9f",
+        "baseline_sign": {
+          "duration_seconds": 40,
+          "frame_count": 2205,
+          "fps": 55.52,
+          "lowest_rolling_one_second_frames": 32,
+          "median_gap_ms": 8.33,
+          "p95_gap_ms": 16.67,
+          "p99_gap_ms": 250.0,
+          "max_gap_ms": 300.0,
+          "gaps_over_100_ms": 83,
+          "gaps_over_250_ms": 17,
+          "present_times": {
+            "path": "tools/bin/s5/sign-performance/baseline-stationary-presents.tsv",
+            "sha256": "ca2066fa41b7265b62747780c20a2b5bc2b12ef2e858812afab6e9f5c35e34aa"
+          },
+          "screenshot": {
+            "path": "tools/bin/s5/sign-performance/baseline-last.jpg",
+            "sha256": "ab289cb5ceedd50e3453851bc8a13b47627ff0ee0587c900eb464e7d3111141d"
+          }
+        },
+        "surface_backing_only": {
+          "duration_seconds": 40,
+          "frame_count": 2715,
+          "fps": 68.06,
+          "lowest_rolling_one_second_frames": 48,
+          "median_gap_ms": 8.33,
+          "p95_gap_ms": 16.67,
+          "p99_gap_ms": 133.33,
+          "max_gap_ms": 200.0,
+          "gaps_over_100_ms": 114,
+          "gaps_over_250_ms": 0,
+          "present_times": {
+            "path": "tools/bin/s5/sign-performance/retained-stationary-presents.tsv",
+            "sha256": "acde9c135aa2b0833d9856b38621a16f51b5c124719100cdcf2f84312ba63f5d"
+          },
+          "screenshot": {
+            "path": "tools/bin/s5/sign-performance/retained-sign.jpg",
+            "sha256": "ffa4053fdeb42b052434d1544491914df753cb65da88a702be89c5b20025bf84"
+          }
+        },
+        "sign_with_hint_refresh": {
+          "duration_seconds": 40,
+          "frame_count": 4502,
+          "fps": 112.55,
+          "lowest_rolling_one_second_frames": 88,
+          "median_gap_ms": 8.33,
+          "p95_gap_ms": 16.67,
+          "p99_gap_ms": 16.67,
+          "max_gap_ms": 58.33,
+          "gaps_over_100_ms": 0,
+          "gaps_over_250_ms": 0,
+          "present_times": {
+            "path": "tools/bin/s5/sign-performance/refresh-stationary-presents.tsv",
+            "sha256": "bd7bfbdf5d4979f1bfc6ac89033cc64c56688f4e3ac271ec341f9debd54a0cf0"
+          },
+          "screenshot": {
+            "path": "tools/bin/s5/sign-performance/refresh-sign-end.jpg",
+            "sha256": "fee2e9949b4a99450747551895ee4a2588192a890a3304e39908771bde753e20"
+          }
+        },
+        "clearing_after_hint_expired": {
+          "duration_seconds": 15,
+          "frame_count": 1767,
+          "fps": 117.8,
+          "lowest_rolling_one_second_frames": 111,
+          "median_gap_ms": 8.33,
+          "p95_gap_ms": 8.33,
+          "p99_gap_ms": 16.67,
+          "max_gap_ms": 41.67,
+          "gaps_over_100_ms": 0,
+          "gaps_over_250_ms": 0,
+          "present_times": {
+            "path": "tools/bin/s5/sign-performance/refresh-clearing-presents.tsv",
+            "sha256": "703cb52efef925af6a58bac05382741e28405faf43221c78360e4262ca52747e"
+          },
+          "screenshot": {
+            "path": "tools/bin/s5/sign-performance/refresh-clearing.jpg",
+            "sha256": "ffc04c281efa3c07a6a3f6a65910809af2f25dd4480f7503def779d298a89470"
+          }
+        },
+        "approach_and_reentry": {
+          "duration_seconds": 12,
+          "frame_count": 1356,
+          "fps": 113.0,
+          "lowest_rolling_one_second_frames": 100,
+          "median_gap_ms": 8.33,
+          "p95_gap_ms": 8.33,
+          "p99_gap_ms": 16.67,
+          "max_gap_ms": 125.0,
+          "gaps_over_100_ms": 1,
+          "gaps_over_250_ms": 0,
+          "present_times": {
+            "path": "tools/bin/s5/sign-performance/refresh-reentry-presents.tsv",
+            "sha256": "f8f07534445b0a4a13b855bc43d39b0f4b448251f38130886733cc97559ea109"
+          },
+          "screenshot": {
+            "path": "tools/bin/s5/sign-performance/refresh-reentry.jpg",
+            "sha256": "ba0c7caec2c8e9fbc5f049fdea66024e3d6958100e193a203602f08708bb6b2f"
+          }
+        },
+        "host_executable": {
+          "path": "tools/bin/s4/native/bin/v083-startup",
+          "sha256": "8b316fdda9bd17528304f441b8e7eff761207ebe475ed5f6e2c06016f7d3d262"
+        },
+        "baseline_profile": {
+          "path": "tools/bin/s5/sign-performance/baseline-sign-sample.txt",
+          "sha256": "b6972a93f9e6f0bb615b715fb57b619b300c2433a55f3b9faa4784b4fc82f29a"
+        },
+        "live_trace": {
+          "path": "tools/bin/s5/boot-performance/sign-refresh/trace.txt",
+          "sha256": "fc7f24cec081ecfa6c5ada84aae91e4c53f43f173ade17d99b8fb65186a55e13"
+        },
+        "first_visit_hint_renders": 1,
+        "first_visit_refreshes_at_end_of_measurement": 163,
+        "fresh_hint_renders_after_reentry": 1,
+        "exit_code": 0,
+        "runtime_suites_passed": 8,
+        "argb8888_probe": {
+          "path": "tools/bin/s5/sign-performance/argb.log",
+          "sha256": "e74b61ea623a307ace3f1df50a43fe2a4b9d158e3fd3c10616e7c06eab5506dd"
+        },
+        "rgb565_probe": {
+          "path": "tools/bin/s5/sign-performance/rgb565.log",
+          "sha256": "7073c283288b0d43da63ce2e2fbb7fa7d425733a227900c924220ccd4c0ee1f5"
+        }
+      },
+      "hint_edge_retest": {
+        "status": "passed",
+        "date": "2026-12-11",
+        "target_fps": 60,
+        "location": "Snail Garden sign",
+        "baseline_commit": "0bb7b1d",
+        "baseline_return": {
+          "duration_seconds": 7,
+          "fps": 111.71,
+          "lowest_rolling_one_second_frames": 96,
+          "p99_gap_ms": 16.67,
+          "max_gap_ms": 141.67,
+          "gaps_over_100_ms": 1,
+          "present_times": {
+            "path": "tools/bin/s5/sign-performance/edge-before-reentry-presents.tsv",
+            "sha256": "715dc11de59950228b9820d2b6a2f00f6e49097972116a149f6c0eef5938bfc5"
+          },
+          "screenshot": {
+            "path": "tools/bin/s5/sign-performance/edge-before-reentry.jpg",
+            "sha256": "cb88f730f9edbf0a225d213cdfbf0fb70758116cfaed8b32bca6932a662e3173"
+          }
+        },
+        "first_approach": {
+          "duration_seconds": 7,
+          "fps": 109.4,
+          "lowest_rolling_one_second_frames": 98,
+          "p99_gap_ms": 16.67,
+          "max_gap_ms": 133.33,
+          "gaps_over_100_ms": 1,
+          "present_times": {
+            "path": "tools/bin/s5/sign-performance/edge-final-approach-presents.tsv",
+            "sha256": "39407767c8d0af38cc620d82049533b8ed724f7aac1b85a00e2245fa2af519dd"
+          },
+          "screenshot": {
+            "path": "tools/bin/s5/sign-performance/edge-final-approach.jpg",
+            "sha256": "856552cf6f96c0a00d1c3f0b7ec649cb7c360df083f51d0f61caba23b7b540a8"
+          }
+        },
+        "stay": {
+          "duration_seconds": 30,
+          "fps": 113.33,
+          "lowest_rolling_one_second_frames": 89,
+          "p99_gap_ms": 16.67,
+          "max_gap_ms": 191.67,
+          "gaps_over_100_ms": 1,
+          "present_times": {
+            "path": "tools/bin/s5/sign-performance/edge-final-stay-presents.tsv",
+            "sha256": "42efe40d363a9a9d9773c9ebfea19af9d7a5c235fe7ee4cced33f01918e85a22"
+          },
+          "screenshot": {
+            "path": "tools/bin/s5/sign-performance/edge-final-stay.jpg",
+            "sha256": "895243b6cf3c81f0043b330a3929d96f4c8f1566d715e9cd37a1d4ce56e1d522"
+          }
+        },
+        "stay_repeat": {
+          "duration_seconds": 30,
+          "fps": 113.67,
+          "lowest_rolling_one_second_frames": 97,
+          "p99_gap_ms": 16.67,
+          "max_gap_ms": 58.33,
+          "gaps_over_100_ms": 0,
+          "present_times": {
+            "path": "tools/bin/s5/sign-performance/edge-final-stay-repeat-presents.tsv",
+            "sha256": "30577bac0f1da8038f155d8c4c7478018257af9890a523fd37a409ca612ee32e"
+          },
+          "screenshot": {
+            "path": "tools/bin/s5/sign-performance/edge-final-stay-repeat.jpg",
+            "sha256": "804c827c2387a86f147a2b203f503606638399f60b2ffc789d222e8ffd4db44b"
+          }
+        },
+        "three_leaves": [
+          {
+            "duration_seconds": 8,
+            "fps": 117.62,
+            "lowest_rolling_one_second_frames": 113,
+            "p99_gap_ms": 16.67,
+            "max_gap_ms": 58.33,
+            "gaps_over_100_ms": 0,
+            "present_times": {
+              "path": "tools/bin/s5/sign-performance/edge-final-leave-1-presents.tsv",
+              "sha256": "c376836dd71dfd3fd5fb4841c695f4c77d61d415185d15121a1b71fd95178531"
+            },
+            "screenshot": {
+              "path": "tools/bin/s5/sign-performance/edge-final-leave-1.jpg",
+              "sha256": "ead91323dfb4900f3657032ace69cdd6a2cd1784bffe068b3522266253bc842e"
+            }
+          },
+          {
+            "duration_seconds": 8,
+            "fps": 118.12,
+            "lowest_rolling_one_second_frames": 113,
+            "p99_gap_ms": 16.67,
+            "max_gap_ms": 41.67,
+            "gaps_over_100_ms": 0,
+            "present_times": {
+              "path": "tools/bin/s5/sign-performance/edge-final-leave-2-presents.tsv",
+              "sha256": "14504f7a49fea1ee5a900dc6dd407b55920f0e9fb7d7c5029c914d589bc27cce"
+            },
+            "screenshot": {
+              "path": "tools/bin/s5/sign-performance/edge-final-leave-2.jpg",
+              "sha256": "f0c4e12c0c903c24dfe82ed3913b9b3ba6be428518eba3eb12ab15f151f0fab5"
+            }
+          },
+          {
+            "duration_seconds": 8,
+            "fps": 117.87,
+            "lowest_rolling_one_second_frames": 112,
+            "p99_gap_ms": 16.67,
+            "max_gap_ms": 58.33,
+            "gaps_over_100_ms": 0,
+            "present_times": {
+              "path": "tools/bin/s5/sign-performance/edge-final-leave-3-presents.tsv",
+              "sha256": "9e87ee0c5accd02a9fbba009db8720d1fa0aa5cc11322e0b86601ab2a63736bb"
+            },
+            "screenshot": {
+              "path": "tools/bin/s5/sign-performance/edge-final-leave-3.jpg",
+              "sha256": "8d23a8ba04dc51ac635f93b9b97d54829813ec5ba41d5ff82a594fee44a5cb66"
+            }
+          }
+        ],
+        "three_returns": [
+          {
+            "duration_seconds": 7,
+            "fps": 114.71,
+            "lowest_rolling_one_second_frames": 109,
+            "p99_gap_ms": 16.67,
+            "max_gap_ms": 66.67,
+            "gaps_over_100_ms": 0,
+            "present_times": {
+              "path": "tools/bin/s5/sign-performance/edge-final-return-1-presents.tsv",
+              "sha256": "77bbf0d12bd827f0f5ede29cc7d65a4c0f2158489e1f09ee96932ad6d10d19ec"
+            },
+            "screenshot": {
+              "path": "tools/bin/s5/sign-performance/edge-final-return-1.jpg",
+              "sha256": "8a5939061ca347143e4bdec23e8fffc4631477c396e538c37d85fab88e824f41"
+            }
+          },
+          {
+            "duration_seconds": 7,
+            "fps": 115.14,
+            "lowest_rolling_one_second_frames": 113,
+            "p99_gap_ms": 16.67,
+            "max_gap_ms": 41.67,
+            "gaps_over_100_ms": 0,
+            "present_times": {
+              "path": "tools/bin/s5/sign-performance/edge-final-return-2-presents.tsv",
+              "sha256": "7b14aa08d3d15374da636dbc25965d7ad903f530095fa07e215378508abb3841"
+            },
+            "screenshot": {
+              "path": "tools/bin/s5/sign-performance/edge-final-return-2.jpg",
+              "sha256": "37722f0ccad784874bf1a81d64f5b9ab6a08bd06650536c54802a42e033ea847"
+            }
+          },
+          {
+            "duration_seconds": 7,
+            "fps": 115.42,
+            "lowest_rolling_one_second_frames": 109,
+            "p99_gap_ms": 16.67,
+            "max_gap_ms": 58.33,
+            "gaps_over_100_ms": 0,
+            "present_times": {
+              "path": "tools/bin/s5/sign-performance/edge-final-return-3-presents.tsv",
+              "sha256": "8e66475e6397134c94392d3cfd42c2af6362bf21b7cc450cbf629510f2ed38b6"
+            },
+            "screenshot": {
+              "path": "tools/bin/s5/sign-performance/edge-final-return-3.jpg",
+              "sha256": "b4cd7edd1648a1623e26b009b0b8e3a24919b9699e34d2f39e752acceeef754c"
+            }
+          }
+        ],
+        "hint": {
+          "visible_at_sign": true,
+          "expired_outside_trigger": true,
+          "visible_again_on_return": true,
+          "original_copy_calls_per_panel": 5361,
+          "fast_copies_per_panel": 5346,
+          "panel_ms_before_sampled": [
+            106.79,
+            107.93
+          ],
+          "panel_ms_after": [
+            6.88,
+            6.9,
+            6.91,
+            6.93,
+            6.95,
+            6.98,
+            7.02,
+            7.11,
+            7.25,
+            7.29,
+            7.3,
+            7.43
+          ]
+        },
+        "other_long_gaps": {
+          "first_cold_hint_ms": 133.33,
+          "first_stay_sample_ms": 191.67
+        },
+        "guest_exit_code": 0,
+        "baseline_trace": {
+          "path": "tools/bin/s5/boot-performance/sign-edge-before/trace.txt",
+          "sha256": "501cd78b8076c2fc8cf1f756b2e7462353b96b5a6f31a0b2ba17b64619f5e3aa"
+        },
+        "phase_breakdown_trace": {
+          "path": "tools/bin/s5/boot-performance/sign-edge-diag/trace.txt",
+          "sha256": "da5589d7b4aae1346d4abd3d784d17cf6b261d1bd3521dc3125dd64606572ea9"
+        },
+        "live_trace": {
+          "path": "tools/bin/s5/boot-performance/sign-edge-final/trace.txt",
+          "sha256": "9dfaea48461864df948be9152e2decb5dffb5bd7b14c2ff59f34e780dd8b9d17"
+        },
+        "host_executable": {
+          "path": "tools/bin/s4/native/bin/v083-startup",
+          "sha256": "a69672547e50410cb926cbc52a7d205142bd186d734e474ed4b414ddb093ae08"
+        },
+        "argb8888_probe": {
+          "path": "tools/bin/s5/sign-performance/edge-argb.log",
+          "sha256": "aa40656d8591024500f1ea453b971691dbaa85c336da658d5b38a23223d1aaa9"
+        },
+        "rgb565_probe": {
+          "path": "tools/bin/s5/sign-performance/edge-rgb565.log",
+          "sha256": "d8ffa7d30b031fa2153be6c5b2c99d6d4f1f8f63629240c235263f6161fe65a8"
+        },
+        "runtime_tests": {
+          "path": "tools/bin/s5/sign-performance/edge-runtime-tests.log",
+          "sha256": "4d8e9819db20a96db51d4589e4f0a6256a2137f9ff89657abfa3ad433c82188e"
+        }
+      },
+      "cold_hint_retest": {
+        "status": "passed",
+        "guest": {
+          "path": "tools/bin/s3/client/MapleStory.exe",
+          "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8"
+        },
+        "recompiler_commit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+        "location": "Snail Garden warning sign",
+        "character": "PlayerTwo",
+        "baseline": {
+          "character_select_to_field_present_seconds": 16.733,
+          "longest_present_gap_seconds": 14.5,
+          "skills_seconds": 4.126196,
+          "quest_seconds": 8.023057,
+          "select_timestamp_source": "Last logged presentation immediately before the queued select click",
+          "first_hint_composition_ms": 106.0,
+          "approach_max_gap_ms": 133.33,
+          "stay_max_gap_ms": 191.67,
+          "trace": {
+            "path": "tools/bin/s5/boot-performance/sign-edge-final/trace.txt",
+            "sha256": "9dfaea48461864df948be9152e2decb5dffb5bd7b14c2ff59f34e780dd8b9d17"
+          }
+        },
+        "analysis": {
+          "map_entry": "Synchronous skill and quest WZ manager initialization accounts for most of the entry wait. Additional AOT optimization and reusing the approval for unchanged import names shorten those loads.",
+          "first_hint": "Sampled the original synchronous WZ artwork lookup. The same four paths are now read through the original resource manager during the first field transition.",
+          "idle": "The original idle stall did not redraw the hint. Live stacks captured two comparable gaps with the foreground thread waiting for the guest scheduler baton. Native workers use interactive QoS and poll the existing cooperative scheduler during translated execution. Threads waiting on a handoff also recheck the scheduler after its short handoff slice. The host prepares the next Metal drawable on a worker after a post-scheduler run showed a 110 ms drawable wait. The final renderer paces submissions with a 6 ms drawable wait budget. Periodic frame capture also runs off the render path.",
+          "timing": "Native Metal presentation timestamps, continuous from just before the measured approach through the final return, including gaps between timed phases. Each run had a fresh process and three leave-return cycles. No CPU sampling during the acceptance routes.",
+          "shutdown": "In both pre-fix performance runs the guest returned 0 and the host faulted while reporting imports. The final build drains guest threads before stopping media and reporting imports, and the third route verifies a zero host exit."
+        },
+        "scheduler_diagnosis": {
+          "path": "tools/bin/s5/boot-performance/sign-cold-final-b/trace.txt",
+          "sha256": "05450d77c06e7d13090c799e8c1614ff5b7870c72a8f8fa22985d6b3eafc7aa2"
+        },
+        "full_thread_diagnosis": {
+          "path": "tools/bin/s5/boot-performance/sign-cold-worker-profile/trace.txt",
+          "sha256": "5571361a651ab0891c5ee1651db4d5207f07232be104271cbd9932207dd0193d"
+        },
+        "drawable_diagnosis": {
+          "path": "tools/bin/s5/boot-performance/sign-cold-scheduler-b/trace.txt",
+          "sha256": "a74d345da508aefd9c9b70f2842b8b7b630ff2664c4e54fc42983b6c07221e18"
+        },
+        "runs": [
+          {
+            "run": "sign-cold-handoff-a",
+            "clearing_wait_seconds": 6,
+            "field_entry": {
+              "character_select_to_field_present_seconds": 14.002,
+              "longest_present_gap_seconds": 11.733,
+              "skills_seconds": 3.364151,
+              "quest_seconds": 6.340647,
+              "hint_art_prefetch_ms": 71.17
+            },
+            "field_screenshot": {
+              "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-field.jpg",
+              "sha256": "f96b25cd9476c60e2e22f9f3f027ba8ffa515e50be7be3b30351387ea6e14f5b"
+            },
+            "hint_art_loaded": 4,
+            "first_hint_composition_ms": 16.42,
+            "continuous_route": {
+              "duration_seconds": 140.89,
+              "frame_count": 16562,
+              "fps": 117.55,
+              "lowest_rolling_one_second_frames": 100,
+              "max_gap_ms": 50.0,
+              "gaps_over_100_ms": 0,
+              "present_times": {
+                "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-route-presents.tsv",
+                "sha256": "0479f56f85010523eefb941c727ca9da7146889c387cfc6c62bd64456bc25507"
+              }
+            },
+            "phases": {
+              "approach": {
+                "duration_seconds": 8,
+                "frame_count": 939,
+                "fps": 117.37,
+                "lowest_rolling_one_second_frames": 112,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-approach-presents.tsv",
+                  "sha256": "a185118c7a3be578488b771bc1ab4e82600db5df216206c5b1022d1d19856a72"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-approach.jpg",
+                  "sha256": "2ccb800dda4d1b6da6e2909cc4748b23297c49d486b2d89ea55888ca03a1c357"
+                }
+              },
+              "stay": {
+                "duration_seconds": 85,
+                "frame_count": 9973,
+                "fps": 117.33,
+                "lowest_rolling_one_second_frames": 102,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 50.0,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-stay-presents.tsv",
+                  "sha256": "50195ceb601e69eb03cd0e130d35a98e0b4ed5a1723f25e539dd9e00fa101fd0"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-stay.jpg",
+                  "sha256": "e0f8c4970f1f35103c18e213377aae8875c56437b4fe0d0a029b74f6d13951c5"
+                }
+              },
+              "leave-1": {
+                "duration_seconds": 7,
+                "frame_count": 833,
+                "fps": 119.0,
+                "lowest_rolling_one_second_frames": 118,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 8.33,
+                "max_gap_ms": 33.33,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-leave-1-presents.tsv",
+                  "sha256": "93906076587b059cd6f353f5cfb0f3933884d5bd102f983f75b417cb2b077eb6"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-leave-1.jpg",
+                  "sha256": "8824f0936a9a43a5c4ccce0caa19f380b7bf73c6227fb10aac8b24e1cacf76f9"
+                }
+              },
+              "return-1": {
+                "duration_seconds": 7,
+                "frame_count": 830,
+                "fps": 118.57,
+                "lowest_rolling_one_second_frames": 117,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 8.33,
+                "max_gap_ms": 25.0,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-return-1-presents.tsv",
+                  "sha256": "3936ef80e51789aaf6ff314ee284e5d0544c8c0a490ab14233582b4c5c24e4c9"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-return-1.jpg",
+                  "sha256": "2cbadedf27fcdce2c075f1535e65d0518d48bba3d351b18bc0f99a32a162ffef"
+                }
+              },
+              "leave-2": {
+                "duration_seconds": 7,
+                "frame_count": 831,
+                "fps": 118.71,
+                "lowest_rolling_one_second_frames": 117,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 8.33,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-leave-2-presents.tsv",
+                  "sha256": "b96cb3ec6e7c5be6141f7593fb6a708104094b2630becc8cf8bdc23c6edada28"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-leave-2.jpg",
+                  "sha256": "c52852bec535093c64ab8f957b6d9e38bb582c6cbc282f1e7877b774d650167e"
+                }
+              },
+              "return-2": {
+                "duration_seconds": 7,
+                "frame_count": 817,
+                "fps": 116.71,
+                "lowest_rolling_one_second_frames": 110,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-return-2-presents.tsv",
+                  "sha256": "8939b5e6c6a85688c568c588902a09943802cd9fcc230a2602a5b335cdf35560"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-return-2.jpg",
+                  "sha256": "c66c3f6744043a953e74a9175ede16084d15dfc811ba7f2d14b5885fa651d55c"
+                }
+              },
+              "leave-3": {
+                "duration_seconds": 7,
+                "frame_count": 816,
+                "fps": 116.57,
+                "lowest_rolling_one_second_frames": 101,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-leave-3-presents.tsv",
+                  "sha256": "c160381c62a4ea178ad3d1e8754b9bbb62639f922f467f1a44ac83577932f112"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-leave-3.jpg",
+                  "sha256": "b197ee74c7ae929d4a9ee59fbe7f0a66d12eb629fccdb0c2541058b890157799"
+                }
+              },
+              "return-3": {
+                "duration_seconds": 7,
+                "frame_count": 831,
+                "fps": 118.71,
+                "lowest_rolling_one_second_frames": 116,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 8.33,
+                "max_gap_ms": 25.0,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-return-3-presents.tsv",
+                  "sha256": "b9900b23f3336d8a46ca5486ba7473bd564c14111500feb7e541d59a2a83ef63"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-a-return-3.jpg",
+                  "sha256": "fea9520f2bd11203524f916cecead714b6c5eb20ea5a71f6e0d45c05d11ccc22"
+                }
+              }
+            },
+            "trace": {
+              "path": "tools/bin/s5/boot-performance/sign-cold-handoff-a/trace.txt",
+              "sha256": "8573751a16729ca4fc2ee57b849dcd3485b07ead5345a34548c1051e5cfabeb0"
+            },
+            "guest_exit_code": 0,
+            "host_exit_code": 139
+          },
+          {
+            "run": "sign-cold-handoff-b",
+            "clearing_wait_seconds": 35,
+            "field_entry": {
+              "character_select_to_field_present_seconds": 13.984,
+              "longest_present_gap_seconds": 11.65,
+              "skills_seconds": 3.267547,
+              "quest_seconds": 6.400792,
+              "hint_art_prefetch_ms": 69.32
+            },
+            "field_screenshot": {
+              "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-field.jpg",
+              "sha256": "17be0f76071359a1f6232c5a51f27c023c3b22828c7a48c1c230b1c46e2e144e"
+            },
+            "hint_art_loaded": 4,
+            "first_hint_composition_ms": 15.99,
+            "continuous_route": {
+              "duration_seconds": 115.94,
+              "frame_count": 13566,
+              "fps": 117.0,
+              "lowest_rolling_one_second_frames": 95,
+              "max_gap_ms": 66.67,
+              "gaps_over_100_ms": 0,
+              "present_times": {
+                "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-route-presents.tsv",
+                "sha256": "38a6275c0f9f0c1a07a7febeda03b8735985405fd8925fa901dfbb9cdb86e672"
+              }
+            },
+            "phases": {
+              "approach": {
+                "duration_seconds": 8,
+                "frame_count": 943,
+                "fps": 117.87,
+                "lowest_rolling_one_second_frames": 115,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-approach-presents.tsv",
+                  "sha256": "250470b2b3a36cf40f51352ae44839d693aed7166db08e7c63fa6d2f10c4aeff"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-approach.jpg",
+                  "sha256": "5e5256a9281562cedd1e39c9172f5cc7e5e9c2da2622e53fba32d1d890e20b91"
+                }
+              },
+              "stay": {
+                "duration_seconds": 60,
+                "frame_count": 6989,
+                "fps": 116.48,
+                "lowest_rolling_one_second_frames": 98,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 58.33,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-stay-presents.tsv",
+                  "sha256": "29e87fbb7b5f1a5a4c02000bce2c5dd0acbe1406fd05e4d773861359adb66d3f"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-stay.jpg",
+                  "sha256": "50bad640d7a43275195b275267d805e25d3ac2b2ad18de1dc5689f6a9b11387f"
+                }
+              },
+              "leave-1": {
+                "duration_seconds": 7,
+                "frame_count": 834,
+                "fps": 119.14,
+                "lowest_rolling_one_second_frames": 118,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 8.33,
+                "max_gap_ms": 33.33,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-leave-1-presents.tsv",
+                  "sha256": "cceaf9bb2e8e8e8487d9bc20cbb51f9697539a2e098c44b10bb2c98ba6299bf1"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-leave-1.jpg",
+                  "sha256": "27a2ed5b4496b90683f5de1b8f521179bab92e1bced8672539db09ea7a9f5cf8"
+                }
+              },
+              "return-1": {
+                "duration_seconds": 7,
+                "frame_count": 809,
+                "fps": 115.57,
+                "lowest_rolling_one_second_frames": 111,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-return-1-presents.tsv",
+                  "sha256": "849236cff42a0e16e0fc4344a79e9091defeef326f0cba5dd21f1ffc6ba61b73"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-return-1.jpg",
+                  "sha256": "05afd6ed8f42bd27727f5d02e3c0f77dfb6c44eb58f094a14c9f7a87a2c2922c"
+                }
+              },
+              "leave-2": {
+                "duration_seconds": 7,
+                "frame_count": 804,
+                "fps": 114.85,
+                "lowest_rolling_one_second_frames": 95,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 66.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-leave-2-presents.tsv",
+                  "sha256": "bd5088d817755f8de9476e304d4ed3390abe70b20be07dceb568f1c7f74e2997"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-leave-2.jpg",
+                  "sha256": "7f7921b87ae446ae79f3c7d47980011853c6134343d7c00d81d4ea8fc3fcad1f"
+                }
+              },
+              "return-2": {
+                "duration_seconds": 7,
+                "frame_count": 830,
+                "fps": 118.57,
+                "lowest_rolling_one_second_frames": 115,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 25.0,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-return-2-presents.tsv",
+                  "sha256": "bad57e08c55442a05ecd3a758cfa5a68e39e393748fa0f9cff9f30b8d9f373f1"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-return-2.jpg",
+                  "sha256": "01f6fb65b78bcaa38041b943c46fd0459fa72cdc9f844e5ad6b1365c971e92aa"
+                }
+              },
+              "leave-3": {
+                "duration_seconds": 7,
+                "frame_count": 828,
+                "fps": 118.28,
+                "lowest_rolling_one_second_frames": 114,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 8.33,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-leave-3-presents.tsv",
+                  "sha256": "afa6b2c5cb55f21e51474f7839f033e07d760f3a83ee60a108606b25b549d588"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-leave-3.jpg",
+                  "sha256": "1eda3475420f4aacbd929fa296656647887c241092042714ef0ef8cb1c6155cd"
+                }
+              },
+              "return-3": {
+                "duration_seconds": 7,
+                "frame_count": 824,
+                "fps": 117.99,
+                "lowest_rolling_one_second_frames": 113,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-return-3-presents.tsv",
+                  "sha256": "c60af254c7dd8ab546109078a2c728413d87453446478f78c4370e25ab035a86"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-handoff-b-return-3.jpg",
+                  "sha256": "2e6911fb96f2625ac5f78c7364a98752679585d9285de3a48d89a0aa0c3df4b9"
+                }
+              }
+            },
+            "trace": {
+              "path": "tools/bin/s5/boot-performance/sign-cold-handoff-b/trace.txt",
+              "sha256": "1823f99d1fcebb5c84f2cc0dcb5c125e2b860f6b899d8ef6a019886a268cb10a"
+            },
+            "guest_exit_code": 0,
+            "host_exit_code": 139
+          },
+          {
+            "run": "sign-cold-shutdown-check",
+            "clearing_wait_seconds": 2,
+            "field_entry": {
+              "character_select_to_field_present_seconds": 13.706,
+              "longest_present_gap_seconds": 11.508,
+              "skills_seconds": 3.14257,
+              "quest_seconds": 6.408938,
+              "hint_art_prefetch_ms": 70.02
+            },
+            "field_screenshot": {
+              "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-field.jpg",
+              "sha256": "0a031329279522c9497634e57e15fc619f37f5b10d29be3bff654625cc1f4889"
+            },
+            "hint_art_loaded": 4,
+            "first_hint_composition_ms": 20.06,
+            "continuous_route": {
+              "duration_seconds": 80.93,
+              "frame_count": 9376,
+              "fps": 115.84,
+              "lowest_rolling_one_second_frames": 96,
+              "max_gap_ms": 91.67,
+              "gaps_over_100_ms": 0,
+              "present_times": {
+                "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-route-presents.tsv",
+                "sha256": "a282fed76bc5fcbaa89138710879dc55f4141c8582d447b367b88da33ebbdce3"
+              }
+            },
+            "phases": {
+              "approach": {
+                "duration_seconds": 8,
+                "frame_count": 919,
+                "fps": 114.99,
+                "lowest_rolling_one_second_frames": 101,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 50.0,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-approach-presents.tsv",
+                  "sha256": "0fa2662fcb70fc5b1d97c3f987e44080a9f4c9ed5340dbb3aea165e6385526a3"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-approach.jpg",
+                  "sha256": "c481a776f9879dd822531255df568115f9590d0607bf75ac99b9ea32576960b4"
+                }
+              },
+              "stay": {
+                "duration_seconds": 25,
+                "frame_count": 2894,
+                "fps": 115.76,
+                "lowest_rolling_one_second_frames": 103,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-stay-presents.tsv",
+                  "sha256": "31769b74005dfc732c0b6a18e0dbc45cec88ada75f5084a17e4280711cb4a8aa"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-stay.jpg",
+                  "sha256": "7115681bb04edef4f0176d3a26bd64d622c903cf3419d2d3804ad1a11d0d57c7"
+                }
+              },
+              "leave-1": {
+                "duration_seconds": 7,
+                "frame_count": 798,
+                "fps": 113.99,
+                "lowest_rolling_one_second_frames": 102,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-leave-1-presents.tsv",
+                  "sha256": "59722e69914c686dc1545c4caea49cb9b2ff81ebb46f9afb972b27ba798a1e0b"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-leave-1.jpg",
+                  "sha256": "b721597cbf0a1a75f7676a10ca104dbf1ee8715a0ceb19a165c679eae9f0aac4"
+                }
+              },
+              "return-1": {
+                "duration_seconds": 7,
+                "frame_count": 808,
+                "fps": 115.42,
+                "lowest_rolling_one_second_frames": 107,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-return-1-presents.tsv",
+                  "sha256": "9029ccfd69ce443ca009d2f2c514dfa797dc90c499277dd3dd8970a6e3f3842a"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-return-1.jpg",
+                  "sha256": "a616e7091fd5982a9c9b1a4d1a7199674fd244fb0410c9c6880b6ba7d422ab9a"
+                }
+              },
+              "leave-2": {
+                "duration_seconds": 7,
+                "frame_count": 800,
+                "fps": 114.28,
+                "lowest_rolling_one_second_frames": 96,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 91.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-leave-2-presents.tsv",
+                  "sha256": "febb9e61a8a6954894d11044722ac24f11ead8d5ed5a2aff4cc7f58e6096c47b"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-leave-2.jpg",
+                  "sha256": "ce9af8ae62924719979ad9d7fc43977b608e8206bcc72d40dd368c189b6192a9"
+                }
+              },
+              "return-2": {
+                "duration_seconds": 7,
+                "frame_count": 808,
+                "fps": 115.42,
+                "lowest_rolling_one_second_frames": 111,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 33.33,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-return-2-presents.tsv",
+                  "sha256": "66811f3bc1a7e781c2986ae6a7740b368eb94815a0ae2b8031d83414a00fc4ed"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-return-2.jpg",
+                  "sha256": "78ea098294e5e35e892fbbcc39901bd84ee52cb303668085e6ffd341b1b54c8a"
+                }
+              },
+              "leave-3": {
+                "duration_seconds": 7,
+                "frame_count": 829,
+                "fps": 118.43,
+                "lowest_rolling_one_second_frames": 110,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 8.33,
+                "max_gap_ms": 33.33,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-leave-3-presents.tsv",
+                  "sha256": "0bdaf931297ea3687ff0b40d16853f1728fd2637908160d61056b0eece71eb85"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-leave-3.jpg",
+                  "sha256": "3031d13a056ee73010386709e26b2553bb024a2019efe278e3c6fb8d79e5e1d5"
+                }
+              },
+              "return-3": {
+                "duration_seconds": 7,
+                "frame_count": 822,
+                "fps": 117.43,
+                "lowest_rolling_one_second_frames": 112,
+                "median_gap_ms": 8.33,
+                "p95_gap_ms": 8.33,
+                "p99_gap_ms": 16.67,
+                "max_gap_ms": 41.67,
+                "gaps_over_100_ms": 0,
+                "gaps_over_250_ms": 0,
+                "present_times": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-return-3-presents.tsv",
+                  "sha256": "6828cc287c68bcaeb4df9247910074f244ebf355706d3a2ae3d3098706fe84e8"
+                },
+                "screenshot": {
+                  "path": "tools/bin/s5/sign-performance/sign-cold-shutdown-check-return-3.jpg",
+                  "sha256": "0f46a4764eeca2626a2dc003138c29a0a08b86c7299d208901297426f5bd565c"
+                }
+              }
+            },
+            "trace": {
+              "path": "tools/bin/s5/boot-performance/sign-cold-shutdown-check/trace.txt",
+              "sha256": "c7632b9279712f410ddff91793351028702fcab2328ec08f66c77a3716489b56"
+            },
+            "guest_exit_code": 0,
+            "host_exit_code": 0
+          }
+        ],
+        "performance_host_sha256_before_shutdown_fix": "95fbb0e56a473d6958184d86cb1537c9c38773bcda5acc166f1a8e214dc57d38",
+        "host_executable": {
+          "path": "tools/bin/s4/native/bin/v083-startup",
+          "sha256": "b4f28883abcdd4c4ed71cd5990a4dce376429bfb8381a0bacf29ea3547ffd186"
+        },
+        "argb8888_probe": {
+          "path": "tools/bin/s5/sign-performance/handoff-argb.log",
+          "sha256": "aa40656d8591024500f1ea453b971691dbaa85c336da658d5b38a23223d1aaa9"
+        },
+        "rgb565_probe": {
+          "path": "tools/bin/s5/sign-performance/handoff-rgb565.log",
+          "sha256": "d8ffa7d30b031fa2153be6c5b2c99d6d4f1f8f63629240c235263f6161fe65a8"
+        },
+        "runtime_suites": {
+          "path": "tools/bin/s5/sign-performance/cold-runtime-tests.log",
+          "sha256": "4d8e9819db20a96db51d4589e4f0a6256a2137f9ff89657abfa3ad433c82188e"
+        },
+        "native_scheduler_suite": {
+          "path": "tools/bin/s5/sign-performance/handoff-native-scheduler.log",
+          "sha256": "c5ab64c9e0e09e839872b16e629a300225237876027a3993dc0951c651a38c53"
+        }
+      },
+      "startup_latency_retest": {
+        "measurement": {
+          "launch": "From immediately before launching the process to the first periodic frame capture in which the logo is recognizable. First Metal presentation is also recorded.",
+          "map": "From the role selection click to the first Metal presentation following field initialization. The role, server, channel and map are the same across runs."
+        },
+        "input_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+        "recompiler_commit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+        "before": {
+          "first_visible_present_seconds": 17.225,
+          "login_capture_seconds": 29.528,
+          "login_frame": "tools/bin/s5/boot-performance/latency-fresh-control/frames/present_01620.ppm",
+          "nexon": {
+            "first_detected_seconds": 18.879,
+            "first_frame": "tools/bin/s5/boot-performance/latency-fresh-control/frames/present_00240.ppm",
+            "pacing": {
+              "frames": 777,
+              "max_gap_ms": 16.67,
+              "gaps_over_100_ms": 0
+            }
+          },
+          "wizet": {
+            "first_detected_seconds": 26.35,
+            "first_frame": "tools/bin/s5/boot-performance/latency-fresh-control/frames/present_01320.ppm",
+            "pacing": {
+              "frames": 166,
+              "max_gap_ms": 16.67,
+              "gaps_over_100_ms": 0
+            }
+          },
+          "select_to_map": {
+            "seconds": 14.33,
+            "longest_gap_seconds": 12.142,
+            "initializers": {
+              "skills": 3.403621,
+              "quest": 6.675923
+            }
+          },
+          "trace": {
+            "path": "tools/bin/s5/boot-performance/latency-fresh-control/trace.txt",
+            "sha256": "434d8b174f65bb57dca80c7f77f265c384adaae317bd37a8fb1d3f9b40195de6"
+          },
+          "host_exit_code": 139
+        },
+        "after": [
+          {
+            "first_visible_present_seconds": 12.836,
+            "login_capture_seconds": 25.203,
+            "login_frame": "tools/bin/s5/boot-performance/latency-final/frames/present_01560.ppm",
+            "nexon": {
+              "first_detected_seconds": 14.514,
+              "first_frame": "tools/bin/s5/boot-performance/latency-final/frames/present_00240.ppm",
+              "pacing": {
+                "frames": 787,
+                "max_gap_ms": 16.67,
+                "gaps_over_100_ms": 0
+              }
+            },
+            "wizet": {
+              "first_detected_seconds": 21.889,
+              "first_frame": "tools/bin/s5/boot-performance/latency-final/frames/present_01260.ppm",
+              "pacing": {
+                "frames": 161,
+                "max_gap_ms": 16.67,
+                "gaps_over_100_ms": 0
+              }
+            },
+            "select_to_map": {
+              "seconds": 12.507,
+              "longest_gap_seconds": 10.375,
+              "initializers": {
+                "skills": 2.908764,
+                "quest": 5.637852
+              }
+            },
+            "trace": {
+              "path": "tools/bin/s5/boot-performance/latency-final/trace.txt",
+              "sha256": "1f26149e8db9c30ac8e0451c65ed8c91339cc109502a16c41b88bf5f5a54f8b8"
+            },
+            "host_exit_code": 0,
+            "field_capture": {
+              "path": "tools/bin/s5/latency/latency-final-field.ppm",
+              "sha256": "258151b4e8d0309e61d85de48f7c7d18de71ce8113f80bae2dfafe033e47d242"
+            },
+            "returned_to_sign_capture": {
+              "path": "tools/bin/s5/latency/latency-final-sign-return.ppm",
+              "sha256": "33fa1e70950482735c0da3f9cead2804edf90dc5504a435bee96c7e4390363d4"
+            }
+          },
+          {
+            "first_visible_present_seconds": 12.377,
+            "login_capture_seconds": 24.465,
+            "login_frame": "tools/bin/s5/boot-performance/latency-final-repeat/frames/present_01680.ppm",
+            "nexon": {
+              "first_detected_seconds": 13.998,
+              "first_frame": "tools/bin/s5/boot-performance/latency-final-repeat/frames/present_00270.ppm",
+              "pacing": {
+                "frames": 740,
+                "max_gap_ms": 16.67,
+                "gaps_over_100_ms": 0
+              }
+            },
+            "wizet": {
+              "first_detected_seconds": 21.35,
+              "first_frame": "tools/bin/s5/boot-performance/latency-final-repeat/frames/present_01380.ppm",
+              "pacing": {
+                "frames": 182,
+                "max_gap_ms": 16.67,
+                "gaps_over_100_ms": 0
+              }
+            },
+            "select_to_map": {
+              "seconds": 13.181,
+              "longest_gap_seconds": 10.3,
+              "initializers": {
+                "skills": 2.937687,
+                "quest": 5.552703
+              }
+            },
+            "trace": {
+              "path": "tools/bin/s5/boot-performance/latency-final-repeat/trace.txt",
+              "sha256": "1753dc6c8b47b3f656510cc469626efdebe5fa72b9873fd504af3935875512ca"
+            },
+            "host_exit_code": 0,
+            "field_capture": {
+              "path": "tools/bin/s5/latency/latency-final-repeat-field.ppm",
+              "sha256": "225d70bd20b84cab1755cdafc1434196f6b1a70b5aa3b058caa66dc69772c893"
+            },
+            "returned_to_sign_capture": {
+              "path": "tools/bin/s5/latency/latency-final-repeat-sign-return.ppm",
+              "sha256": "a11360991ef6b7efeee182e8ad745502880e0f2efdcbfc7390df55ef8274b597"
+            }
+          }
+        ],
+        "scope": "The active test character has no summoned pet. The boot trace confirms the pet table stays pending throughout the route.",
+        "untranslated_exit_after_quest_view": {
+          "guest_pc": "008ac380",
+          "before": {
+            "path": "tools/bin/s5/boot-performance/latency-fresh-control/trace.txt",
+            "sha256": "434d8b174f65bb57dca80c7f77f265c384adaae317bd37a8fb1d3f9b40195de6"
+          },
+          "experiment": {
+            "path": "tools/bin/s5/boot-performance/latency-archive-pets/trace.txt",
+            "sha256": "a3b9c4ee4e39fb96a846d1dcce08066962ca8057e6d82ba3dcf12652deb2436b"
+          },
+          "experiment_quest_window": {
+            "path": "tools/bin/s5/latency/latency-archive-pets-quest.jpg",
+            "sha256": "4f85ce4bb6b567f73a52fd619918a7adccb71cd2532056918201ed46960272fe"
+          }
+        },
+        "archive_reader_differential": {
+          "path": "tools/bin/s5/latency/archive-differential.log",
+          "sha256": "de68dc9808e14fafa97f3330b30dfd058c643b5fe90d0ae103d6e4de9b3d6950"
+        },
+        "allocator_first_fit_differential": {
+          "path": "tools/bin/s5/latency/heap-differential.log",
+          "sha256": "8150d2759443da0c0c3582cf8e42cd25b2e7823e4be06364b21f15246f5b6b3a"
+        },
+        "runtime_tests": {
+          "path": "tools/bin/s5/latency/native-tests.log",
+          "sha256": "5d101d9678d24b52432b456405c83116a7d93718c28ce136ae9afb95cd178d86"
+        },
+        "measured_host": {
+          "path": "tools/bin/s4/native/bin/v083-startup",
+          "sha256": "5cf170133c7bbc2301ec11fd49f0200bb14da83e27f9911ce43fa99662574c9a"
+        }
+      },
+      "surface_stage_reuse": {
+        "status": "d3d8_probe_passed_surface_backing_only_timing_recorded",
+        "ARGB8888": {
+          "path": "tools/bin/s5/surface-stage-argb.log",
+          "sha256": "76b5370c368c591b297d95c0fc757e1609d505a57560ebec13904a91db86eb8b"
+        },
+        "RGB565": {
+          "path": "tools/bin/s5/surface-stage-rgb565.log",
+          "sha256": "d32f90b068503be50bbbe52e31a932d06e234a29e7ee0b428efefbe2a9554865"
+        }
+      }
+    }
+  },
+  "field_followup": {
+    "roger_apple": {
+      "status": "vc6_catch_staged_live_retest_pending",
+      "handler": "00a7ab80",
+      "checkpoint": "0043fb39",
+      "hresult": "80004003",
+      "failure_trace": {
+        "path": "tools/bin/s5/native.na2jlran/startup.log",
+        "sha256": "d8ae10be3130581afd22a22f447ae62ab3d1a1eb7e340bc0cf4bfdd90f00a633"
+      }
+    },
+    "post_sample_stop": {
+      "status": "observed_destructor_seed_added_live_retest_pending",
+      "target": "005985cd",
+      "caller": "00a610da",
+      "failure_trace": {
+        "path": "tools/bin/s5/native.02boyg4v/startup.log",
+        "sha256": "73e23ac70ce4632ec2dcd9a1fa10b7322c59b2b3739dec01b1c6ed49222b48d7"
+      }
+    },
+    "gm_map_entry": {
+      "status": "fixed_and_live_verified",
+      "input_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+      "recomp_kit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+      "native_host": {
+        "path": "tools/bin/s4/native/bin/v083-startup",
+        "sha256": "38b9b15e5eb3062874b6e26b64d313e06ec00185acf73a58c816c06a611431ad"
+      },
+      "before": {
+        "trace": {
+          "path": "tools/bin/s5/native.bl0n_3k9/startup.log",
+          "sha256": "8e9bb06ea4d7cf7b91b670efc0e870b6b3eb43d984ea2cbca2e69f1458b647f7"
+        },
+        "host_exit": -11,
+        "macos_crash": {
+          "faulting_thread": "com.apple.main-thread",
+          "exception": "EXC_BAD_ACCESS / KERN_PROTECTION_FAILURE",
+          "accessed_region": "Stack Guard",
+          "usable_stack_kib": 8176,
+          "frames": [
+            "scheduling_checkpoint(bool)",
+            "imports_dispatch_holding",
+            "fn_10005fda"
+          ]
+        }
+      },
+      "after_raising_stack_without_flash_fix": {
+        "trace": {
+          "path": "tools/bin/s5/native.1r3ol0k6/startup.log",
+          "sha256": "cd248c4178c9c4ba8c6f54fd5cac31515f803507ef967530fc7fa31444f1d21d"
+        },
+        "guest_pc": "1090129e",
+        "target": "00000000",
+        "module": "WzFlashRenderer.dll",
+        "export": "RenderFlash",
+        "media_load_entered": false,
+        "movie_and_player_pointers": [
+          "00000000",
+          "00000000"
+        ]
+      },
+      "fix": {
+        "host_main_stack_bytes": 33554432,
+        "unloaded_flash_return": 1,
+        "flash_scope": "Pinned DLL's RenderFlash error path when rendering is enabled but either media object is absent."
+      },
+      "regressions": [
+        {
+          "role": "TestGM",
+          "map": "Ludibrium",
+          "trace": {
+            "path": "tools/bin/s5/native.8ij5w0v6/startup.log",
+            "sha256": "a855b2c14068f6c75b8abef9368996ad626dd9c3d97132c985a18477697c3128"
+          },
+          "guest_exit": 0,
+          "host_exit": 0,
+          "guest_workers_stopped": true,
+          "unknown_guest_targets": 0,
+          "flash_unloaded_failure_returns": 1284,
+          "captures": {
+            "gm_map_initial": {
+              "path": "tools/bin/s5/native.8ij5w0v6/gm_map_initial.jpg",
+              "sha256": "89ec84babc23ffd2946b1133c10e96ca078cf5b7d63b5d1b49e9ea219733a5d7"
+            },
+            "gm_move_and_inventory": {
+              "path": "tools/bin/s5/native.8ij5w0v6/gm_move_and_inventory.jpg",
+              "sha256": "b74e49dbd5c9edda5b9478badf0b267baabacf4e9971713c8fd1799f57462f7c"
+            }
+          }
+        },
+        {
+          "role": "PlayerOne",
+          "map": "Dangerous Forest",
+          "trace": {
+            "path": "tools/bin/s5/native._v0haur2/startup.log",
+            "sha256": "9b751281eac2ebfe861e03a2d8e1667292059c5919924876a835995367ac12ff"
+          },
+          "guest_exit": 0,
+          "host_exit": 0,
+          "guest_workers_stopped": true,
+          "unknown_guest_targets": 0,
+          "flash_unloaded_failure_returns": 0,
+          "captures": {
+            "ordinary_map": {
+              "path": "tools/bin/s5/native._v0haur2/ordinary_map.jpg",
+              "sha256": "0a3d67806159c82df7e9ed6360e6dcbcd1ebf48e0851c3dc3f4c7f094f6e73c6"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "acceptance": {
+    "status": "passed",
+    "profile": "retro-img-v083",
+    "world": "Scania",
+    "channel": 1,
+    "character": "PlayerOne",
+    "gm": false,
+    "input_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+    "recomp_kit": "4a7da07447e59f02491484c17e4b35543f50f3dd",
+    "native_host": {
+      "path": "tools/bin/s5/s5-acceptance-trace-host",
+      "sha256": "71d938769136b94eb8cec720019f058af1061225f845fe40f7d5331fad32fe95"
+    },
+    "counter_scope": {
+      "boundaries": "Each interval starts at a cold_start or operator FIFO marker and ends at the next marker. AOT dispatch counts include background work within the interval.",
+      "unknown_and_dynamic": "Unknown entries stop the strict Native dispatcher. Native has no guest interpreter, JIT or original x86 DLL execution backend.",
+      "original_dll_aot_dispatches": "Counts recomp_call entries into code translated from the locked auxiliary DLLs, including launches of reviewed native helper paths. Direct calls compiled within a unit can bypass recomp_call.",
+      "unimplemented_stub_calls": "Two reviewed platform placeholders plus any unimplemented import reported at a stop. Each complete run used Netbios 170 times and CreateToolhelp32Snapshot once.",
+      "manual_game_behavior_patches": "Counts the shortcut that extends a live, identical player hint instead of replacing its layer. WZ loading and other implementation optimizations are tracked separately."
+    },
+    "scene_intervals": 17,
+    "counter_totals": {
+      "unknown_guest_targets": 0,
+      "interpreted_or_jit_instructions": 0,
+      "original_dll_aot_dispatches": 1118314047,
+      "original_dll_native_x86_calls": 0,
+      "unimplemented_stub_calls": 342,
+      "manual_game_behavior_patches": 0
+    },
+    "platform_stub_totals": {
+      "netapi32.dll!Netbios": 340,
+      "kernel32.dll!CreateToolhelp32Snapshot": 2
+    },
+    "world_observations": {
+      "map_before_and_after_relogin": "Dangerous Forest",
+      "adjacent_map": "Amherst",
+      "exp": {
+        "initial": 227,
+        "before_exit": 257,
+        "after_relogin": 257
+      },
+      "mesos": {
+        "initial": 100,
+        "before_exit": 140,
+        "after_relogin": 140
+      },
+      "snail_shell": {
+        "initial": 2,
+        "before_exit": 3,
+        "after_relogin": 3
+      },
+      "quest_window_exit": {
+        "guest_pc_added_to_aot": "008ac380",
+        "verified_session": "playable_route_and_quest_exit"
+      }
+    },
+    "runs": [
+      {
+        "run": "playable_route_and_quest_exit",
+        "trace": {
+          "path": "tools/bin/s5/native.0ke11d5i/startup.log",
+          "sha256": "ab308d9ddc8ddd21ebbb6f42bf9411ddd049e95389c77fd60db8d7a5be2e58e8"
+        },
+        "host_exit": 0,
+        "connections": [
+          "127.0.0.1:8484",
+          "127.0.0.1:7575"
+        ],
+        "socket_closures": [
+          {
+            "socket": "50000000",
+            "sent": 118,
+            "received": 727
+          },
+          {
+            "socket": "50000001",
+            "sent": 213785,
+            "received": 62069
+          }
+        ],
+        "guest_exit": 0,
+        "guest_workers_stopped": true,
+        "stop": null,
+        "phases": [
+          {
+            "scene": "cold_start",
+            "start_line": 1,
+            "end_line": 9390,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 92498481,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "login",
+            "start_line": 9390,
+            "end_line": 10455,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 63200412,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 2,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "select_enter_map",
+            "start_line": 10455,
+            "end_line": 11685,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 144156077,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 169,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "movement",
+            "start_line": 11685,
+            "end_line": 11716,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 55693679,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "npc_dialogue",
+            "start_line": 11716,
+            "end_line": 11873,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 24745118,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "jump_and_climb",
+            "start_line": 11873,
+            "end_line": 12047,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 85435499,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "inventory_equip",
+            "start_line": 12047,
+            "end_line": 12479,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 94064202,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "combat_damage_loot",
+            "start_line": 12479,
+            "end_line": 12736,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 144329765,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "adjacent_map",
+            "start_line": 12736,
+            "end_line": 12958,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 147767549,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "quest_window_close",
+            "start_line": 12958,
+            "end_line": 13020,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 26030556,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "quit_after_quest",
+            "start_line": 13020,
+            "end_line": 13372,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 6456041,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          }
+        ],
+        "captures": {
+          "field-review": {
+            "path": "tools/bin/s5/native.0ke11d5i/field-review.jpg",
+            "sha256": "835467bb5d3b90d3b2261997694ce12acae1dc4f599759e4fa6e8c464351176f"
+          },
+          "walked": {
+            "path": "tools/bin/s5/native.0ke11d5i/walked.jpg",
+            "sha256": "2eab2d9700f8540d5ae083e93591b9d56817fb595b59b86ec981e233b616e597"
+          },
+          "npc": {
+            "path": "tools/bin/s5/native.0ke11d5i/npc.jpg",
+            "sha256": "8bb842a7e09463dc911b3233623fbe10f07a5fdbf8d4e3e6ff11360dd2d9316d"
+          },
+          "rope_climb": {
+            "path": "tools/bin/s5/native.0ke11d5i/rope_climb.jpg",
+            "sha256": "7139f37f9a764e6a807365639b665c8511e0d5f7348b50737f494a4e83e6ea70"
+          },
+          "inventory": {
+            "path": "tools/bin/s5/native.0ke11d5i/inventory.jpg",
+            "sha256": "2be935c9f4edaea72da89ee293151eae96e4dd6bfa6c9b727d5a0d7a2f4946dc"
+          },
+          "shoes_bag_equip_tab": {
+            "path": "tools/bin/s5/native.0ke11d5i/shoes_bag_equip_tab.jpg",
+            "sha256": "baacb6a25f756f5a2ef132f2c87038f87b4c3c1748b0b9e1620a0de885768b8f"
+          },
+          "shoes_reequipped": {
+            "path": "tools/bin/s5/native.0ke11d5i/shoes_reequipped.jpg",
+            "sha256": "7e4ca139a91728c83724e2895d8e9a500d60f5f111456ae9d3eb3d373a8fedc2"
+          },
+          "combat_before": {
+            "path": "tools/bin/s5/native.0ke11d5i/combat_before.jpg",
+            "sha256": "24b7b04752669c1e3128b357ea7c5cb7a48f84b88d8e896e26a4e056f94e951f"
+          },
+          "combat_attack": {
+            "path": "tools/bin/s5/native.0ke11d5i/combat_attack.jpg",
+            "sha256": "d6297c9528b7e3c3995515bc28e4fef16992dfe5cd0b1588c364d978b2c1b176"
+          },
+          "persisted_inventory": {
+            "path": "tools/bin/s5/native.0ke11d5i/persisted_inventory.jpg",
+            "sha256": "b37998faf984f284f1a8e95f30d46b87dcc85eab82032550ea572419a3ad5f69"
+          },
+          "portal_after": {
+            "path": "tools/bin/s5/native.0ke11d5i/portal_after.jpg",
+            "sha256": "cd8a5e70277fde68d3f8507e70dae5972db34a0208b03c02cc3381309b0b7c22"
+          },
+          "portal_return": {
+            "path": "tools/bin/s5/native.0ke11d5i/portal_return.jpg",
+            "sha256": "7cca074701bfec04cbe18a14792fc7097eb40306e33b656a4527fa23bba47c3f"
+          },
+          "quest_window": {
+            "path": "tools/bin/s5/native.0ke11d5i/quest_window.jpg",
+            "sha256": "96ec9fd214a1fb30379299c7ac64556dcf36c3218c2cdb6a6f68b79559ca3ed5"
+          }
+        }
+      },
+      {
+        "run": "relogin_and_chat",
+        "trace": {
+          "path": "tools/bin/s5/native.iio6aay5/startup.log",
+          "sha256": "aef34d1eeec41dbfee7fa57fd1e23367f11d07db8e536014eb4570d776142347"
+        },
+        "host_exit": 0,
+        "connections": [
+          "127.0.0.1:8484",
+          "127.0.0.1:7575"
+        ],
+        "socket_closures": [
+          {
+            "socket": "50000000",
+            "sent": 118,
+            "received": 727
+          },
+          {
+            "socket": "50000001",
+            "sent": 25129,
+            "received": 12783
+          }
+        ],
+        "guest_exit": 0,
+        "guest_workers_stopped": true,
+        "stop": null,
+        "phases": [
+          {
+            "scene": "cold_start",
+            "start_line": 1,
+            "end_line": 9304,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 51821376,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "login",
+            "start_line": 9304,
+            "end_line": 10417,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 42945370,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 2,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "relogin_select_enter_map",
+            "start_line": 10417,
+            "end_line": 11600,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 83886613,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 169,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "relogin_persistence",
+            "start_line": 11600,
+            "end_line": 11755,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 25105373,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "chat",
+            "start_line": 11755,
+            "end_line": 11890,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 20380314,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "quit_after_relogin",
+            "start_line": 11890,
+            "end_line": 12311,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 9797622,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          }
+        ],
+        "captures": {
+          "relogin_map": {
+            "path": "tools/bin/s5/native.iio6aay5/relogin_map.jpg",
+            "sha256": "dfa5f28ce757263f381441ba488b06cd18474123d57493a7184c7ce782801c5e"
+          },
+          "relogin_inventory": {
+            "path": "tools/bin/s5/native.iio6aay5/relogin_inventory.jpg",
+            "sha256": "3d4c5a63caf194e4adad1f0e0bb202903447bb83f5c14df23ede85298adf530a"
+          },
+          "chat_echo": {
+            "path": "tools/bin/s5/native.iio6aay5/chat_echo.jpg",
+            "sha256": "0e493948c50de5e93989799b44addc8c9fda8d24fd148ceb236f27828ea2ab95"
+          }
+        }
+      }
+    ],
+    "local_checks": {
+      "runtime_suites": {
+        "path": "tools/bin/s5/s5-runtime-tests.log",
+        "sha256": "4d8e9819db20a96db51d4589e4f0a6256a2137f9ff89657abfa3ad433c82188e"
+      },
+      "native_memory_and_scheduler": {
+        "path": "tools/bin/s5/s5-native-ctest.log",
+        "sha256": "0f37f7d864614d88d2cb98d85b8293b700c8b154a49b7e28c8b4fdb7c70479cb"
+      },
+      "tcp_loopback": {
+        "path": "tools/bin/s5/s5-tcp-probe.log",
+        "sha256": "3fa6d94ef21069e4ee1d935a74ceb5adf85208cf17d5b1d6c12e830f5bfc3ee2"
+      }
+    },
+    "final_build_smoke": {
+      "native_host": {
+        "path": "tools/bin/s4/native/bin/v083-startup",
+        "sha256": "2eb6542e3ce3f1783badc6ef5f6e0feb550cd7709b0606bbf1a922ddae472fec"
+      },
+      "online_select_quest_and_exit": {
+        "trace": {
+          "path": "tools/bin/s5/native.2csywhsd/startup.log",
+          "sha256": "41c9a4ea190f2d829fded7e47f0fdc71e42ccdcf74cc3b979b5eee90c79a615c"
+        },
+        "host_exit": 0,
+        "quest_window": {
+          "path": "tools/bin/s5/native.2csywhsd/quest_window.jpg",
+          "sha256": "26916aed789d701b50baa922352009d7b1f768fb06cf3585fcbd6aae48393c98"
+        },
+        "guest_exit": 0,
+        "guest_workers_stopped": true,
+        "stop": null,
+        "phases": [
+          {
+            "scene": "cold_start",
+            "start_line": 1,
+            "end_line": 9304,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 51804344,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "login",
+            "start_line": 9304,
+            "end_line": 10420,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 59785492,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 2,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "select_enter_map",
+            "start_line": 10420,
+            "end_line": 11435,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 53403859,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 169,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "quest_window",
+            "start_line": 11435,
+            "end_line": 11727,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 4468913,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          },
+          {
+            "scene": "quit_after_quest",
+            "start_line": 11727,
+            "end_line": 12143,
+            "unknown_guest_targets": 0,
+            "interpreted_or_jit_instructions": 0,
+            "original_dll_aot_dispatches": 9673942,
+            "original_dll_native_x86_calls": 0,
+            "unimplemented_stub_calls": 0,
+            "manual_game_behavior_patches": 0
+          }
+        ]
+      },
+      "title_shutdown": {
+        "path": "tools/bin/s4/shutdown/acceptance.rmvig6z0/result.json",
+        "sha256": "8c61a5f0f852972683a9cc4b412b6a9914cfdd7083d6b1850829506117c43c3d"
+      },
+      "metal_argb8888": {
+        "path": "tools/bin/s5/s5-final-argb.log",
+        "sha256": "aa40656d8591024500f1ea453b971691dbaa85c336da658d5b38a23223d1aaa9"
+      },
+      "metal_rgb565": {
+        "path": "tools/bin/s5/s5-final-rgb565.log",
+        "sha256": "d8ffa7d30b031fa2153be6c5b2c99d6d4f1f8f63629240c235263f6161fe65a8"
+      }
+    }
+  }
+}

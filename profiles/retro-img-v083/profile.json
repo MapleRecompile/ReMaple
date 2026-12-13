@@ -1,0 +1,26 @@
+{
+  "id": "retro-img-v083",
+  "source_image": "../retro-gaming-site/game/maplestory.img",
+  "image_sha256": "61bf54c2d52a324c0b11794daa05cc464d4cfe7455472f3c3050baea201d2cc8",
+  "client_dir": "maplestory/mapleStory-client",
+  "entry": "MapleStory.exe",
+  "entry_sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+  "reference": {
+    "site_tree": "../retro-gaming-site",
+    "windows_disk": "windowsxp/windowsxp_multidisk_C_4G.img",
+    "memory_mib": 1024,
+    "graphics_adapter": "bochs_vga",
+    "graphics_proxy": true,
+    "cpu_worker": true,
+    "boot": "cold",
+    "network": "offline"
+  },
+  "cosmic": {
+    "deployment": "local",
+    "login_endpoint": {"host": "127.0.0.1", "port": 8484},
+    "channel_endpoints": [
+      {"world": "Scania", "channel": 1, "host": "127.0.0.1", "port": 7575, "evidence": "local_default"},
+      {"world": "Scania", "channel": 2, "host": "127.0.0.1", "port": 7576, "evidence": "local_default"}
+    ]
+  }
+}

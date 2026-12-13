@@ -1,0 +1,26 @@
+profile: retro-img-v083
+world: Scania
+channel: 1
+character:
+  name: PlayerOne
+  slot: 3
+  gm: false
+checkpoints:
+  - id: login
+    verify: Original client accepts the account and shows the world list.
+  - id: channel
+    verify: The guest closes the login connection and connects to the advertised channel endpoint.
+  - id: enter_map
+    verify: The selected character enters its saved map and the UI reports its initial state.
+  - id: movement
+    verify: Walking, jumping and climbing visibly change the character state.
+  - id: npc_and_inventory
+    verify: NPC dialogue, inventory and equip or unequip reflect the original client and server state.
+  - id: chat
+    verify: A sent test message is acknowledged and displayed in the game chat.
+  - id: combat_and_loot
+    verify: Attack, damage and pickup change monster, HP and inventory state as appropriate.
+  - id: adjacent_map
+    verify: Crossing a portal loads a different map and confirms the resulting spawn.
+  - id: relog
+    verify: After exiting and logging in again, the saved character and inventory state match the previous session.
