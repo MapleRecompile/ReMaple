@@ -26,3 +26,15 @@ The reference profile uses recomp-kit 4a7da07447e59f02491484c17e4b35543f50f3dd a
 `python3 tools/s9/initializers.py` runs only on the reference machine. It compares the reviewed sources against the mapped EXE and all auxiliary images including relocation, section zero fill and the registered module identities. Use `--export` only when creating a new memory directory. The build verifies the generated file digests and uses the section definitions in both loaders. The runtime checks the initialized main payload before binding imports.
 
 The translated functions, tables and section data derive from the locked GMS client and its installed modules. Executable sections still contain embedded data and instruction references. The XP export and character tables derive from the S0 reference. The input manifests document identity, not permission to redistribute these materials. No redistribution grant was established in this review. Keep these commits and builds private pending a rights review. The snapshot contains no game installation packages, WZ archives or XP disk images.
+
+## Launch after compilation
+
+Provide only the [17 WZ files](../../README.md#required-wz-files). The native launcher makes temporary copies of the selected files, using APFS clones when available. The browser host uses the versioned WZ metadata, an ephemeral loopback origin and a disposable Chrome profile. This keeps cache reuse within the same server session. Install Node.js 22.12+ and OpenSSL for the host.
+
+```sh
+python3 tools/s5/run-native.py --source-build --client-dir /path/to/wz
+npm ci --prefix tools --ignore-scripts
+node tools/s9/serve.mjs --online
+```
+
+The source build checks the linked Native index, known verified targets, returns and direct edges using `tools/s9/audit.py`. The speculative target list comes from the reviewed S6 PE audit. New targets require review. The full PE analysis and automatic translation repair remain maintainer operations.

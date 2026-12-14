@@ -600,8 +600,8 @@ The proposed build interface is shown below. These commands are S9 deliverables.
 
 #### S9.4 — Remove remaining file dependencies
 
-- [ ] Replace native DLL staging and the XP `kernel32.mapped` dependency with source-built runtime support. Remove assumptions about local disk images, sibling repositories and developer-specific paths.
-- [ ] Separate WZ import metadata from [index.py](../tools/s7/index.py) archive scanning. Build both clients without reading WZ files. Preserve custom WZ support, missing-file diagnostics and same-origin cache reuse at runtime.
+- [x] Replace native DLL staging and the XP `kernel32.mapped` dependency with source-built runtime support. Remove assumptions about local disk images, sibling repositories and developer-specific paths.
+- [x] Separate WZ import metadata from [index.py](../tools/s7/index.py) archive scanning. Build both clients without reading WZ files. Preserve custom WZ support, missing-file diagnostics and same-origin cache reuse at runtime.
 
 #### S9.5 — Prove both targets build from scratch
 

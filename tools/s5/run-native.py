@@ -23,7 +23,11 @@ parser.add_argument("--local-cosmic", action="store_true", help="Use only the is
 parser.add_argument("--local-login-port", type=int, help="Override the loopback login destination for a test")
 parser.add_argument("--auto-repair", action=argparse.BooleanOptionalAction, default=True,
                     help="Build verified EXE/DLL entries for the next launch (default on)")
+parser.add_argument("--source-build", action="store_true",
+                    help="Use the independent macOS arm64 build and embedded system view")
 args = parser.parse_args()
+if args.source_build:
+    args.auto_repair = False
 if args.local_login_port is not None and (not args.local_cosmic or not 1 <= args.local_login_port <= 65535):
     parser.error("--local-login-port needs --local-cosmic and a valid TCP port")
 paths = args.session_dir.resolve()
@@ -31,7 +35,8 @@ if not paths.is_relative_to(bins):
     parser.error("Choose a session directory under tools/bin")
 profile = json.loads((root / "profiles/retro-img-v083/profile.json").read_text())
 client = args.client_dir.resolve()
-native = bins / "s4/native/bin/v083-startup"
+native = (root/"build/macos-arm64/bin/v083-startup" if args.source_build
+          else bins / "s4/native/bin/v083-startup")
 kit = root / "tools/vendor/recomp-kit"
 reference = json.loads((root / "reports/s4-native-shutdown.json").read_text())
 if not client.is_dir():
@@ -41,7 +46,7 @@ archives = [name for name in json.loads((root / "reports/client-files.json").rea
 missing = [name for name in archives if not (client / name).is_file()]
 if missing:
     parser.error(f"Missing WZ files in {client}: {', '.join(missing)}")
-if subprocess.check_output(["git", "-C", kit, "rev-parse", "HEAD"], text=True).strip() != reference["recomp_kit"]:
+if not args.source_build and subprocess.check_output(["git", "-C", kit, "rev-parse", "HEAD"], text=True).strip() != reference["recomp_kit"]:
     raise SystemExit("Wrong recomp-kit for the locked S5 profile.")
 
 paths.mkdir(parents=True, exist_ok=True)
@@ -105,7 +110,7 @@ try:
     # NameSpace enumerates the client directory as well as opening the WZ
     # files. Present only the chosen archives and the staged runtime DLLs.
     with tempfile.TemporaryDirectory(dir=run) as mount, (run / "startup.log").open("wb") as trace:
-        modules = json.loads((bins / "s3/dll-inputs-media.json").read_text())
+        modules = {} if args.source_build else json.loads((bins / "s3/dll-inputs-media.json").read_text())
         sources = [client / name for name in archives]
         for name in modules:
             if Path(name).name != name or not name.lower().endswith(".dll"):
@@ -122,10 +127,10 @@ try:
             shutil.copyfile(source, target)
         (run / "launch-us").write_text(f"{time.time_ns() // 1000}\n")
         process = subprocess.run([native, "--s4", "--window", f"--client-dir={mount}",
-                                  bins / "s3/xp/kernel32.mapped", *arguments],
-                                 cwd=bins / "s3", env=env, stdout=trace, stderr=subprocess.STDOUT)
+                                  "--embedded" if args.source_build else bins / "s3/xp/kernel32.mapped", *arguments],
+                                 cwd=run if args.source_build else bins / "s3", env=env, stdout=trace, stderr=subprocess.STDOUT)
     (run / "exit-code").write_text(f"{process.returncode}\n")
-    if process.returncode == 72:
+    if process.returncode == 72 and not args.source_build:
         sys.path.insert(0, str(root / "tools/s6"))
         from entry_stops import handle_stop
         handle_stop(run, args.auto_repair)

@@ -172,7 +172,12 @@ if(S4_NATIVE_MEDIA)
         set_property(SOURCE ${S4_MANAGER_READ_SHARDS} APPEND PROPERTY COMPILE_OPTIONS
             "-include" "${CMAKE_CURRENT_SOURCE_DIR}/resources/lazy-wz-reads.hpp")
     endif()
-    set(S6_AUDIT "${CMAKE_CURRENT_SOURCE_DIR}/../tools/s6/audit-entries.py")
+    if(REMAPLE_SOURCE_BUILD)
+        set_property(SOURCE startup.cpp APPEND PROPERTY COMPILE_DEFINITIONS REMAPLE_SOURCE_BUILD=1)
+        set(S6_AUDIT "${CMAKE_CURRENT_SOURCE_DIR}/../tools/s9/audit.py")
+    else()
+        set(S6_AUDIT "${CMAKE_CURRENT_SOURCE_DIR}/../tools/s6/audit-entries.py")
+    endif()
     set_property(TARGET v083-startup APPEND PROPERTY LINK_DEPENDS "${S6_AUDIT}")
     add_custom_command(TARGET v083-startup POST_BUILD
         COMMAND "${Python3_EXECUTABLE}" "${S6_AUDIT}"

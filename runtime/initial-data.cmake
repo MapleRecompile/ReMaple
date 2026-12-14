@@ -80,6 +80,15 @@ if(NOT EMSCRIPTEN AND NOT REMAPLE_SOURCE_BUILD)
 endif()
 if(REMAPLE_SOURCE_BUILD)
     string(PREPEND standard_loader "#define REMAPLE_SOURCE_BUILD 1\n")
+    if(S4_NATIVE_MEDIA)
+        string(APPEND standard_loader [=[
+bool remaple_module_identity(std::string_view name, uint32_t base, std::string_view hash) {
+    for (const auto &spec : g_aux_specs)
+        if (spec.name == name && spec.base == base && spec.sha256 == hash) return true;
+    return false;
+}
+]=])
+    endif()
 endif()
 file(CONFIGURE OUTPUT "${static_loader}" CONTENT "${standard_loader}" @ONLY)
 set_source_files_properties("${static_loader}" TARGET_DIRECTORY recomp_runtime

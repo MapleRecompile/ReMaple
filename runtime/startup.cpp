@@ -85,6 +85,9 @@ void s6_register_guest_dialog();
 #include <vector>
 #include <utility>
 
+#if defined(REMAPLE_SOURCE_BUILD) && defined(S4_NATIVE_MEDIA)
+bool remaple_module_identity(std::string_view, uint32_t, std::string_view);
+#endif
 void s5_register_registry();
 void s6_register_clipboard();
 #ifdef S4_NATIVE_MEDIA
@@ -203,7 +206,7 @@ struct XpExport {
     XpExportKind kind;
 };
 #include "xp-exports.inc"
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(REMAPLE_SOURCE_BUILD)
 #include "../platforms/wasm/kernel-view.hpp"
 #else
 #include "xp-kernel-view.hpp"
@@ -1514,7 +1517,7 @@ static void is_wow64_process(X86 *c)
     set_eax(c, 1);
 }
 
-#ifndef __EMSCRIPTEN__
+#if !defined(__EMSCRIPTEN__) && !defined(REMAPLE_SOURCE_BUILD)
 static bool load_kernel_view(const char *path)
 {
     if (!gm_valid(xp_kernel_base, xp_kernel_size) || loader_hash_file(path) != xp_kernel_digest)
@@ -1963,10 +1966,15 @@ int main(int argc, char **argv)
     action.sa_flags = SA_SIGINFO;
     sigemptyset(&action.sa_mask);
     if (sigaction(SIGBUS, &action, nullptr) || sigaction(SIGSEGV, &action, nullptr)) return 66;
+#ifdef REMAPLE_SOURCE_BUILD
+    if ((argc >= 3 && std::string_view(argv[2]) != "--embedded") || !build_kernel_view()) return 67;
+    xp_kernel_loaded = true;
+#else
     if (argc >= 3 && !load_kernel_view(argv[2])) {
         std::fputs("S3_LOAD_FAILED invalid XP module view\n", stderr);
         return 67;
     }
+#endif
 #endif
     if (continue_startup) {
 #ifdef __EMSCRIPTEN__
@@ -1983,7 +1991,13 @@ int main(int argc, char **argv)
         s5_enable_lazy_wz(locked_maplestory && !std::getenv("V083_EAGER_WZ"));
         const auto matches = [](const char *name, uint32_t base, std::string_view hash) {
             const auto module = loader_module_named(name);
-            return module && module->base == base && loader_hash_file(module->path.c_str()) == hash;
+            if (!module || module->base != base) return false;
+#ifdef REMAPLE_SOURCE_BUILD
+            // The static loader verifies each module against the compiled profile.
+            return remaple_module_identity(name, base, hash);
+#else
+            return loader_hash_file(module->path.c_str()) == hash;
+#endif
         };
         locked_canvas = locked_maplestory && !std::getenv("V083_DISABLE_ROW_REUSE") &&
             matches("Canvas.dll", 0x10100000u,
