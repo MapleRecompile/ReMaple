@@ -2,8 +2,11 @@
 import hashlib
 import json
 from pathlib import Path
+import struct
 import sys
 import unittest
+
+from exception_entries import check, scan
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/s8'))
@@ -11,6 +14,32 @@ from boundaries import captured_registration_line
 
 
 class SourceBuild(unittest.TestCase):
+    def test_exception_maps(self):
+        data = bytearray(128)
+        base = 0x400000
+        code = [(0xa81200, 0xa81300)]
+        struct.pack_into('<5I', data, 0, 0x19930520, 3, base+20, 1, base+44)
+        struct.pack_into('<iIiIiI', data, 20, -1, 0xa81278, 0, 0xa81280, 1, 0)
+        struct.pack_into('<5I', data, 44, 0, 1, 2, 1, base+64)
+        struct.pack_into('<4I', data, 64, 0, 0, 0, 0xa81294)
+        self.assertEqual(scan(base, data, code), (1, {0xa81278, 0xa81280}, {0xa81294}))
+        struct.pack_into('<i', data, 20, 0)
+        with self.assertRaisesRegex(ValueError, 'transition'):
+            scan(base, data, code)
+        struct.pack_into('<I', data, 8, base+127)
+        with self.assertRaisesRegex(ValueError, 'table'):
+            scan(base, data, code)
+
+    def test_exception_dispatch_and_link(self):
+        entries = {0xa81278, 0xa81280}
+        first = b'{0x00a81278u, fn_00a81278}'
+        both = first + b'{0x00a81280u, fn_00a81280}'
+        with self.assertRaisesRegex(ValueError, '00a81280'):
+            check(entries, first)
+        with self.assertRaisesRegex(ValueError, '00a81278'):
+            check(entries, both, b'1:fn_00a81280(X86*)')
+        check(entries, both, b'1:fn_00a81280(X86*)\n2:fn_00a81278(X86*)')
+
     def test_capture_coordinates(self):
         source=(ROOT/'runtime/startup.cpp').read_text()
         def mapped(text):

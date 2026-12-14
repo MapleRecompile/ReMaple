@@ -65,7 +65,7 @@ def compile_missing(g, missing, known):
     return entries, returns, chunks
 
 
-def install(source, existing, entries, returns, chunks, *, verified=False):
+def render_dispatch(source, existing, entries, returns, *, verified=False):
     first, rest = source.split("const S3Entry s3_entries[] = {", 1)
     _, rest = rest.split("};", 1)
     middle, tail = rest.split("const uint32_t s3_returns[] = {", 1)
@@ -87,6 +87,11 @@ def install(source, existing, entries, returns, chunks, *, verified=False):
         tail = tail.split("static const uint32_t ", 1)[0] + "\n".join(registry) + "\n"
     code = (first + decl + "const S3Entry s3_entries[] = {\n" + rows + "};" + middle +
             "const uint32_t s3_returns[] = {\n" + ret + "};" + tail)
+    return code
+
+
+def install(source, existing, entries, returns, chunks, *, verified=False):
+    code = render_dispatch(source, existing, entries, returns, verified=verified)
     shard = shard_path(entries, verified)
     if shard.exists():
         raise ValueError(f"Stale shard {shard}")

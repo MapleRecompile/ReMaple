@@ -133,12 +133,18 @@ SocketResult NativeTcpBackend::receive(uint32_t h,void *buf,size_t size,bool pee
 SocketResult NativeTcpBackend::send(uint32_t h,const void *buf,size_t size)
 {
     const auto s=lookup(h);
-    if (!s) return failed(bad);
-    if (auto status=wait_connected(*s); status.error) return status;
+    auto send_error = [&](uint32_t error) {
+        if (error != blocked)
+            std::fprintf(stderr,"S7_WSS_SEND_FAILED port=%u error=%u bytes=%zu\n",
+                         s ? unsigned(s->endpoint.port) : 0u, error, size);
+        return failed(error);
+    };
+    if (!s) return send_error(bad);
+    if (auto status=wait_connected(*s); status.error) return send_error(status.error);
     if (!size) return {0};
     for (;;) {
         int n=rpc("send",s->fd,buf,size);
-        if (n<0) return failed(-n);
+        if (n<0) return send_error(-n);
         if (n) { s->sent+=n; return {n}; }
         if (s->nonblocking) { s->write_pending=true; return failed(blocked); }
         usleep(1000);

@@ -42,3 +42,19 @@ The source build checks the linked Native index, known verified targets, returns
 ## Clean build verification
 
 On macOS, run `tools/s9/clean-build.sh macos-arm64` and `tools/s9/clean-build.sh wasm` after bootstrapping both targets and committing the source changes. Each command checks out HEAD in a new temporary directory. It copies only the pinned source dependencies, runs the build in a network-denied sandbox that also blocks the original checkout, and prints the tool versions, source revision and artifact hashes. The script retains the temporary checkout for runtime testing. Wasm verification also needs Node.js. Supply the runtime archives only after compilation.
+
+## Exception coverage
+
+Run `python3 tools/s9/exception_entries.py` to reconstruct the EXE and DLL
+images from the versioned initializers and audit their MSVC unwind actions and
+catch handlers. After a Wasm build, add
+`--symbols build/wasm/bin/v083-startup.js.symbols` to verify linked functions.
+CI runs both checks. Any change to the inventory digest requires review of the
+mapped images and table decoder.
+
+Maintainers with the reviewed pre-repair S4 tree can reproduce the incremental
+C++ files with `python3 tools/s9/translate_exceptions.py NEW_DIRECTORY`.
+The output includes the updated dispatch and DLL registries. Compare the files
+with `generated/v083/src/` before updating a staged snapshot. The translator
+follows direct calls and jumps until all dependencies have entries. It needs
+the original translation inputs and never runs during ordinary builds.

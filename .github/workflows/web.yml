@@ -44,6 +44,7 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           python tools/s9/snapshot.py
+          python tools/s9/exception_entries.py
           python tools/s9/test_source.py
           python -m unittest discover -s tools/s10
       - name: Install build tools and locked Web dependencies
@@ -70,6 +71,8 @@ jobs:
       - name: Build from versioned C++ sources
         run: JOBS=3 ./build.sh wasm 2>&1 | tee build.log
         shell: bash
+      - name: Verify linked Wasm exception handlers
+        run: python tools/s9/exception_entries.py --symbols build/wasm/bin/v083-startup.js.symbols
       - id: package
         env:
           VERSION: ${{ steps.meta.outputs.version }}
