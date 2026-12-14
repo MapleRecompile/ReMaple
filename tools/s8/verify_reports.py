@@ -43,7 +43,7 @@ def verify_contracts(modules):
     if modules['observed']['contract_coverage']!=contract_coverage(interfaces):
         raise ValueError('incorrect interface coverage')
     import closure_evidence
-    if modules['hle']!=inventory(interfaces):
+    if modules['hle']!=inventory(interfaces,s8_capture=True):
         raise ValueError('inconsistent HLE inventory')
     review=closure_evidence.behavior_review(interfaces,modules['hle'],modules['closure_trial'])
     if (review!=modules.get('hle_review') or type(modules['hle_audit_complete'])!=bool

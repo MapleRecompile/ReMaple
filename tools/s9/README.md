@@ -38,3 +38,7 @@ node tools/s9/serve.mjs --online
 ```
 
 The source build checks the linked Native index, known verified targets, returns and direct edges using `tools/s9/audit.py`. The speculative target list comes from the reviewed S6 PE audit. New targets require review. The full PE analysis and automatic translation repair remain maintainer operations.
+
+## Clean build verification
+
+On macOS, run `tools/s9/clean-build.sh macos-arm64` and `tools/s9/clean-build.sh wasm` after bootstrapping both targets and committing the source changes. Each command checks out HEAD in a new temporary directory. It copies only the pinned source dependencies, runs the build in a network-denied sandbox that also blocks the original checkout, and prints the tool versions, source revision and artifact hashes. The script retains the temporary checkout for runtime testing. Wasm verification also needs Node.js. Supply the runtime archives only after compilation.

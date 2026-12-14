@@ -115,7 +115,23 @@ SUBSTITUTIONS=[
 ]
 
 
-def inventory(interfaces):
+def captured_registration_line(source, line):
+    """Use S8 source coordinates only for its byte-identical registration block."""
+    from hashlib import sha256
+    rows=source.splitlines(keepends=True)
+    # runtime/startup.cpp at 343291b, lines 2030 through 2106 inclusive.
+    anchor='        const ImportShim media_platform[] = {\n'
+    if rows.count(anchor)!=1:
+        raise ValueError('Missing or ambiguous startup registrations')
+    start=rows.index(anchor)
+    if not start < line <= start+77:
+        return line
+    if sha256(''.join(rows[start:start+77]).encode()).hexdigest() != '1dadf7adbfe3fc47b01320685e6adead1124e2d52765ba09b96f7aca77cfaf89':
+        raise ValueError('S8 startup registration block changed')
+    return line-start+2029
+
+
+def inventory(interfaces, *, s8_capture=False):
     from collections import Counter
     startup=(ROOT/'runtime/startup.cpp').read_text()
     rows=[]
@@ -142,6 +158,8 @@ def inventory(interfaces):
             dll,api,args,handler=match.groups()
             row=dict(interface=dll.lower()+'!'+api,arguments=args,handler=handler,
                      line=text.count('\n',0,match.start())+1,source=source,group=group,scenario=scenario)
+            if s8_capture and source=='runtime/startup.cpp':
+                row['line']=captured_registration_line(text,row['line'])
             attach(row)
             if row['status']=='unobserved' and handler in SUPPLEMENTAL:
                 row['isolated']=SUPPLEMENTAL[handler]

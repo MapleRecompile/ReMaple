@@ -1,0 +1,43 @@
+# Sanitized build log. Compiler progress is sampled.
+JOBS=4 tools/s9/clean-build.sh macos-arm64
+macOS sandbox denied network access and reads from the source checkout.
+Source 1a58db317b4d94c2261b9b7b6cf04442a537a862
+cmake version 3.27.3
+1.11.1
+Python 3.14.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+-- Found Python3: /opt/homebrew/Frameworks/Python.framework/Versions/3.13/bin/python3.13 (found version "3.13.7") found components: Interpreter
+-- Configuring done (1.5s)
+-- Generating done (0.1s)
+-- Build files have been written to: <checkout>/build/macos-arm64
+[1/1032] Building CXX object CMakeFiles/v083-media.dir<checkout>/backends/audio/miles.cpp.o
+[100/1032] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_00424513_boot_0053.cpp.o
+[200/1032] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_0045a645_boot_0041.cpp.o
+[300/1032] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_00494815_1796964105582035000_boot_0049.cpp.o
+[400/1032] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_004b57a4_boot_0068.cpp.o
+[500/1032] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_005da2fd_1796963870642633000_boot_0097.cpp.o
+[600/1032] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_0060d950_boot_0044.cpp.o
+[700/1032] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_009f83cd_boot_009f.cpp.o
+[800/1032] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/boot_0052.cpp.o
+[900/1032] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/boot_00fa.cpp.o
+[1032/1032] Linking CXX executable bin/v083-startup
+S3_AUX Canvas.dll 10100000 10112f43
+S3_AUX Gr2D_DX8.dll 10800000 1082aa05
+S3_AUX NameSpace.dll 10050000 1005e3a0
+S3_AUX PCOM.dll 10000000 1001042a
+S3_AUX ResMan.dll 10040000 10045acb
+S3_AUX Shape2D.dll 10080000 1008aeaf
+S3_AUX Sound_DX8.dll 10850000 1085ed7a
+S3_AUX WzFlashRenderer.dll 10900000 10959372
+S3_AUX ZLZ.dll 10200000 1020c4ad
+S3_AUX ijl15.dll 00ea0000 00ee6c8f
+S3_AUX mss32.dll 00f00000 00f36cfc
+S3_AUX nmcogame.dll 00fa0000 00fc8b7f
+S3_AUX nmconew.dll 10400000 10519729
+S3_IMAGE e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8 00a63ff3 00a94000 1269
+Checked 117491 entries, 335793 returns and 117 reviewed speculative targets
+The shell driver changed during compilation and its post-build command failed after linking.
+The complete post-build section was rerun separately using the same checkout and outputs.
+Verified 1032 commands and no original inputs
+build/macos-arm64/bin/v083-startup: Mach-O 64-bit executable arm64
+8e9748cffc54a6cc13a60a9c3ca2fcaf8891217e002a0af60e6a3a68b7620697  build/macos-arm64/bin/v083-startup

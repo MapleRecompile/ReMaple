@@ -1,0 +1,30 @@
+# Sanitized build log. Compiler progress is sampled.
+JOBS=4 tools/s9/clean-build.sh wasm
+macOS sandbox denied network access and reads from the source checkout.
+Source 1a58db317b4d94c2261b9b7b6cf04442a537a862
+cmake version 3.27.3
+1.11.1
+Python 3.14.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.0 (afa15e0c56d1292e073c2c91bafc1d5e0cdf0dd3)
+emcmake: cmake -S runtime -B <checkout>/build/wasm -G Ninja -DREMAPLE_SOURCE_BUILD=ON -DS3_GAME_DIR=<checkout>/generated/v083/wasm -DSEED_DIR=<checkout>/generated/v083/src -DV083_STRICT_AOT=OFF -DV083_SIZE_TRIAL=OFF -DV083_WRITE_GUARD=OFF -DS4_NATIVE_MEDIA=OFF '-DCMAKE_CXX_FLAGS=-pthread -fwasm-exceptions -Wno-error' -DCMAKE_C_FLAGS=-pthread -DCMAKE_TOOLCHAIN_FILE=<workspace>/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake -DCMAKE_CROSSCOMPILING_EMULATOR=<workspace>/emsdk/node/22.16.0_64bit/bin/node in directory <checkout>
+-- Found Python3: /opt/homebrew/Frameworks/Python.framework/Versions/3.13/bin/python3.13 (found version "3.13.7") found components: Interpreter
+-- Configuring done (28.1s)
+-- Generating done (0.1s)
+-- Build files have been written to: <checkout>/build/wasm
+[1/1039] Building C object CMakeFiles/s7_inflate.dir<checkout>/tools/vendor/ghidra_12.0.4_PUBLIC/Ghidra/Features/Decompiler/src/decompile/zlib/inftrees.c.o
+[100/1039] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_00424513_boot_0043.cpp.o
+[200/1039] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_00425a17_boot_0044.cpp.o
+[300/1039] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_0045a645_boot_0064.cpp.o
+[400/1039] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_004b237c_1796973909367455000_boot_0060.cpp.o
+[500/1039] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_005da2fd_1796963870642633000_boot_004f.cpp.o
+[600/1039] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_005f3e3d_boot_00a4.cpp.o
+[700/1039] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_0060e297_boot_004b.cpp.o
+[800/1039] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/augment_00a81084_1797003964980234000_boot_00a8.cpp.o
+[900/1039] Building CXX object CMakeFiles/v083-startup.dir<checkout>/generated/v083/src/boot_0068.cpp.o
+[1039/1039] Linking CXX executable bin/v083-startup.js
+The shell driver changed during compilation and its post-build command failed after linking.
+The complete post-build section was rerun separately using the same checkout and outputs.
+Verified 1039 commands and no original inputs
+731735bd444abe1bba9b7d6bd6187b0b8df3381392bc93fe5ded7613c1e8ca7a  build/wasm/bin/v083-startup.js
+89fc283fa28539319de52070548bd54910eb8049ea51bcd94bf541acf3f3686f  build/wasm/bin/v083-startup.wasm

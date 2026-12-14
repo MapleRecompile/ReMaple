@@ -575,7 +575,7 @@ In the [round-robin logging](../docs/release-criteria.md#cooperative-preloading-
 
 **Goal** — A clean checkout of one C++ source revision builds both a macOS arm64 executable and a browser Wasm module. Developers need only the documented toolchains and pinned source dependencies. Players supply the 17 WZ files at runtime. No original game or Windows files are required to compile either target.
 
-The proposed build interface is shown below. These commands are S9 deliverables.
+Run either command at the repository root after [toolchain setup](../tools/s9/README.md).
 
 ```sh
 ./build.sh macos-arm64
@@ -605,8 +605,10 @@ The proposed build interface is shown below. These commands are S9 deliverables.
 
 #### S9.5 — Prove both targets build from scratch
 
-- [ ] Build each target in a separate fresh checkout with empty caches and no original inputs, pre-generated local directories or binary downloads. After dependency setup, disable network access during compilation and linking. Record the source revision, tool versions, commands and output hashes.
-- [ ] On Apple silicon, verify the Mach-O arm64 architecture and launch the native client. Validate the Wasm module and load it with the matching JavaScript and WebGPU host in Chrome. Supply WZ files only after both builds have passed.
+- [x] Build each target in a separate fresh checkout with empty caches and no original inputs, pre-generated local directories or binary downloads. After dependency setup, disable network access during compilation and linking. Record the source revision, tool versions, commands and output hashes.
+- [x] On Apple silicon, verify the Mach-O arm64 architecture and launch the native client. Validate the Wasm module and load it with the matching JavaScript and WebGPU host in Chrome. Supply WZ files only after both builds have passed.
+
+[Clean-build evidence and launch checks](../reports/s9/builds.md)
 
 #### S9.6 — Verify gameplay and performance
 

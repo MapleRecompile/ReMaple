@@ -8,7 +8,25 @@ Targets macOS (arm64) and web browsers with WebAssembly and WebGPU.
 
 ## How to Build
 
-Follow the [setup guide](tools/README.md) through S3 using your own GMS v083 and Windows XP disk images. Run the commands below from the repository root. Both builds use `MapleStory.exe` at build time only. The standard clients embed the initialization data.
+Build both targets from the same versioned C++ sources. No game installation, disk image or WZ file is needed to compile. See [toolchain setup](tools/s9/README.md) for prerequisites. Run the following commands from the repository root.
+
+### macOS arm64
+
+```sh
+python3 tools/s9/bootstrap.py macos-arm64
+./build.sh macos-arm64
+```
+
+### WebAssembly (Wasm)
+
+Activate Emscripten first.
+
+```sh
+python3 tools/s9/bootstrap.py wasm
+./build.sh wasm
+```
+
+## How to Play
 
 ### Required WZ files
 
@@ -21,33 +39,18 @@ Both clients need **17 WZ files**. Start with a GMS v083 installation. [P0nk/Cos
 
 ### macOS
 
-Build once from the original inputs. This also generates the C++ sources for the web build.
-
 ```sh
-python3 tools/s3/stage-client.py
-python3 tools/s3/prepare-modules.py --media
-python3 tools/s3/startup.py --media --online --main-crt-tables --build-only \
-  --limit 95000 --dll-limit 21000 --passes 18
+python3 tools/s5/run-native.py --source-build --client-dir /path/to/wz
 ```
 
-To play, point the launcher at a folder containing just the 17 WZ files. Keep the staged DLLs and XP data in place.
+### Browser
 
 ```sh
-python3 tools/s5/run-native.py --client-dir /path/to/wz
+npm ci --prefix tools --ignore-scripts
+node tools/s9/serve.mjs --online
 ```
 
-Omit `--client-dir` to use the WZ files in `tools/bin/s3/client/`.
-
-### WebAssembly (Wasm)
-
-Activate Emscripten, then build and launch in Chrome.
-
-```sh
-platforms/wasm/build.sh
-node tools/s7/serve.mjs --online
-```
-
-On first launch, select **only the 17 WZ files** from any local folder. The browser caches them for the same origin.
+Select the 17 WZ files in Chrome. The local launcher uses a temporary browser profile and removes it on exit.
 
 Both clients default to `127.0.0.1:8484`. [Configure your server](platforms/wasm/README.md#login-server-configuration) before logging in.
 
@@ -60,7 +63,7 @@ Both clients default to `127.0.0.1:8484`. [Configure your server](platforms/wasm
 | [platforms/wasm/](platforms/wasm/) | WebAssembly build scripts and platform support |
 | [web/](web/) | Browser UI, WebGPU renderer, and workers |
 | [profiles/](profiles/) | Client and server configuration |
-| [generated/](generated/) | Translation metadata and source maps |
+| [generated/](generated/) | Translated C++ sources, memory initializers and source maps |
 | [tools/](tools/) | Recompilation, build, and test tools |
 | [tests/](tests/) | Reference data and regression scenarios |
 | [docs/](docs/), [plan/](plan/), [reports/](reports/) | Design decisions, roadmap, and test results |

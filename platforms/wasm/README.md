@@ -1,4 +1,8 @@
-# v083 browser development build
+# v083 browser builds
+
+For the independent C++ build use the [source build instructions](../../tools/s9/README.md). The commands below reproduce the earlier S7 and S8 reference builds from staged inputs.
+
+## Reference builds
 
 Run the commands below from the repository root. Use the same locally generated C++ and extracted files from the pinned images as S4/S6, along with recomp-kit, the zlib sources from Ghidra 12.0.4, pefile and the ws dependency under tools. You also need Python 3.11+, Node, CMake, Ninja, OpenSSL, an active Emscripten environment and Chrome. Git ignores the build output and local resources under tools/bin.
 
@@ -20,7 +24,7 @@ Rebuild with `platforms/wasm/build.sh` after updating an existing checkout. No b
 
 The default host is localhost (IPv4 `127.0.0.1`). The login port is `8484` and the channel ports are `7575` and `7576`. Historical reports anonymize server addresses and personal character names.
 
-In [profile.json](../../profiles/retro-img-v083/profile.json), set `cosmic.login_endpoint.host` to an IPv4 address and `cosmic.login_endpoint.port` to an integer from 1 to 65535. The login port defaults to `8484` when omitted. Register each channel's IPv4 address, port and channel number in `cosmic.channel_endpoints`. Save the file and rerun `node tools/s7/serve.mjs --online`. The page and WSS gateway share the same endpoint list.
+In [profile.json](../../profiles/retro-img-v083/profile.json), set `cosmic.login_endpoint.host` to an IPv4 address and `cosmic.login_endpoint.port` to an integer from 1 to 65535. The login port defaults to `8484` when omitted. Register each channel's IPv4 address, port and channel number in `cosmic.channel_endpoints`. Save the file and restart the browser host. The page and WSS gateway share the same endpoint list.
 
 The browser routes requests for login port 8484 or the configured login port to the configured login server. You do not need to edit the EXE. Exact matches for registered address and port pairs take precedence. The server must advertise channel endpoints that match the registered values. Give the login server and each channel a distinct address and port pair.
 
