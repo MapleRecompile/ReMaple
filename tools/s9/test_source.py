@@ -7,6 +7,7 @@ import sys
 import unittest
 
 from exception_entries import check, scan
+from snapshot import manifest
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/s8'))
@@ -14,6 +15,17 @@ from boundaries import captured_registration_line
 
 
 class SourceBuild(unittest.TestCase):
+    def test_post_call_dispatch(self):
+        # A return address in s3_returns is insufficient for cross-shard jumps.
+        code = (b's3_verify_return(c, 0x005894c7u);\n'
+                b'    c->eip = 0x5894c2u; recomp_jump(c, 0x5894c7u); return;')
+        table = b'{0x005894b0u, fn_005894b0}\n    0x005894c7u,'
+        def verify(rows):
+            manifest([('src/dispatch.cpp', rows), ('src/part.cpp', code)])
+        with self.assertRaisesRegex(ValueError, '005894c7'):
+            verify(table)
+        verify(table + b'\n{0x005894c7u, fn_005894c7}')
+
     def test_exception_maps(self):
         data = bytearray(128)
         base = 0x400000

@@ -1,5 +1,5 @@
 {
-  "entries": 169426,
+  "entries": 169443,
   "files": {
     "include/nls-tables.hpp": "92baa83c8132ea741c570788fabd8f1f3869eb3c26b7697b14a5250b671f8f3a",
     "include/xp-exports.inc": "df2866d8e387f8c3824555a79798fc6114c382483e20b640af9f917475c35ad9",
@@ -1165,12 +1165,13 @@
     "src/boot_1082.cpp": "cd858b7c33e51b2c239d493fe97bf2819f6a25a93d266111d3fbc845fcfc770f",
     "src/boot_1085.cpp": "5c57365492340d16f9acebaf96548b76bed7585b1b77d83484917769ca4e8bd1",
     "src/boot_1086.cpp": "17c576c79c867f326f1301a894662ab4e6e31b5e406b16252e6d064eaba6eae9",
+    "src/boot_continuations_005892bf.cpp": "627ea3845f7c91f55f98df1ed4911480196914cc32ab791c423e8b7ab7c14865",
     "src/boot_skill_007aecb2.cpp": "7e238a4a68ddf17b83f5285055ac24776f59a78e0eef40a92f1435bc2876ea0a",
     "src/boot_skill_edges_0040f9d5.cpp": "8e114ef039bc43e0c0c97783329f7c65c9c82db2f3df99e091e42e641a59be00",
     "src/boot_verified_007cebed.cpp": "1b326c5dfaec0033a676608b5967720125fda103847c9c17d701793e50274375",
     "src/boot_verified_00801b4d.cpp": "4840e9dffa7fc69e27af9ee7411c6d69c048c586c436347ce4c6607af8d826d0",
     "src/boot_verified_00f20b15.cpp": "689494afaab7cda95ede868029b5ea0a33caee4021e702a6cb0165f7f03a1c52",
-    "src/dispatch.cpp": "b4177e4a4f32d036ef9658b565f9bbf5b67bc51dbe29840143bc280cf5097daf",
+    "src/dispatch.cpp": "116935fc173febb4ee3cb805034923c68c0e49b53fe9405aadecd8ac90ee4c1a",
     "src/eh_00463484.cpp": "22cc9a2a5ad12fe4b90d95b35c67d023183f14d27c26f68ad3b399bc290a1f8f",
     "src/eh_00465ca6.cpp": "217986c5520386ad07c4f7da95752bec9299672d825d53e4562a91b7f84f372b",
     "src/eh_006cb885.cpp": "46d58a8b577af54d17bc84d3a057e3cb5045d7f392dac56ac5c88d45f6685b36",
@@ -1241,5 +1242,5 @@
     "wasm/game.toml": "8e69e34dbb12471d367c0d1b4c49d3d40467dd2deb98c5b3f170476588b72caf",
     "wasm/globals.toml": "0532a7f3d06c373f243f5a3993ec698def870385addc18eb367a33a39196e113"
   },
-  "returns": 340057
+  "returns": 340076
 }

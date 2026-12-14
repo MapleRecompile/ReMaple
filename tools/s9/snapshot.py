@@ -34,16 +34,32 @@ def staged():
         yield target+'/globals.toml', (profile/'globals.toml').read_bytes()
 
 
+# Returning from an AOT call may leave its shard via a dispatch jump.
+# A valid return table alone does not make that destination executable.
+CONTINUATION = re.compile(
+    rb's3_verify_return\(c, 0x([0-9a-f]+)u\);\s+'
+    rb'c->eip = 0x[0-9a-f]+u; recomp_jump\(c, 0x([0-9a-f]+)u\);')
+
+
+def continuations(data):
+    # The call at 00a5fae1 is _CxxThrowException and never returns.
+    return {int(pc, 16) for ret, pc in CONTINUATION.findall(data)
+            if int(ret, 16) == int(pc, 16) != 0xa5fae6}
+
+
 def manifest(items, output=None):
     files = {}
     includes = set()
+    required = set()
     for name, data in items:
         if name in files or b'/Users/' in data or b'\0' in data:
             raise ValueError(name)
         if name.startswith('src/'):
             includes.update('src/'+s.decode() for s in re.findall(rb'^#include "([\w.-]+\.inc)"',data,re.M))
+            required.update(continuations(data))
         if name=='src/dispatch.cpp':
-            entries = len(set(re.findall(rb'\{0x([0-9a-f]{8})u, fn_\1\}',data)))
+            dispatch = {int(pc,16) for pc in re.findall(rb'\{0x([0-9a-f]{8})u, fn_\1\}',data)}
+            entries = len(dispatch)
             returns = len(set(re.findall(rb'^    0x([0-9a-f]{8})u,',data,re.M)))
         files[name] = sha256(data).hexdigest()
         if output:
@@ -54,6 +70,8 @@ def manifest(items, output=None):
         raise ValueError('missing or unreferenced incremental source')
     if 'src/dispatch.cpp' not in files or not entries or not returns:
         raise ValueError('missing dispatch table')
+    if required - dispatch:
+        raise ValueError('Missing post-call entries ' + ', '.join(f'{pc:08x}' for pc in sorted(required - dispatch)))
     return dict(entries=entries, returns=returns, files=files)
 
 
