@@ -6,10 +6,6 @@ A static recompilation of the original MapleStory GMS v083 client.
 
 Targets macOS (arm64) and web browsers with WebAssembly and WebGPU.
 
-## Web download
-
-[Download ReMaple Web](https://github.com/MapleRecompile/ReMaple/releases) from Releases once available. Choose `ReMaple-web.zip`. Extract it, edit `config.json` and run `start.bat` on Windows or `sh start.sh` on macOS and Linux. You need Node.js 22.12+, Chrome with WebGPU and the [17 WZ files](#required-wz-files). See the [quick start](tools/s10/package/README.md).
-
 ## How to Build
 
 Build both targets from the same versioned C++ sources. No game installation, disk image or WZ file is needed to compile. See [toolchain setup](tools/s9/README.md) for prerequisites. Run the following commands from the repository root.
@@ -34,31 +30,45 @@ python3 tools/s9/bootstrap.py wasm
 
 ### Required WZ files
 
-Both clients need **17 WZ files**. Start with a GMS v083 installation. [P0nk/Cosmic-client](https://github.com/P0nk/Cosmic-client/tree/main) provides the original installer and [12 Cosmic replacements](https://github.com/P0nk/Cosmic-client/tree/main/cosmic-wz). Use Git LFS when cloning, or download the raw files individually.
+Keep all **17 WZ files** together in any local folder. Start with a GMS v083 installation. [P0nk/Cosmic-client](https://github.com/P0nk/Cosmic-client/tree/main) provides the original installer and [12 Cosmic replacements](https://github.com/P0nk/Cosmic-client/tree/main/cosmic-wz). Use Git LFS when cloning, or download the raw files individually.
 
 | Source | Files |
 | --- | --- |
 | Keep from GMS v083 | `Base.wz`, `Effect.wz`, `Morph.wz`, `Sound.wz`, `TamingMob.wz` |
 | Replace for Cosmic | `Character.wz`, `Etc.wz`, `Item.wz`, `List.wz`, `Map.wz`, `Mob.wz`, `Npc.wz`, `Quest.wz`, `Reactor.wz`, `Skill.wz`, `String.wz`, `UI.wz` |
 
-### macOS
+### Download `ReMaple-web.zip`
 
-```sh
-python3 tools/s5/run-native.py --source-build --client-dir /path/to/wz
+Download `ReMaple-web.zip` from [GitHub Releases](https://github.com/MapleRecompile/ReMaple/releases).
+
+### Configure `config.json`
+
+Open `config.json` in the extracted folder. The defaults connect to a Cosmic server running on your computer.
+
+```json
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8484,
+    "channelPorts": [7575, 7576]
+  },
+  "web": { "port": 8080 }
+}
 ```
 
-### Browser
+- Set `server.host` to the Cosmic server’s IPv4 address and `server.port` to its login port.
+- List `server.channelPorts` in channel order. The IP and ports must match those advertised by Cosmic.
+- Change `web.port` if the local browser port is already in use.
 
-```sh
-npm ci --prefix tools --ignore-scripts
-node tools/s9/serve.mjs --online
-```
+Save the file and restart the launcher after any changes.
 
-Select the 17 WZ files in Chrome. The local launcher uses a temporary browser profile and removes it on exit.
+### Start the game
 
-Both clients default to `127.0.0.1:8484`. [Configure your server](platforms/wasm/README.md#login-server-configuration) before logging in.
+Install [Node.js](https://nodejs.org/) 22.12 or newer and use desktop Chrome with WebGPU enabled.
 
-For packaging and release setup see [Web CI](tools/s10/README.md).
+1. On **Windows**, double-click `start.bat`. On **macOS or Linux**, run `sh start.sh` in the extracted folder.
+2. Keep the terminal open. If Chrome doesn’t open automatically, visit [http://127.0.0.1:8080/](http://127.0.0.1:8080/) in Chrome. Use your configured `web.port` if you changed it.
+3. Select all 17 WZ files together and click **Start game**. On later visits with the same browser profile and port, click **Start game** to reuse the cached files.
 
 ## Project Structure
 
