@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReMaple · GMS v083</title>
+<style>
+body {max-width:800px;margin:3vh auto;padding:16px;background:#101d2a;color:#edf6ff;font:16px/1.5 system-ui}
+h1 {margin:0;font-size:24px} p,pre {color:#b4cadd} button,input {font:inherit}
+button {background:#6be1c6;color:#102630;border:0;border-radius:6px;padding:6px 18px}
+button:enabled {cursor:pointer} button:disabled {opacity:.55}
+canvas {display:none;width:100%;margin:16px auto;outline:none} pre {white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<h1>ReMaple · GMS v083</h1>
+<p>Choose all 17 WZ files on first launch. Next time, select Start game to reuse them.
+Choose files again to replace cached copies.</p>
+<input id="files" type="file" multiple accept=".wz" aria-label="WZ files">
+<button id="run">Start game</button>
+<input hidden id="diagnose" type="checkbox">
+<canvas width="800" height="600" tabindex="0"></canvas>
+<dialog><h2></h2><p></p><form method="dialog"><button value="6">Retry</button> <button value="7">Close</button></form></dialog>
+<pre id="status"></pre>
+<script type="module" src="/page.js"></script>
+</html>

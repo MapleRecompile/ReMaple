@@ -141,7 +141,7 @@ The mirrored game directory confirms the presence of `PCOM.dll`, `ResMan.dll`, `
 
 ## 4. Milestones
 
-**S0–S4 verified, S5 Native build verified, S6 in regression, S7 fully verified, S8 in progress, S9 build independence verified, S10 pending.** Recomp-kit, macOS ARM64/Metal, and browser Wasm/WebGPU selected. [Phase log and S2–S5 timeline](../docs/progress.md) · [S6 regression log](../reports/scenario-results.json)
+**S0–S4 verified, S5 Native build verified, S6 in regression, S7 fully verified, S8 in progress, S9 build independence verified, S10.1 implemented with local verification, S10.2 pending.** Recomp-kit, macOS ARM64/Metal, and browser Wasm/WebGPU selected. [Phase log and S2–S5 timeline](../docs/progress.md) · [S6 regression log](../reports/scenario-results.json)
 
 | Stage | Goal | Core deliverable | Exit criteria |
 |---|---|---|---|
@@ -624,9 +624,55 @@ The first-map checks are complete. S9 Chrome took 5.085 and 3.651 s cold, 3.498 
 
 ### S10 — Retro Gaming Site integration and reproducible delivery
 
-Tasks
+#### S10.1 — GitHub Actions and Web releases
 
-- [ ] Package the S9 builds and document resource validation, installation and startup. Validate from a clean checkout, without dependency on residual files from development machines.
+Publish **one downloadable client**, `ReMaple-web.zip`, through [GitHub Releases](https://github.com/MapleRecompile/ReMaple/releases). Keep macOS arm64 available as a source build. GitHub Packages, separate Wasm downloads and native binaries are outside this release workflow.
+
+| Event | Checks and Web build | Publication |
+|---|---|---|
+| Pull request or push to a development branch | Run on code changes | Actions artifacts only |
+| Push to `main` | Run on code changes | Update the rolling `nightly` pre-release after all checks pass |
+| Push a version tag matching `v*` | Always build the tagged revision | Create a stable release for that exact tag |
+| Manual dispatch | Always run | Build only by default, with an explicit option to refresh Nightly from `main` |
+
+**Implementation status** — The [workflow](../.github/workflows/web.yml) and [packaging tools](../tools/s10/README.md) are implemented. Checks below track implementation. The first hosted run and public release remain external acceptance steps. Publication requires the repository variable `REMAPLE_RELEASE_APPROVED=true` after the rights review.
+
+**Build and verification**
+
+- [x] Add a GitHub Actions workflow under `.github/workflows/`. Skip documentation-only and screenshot-only changes on branch and PR runs. Include changes to workflows, configuration, dependencies and packaging scripts.
+- [x] Configure the Linux job to start from a clean checkout. Pin the Emscripten 6.0.0 toolchain and install CMake, Ninja, Python and Node.js. Run `python3 tools/s9/bootstrap.py wasm` and `./build.sh wasm`. Verify that a cache miss requires no original EXE, DLL, XP image, WZ archive or private fixture.
+- [x] Verify the generated source inventory and initializer digests. Run the fixture-independent Python and JavaScript tests, validate the Wasm module and check that its matching JS loader can load it. Keep diagnostic logs and symbols in short-lived Actions artifacts.
+
+**Standalone Web package**
+
+- [x] Stage the matching Wasm and JS, browser assets, WZ index, local server, WebSocket-to-TCP gateway, locked runtime dependencies, `config.json`, `start.bat`, `start.sh` and an English quick start under one `ReMaple-web/` directory. Include the commit ID and build version inside the ZIP.
+- [x] Read connection settings at startup. Users can edit the server IP and port, then restart without recompiling. Document these defaults in the shipped configuration.
+
+  ```json
+  {
+    "server": { "host": "127.0.0.1", "port": 8484 },
+    "web": { "port": 8080 }
+  }
+  ```
+
+- [x] Bind the local Web server to loopback. Handle login and channel transfers through the gateway, restricting destinations to authorized game endpoints. Test custom login ports, channel changes, reconnects and unavailable servers.
+- [x] Support Windows, macOS and Linux launchers. Check prerequisites, prepare dependencies, start the server with the required browser isolation headers and open the browser. Keep a stable local origin and browser profile so the 17 user-supplied WZ files can be reused across restarts. Support replacement archives and actionable missing-file errors.
+- [x] Extract the ZIP outside the checkout and smoke-test the launchers, HTTP routes, MIME types, cross-origin isolation, Wasm loading and resource picker. Verify that the package excludes game archives, original binaries, credentials, private endpoints, certificates, caches and debug symbols. Use authorized local fixtures for separate gameplay checks covering login, first map, channel transfer and a warm restart.
+
+**Release and acceptance**
+
+- [x] Give only the trusted release job permission to write repository contents. Publish the exact tested ZIP after all required jobs succeed. Prevent older runs from overwriting newer Nightly builds and preserve the last working download on failure. Gate the first public release on redistribution approval.
+- [x] Keep stable tags versioned and Nightly marked as a pre-release. Record the commit and ZIP SHA-256 in the release notes. Verify the published download against that digest. Link to Releases from the root README until Nightly is available.
+
+**Acceptance** — A player can download the ZIP, edit `config.json`, run the launcher and select 17 WZ files without cloning the repository or installing a compiler. A second launch reuses the cached archives. A failed build leaves the existing release intact.
+
+**Local evidence (2026-12-14)** — A fresh macOS checkout fetched the pinned dependencies and compiled all 1,039 Wasm build steps with an empty Emscripten cache. The 98 MiB ZIP ran outside the checkout. Chrome loaded the generated JS and Wasm, rejected missing archives, and passed the audio memory check. A local Cosmic session imported 17 WZ files, entered a map, transferred from channel 2 to 1 and returned to login. Restarting the browser and launcher reused all 17 files without selecting them again. Loopback tests exercised custom ports, rejected routes, unavailable channels and reconnects. Release simulations covered failed uploads, download verification, rollback, superseded builds and stable tag protection.
+
+**First publication** — Check the hosted Linux build and three OS launcher results. Confirm redistribution rights before enabling publication. After a successful release, verify the [fixed Nightly download](https://github.com/MapleRecompile/ReMaple/releases/download/nightly/ReMaple-web.zip) and switch the root README download link from the Releases page to that asset.
+
+#### S10.2 — Retro Gaming Site integration
+
+- [ ] Integrate the tested S10.1 Web package into the site and document resource validation, installation and startup. Validate from a clean checkout without files left over from development machines.
 - [ ] The website loader explicitly separates file preparation, code compilation/loading, resource mounting, server connection, and game startup phases.
 - [ ] Import user resources based on locked manifest or use the actual distributable resource scheme of the project. Reject mismatched files. Retain recoverable missing file warnings.
 - [ ] Local settings and caching are distinguished by profile/resource version. Character progress is stored in the Cosmic database and browser images/resource caching should not be referred to as character archives.

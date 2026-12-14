@@ -6,6 +6,10 @@ A static recompilation of the original MapleStory GMS v083 client.
 
 Targets macOS (arm64) and web browsers with WebAssembly and WebGPU.
 
+## Web download
+
+[Download ReMaple Web](https://github.com/MapleRecompile/ReMaple/releases) from Releases once available. Choose `ReMaple-web.zip`. Extract it, edit `config.json` and run `start.bat` on Windows or `sh start.sh` on macOS and Linux. You need Node.js 22.12+, Chrome with WebGPU and the [17 WZ files](#required-wz-files). See the [quick start](tools/s10/package/README.md).
+
 ## How to Build
 
 Build both targets from the same versioned C++ sources. No game installation, disk image or WZ file is needed to compile. See [toolchain setup](tools/s9/README.md) for prerequisites. Run the following commands from the repository root.
@@ -53,6 +57,8 @@ node tools/s9/serve.mjs --online
 Select the 17 WZ files in Chrome. The local launcher uses a temporary browser profile and removes it on exit.
 
 Both clients default to `127.0.0.1:8484`. [Configure your server](platforms/wasm/README.md#login-server-configuration) before logging in.
+
+For packaging and release setup see [Web CI](tools/s10/README.md).
 
 ## Project Structure
 
