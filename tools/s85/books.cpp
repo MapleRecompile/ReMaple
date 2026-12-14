@@ -1,4 +1,4 @@
-// Trial for the v083 Skill manager. The original enumerator passes two
+// The v083 skill manager enumerator passes two
 // owning COM references by value to 75c858. Retain that exact call until
 // the first lookup, or balance its two releases before manager destruction.
 #include "resources/intro-wz.hpp"
@@ -12,6 +12,10 @@
 
 #ifdef V083_DEMAND
 void s85_report_demand();
+#endif
+
+#ifdef V083_POLL_RESUME
+void s85_resume_input();
 #endif
 
 namespace {
@@ -69,6 +73,11 @@ void require_book(X86 *cpu,uint32_t job) {
     }
     *cpu=saved;
     set_last_error(error);
+#ifdef V083_POLL_RESUME
+    // A first lookup can spend tens of milliseconds in the constructor.
+    // Only poll once ownership, registers and the last error are restored.
+    if (cpu!=s6_intro_worker) s85_resume_input();
+#endif
 }
 
 void release_books(X86 *cpu) {

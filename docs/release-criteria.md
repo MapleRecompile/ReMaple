@@ -989,7 +989,7 @@ fade uses the same Wasm, file-split caching, and fast character selection, sendi
 
 Fade cold and warm start frame time after input queue dispatch have median values of 5.34 and 4.32 milliseconds, respectively. Cold start exceeds the 5-millisecond budget. All ten rounds of inventory open/close operations match perfectly. First map frame visible latency is 299 and 214 milliseconds, with open/close visible median latency at 60 and 46 milliseconds.
 
-Login preloading remains off by default. Test cancellation on character changes and disconnects, measure uninterrupted scheduler occupancy and repeat under comparable load. The longest cold-start pointer dequeue exceeded the final 50 ms target. This sample cannot establish consistent first map times of 5 s cold and 3 s warm.
+Login preloading was opt-in for this trial. The standard Wasm build now enables it. Test cancellation on character changes and disconnects, measure uninterrupted scheduler occupancy and repeat under comparable load. The longest cold-start pointer dequeue exceeded the final 50 ms target. This sample cannot establish consistent first map times of 5 s cold and 3 s warm.
 
 #### Per-file caching and custom WZ replacement
 
@@ -1125,7 +1125,7 @@ Quests cannot use the same deferral strategy. For every quest, 0071dcd0 calls 00
 
 The first two columns show cumulative wall-clock times for backend steps, including dispatch latency. All six samples completed these preparations before the first character selection, so the time from character selection to first map frame cannot be directly reduced by these values. The hinted and hinted2 variants use the same Wasm. Both regular cold and warm starts achieved target times of 5 and 3 seconds, respectively. Independent cold start retests remained under 5 seconds, though file replacement on restart exceeded 3 seconds. After file replacement, 16 files were reused with cache migration across 19 slices, with a maximum latency of 5.21 ms, exceeding the 4 ms budget. Therefore, stable performance cannot be declared based on these results.
 
-This experiment remains disabled by default. Initial skill book priority validation was performed only for the specified set of characters and resources. Additional verification for other classes, traversal order of special skill IDs, and paths bypassing the two standard query entry points remains pending. Data is available in performance report s85_books.
+The standard Wasm build now enables lazy skill books. Initial skill book priority validation was performed only for the specified set of characters and resources. Additional verification for other classes, traversal order of special skill IDs, and paths bypassing the two standard query entry points remains pending. Data is available in performance report s85_books.
 
 All 12 cutscene brightness evaluations across three groups were uncertain. Original counts retained. During independent header bar checks, 1600 samples were hit upon each open, dropping to 45–91 upon close. Queue and reference count were verified upon each session exit. Both pre-fetch replay groups constructed book #2100 only after the first map frame, taking 17.09–24.14 ms. Additionally, cleanup was performed for 57 unrequested books. Retesting did not include any skill casting or individual verification of skill effects.
 
@@ -1186,7 +1186,7 @@ Slice-and-replay: First, independently open and close the inventorys on both map
 
 Shortened the front-end input polling period from 8 ms to 3 ms and reduced the background target from 3 ms to 2 ms. Both input latencies decreased, while cold-start background timeout samples increased. One cold start produced 4 clipped samples, retained in s85_audio_rejected. The AudioWorklet detection threshold was not adjusted. This replay does not count toward acceptance criteria.
 
-Peak retains 3 ms front-end polling, backend returns to 3 ms. Before the original mixer hard clip, compute the same gain based on the larger absolute value of stereo frames. When peak exceeds 0.875, maintain original value. Otherwise, smoothly compress to below 0.99. This strategy reduces peak transient spikes, retains experimental toggle, and does not alter default audio. No clipping or dropouts were recorded across 12 active windows twice. This value includes only the first 12 active windows and subsequent anomalies, and cannot be used to prove all playback scenarios are free of issues.
+The standard Wasm build uses the peak trial's 3 ms foreground polling interval and 3 ms background budget. Before hard clipping, the mixer checks the louder channel in each stereo frame. It leaves peaks at or below 0.875 unchanged. Above that threshold, it applies the same gain to both channels to compress peaks smoothly toward 0.99. No clipping or dropouts were recorded across 12 active windows twice. This value includes only the first 12 active windows and subsequent anomalies, and cannot be used to prove all playback scenarios are free of issues.
 
 Two sessions emitted 924 and 700 input records respectively. Upon exit, both the ring buffer and pending queue were empty, with zero discards. Four map transitions showed no frame backlog. Three brightness judgments were uncertain. Independent title bar validation passed. For ten repeated operations, the median latency from key press to next frame was 8.52 ms and 7.05 ms respectively. Each group contained only ten key events. P95 used the most recent rank, equivalent to the maximum value.
 
@@ -1350,4 +1350,19 @@ Character progress retains the existing on-demand decoding approach, without pre
 | Longest background slice (ms) | 22.575 | 4.695 |
 | Audio underruns / clipping | 0 / 0 | 0 / 0 |
 
-Four frame captures were verified for input consistency. Three brightness-uncertain screenshots were cross-checked using the inventory title bar. Game keys are disabled during load, and such cases cannot be considered zero-latency samples. Although input has been consumed, a black screen may still delay the next frame by several seconds. This round achieved all four performance objectives, but results cannot be guaranteed across other maps, devices, or network conditions. File-based caching and keyboard loading strategies have been integrated into the web page. The combined workflow involving the original game manager scheduler, on-demand skill books, attribute index Worker, character preloading, handshake wake-up, and audio mixing requires explicit enablement. Prior to release, cross-scene regression testing must be re-run on the same candidate.
+Four frame captures were verified for input consistency. Three brightness-uncertain screenshots were cross-checked using the inventory title bar. Game keys are disabled during load, and such cases cannot be considered zero-latency samples. Although input has been consumed, a black screen may still delay the next frame by several seconds. This round achieved all four performance objectives, but results cannot be guaranteed across other maps, devices, or network conditions. File-based caching and keyboard loading strategies have been integrated into the web page. The [standard Wasm build](../platforms/wasm/README.md#first-map-loading) now uses these performance settings. The measurements above belong to the instrumented active trial. Prior to release, cross-scene regression testing must be re-run on the same candidate.
+
+### Default Wasm build with first map optimizations
+
+On 2026-12-14, a local Chrome replay used the standard WZ-only Wasm build `d6c0ccd96aa3` and the S8.5 page and input probes. The synthetic character remained on the selection screen for 2.3 seconds with one preview click. The cold run imported 17 WZ files. Reopening on the same origin reused all 17. Each run included two map changes followed by ten stationary inventory key presses.
+
+| Metric | Cold | Same-origin restart | Target |
+| --- | ---: | ---: | ---: |
+| Character double-click to first map frame | 3.923 s | 3.276 s | < 5 s cold, < 3 s warm |
+| Pointer samples consumed / published | 32 / 32 | 27 / 27 | All |
+| Maximum pointer queue time during loading | 17.205 ms | 36.530 ms | < 50 ms |
+| Median inventory key queue time | 1.343 ms | 1.010 ms | < 5 ms |
+
+The warm replay logged one AudioWorklet gap before connecting to channel 2. Neither replay reported clipping.
+
+The warm run exceeded its budget by 276 ms. The preceding build without the post-constructor input check also exceeded that budget at 3.328 s and had a cold pointer maximum of 52.075 ms. These are individual runs. Input times measure dequeue latency, and the map timer excludes browser startup and login.

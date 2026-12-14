@@ -81,6 +81,20 @@ if(EMSCRIPTEN)
         list(INSERT S3_GENERATED ${slot} "${CMAKE_BINARY_DIR}/checkpoints/${shard}")
     endforeach()
 endif()
+# Use the S8.5 active replay's performance settings for WZ-only builds.
+# Directory-local values override stale trial flags without changing the
+# CMake cache shared with strict audit and comparison builds.
+if(EMSCRIPTEN AND NOT V083_STRICT_AOT)
+    foreach(feature IN ITEMS LOGIN_WARMUP PRIME_FIELD POLL_RESUME LAZY_BOOKS
+            HINT_BOOKS OBJECTS PEAK_GUARD ASYNC_INDEX GREETING_WAIT DEMAND
+            COMMON_IMAGES SELECTED SCOPED)
+        set(V083_${feature} ON)
+    endforeach()
+    # Peak guard retains the 3 ms loader budget. ACTIVE only traces quests.
+    set(V083_SHORT_SLICES OFF)
+    set(V083_ACTIVE OFF)
+    set_property(SOURCE ../tools/s85/books.cpp APPEND PROPERTY COMPILE_DEFINITIONS V083_POLL_RESUME=1)
+endif()
 if(EMSCRIPTEN AND V083_LOGIN_WARMUP AND V083_PRIME_FIELD)
     include(../tools/s85/prime.cmake)
 endif()

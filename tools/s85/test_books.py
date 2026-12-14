@@ -32,6 +32,10 @@ uint32_t get_last_error(){return error;}
 void set_last_error(uint32_t e){error=e;}
 void guest_sleep_ms(int){assert(false);}
 void recomp_return(X86 *){}
+#ifdef V083_POLL_RESUME
+unsigned polls;
+void s85_resume_input();
+#endif
 double emscripten_get_now(){return 0;}
 [[noreturn]] void s5_fail_wz_initializer(X86 *,const char *,uint32_t){throw 1;}
 uint32_t guest_call(X86 *,uint32_t,const uint32_t *,int);
@@ -40,6 +44,13 @@ uint32_t guest_call(X86 *,uint32_t,uint32_t);
         code+=source[source.index('namespace {'):]
         code+=r'''
 uint32_t direct,lookup,initialized;
+#ifdef V083_POLL_RESUME
+void s85_resume_input(){
+    assert(books[121].ready && !books[121].building && !books[121].pending);
+    assert(main_thread.r[R_ECX]==66 && main_thread.r[R_ESP]==100 && error==99);
+    ++polls;
+}
+#endif
 std::vector<uint32_t> releases;
 extern "C" void __real__Z11fn_0075c858P3X86(X86 *){++direct;}
 extern "C" void __real__Z11fn_0075c755P3X86(X86 *c){
@@ -98,6 +109,9 @@ int main(){
     mem[104]=121;
     __wrap__Z11fn_0075c70aP3X86(&main_thread);
     assert(main_thread.r[R_EAX]==42 && reused==2);
+#ifdef V083_POLL_RESUME
+    assert(polls==1);
+#endif
     main_thread.eip=0x9f9b20;
     for(int i=0;i<2;++i)assert(__wrap__Z18s5_read_wz_managerP3X86j(&main_thread,slot)==66);
     assert(discarded==1 && built==1 && queued==discarded+built);
@@ -107,7 +121,7 @@ int main(){
 '''
         with tempfile.TemporaryDirectory() as tmp:
             exe=Path(tmp)/'books'
-            for opts in ([],['-DV083_HINT_BOOKS=1']):
+            for opts in ([],['-DV083_POLL_RESUME=1'],['-DV083_HINT_BOOKS=1']):
                 subprocess.run(['c++',*opts,'-std=c++20','-O2','-Wall','-Wextra','-Werror','-x','c++','-','-o',exe],
                            input=code,text=True,check=True)
                 subprocess.run([exe],check=True)

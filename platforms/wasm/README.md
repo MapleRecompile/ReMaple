@@ -10,6 +10,12 @@ node tools/s7/serve.mjs --test --online
 
 Omit `--test` to open a separate browser window and select only the 17 WZ files. Omit `--online` to disable the gateway. Test mode serves only local files listed in the manifest over loopback, imports them automatically and removes the temporary browser profile on exit. OPFS data can only be reused on the same origin. Restarting the temporary server changes the origin. Never use this local test server to distribute resources publicly.
 
+## First map loading
+
+The default Wasm build uses the [S8.5 active replay](../../docs/release-criteria.md#active-quest-state-and-first-map-acceptance) performance settings. It starts skill and quest preparation during login, builds the property index in a worker, and prefetches assets for the selected character and map. The scheduler polls input between slices. The channel handshake wakes on data arrival and the mixer limits audio peaks.
+
+Rebuild with `platforms/wasm/build.sh` after updating an existing checkout. No browser flags or cache reset are needed. Strict comparison builds keep their own settings. The active quest observer and the experimental 2 ms loader budget are excluded from the standard build.
+
 ## Login server configuration
 
 The default host is localhost (IPv4 `127.0.0.1`). The login port is `8484` and the channel ports are `7575` and `7576`. Historical reports anonymize server addresses and personal character names.
