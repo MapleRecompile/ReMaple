@@ -32,7 +32,10 @@ a Chrome executable to check the resource picker, empty-profile error and
 actual generated JS/Wasm pair in a browser with no game files.
 
 CI runs the launcher checks on Ubuntu, macOS arm64 and Windows. Linux also
-runs the Chrome check. The build and release jobs use the same ZIP digest.
+runs the Chrome check. Nightly requires the build and Ubuntu smoke test.
+Windows and macOS checks run independently and can still fail the overall
+workflow after Nightly publishes. Stable releases require all three platforms.
+The build and release jobs use the same ZIP digest.
 The artifact named Web and the separate diagnostic artifact expire after
 three days. Symbols, test resources and build logs stay out of Releases.
 Tests that need private reference inputs skip on a clean runner.
@@ -47,17 +50,17 @@ it unset for build-only operation. The repository must allow the release
 job's built-in token to write contents. No personal token, game credentials,
 server IP or WZ files belong in GitHub secrets.
 
-1. Run the workflow manually on main with publication disabled to check all
-   three launchers. Inspect the Web artifact and check the standalone client
+1. Check the Ubuntu build and smoke test. Review Windows and macOS results
+   separately. Inspect the Web artifact and check the standalone client
    with authorized local WZ files and a test server.
-2. Dispatch on main with **Refresh Nightly** enabled for the first release.
+2. Push code to main or dispatch on main with **Refresh Nightly** enabled.
    Subsequent successful main code pushes refresh the same [Nightly ZIP](https://github.com/MapleRecompile/ReMaple/releases/download/nightly/ReMaple-web.zip).
    Manual builds default to build-only. PRs and other branches cannot publish.
 3. Push a version tag such as `v0.1.0` for a stable release. The job checks
    the tag's commit and refuses to replace an existing stable release.
    Protect main and restrict who can push version tags.
 
-Only the release job has write permissions. Nightly needs a mutable pre-release
+Only the two release jobs have write permissions. Nightly needs a mutable pre-release
 and a movable lightweight tag. An older run skips publication when the main
 branch has advanced. Each new release starts as a draft. The job downloads and
 checks the staged asset, publishes it, and verifies the download again.

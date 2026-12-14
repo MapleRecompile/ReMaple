@@ -631,8 +631,8 @@ Publish **one downloadable client**, `ReMaple-web.zip`, through [GitHub Releases
 | Event | Checks and Web build | Publication |
 |---|---|---|
 | Pull request or push to a development branch | Run on code changes | Actions artifacts only |
-| Push to `main` | Run on code changes | Update the rolling `nightly` pre-release after all checks pass |
-| Push a version tag matching `v*` | Always build the tagged revision | Create a stable release for that exact tag |
+| Push to `main` | Run on code changes | Update the rolling `nightly` pre-release after the build and Ubuntu smoke test pass. Windows and macOS run independently |
+| Push a version tag matching `v*` | Always build the tagged revision | Publish that tag after all three platforms pass |
 | Manual dispatch | Always run | Build only by default, with an explicit option to refresh Nightly from `main` |
 
 **Implementation status** — The [workflow](../.github/workflows/web.yml) and [packaging tools](../tools/s10/README.md) are implemented. Checks below track implementation. The first hosted run and public release remain external acceptance steps. Publication requires the repository variable `REMAPLE_RELEASE_APPROVED=true` after the rights review.
@@ -661,14 +661,14 @@ Publish **one downloadable client**, `ReMaple-web.zip`, through [GitHub Releases
 
 **Release and acceptance**
 
-- [x] Give only the trusted release job permission to write repository contents. Publish the exact tested ZIP after all required jobs succeed. Prevent older runs from overwriting newer Nightly builds and preserve the last working download on failure. Gate the first public release on redistribution approval.
+- [x] Give only the trusted release jobs permission to write repository contents. Publish the exact tested ZIP after all required jobs succeed. Prevent older runs from overwriting newer Nightly builds and preserve the last working download on failure. Gate the first public release on redistribution approval.
 - [x] Keep stable tags versioned and Nightly marked as a pre-release. Record the commit and ZIP SHA-256 in the release notes. Verify the published download against that digest. Link to Releases from the root README until Nightly is available.
 
 **Acceptance** — A player can download the ZIP, edit `config.json`, run the launcher and select 17 WZ files without cloning the repository or installing a compiler. A second launch reuses the cached archives. A failed build leaves the existing release intact.
 
 **Local evidence (2026-12-14)** — A fresh macOS checkout fetched the pinned dependencies and compiled all 1,039 Wasm build steps with an empty Emscripten cache. The 98 MiB ZIP ran outside the checkout. Chrome loaded the generated JS and Wasm, rejected missing archives, and passed the audio memory check. A local Cosmic session imported 17 WZ files, entered a map, transferred from channel 2 to 1 and returned to login. Restarting the browser and launcher reused all 17 files without selecting them again. Loopback tests exercised custom ports, rejected routes, unavailable channels and reconnects. Release simulations covered failed uploads, download verification, rollback, superseded builds and stable tag protection.
 
-**First publication** — Check the hosted Linux build and three OS launcher results. Confirm redistribution rights before enabling publication. After a successful release, verify the [fixed Nightly download](https://github.com/MapleRecompile/ReMaple/releases/download/nightly/ReMaple-web.zip) and switch the root README download link from the Releases page to that asset.
+**First publication** — Check the hosted Ubuntu build and browser test. Review Windows and macOS launcher results independently. Confirm redistribution rights before enabling publication. After a successful release, verify the [fixed Nightly download](https://github.com/MapleRecompile/ReMaple/releases/download/nightly/ReMaple-web.zip) and switch the root README download link from the Releases page to that asset.
 
 #### S10.2 — Retro Gaming Site integration
 

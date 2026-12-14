@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Refresh Nightly from main after all checks pass
+        description: Refresh Nightly from main after Ubuntu checks pass
         type: boolean
         default: false
 
@@ -96,13 +96,9 @@ jobs:
 
   smoke:
     needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
-    steps:
+    steps: &smoke_steps
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -131,20 +127,30 @@ jobs:
           python tools/s10/verify.py ReMaple-web.zip "$GITHUB_SHA" "$VERSION" --extract "$RUNNER_TEMP/ReMaple test"
           node tools/s10/smoke.mjs "$RUNNER_TEMP/ReMaple test/ReMaple-web"
 
-  release:
+  compatibility:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps: *smoke_steps
+
+  nightly:
     needs: [build, smoke]
     if: >-
       vars.REMAPLE_RELEASE_APPROVED == 'true' &&
-      ((github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) ||
-       (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'))
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    concurrency:
+    concurrency: &release_concurrency
       group: web-release-${{ github.ref }}
       cancel-in-progress: false
-    permissions:
+    permissions: &release_permissions
       contents: write
-    steps:
+    steps: &release_steps
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           sparse-checkout: tools/s10
@@ -157,3 +163,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_SHA256: ${{ needs.build.outputs.sha256 }}
         run: python3 tools/s10/release.py
+
+  stable:
+    needs: [build, smoke, compatibility]
+    if: >-
+      vars.REMAPLE_RELEASE_APPROVED == 'true' &&
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency: *release_concurrency
+    permissions: *release_permissions
+    steps: *release_steps
