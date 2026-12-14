@@ -69,10 +69,11 @@ int main()
     check(!opened.error, "Open async socket");
     uint32_t socket = opened.value;
     check(backend.connect(socket, {0x7f000002, port}).error == 10051, "Reject unconfigured host");
+    check(backend.connect(socket, {0x7f000002, 7575}).error == 10051, "Reject unconfigured channel");
     check(!backend.select_events(socket, 1, 0x500, fd_connect | fd_read | fd_write | fd_close).error,
           "Register async select");
     check(backend.set_nonblocking(socket, false).error == 10022, "Reject blocking mode with selection");
-    auto connecting = backend.connect(socket, {0x7f000001, port});
+    auto connecting = backend.connect(socket, {0x7f000002, 8484});
     check(!connecting.error || connecting.error == 10035, "Connect or would-block");
     int peer = accept(listener, nullptr, nullptr);
     check(peer >= 0, "Accept async peer");

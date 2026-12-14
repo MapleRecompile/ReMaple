@@ -1,32 +1,32 @@
-# S6 Native 编译入口验收
+# S6 native entry point verification
 
-2026-12-12，macOS ARM64，锁定 v083 客户端。当前构建通过常规入口审计。包含未确认指针的 `--strict` 检查返回 1。静态覆盖无法排除运行时产生的新目标。
+2026-12-12 on macOS ARM64 with the pinned v083 client. The current build passes the regular entry point audit. The `--strict` check includes unconfirmed pointers and returns 1. Static coverage cannot rule out new targets computed at runtime.
 
-| 检查项 | 补编译前 | 补编译后 |
+| Check | Before recompilation | After recompilation |
 | --- | ---: | ---: |
-| 全局编译入口 | 117,406 | 117,467 |
-| 返回地址 | 335,787 | 335,787 |
-| 已生成代码中的间接调用或跳转位置 | 30,813 | 30,861 |
-| 缺少全局入口的直接目标 | 178 | 117 |
-| 已确认的缺失入口 | 23 | 0 |
-| 未覆盖的历史停止目标 | 0 | 0 |
-| 缺失返回地址 | 0 | 0 |
+| Global compiled entry points | 117,406 | 117,467 |
+| Return addresses | 335,787 | 335,787 |
+| Indirect call or jump sites in generated code | 30,813 | 30,861 |
+| Direct targets without global entries | 178 | 117 |
+| Confirmed missing entries | 23 | 0 |
+| Uncovered targets from previous stops | 0 | 0 |
+| Missing return addresses | 0 | 0 |
 
-初始审计确认了 23 个 `mss32.dll` 目标，其中 18 个已有函数内标签。补编译后全局分发和 DLL 查找均可访问这些地址。新生成的函数体包含额外的间接转移位置，数量不代表独立的原始 x86 地址。
+The initial audit confirmed 23 targets in `mss32.dll`, 18 of which already had labels inside functions. After recompilation, both global dispatch and DLL lookup can reach these addresses. Newly generated function bodies contain additional indirect transfer sites. The count includes multiple sites that may correspond to the same original x86 address.
 
-复核 EXE 的 `007cebe6`、`007ced3b`、`008a09be`、`008a0b13` 后，按原始比较指令和无符号越界分支分别确认 9、10、9、10 个目标。四处共新增 38 个入口。两轮共 61 个地址已写入 [verified_entries](../runtime/v083/media-seeds.json)，均可从锁定镜像单独重新生成。
+Reviewing the original comparisons and unsigned bounds checks at `007cebe6`, `007ced3b`, `008a09be` and `008a0b13` in the EXE confirmed 9, 10, 9 and 10 targets respectively. These four sites added 38 entries. Both rounds contributed 61 addresses to [verified_entries](../runtime/v083/media-seeds.json). Each can be regenerated independently from the pinned image.
 
-## 剩余线索
+## Remaining candidates
 
-本次分析发现 1,120 组只读代码指针候选、12,947 处回调候选和 447 处带分支表的间接跳转。已识别的跳转表中需要全局分发的目标全部覆盖。另有 2,259 个虚表候选地址和 7,626 个回调候选地址未进入全局表，类别可能重叠。候选可能属于未使用的函数或普通数据。
+The analysis found 1,120 groups of potential code pointers in read-only data, 12,947 potential callback sites and 447 indirect jumps with branch tables. Coverage includes all identified jump table targets requiring global dispatch. Another 2,259 potential vtable addresses and 7,626 potential callback addresses remain outside the global table. These categories may overlap. Some candidates may be unused functions or ordinary data.
 
-常规审计剩余的 120 个候选包含 117 个未核实的直接目标和 3 个种子候选。例如 `00720023` 虽然落在指令边界上，但只读区 `00afd978` 对应 UTF-16 文本 `#r#e`，不能据此认定它是虚函数。生成代码还包含 5,425 处未建模地址，本次未对其作功能验收。
+The regular audit has 120 remaining candidates, including 117 unverified direct targets and 3 possible seeds. For example, `00720023` is on an instruction boundary, but the read-only data at `00afd978` represents the UTF-16 text `#r#e`. This is insufficient evidence for a virtual function. The generated code also contains 5,425 unmodeled addresses outside the scope of this functional review.
 
-## 验证范围
+## Verification scope
 
-- 两轮 Native 链接均触发离线审计。67 份同镜像历史运行记录中，12 个不同停止目标均可分发。
-- [7 项离线测试](../tools/s6/test_entry_repair.py)通过，覆盖锁定音频地址、相邻表边界、永久种子再生成、错误地址拒绝、失败回滚、停止记录和重复目标。启动器使用合成停止记录验证，未在在线游戏中人为触发崩溃。
-- Native 分发探针通过，444 个技能 ID 与 13 个判断函数共 5,772 次 x86/AOT 对照通过。
-- MSS32 原版 AIL 测试音通过。440 Hz 输入长 0.6009 秒，48 kHz 立体声录音中有效声音为 0.5996 秒。该测试验证混音链路，未逐个执行所有新增入口。
+- Both native link steps triggered the offline audit. All 12 distinct stop targets from 67 historical runs on the same image can now be dispatched.
+- [Seven offline tests](../tools/s6/test_entry_repair.py) passed. They covered pinned audio addresses, adjacent table boundaries, regeneration from permanent seeds, rejection of invalid addresses, rollback on failure, stop records and duplicate targets. The launcher used synthetic stop records to avoid forcing a crash during online play.
+- The native dispatch probe passed all 5,772 x86/AOT comparisons across 444 skill IDs and 13 predicate functions.
+- The original MSS32 AIL test tone passed. A 0.6009-second input at 440 Hz produced 0.5996 seconds of active audio in a 48 kHz stereo recording. The test covers the mixing chain. It did not exercise every new entry individually.
 
-Native SHA-256 为 `4a46381b474fb3c34c81edbf9084206c8e773dbbb2df2c0ef5345dc7948a1345`。完整本地明细位于 `tools/bin/s6/entry-audit.json`，复测步骤见[编译入口审计与修复](../tools/README.md#s6-编译入口审计与修复)。
+Native SHA-256 is `4a46381b474fb3c34c81edbf9084206c8e773dbbb2df2c0ef5345dc7948a1345`. Full local details are in `tools/bin/s6/entry-audit.json`. See [entry point audit and repair](../tools/README.md#s6-entry-point-audit-and-repair) for replay instructions.

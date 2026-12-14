@@ -1,463 +1,463 @@
-# S8 浏览器验收记录
+# S8 browser acceptance record
 
-2026-12-13，状态为**未通过发布验收**。本地测试服使用独立数据库副本与 S6Ui 测试角色。没有修改远端 GM 角色。游戏输入、初始化数据、浏览器截图和原始日志保留在本地。
+As of 2026-12-13, **the build has not passed release acceptance**. Tests used a separate local database copy and the S6Ui test character. The remote GM character was left unchanged. Game inputs, initialization data, browser screenshots and raw logs remain local.
 
-按用户要求，S8 当前回归范围为 T01–T11，T12 和逐技能效果补测已暂缓。保留既有记录，未完成项不计为通过。报告校验仍核对历史记录的完整性，不重新运行游戏技能场景。发布检查只将 T12 和逐技能效果列为暂缓，其余未通过项以及缺少明确发布批准仍会阻止发布。
+At the user's request, S8 regression testing currently covers T01–T11. T12 and follow-up tests of individual skill effects are deferred. The report retains existing records and leaves incomplete items open. Validation still checks historical records for integrity without rerunning in-game skill scenarios. The release check defers only T12 and individual skill effects. Other unmet criteria and the absence of explicit release approval still block release.
 
-可在没有客户端文件的环境运行 `python3 tools/s8/verify_reports.py`，检查模块身份、接口总数、职业阶段与执行日志的关联。加 `--release` 执行发布检查，当前应返回非零。对于带已审核脚本身份的七次候选单模块正常退出记录，仍缺四项完整证据，包括未实现替代接口、未解释的执行页写入、过期代码块及未映射的代码版本。早期会话缺少更多证据。旧构建已有明确失败，见[纹理审计](#纹理脏矩形与旧构建失败)。
+Run `python3 tools/s8/verify_reports.py` without client files to check module identities, interface totals and the links between job stages and execution logs. Add `--release` to run the release check, which currently should return a nonzero status. Seven single-module candidate runs exited normally with verified script identities. They still lack complete evidence on four points, covering unimplemented replacement interfaces, unexplained writes to executable pages, stale code blocks and unmapped code versions. Earlier sessions have further gaps. See the [texture audit](#texture-dirty-rectangles-and-failures-in-the-previous-build) for confirmed failures in older builds.
 
-## 普通修复版的移动、拾取和前台恢复
+## Movement, looting and foreground recovery in the standard patched build
 
-[覆盖报告](../reports/aot-coverage.json) 的 corrected 只汇总普通 Wasm c3e49cb73bf2 和旧页面 e6078a3bb871。共九次启动，含六次冷、热对照，另有输入、离线和玩法各一次。T01–T11 各有部分证据，T12 在该组合下没有样本。corrected_offline 使用预检后的游戏区段，显示连接失败提示并正常退出。没有借用旧版断服重连作为本版证据。
+The [coverage report](../reports/aot-coverage.json) correction aggregates only the standard Wasm builds c3e49cb73bf2 and the legacy page e6078a3bb871. A total of nine launches were performed, including six cold and warm start comparisons, plus one each for input, offline, and gameplay scenarios. Evidence is partial for T01–T11. No samples were available for T12 in this combination. corrected_offline uses pre-validated game segments, displays a connection failure prompt, and exits normally. No fallback from the previous version's disconnection-reconnect logic was used as evidence for this version.
 
-corrected_field 记录 1,152 次扫描和 763,025,777 次接口调用。使用本机独立数据库副本进入玩具城。用 GM 命令到 100000001，步行跳跃、爬梯到上层，打开 Maya 任务对话框后关闭，未接任务。经普通传送门到 100000000 再返回。再用 GM 命令到 104040000，记录受击、攻击蓝蜗牛、伤害数字、掉落和跳起拾取。背包中出现 Monster Card。经普通传送门到射手村、返回狩猎场再到射手村。退出后本机数据库查询返回地图 100000000、物品 4030012、数量 1。重登后仍可查看卡片提示。没有用存档反推每次攻击的伤害或掉落概率。
+corrected_field recorded 1,152 scans and 763,025,777 interface calls. Using a separate local database copy, the tester entered Ludibrium, used a GM command to reach 100000001, walked, jumped and climbed a ladder to the upper floor. The tester opened Maya's quest dialog and closed it without accepting the quest, then took a regular portal to 100000000 and back. After a GM warp to 104040000, the replay captured a hit taken, an attack on a Blue Snail, damage numbers, drops and a jumping pickup. A Monster Card appeared in the inventory. The tester took a regular portal to Henesys, returned to the hunting ground and went back to Henesys. After logout, the local database showed map 100000000 and item 4030012 with quantity 1. The card tooltip was still visible on hover after logging back in. We did not infer damage per attack or drop rates from the saved state.
 
-页面原先在隐藏时调用 canvas.blur()。切回后直接按 I 未打开物品栏，点击画布后按 I 恢复。修复版只在隐藏前画布持有焦点、返回时焦点仍停留在页面主体的情况下恢复画布焦点。新页面 f1487c386385 的 focus_trial 使用同一 Wasm，独立 Chrome 会话连续两次切回前台，未点击画布，I 与 Escape 分别成功打开物品栏和系统菜单。正常退出并记录 230 次扫描。[页面测试](../tools/s8/focus.test.mjs) 另验证文件选择、模态框及会话卸载后不会抢焦点。未据此判定音频恢复、长期内存稳定性或新版完整场景均通过。
+The page previously invoked `canvas.blur()` when hidden. After returning, pressing 'I' without first opening the inventory, or pressing 'I' after clicking the canvas to restore it. The fix now only restores canvas focus if the canvas had focus prior to hiding and remains focused in the page body upon return. In the new page f1487c386385, the `focus_trial` uses the same Wasm and, in an independent Chrome session, successfully toggled back to foreground twice consecutively without clicking the canvas—'I' opened the inventory and 'Escape' opened the system menu. Normal exit with 230 scan records logged. [Page testing](../tools/s8/focus.test.mjs) also verified file selection, modal dialogs, and session unloading do not steal focus. No conclusions were drawn regarding audio restoration, long-term memory stability, or full-scene functionality passing.
 
-对已有本机产物，使用 `python3 tools/s8/link_audit.py tools/bin/s8/sound --refresh-focus` 更新链接审计。该操作只允许页面身份与对应结构判断发生变化，先把原始记录保存到 pre-focus-link-audit.json。其他单模块目录需分别核对。新旧页面的观测结果分开保存。[证据检查](../tools/s8/field_evidence.py) 会拒绝旧页面冒充修复后的会话。
+For existing local artifacts, run `python3 tools/s8/link_audit.py tools/bin/s8/sound --refresh-focus` to update the link audit. This operation permits changes only when the page identity and corresponding structure evaluation differs. Save the original record to pre-focus-link-audit.json. Individual module directories must be verified separately. Observations from old and new pages are saved separately. [Evidence check](../tools/s8/field_evidence.py) will reject attempts to impersonate a repaired session with the old page.
 
-## 处理函数诊断版连续玩法
+## Continuous gameplay with handler diagnostics
 
-[会话校验](../tools/s8/game_evidence.py)读取本机 handler-game 下的浏览器和 Cosmic 日志以及 19 个截图摘要，结果位于 [模块报告](../reports/module-closure.json) 的 game_trial。与 handler_trial 两轮启动核对完整构建哈希、链接记录、写入检查、宿主脚本及选项。本次空缓存导入 17 个 WZ，导航到动画首帧 31.620 秒，至可辨认图案 33.118 秒，双击角色到首图 28.610 秒。诊断开销包含在内，未纳入性能预算。
+[Session validation](../tools/s8/game_evidence.py) reads local handler-game browser and Cosmic logs along with 19 screenshot summaries, results located in [module report](../reports/module-closure.json) under game_trial. Cross-referenced with handler_trial for two startup rounds, verifying full build hash, linking records, write checks, host script, and options. Empty cache import of 17 WZ files, navigation to animation first frame at 31.620 seconds, to recognizable pattern at 33.118 seconds, double-click character to first frame at 28.610 seconds. Diagnostic overhead is included and not part of performance budget.
 
-- T01–T03 在本地独立副本登录频道 1，S6Ui 以 200 级战神进入 220010300。记录移动和跳跃，未确认抓梯成功。
-- T04–T06 打开装备与物品栏，依次悬停弓箭和弩箭。攻击并尝试拾取，画面出现伤害数字。用 GM 命令先到 220010200，再到 220000000。在玩具城双击管理员打开对话框，按 Escape 关闭。尚未核实拾取入账、普通聊天、传送门和 BGM。
-- T07–T08 从系统菜单换至频道 2 再返回频道 1，两次到达截图均未见对话框残留。退出到登录页，重登频道 1 后仍在玩具城，随后再次退出并关闭客户端。浏览器端口依次为 8484、7575、7576、7575、8484、7575、8484。服务端四次频道记录为 1、2、1、1。只覆盖主动关闭对话框后的路径，未核对全部数据库字段。
+- T01–T03 logged into Channel 1 in local standalone instances, S6Ui entered the map 220010300 as a level 200 Aran. Movement and jump actions were recorded. Ladder grab success was not confirmed.
+- T04–T06 opened the equipment and item inventories and hovered over arrows and crossbow bolts in turn. The character attacked and attempted to loot. Damage numbers appeared. GM commands moved the character first to 220010200 and then to 220000000. In Ludibrium, double-clicking the administrator opened a dialog and Escape closed it. Crediting the loot, ordinary chat, portals and BGM remain unverified.
+- T07–T08: Transition from system menu to channel 2, then back to channel 1. Both screenshot captures show no residual dialog box. Exit to login page, re-enter channel 1, and remain in Ludibrium. Then exit again and close the client. Browser ports tested: 8484, 7575, 7576, 7575, 8484, 7575, 8484. Server-side channel logs: 1, 2, 1, 1. Only the path after active dialog box closure is covered. All database fields were not verified.
 
-客户端退出码为 0。520 次扫描，15 个执行区按地址匹配参考版本。339 个接口名称共 375,241,332 次调用。444 个显式占位和 7 个已知回退点均未命中，五个对照计数与接口记录相符。快照请求 2 次，NetBIOS 请求 432 次。全程只有一套累计计数，不能分摊到八个场景。未实现替代、未解释写入、过期块和未映射版本的完整计数仍为空。
+Client exit code is 0. 520 scans performed, 15 executable regions matched by address against reference version. 339 interface names involved in 375,241,332 call instances. 444 explicit placeholders and 7 known fallback points all missed. Five control counters match interface records. Snapshot requests: 2, NetBIOS requests: 432. Only one cumulative counter throughout, unable to distribute across eight scenarios. Full counts for alternatives, unexplained writes, expired blocks, and unmapped versions remain unpopulated.
 
-## 当前候选的技能补测
+## Additional skill tests on the current candidate
 
-**275/275 个按键用例均有同编号技能请求。** 下面保留早期缺失记录。第三轮在独立副本上由 movement-current 补齐最后 15 项。角色配置和每个测试窗口见 [补测记录](../reports/s8-release-probes.json) 的 movement_trials。该构建正常退出，完成 1,539 次执行区扫描。另 116 项被动或条件触发类用例仍待验证。请求不能证明伤害结算、增益持续时间、资源消耗、动画和声音均符合预期。
+**275 out of 275 key use cases exhibit identical skill requests with matching IDs.** Early missing records are retained below. The final 15 entries were completed by movement-current in isolated instances. Character configurations and per-test window details are available in [retest records](../reports/s8-release-probes.json) under movement_trials. The build exited normally, completing 1,539 executable region scans. An additional 116 passive or condition-triggered use cases remain unverified. Requests do not confirm expected behavior for damage calculation, buff duration, resource consumption, animation, and sound effects.
 
-补测记录的 matrix 按阶段和技能编号索引 391 行。275 行有同编号请求，其中 26 行至少一次报告正目标数，100 行只报告零目标，其他请求没有该字段。18 行补测快照出现新增增益。[对照程序](../tools/s8/skill_matrix.py) 从 99 个补测窗口重新计算增益变化与净消耗。18 项均只有一次同编号一级请求，职业和武器在窗口前后相同，新增同编号增益，HP 和 MP 净消耗均与一级配置相符。4121006 另有飞镖 510→310 的差值，符合 200 枚消耗。每条记录的 `buff_windows` 保留时间、请求行号、期望值及实测值。未测持续时间、冷却、召唤伤害及音画。目标数由客户端报告，不能替代服务端扣血记录。净消耗可能包含前置动作、受击或自动恢复。trigger 提供下一步测试条件，未执行的检查不自动通过。
+The follow-up matrix contains 391 rows indexed by job stage and skill ID. Of the 275 rows with a matching request, 26 reported a positive target count at least once and 100 reported only zero. Other requests lacked the field. Snapshots showed new buffs in 18 rows. The [comparison script](../tools/s8/skill_matrix.py) recomputed buff changes and net costs for 99 follow-up windows. In each of the 18 cases, a single level-one request matched the skill ID, the job and weapon stayed the same, a new buff matched the ID and net HP and MP costs matched the level-one configuration. For 4121006, throwing stars also fell from 510→310, matching the cost of 200. Each record's `buff_windows` retains timestamps, request line numbers, expected values and measurements. Duration, cooldown, summon damage, sound and visuals remain untested. Client-reported target counts cannot establish server-side damage. Net costs may include preparatory actions, damage or automatic recovery. The trigger field describes conditions for further testing. Unexecuted checks remain open.
 
 
-| 输入与前置条件 | 观测 |
+| Inputs and prerequisites | Observation |
 |---|---|
-| 三条法师路线按住方向键，Flash Jump 在起跳后按键，Assaulter 朝向怪物 | 三次传送均有动作 4 和 3，Flash Jump 有动作 6，Assaulter 有动作 7。对应动作时 MP 分别减少 60、60、60、60、12。快照间有怪物击退和自然回复，不能将坐标差直接当作技能距离。 |
-| 开启斗气，分次按普通攻击命中后施放 Panic 和 Coma | 剑、斧各两项均观察到一个目标。斧 Panic 首次请求零目标，换位置后命中，保留两次。 |
-| Enrage 的斗气与进阶斗气先设为 30 级，使用斗气后六次普通攻击命中 | 收到 1121010。取样晚于 10 秒增益时长，未确认增益。 |
-| 补充飞镖后按 Shadow Stars | 71 枚补至 510 枚，施放后余 310 枚，MP 减少 15，新增 4121006 增益。 |
-| 测试 NPC 设置能量条到 9900，再调用服务端充能逻辑。使用指虎并调整站位 | Energy Blast 三次请求目标数均为零，Energy Drain、Energy Orb、Barrage 分别有 1、2、1 个目标。未验证自然蓄能。 |
+| Hold a direction key for the three mage paths, trigger Flash Jump after takeoff and face a monster for Assaulter | Three teleportations involve actions 4 and 3. Flash Jump involves action 6. Assaulter involves action 7. MP decreases by 60, 60, 60, 60, and 12 respectively at the corresponding action times. Snapshots show monster pushback and natural recovery. Coordinate differences cannot be directly treated as skill range. |
+| Activate Qi, and upon each successful hit from normal attacks, apply Panic and Coma in sequence. | One target observed for both sword and axe. Axe Panic initially requested zero targets. After repositioning, successfully hit, retaining two instances. |
+| Enrage's Qi and Advanced Qi are initially set to level 30. After using Qi, the player must successfully land six consecutive normal attacks. | Received 1121010. Sample taken after 10-second gain duration, gain not confirmed. |
+| Throw darts, then press Shadow Stars | 71 boosted to 510, leaving 310 after casting, MP reduced by 15, new 4121006 buff granted. |
+| Test NPC with energy bar set to 9900, then invoke the server-side charging logic. Use Zhi Hu and adjust positioning. | Energy Blast: three requests have zero target count. Energy Drain: 1 target, Energy Orb: 2 targets, Barrage: 1 target. Natural energy accumulation not verified. |
 
-重放需在 `tools/bin/s8/movement` 准备独立 Cosmic 数据库和 instance 副本，复用 release-retry 的 combined.json 和 NPC 脚本。运行 `python3 tools/s8/movement_trial.py`，在 instance 内以 Java 21 启动，使用 `-cp ../classes:../../../../vendor/cosmic-s6/target/Cosmic.jar net.server.Server`。仅测试副本加载额外的移动日志类，未替换原 JAR。服务端日志写至 movement/server15.log。登录 S6Ui、频道 2、地图 220010300，召出测试 NPC 9000041。对 movement.json 中每项先将 stage.txt 设为 `probe 编号`，双击 NPC，按表中条件施放，再设为 `after 编号` 并双击 NPC。截图按原始编号加可选字母后缀保存。服务端以 S8_COORD、S8_MOTION 与 S8_PROBE 标记核对取样，监控日志提供技能编号。归档后运行 `python3 tools/s8/probe_report.py --release`。
+Replay requires a standalone Cosmic database and instance copy prepared in `tools/bin/s8/movement`, reusing the combined.json and NPC scripts from release-retry. Run `python3 tools/s8/movement_trial.py`, launch within the instance using Java 21 with command: `-cp ../classes:../../../../vendor/cosmic-s6/target/Cosmic.jar net.server.Server`. Only load additional movement logging classes in the test instance. The original JAR is not replaced. Server logs are written to `movement/server15.log`. Log in to S6Ui, channel 2, map 220010300, summon test NPC 9000041. For each entry in movement.json, first set `stage.txt` to `probe <id>`, double-click the NPC, apply according to the table conditions, then set `stage.txt` to `after <id>` and double-click the NPC again. Save screenshots with original ID plus optional letter suffix. Server validation uses S8_COORD, S8_MOTION, and S8_PROBE markers for sample verification. Logs provide skill IDs for reference. After archiving, run `python3 tools/s8/probe_report.py --release`.
 
-### 诊断版被动技能面板对照
+### Passive skill panel comparison in the diagnostic build
 
-guard-passive 的 stat_comparisons 记录 24 个阶段与技能组合的关闭、满级对照和 5 组追加复测。面板字段依次是攻击下限、上限、命中、回避和速度百分比。服务端核对角色职业、武器、技能号和等级。数值人工读取，原图留在本机。按 trial 可区分初测和 isolated 追加对照。诊断结果不计入主构建效果通过数。
+The guard-passive stat_comparisons record 24 stages of closed, max-level comparisons, and 5 additional verification rounds. Panel fields are in order: attack lower bound, upper bound, hit rate, evasion percentage, and speed percentage. The server verifies character job, weapon, skill ID, and level. Values are manually read. Original images are retained locally. Differentiation by trial distinguishes initial testing from isolated additional comparisons. Diagnostic results are not included in the main build pass success count.
 
-初测 23 组可见变化。120 职业的剑精通在初测中攻击下限一直是 107，此时 110 职业剑精通仍为满级。把本次清单内其他技能清零后，两个职业分别测试，攻击下限均从 46 升至 107，命中从 260 升至 280。长柄武器、弓和弩在追加对照中攻击下限分别由 81、65、76 升至 167、141、170。其余初测也可能受其他路线影响，未据此判定数值符合 XP。此次没有测量实际命中概率、伤害或音效。
+The initial test showed visible changes in 23 cases. For job 120, minimum attack with Sword Mastery stayed at 107 because job 110 still had Sword Mastery at maximum level. After resetting all other skills on this list to zero and testing the two jobs separately, minimum attack rose from 46 to 107 and accuracy from 260 to 280 for each job. In additional comparisons, minimum attack for polearms, bows and crossbows rose from 81, 65 and 76 to 167, 141 and 170 respectively. Other job paths may also have affected the initial tests. These values do not establish parity with XP. Actual hit probability, damage and sound effects were not measured.
 
-复测使用独立 passive/instance 副本。运行 `python3 tools/s8/passive.py` 准备本地 NPC。登录 S6Ui 后在 220010300 的 2 频道使用 9000041，打开属性和详情面板。测试控制台的 `passives 0 23` 依次切换技能，`passives 2 2 isolated` 清除列表内其他技能后复测。既有截图不会覆盖。首轮用相同的按键与 NPC 操作逐次采集，第一张在首次展开详情后获取。按新图核对 stat-readings.json，重新生成报告。
+Re-test using independent passive/instance copies. Run `python3 tools/s8/passive.py` to prepare local NPCs. After logging into S6Ui, use account 9000041 on channel 2 (ID: 220010300) and open the attribute and detail panels. Use the test console commands `passives 0 23` to toggle skills sequentially, then `passives 2 2 isolated` to clear all other skills before retesting. Existing screenshots are not overwritten. During the first round, perform step-by-step input replication with the NPC, capturing the first screenshot immediately after the first detail panel expansion. Verify against stat-readings.json, then regenerate the report.
 
-### 前两轮记录
+### First two rounds
 
-[补测记录](../reports/s8-release-probes.json) 只合并 `cff1fb83800f` 同一 Wasm 下的用例，按职业阶段和技能编号去重。原回放匹配 205 项。对 70 项未匹配用例逐个重置职业、装备、键位与 HP/MP，确认服务器前后快照，47 项收到同编号请求，16 项出现同编号新增增益。另做 14 次前置条件补测，新增 8 项匹配。该阶段合计 260/275。probe-current 会话正常退出，执行区扫描 1,303 次，337 个接口的退出分项已与总数核对。此会话早于脚本固定服务，不能借用 host-offline 的宿主结论。
+[Replay log](../reports/s8-release-probes.json) merges only use cases under the same Wasm for commit `cff1fb83800f`, deduped by job stage and skill ID. Original replay matching yielded 205 cases. For 70 unmatched cases, each was individually reset with job, gear, keybinds, and HP/MP, and server snapshots before and after were verified. 47 cases received identical request IDs, 16 cases showed new buffs with same IDs. Additional 14 preconditions retests added 8 new matches. Total for this stage: 260/275. probe-current session exited normally. Executable region scanned 1,303 times. 337 interface exit sub-items were cross-verified against total count. This session predates the scripted service, so cannot leverage host-offline host conclusions.
 
-- 弓箭手与海盗的 Double Shot 同名。弓箭手改用弓和箭后观察到 3001005。装备选择现按编号区分。
-- 两条海盗路线的 Double Shot 原本发出 Burst Fire，Octopus 与 Homing Beacon 原本发出 Wrath of the Octopi 和 Bullseye。仅在独立角色副本中清除相关后续转职技能，四项均收到原编号。保留旧编号和测试前等级。
-- 火焰充能、隐身和超级变身之后分别收到 Charged Blow、Assassinate 和 Snatch。四次剑士试验仅收到斗气和普通攻击，不能推断已积累足够斗气。Barrage 在测试 NPC 清除变身冷却后仍只收到变身请求。
+- The Archer and Pirate share the same name for Double Shot. After switching the Archer to bow and arrow, issue 3001005 was observed. Equipment selection is now distinguished by number.
+- The Double Shot for the two pirate routes originally emitted Burst Fire, while Octopus and Homing Beacon originally emitted Wrath of the Octopi and Bullseye. Only the subsequent job advancement skills related to independent character dungeons were cleared. All four skills retained their original numbers. Old numbers and pre-test levels are preserved.
+- After Flame Charge, Invisibility, and Super Transformation, the corresponding actions received are Charged Blow, Assassinate, and Snatch. During four tests of a Swordsman, only Qi and normal attacks were received, and it cannot be inferred that sufficient Qi had been accumulated. Barrage received only transformation requests even after the NPC clearance test confirmed the transformation cooldown had ended.
 
-复测仅使用隔离测试服目录 `tools/bin/s8/release-retry/instance`。运行 `python3 tools/s8/retry.py --release`、`python3 tools/s8/condition_inputs.py`、`python3 tools/s8/fixture.py --release --extras`。首次输入已归档，修正装备后重生成须使用新目录。服务器日志保存为 release-retry/retry-server.log，浏览器日志保存为 probe-current.log。先在测试地图开启角色监控和 NPC，执行 `release-probes 0 69`。按 extras.json 中实际索引执行 `release-extra FIRST LAST`。新生成的索引随缺失项和预设变化。分别归档服务器日志与监控日志到 release-retry/retry/server.log 和 observed.log，执行 `python3 tools/s8/probe_report.py --release`、`python3 tools/s8/report.py` 和 `python3 tools/s8/verify_reports.py`。
+Regression testing is performed only on the isolated test instance directory `tools/bin/s8/release-retry/instance`. Run `python3 tools/s8/retry.py --release`, `python3 tools/s8/condition_inputs.py`, and `python3 tools/s8/fixture.py --release --extras`. The first input is archived. After equipment correction, new instances must be generated using a fresh directory. Server logs are saved as `release-retry/retry-server.log` and browser logs as `probe-current.log`. Begin by enabling character monitoring and NPC tracking on the test map, then execute `release-probes 0 69`. Execute `release-extra FIRST LAST` using the actual indices specified in `extras.json`. Newly generated indices reflect missing entries and preset changes. Archive the server logs and monitoring logs to `release-retry/retry/server.log` and `observed.log`, respectively. Then run `python3 tools/s8/probe_report.py --release`, `python3 tools/s8/report.py`, and `python3 tools/s8/verify_reports.py`.
 
-## T09 与 T11 服务恢复及重复切图
+## T09 and T11 service recovery and repeated map transitions
 
-`node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli --play --online --local-cosmic --recovery-trial` 保留首次断线并正常退出后的测试源。使用独立数据库副本，登录 S6Ui 后后台切出再恢复。以 GM 传送在 220010400 和 220010500 间完成三轮，最后回 220010300。服务端记录七次 WarpCommand，结束时数据库为 220010300、出生点 2。第一次传送到 220010500 的截图文件与前一张相同，已排除这份重复证据。传送不替代正常传送点测试。
+`node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli --play --online --local-cosmic --recovery-trial` retains the test source after preserving the first disconnection and normal exit. Uses a separate database replica. After logging into S6Ui, detaches from the background and restores. GM teleportation completes three rounds between 220010400 and 220010500, ending with a return to 220010300. The server logs seven WarpCommand entries. The database ends at 220010300 with spawn point 2. The screenshot for the first teleport to 220010500 matches the previous one, and this duplicate evidence has been excluded. Teleportation does not substitute normal teleportation point testing.
 
-主模块在首次切后台前采样的来宾堆为 89,632,064 字节，切图期间最高一次采样为 94,268,992 字节，回到原地图后为 88,643,840 字节。未见这段回放内持续增长。浏览器自动回放静音，只记录活动初期与异常音频窗口，尚无后台恢复后连续输出的完整证据。
+The guest heap sample from the main module before the first background switch is 89,632,064 bytes. The peak sample during map transition reaches 94,268,992 bytes. After returning to the original map, it drops to 88,643,840 bytes. No sustained growth is observed during the replay. Browser-based replay is muted. Only active initial and exception audio windows are recorded. No complete evidence of continuous output after background restoration is available.
 
-在地图内关闭本地 Cosmic，记录三次 8484 端口连接拒绝 10061、连接错误提示和退出码 0。重新启动同一服务端后在交互终端输入 `reopen`，同源新标签命中 17 份 WZ，重新登录频道 2 并回到原地图，返回登录界面正常退出。两次启动分别完成 502 和 114 次扫描。这是服务恢复后重开，不代表原连接自动恢复。首帧与进图从 20.70 / 13.45 秒变为 9.23 / 8.46 秒。作为恢复专项样本，不混入性能基线。详见 recovery-current。
+Shutting down local Cosmic while the character was in a map produced three connection refusals on port 8484 with error 10061, a connection error dialog and exit code 0. After restarting the same server, entering `reopen` in the interactive terminal opened a new same-origin tab with cache hits for all 17 WZ files. The character logged back into channel 2, returned to the original map, went back to the login screen and exited normally. The two launches completed 502 and 114 scans respectively. The test demonstrates reopening after service recovery. Automatic recovery of an existing connection remains unverified. First frame / map entry times changed from 20.70 / 13.45 s to 9.23 / 8.46 s. The performance baseline excludes this recovery sample. See recovery-current.
 
-## T10 资源恢复
+## T10 resource recovery
 
-运行 `node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli --resource-trial`。全新 Chrome 配置中通过 14 项检查。空缓存和删除 Base.wz 后均能定位缺失文件。重复、截断、初始化包版本错配和内容损坏均被拒绝。无效选择未覆盖有效缓存。仅修改测试副本 Base.wz 的一个头部注释字节，确认显式选择优先、同源重开保留修改、参考检查拒绝该副本。这个试验只验证自定义资源的导入和缓存行为，未加载修改过的游戏内容。
+Run `node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli --resource-trial`. All 14 checks pass in a fresh Chrome configuration. Missing files are detected under empty cache and after deletion of Base.wz. Repeated, truncated, version-mismatched, and corrupted package inputs are rejected. Invalid selections do not override valid cached entries. Modifying a single header byte in a test copy of Base.wz confirms explicit selection precedence, reopening the same origin preserves modifications, and reference validation rejects the modified copy. This test only validates custom resource import and caching behavior. Modified game content is not loaded.
 
-恢复原文件只重导一份 WZ。随后诊断和实际来宾阶段均命中 17 个参考 WZ，未缓存 EXE。进入预期的离线连接错误路径后正常退出。测试使用独立临时浏览器目录，不操作用户站点数据。证据见 resource-offline 的 resource_checks 与 recovery_stats。
+Restore original file by re-importing a single WZ. Both diagnosis and actual guest phases matched 17 reference WZ files, with no EXE cached. After entering the expected offline connection error path, the process exited normally. Testing used an isolated temporary browser directory and did not modify user site data. Evidence is found in resource-offline's resource_checks and recovery_stats.
 
-## 执行区版本与写入监测
+## Executable memory versions and write monitoring
 
-用 `tools/s8/build.sh --guard-build` 生成独立诊断模块。运行 `node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli --guard-build` 可复测离线路径。诊断版体积和耗时不纳入首发性能预算。运行 `python3 tools/s8/report.py` 时需要保留生成源码、Ninja 命令、符号表和原始日志。
+Generate a standalone diagnostic module using `tools/s8/build.sh --guard-build`. Re-test offline paths with `node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli --guard-build`. The diagnostic build's size and duration are excluded from the initial performance budget. When running `python3 tools/s8/report.py`, retain the generated source code, Ninja commands, symbol tables, and original logs.
 
-- 从编译命令追溯生成翻译单元及包含片段，共 1,166 个文件。对参考 EXE 和 13 个 DLL 重建 PE32 执行区，应用 76,289 处 HIGHLOW 重定位。2,931,870 处常规检查、25,219 处热点检查和 17,593 处合并检查的字节均匹配。统计含重复位置，不计手写替代逻辑。见 [模块报告](../reports/module-closure.json) 的 code_versions。
-- 诊断版完成导入绑定后、DLL 入口运行前，对 15 个执行区计算 SHA-256。报告逐项核对地址、长度和摘要。链接后对 Wasm 标量、原子、批量和 SIMD 存储加入写前检查。第一次运行捕获了加载器在 DLL 首次挂接时对整个映像的恢复。现在只有已登记模块的源、目的和长度同时匹配且执行字节逐字节相同的复制才可覆盖执行区。临时写入后还原、错误来源、长度或内容均有拒绝测试。
-- 基础 guard 仅覆盖启用后的 Wasm 指令。JavaScript 的额外监测范围见下文。另以独立重编译核对对象与已测构建的对应关系。诊断版和首发候选的哈希不同，禁止跨构建补填零值。退出时的函数表绑定也不能证明每次调用均走相同分支。
+- Traced translation units and included fragments from build commands, totaling 1,166 files. Reconstructed PE32 execution sections for the reference EXE and 13 DLLs, applying 76,289 HIGHLOW relocations. All 2,931,870 regular checks, 25,219 hot-spot checks, and 17,593 merged checks showed byte-level matches. Statistics include duplicate locations. Handwritten alternative logic is excluded. See [module report](../reports/module-closure.json) for code_versions.
+- After the diagnostic build completes import binding and prior to DLL entry point execution, compute SHA-256 for 15 executable regions. Report per-item verification of address, length, and digest. Post-link, add write-before-checks to Wasm scalar, atomic, batch, and SIMD storage. On first run, capture the loader's full image recovery upon initial DLL attachment. Only copies of executable regions are permitted when source, destination, and length of registered modules match exactly and execution bytes are bitwise identical. Temporary writes are reverted, and tests reject any discrepancies in origin, length, or content.
+- The base guard covers only Wasm instructions executed after activation. See below for additional JavaScript monitoring. An independent recompilation checks that the object files correspond to the tested build. The diagnostic build and initial release candidate have different hashes. Never fill missing counts with zeros from another build. Function table bindings at exit cannot prove that every call followed the same branch.
 
-### 静态地址与独立重编译
+### Static addresses and independent recompilation
 
-[模块报告](../reports/module-closure.json) 中 code_versions.dispatch 按模块列出 117,467 个编译入口和 335,787 个返回点。检查每个地址的唯一执行区、排列顺序、入口与处理函数编号，以及 13 个 DLL 的分派地址、函数、返回表、模块范围和注册数量。负例覆盖末端越界、重复地址、入口与函数错配。这一结果不表示每个地址都实际执行过。
+The [module report](../reports/module-closure.json) lists 117,467 compiled entry points and 335,787 return sites by module in code_versions.dispatch. Checks cover unique executable region membership for each address, ordering, entry and handler IDs, and the dispatch addresses, functions, return tables, module bounds and registration counts for 13 DLLs. Negative cases cover out-of-bounds end addresses, duplicate addresses and mismatched entries and functions. These checks do not establish that every address ran.
 
-code_versions.reproduction 记录从本地生成输入重编译的结果。两个配置各 1,024 个编译单元，公共对象只编译一次。其中 913 个生成单元的依赖文件覆盖全部 1,166 份被检查的源码和包含片段。两个配置的 startup.cpp 和 import-policy.cpp 编译参数不同。首次诊断版重链失败，发现 s7_loader.cpp 的命令虽然相同，CMake 在打开写入监测时还会追加摘要函数。重建该生成文件后重新链接，三份不同对象均独立留档。
+code_versions.reproduction records the recompiled input generated locally. Each configuration comprises 1,024 compilation units, with shared objects compiled once. Dependency files for 913 generated units cover all 1,166 source files and included fragments checked. The startup.cpp and import-policy.cpp compilation parameters differ between the two configurations. Initial diagnosis build linking fails, revealing that although the s7_loader.cpp command is identical, CMake appends a digest function when opening write monitoring. After rebuilding the generated file and relinking, three distinct object files are independently archived.
 
-| 产物 | 与实际回放的 SHA-256 对照 |
+| Artifact | SHA-256 comparison with the replay |
 |---|---|
-| 普通候选 | `cff1fb83800f` 一致 |
-| 诊断版，插桩前 | `33a0be314b43` 一致 |
-| 诊断版，再次执行写前插桩后 | `35003fdc90cd` 一致 |
+| Standard candidate | `cff1fb83800f` matches |
+| Diagnostic build before instrumentation | `33a0be314b43` matches |
+| Diagnostic build after repeating pre-write instrumentation | `35003fdc90cd` matches |
 
-**尚未实现确定性构建。** 首轮普通候选的哈希为 `9ac8eb6d644e`。光栅化文件追加 9 次独立编译，6 次生成 `af613fa11eb4` 对象，3 次生成 `f24dd2cb7e41` 对象。对每一种对象均分别链接两个配置。后者复现上表产物，前者在普通版和插桩前诊断版中均只发现 d9_raster_draw 的函数体字节不同。未认定两种机器码行为等价。JS 和符号表也分别对照了已测版本。这是同一台机器和 SDK 上从生成源码到二进制的对照，不保证上游重新生成输入也得到相同结果。
+**Deterministic builds are not yet implemented.** The hash of the first regular candidate is `9ac8eb6d644e`. The rasterization file underwent 9 independent compilations, generating 6 instances of `af613fa11eb4` objects and 3 instances of `f24dd2cb7e41` objects. For each object type, two configurations were linked. The second configuration reproduced the results in the previous table. The first configuration showed only a difference in the bytecode of the `d9_raster_draw` function between the regular and pre-diagnostic versions. The two machine code behaviors are not deemed equivalent. The JS and symbol tables were also cross-verified against previously tested versions. This is a side-by-side comparison conducted on the same machine and SDK, from source code generation to binary output. Upstream re-generation of inputs does not guarantee identical results.
 
-在保留原始命令和生成目录的本机，归档旧的 tools/bin/s8/provenance 后依次运行 `python3 tools/s8/reproduce.py`、`python3 tools/s8/object_evidence.py` 和 `python3 tools/s8/report.py`。执行前核对锁定的 Ninja 命令摘要，工作目录必须是新目录。若没有复现已测二进制则拒绝生成证明。离线报告校验不需要全部本地产物。
+At the native location retaining original commands and directory structure, archive the old tools/bin/s8/provenance before sequentially running `python3 tools/s8/reproduce.py`, `python3 tools/s8/object_evidence.py`, and `python3 tools/s8/report.py`. Prior to execution, verify the locked Ninja command summary. The working directory must be a new directory. If no reproducible binary is available, generate proof is rejected. Offline report validation does not require all native artifacts.
 
-### JavaScript 写入检查
+### JavaScript write checks
 
-用 `node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli --guard-build --js-guard` 运行离线验证。在线测试另加 `--online --play --local-cosmic`。只为本机测试修改内存中的两份脚本，磁盘上的构建产物不变。guard-js.sha256 固定变换后的脚本。通过 Wasm 元素段和符号表定位槽位 2859 的 s8_write_address。执行区启用后，对覆盖整个当前内存的范围调用检查函数，要求发生 Wasm 陷阱，不执行实际写入。另行检查音频线程使用的 12 字节状态区。Node 测试用合成模块核对单字节、双字节、四字节和八字节的边界。
+For offline verification, run `node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli --guard-build --js-guard`. For online testing, add `--online --play --local-cosmic`. The local test changes two scripts in memory only, leaving build artifacts on disk intact. The file guard-js.sha256 pins the transformed scripts. Locate s8_write_address at slot 2859 using the Wasm element section and symbol table. Once executable regions are active, call the checker on a range covering all current memory. Require a Wasm trap without performing an actual write. Check the audio thread's 12-byte state region separately. Node tests use synthetic modules to verify boundaries for one-, two-, four- and eight-byte accesses.
 
-| 运行 | 实际观察 |
+| Run | Observed behavior |
 |---|---|
-| guard-js2-offline | 第一次预检时音频地址尚未初始化，已修正并重跑。预检和实际启动均通过，后者在预期的连接失败路径退出。主游戏 Worker 在启用后记录 3,243 次标量写前检查。 |
-| guard-js-play | 本地副本进图，悬停三件装备，切换 2→1→2 频道后返回登录界面并正常退出。142 次全区扫描，457,311 次标量检查，28,728 次文件读取、111 次接收或探测、91 次输入、1,814 次暂存画面复制和 7 次直接 GPU 回读的范围检查。 |
+| guard-js2-offline | During the first pre-check, the audio address was not initialized. This has been corrected and the test rerun. Both pre-check and actual startup passed, with the latter exiting on the expected connection failure path. The main game Worker recorded 3,243 scalar write pre-checks prior to enabling. |
+| guard-js-play | Local copy enters map, hovers over three items, switches between channel 2→1→2, returns to login interface, and exits normally. 142 full-zone scans, 457,311 scalar checks, 28,728 file reads, 111 receptions or probes, 91 inputs, 1,814 temporary frame copies, and 7 direct GPU readbacks for range validation. |
 
-只在已核对的 Emscripten 版本标记了 94 个标量写入点和 12 个批量或间接入口。检查覆盖的是可能写入的范围，统计不代表实际写入字节数。脚本也用于 pthread，但退出汇总只计主游戏 Worker。音频状态和异步图形回读在交给其他线程前核对范围。这两轮没有命中属性缓存热读，后续同源对照已补测。不能从这两轮推断所有共享内存别名都已覆盖，也不向普通候选构建补填零值。
+Only verified Emscripten versions with 94 scalar write points and 12 batch or indirect entry points were checked. Coverage analysis covers potential write ranges, and statistics do not represent actual bytes written. The script also handles pthreads, but exit summaries count only the main game Worker. Audio state and asynchronous graphics readbacks are validated before being passed to other threads. Neither of the two rounds hit property cache hot reads. Subsequent same-origin comparisons have been added. It is not possible to infer that all shared memory aliasing cases have been covered, nor are zero values injected into ordinary candidate builds.
 
-用 `node --test tools/s8/aliases.test.mjs` 对共享内存视图前后各保留 64 字节，逐字节比较整块缓冲区与预期结果。五项测试通过。音频读指针跨 32 位回绕只更新首个状态字。网络发送和错误返回不改来宾内存，peek 和 recv 只写返回长度。WORKERFS 在文件末尾缩短写入，属性缓存拒绝超出已记录范围的读取。图形提交在 Present 时只写暂存区，同步回读时只写 960,000 字节目标区。测试使用实际 Web 适配器和模拟设备、网络代理、OPFS，未验证并发交错或所有运行时别名。
+Use `node --test tools/s8/aliases.test.mjs` to compare each byte of the entire buffer against expected results, with 64 bytes reserved before and after shared memory views. Five tests pass. The audio read pointer performs 32-bit wraparound, updating only the first status word. Network sends and error returns do not modify guest memory. Peek and recv write only the return length. WORKERFS shortens writes at file end. Attribute caching rejects reads beyond recorded scope. Graphics submission writes only to the staging area at Present time, and during sync read-back, writes only 960,000 bytes to the target area. Tests use real web adapters and simulated devices, network proxies, OPFS. Concurrency interleaving or all runtime aliasing is unverified.
 
-### UTF-8 写入长度修正
+### UTF-8 write length correction
 
-旧诊断脚本依赖生成的 lengthBytesUTF8。未配对的高代理项后接汉字时，该函数把二者当作一对，连终止符只计 5 字节，实际 stringToUTF8Array 写入 7 字节。这是诊断覆盖缺口。未发现该字符串曾出现在游戏会话中，也没有证据表明它导致过执行区写入。
+The old diagnostic script relied on the generated lengthBytesUTF8 function. When an unpaired high surrogate precedes a Chinese character, the function treats them as a pair and counts only 5 bytes including the terminator. In fact, stringToUTF8Array writes 7 bytes. This leaves a gap in diagnostic coverage. There is no evidence that the string appeared in a game session or caused a write to an executable region.
 
-[新版写前检查](../tools/s8/host-writes.mjs) 按实际写入函数的 codePointAt 规则累计完整字符与终止符，不改游戏输出。第一次离线预检因拒绝 Emscripten 传入的 Infinity 而停在实例化后，已允许该值并加入回归。[测试](../tools/s8/utf8-guard.test.mjs) 在有本地诊断构建时从插桩脚本提取实际编码器，在共享缓冲区核对 101 个输入和 13 个容量的组合，并另测 Infinity、越界拒绝和压缩还原。没有生成文件时只运行独立对照，提取测试显示跳过。
+[New version pre-check](../tools/s8/host-writes.mjs) Accumulates complete characters and terminators according to the actual codePointAt rule of written functions, without altering game output. The first offline pre-check stalled after instantiation due to rejection of Infinity passed by Emscripten. This value is now permitted and included in regression tests. [Testing](../tools/s8/utf8-guard.test.mjs) Extracts the actual encoder from instrumentation scripts when a local diagnostic build is available, then validates 101 input and 13 capacity combinations against a shared buffer. Additional tests include Infinity, out-of-bounds rejection, and compression recovery. When no file is generated, only independent controls are run. Test extraction shows skips.
 
-运行 `node tools/s7/serve.mjs --test --strict-aot --current-guard --handler-audit --js-guard --image-pack --brotli`。修订后的胶水脚本 d36b052ffae5 在 Chrome 离线预检和正式启动各记录 15 个执行区。主 Worker 记录 22 次 UTF-8 范围检查，触发预期的连接失败提示后退出码为 0。见模块报告 utf8_trial。旧脚本 dcf830df53bb 对应的在线会话保留原身份，通过 recorded-host-writes.mjs 和 recorded-guard-js.sha256 复核，不能用作本次修订的在线回归。
+Run `node tools/s7/serve.mjs --test --strict-aot --current-guard --handler-audit --js-guard --image-pack --brotli`. The revised glue script d36b052ffae5 records 15 executable regions in both Chrome offline preflight and full startup. The main Worker logs 22 UTF-8 range checks, triggers the expected connection failure prompt, and exits with code 0. See module report utf8_trial. The previous script dcf830df53bb maintains its original session identity and passes validation via recorded-host-writes.mjs and recorded-guard-js.sha256. It is not suitable for online regression testing of the current revision.
 
-另用修订脚本在隔离服冷启动并重登，详见 utf8_game。角色从玩具城进入，首次动画帧、可辨认图案、双击选角至首图依次为 32.319、33.785、31.971 秒。依次查看弓箭和弩箭提示，打开管理员对话框，点击确定，换频道 1→2→1，退出重登频道 1 并回到玩具城。到达截图未见残留对话框。客户端端口与服务端四次频道记录一致。退出码 0，217 次扫描、15 个执行区、338 个接口名称、158,941,091 次调用。写入检查中含 22 次 UTF-8 检查。未观察到 451 个已知占位与回退点被调用。此轮没有重新测试战斗、切图或全部技能，未将缺失计数视作零。
+Use a revised script to isolate guest cold start and re-login, see details in utf8_game. Character enters from Ludibrium. First animation frame, recognizable pattern, and double-click character selection to first map occur at 32.319, 33.785, and 31.971 seconds respectively. Successively inspect bow and crossbow hints, open admin dialog box, click confirm, switch channel 1→2→1, exit and re-login to channel 1, then return to Ludibrium. Upon arrival, screenshot shows no residual dialog box. Client and server port records for four channel transitions are consistent. Exit code 0, 217 scans, 15 executable regions, 338 interface names, 158,941,091 calls. Write-check includes 22 UTF-8 checks. No 451 known placeholders or fallback points observed being invoked. This round does not include retesting combat, map transition, or all skills. Missing counts are not treated as zero.
 
-### 诊断脚本的语法树核对
+### Syntax tree checks for diagnostic scripts
 
-[独立检查](../tools/s8/heap-audit.mjs) 用 Emscripten 工具链自带的 Acorn 8.16.0 解析处理函数诊断版实际提供的胶水脚本。重新生成插入检查后的脚本，对照 Chrome 两轮启动的脚本哈希和函数表槽 2859。运行 `node tools/s8/heap-audit.mjs 2859` 可查看行号。结果见 [模块报告](../reports/module-closure.json) 的 `heap_audit`。
+[Independent verification](../tools/s8/heap-audit.mjs) uses Acorn 8.16.0 from the Emscripten toolchain to parse and analyze the actual glue script provided in the diagnostic version. Regenerate the script with inserted checks, then compare against the script hashes and function table slot 2859 from Chrome's two-round startup. Run `node tools/s8/heap-audit.mjs 2859` to view line numbers. Results are shown in the `heap_audit` section of the [module report](../reports/module-closure.json).
 
-- 除声明与内存视图初始化，155 处 HEAP 标识符引用中有 94 处标量写入、36 处直接读取和 25 处其他用途。按视图核对写入宽度，记录 12 类批量或间接入口的范围参数和网络、图形回读条件。
-- 在内存中的脚本副本分别加入直接赋值、自增、新别名和批量写入，或改动缓存长度、图形条件、网络条件和原子写入宽度。另核对 10 个共享内存视图的类型与来源、四处显式属性访问，加入缓冲区外传、内存外传、导出视图外传、错误宽度与替换视图。共 13 项变体均被拒绝。
-- 这个统计针对固定版本的语法位置。它没有完整追踪对象属性、参数转交、异步回调和其他线程中的别名，也不证明运行时执行页写入次数为零。
+- Except for declarations and memory view initialization, at 155, 94 scalar writes, 36 direct reads, and 25 other usages are referenced in HEAP identifier references. Upon view validation, write widths are logged for 12 classes of batch or indirect entry point range parameters, along with network and graphics readback conditions.
+- Script copies in memory are modified with direct assignment, increment operations, new aliases, and batch writes, or with changes to cache length, graphical conditions, network conditions, and atomic write width. Additionally, the types and origins of 10 shared memory views are verified, along with four explicit attribute accesses, and buffer overflow, memory overflow, export view overflow, error width, and view replacement are introduced. All 13 variants are rejected.
+- This statistic pertains to fixed-version grammar locations. It does not fully track object property changes, parameter passing, asynchronous callbacks, or aliasing across threads, nor does it prove zero runtime page write operations.
 
-### 同源属性缓存与写入检查
+### Same-origin property cache and write checks
 
-[模块报告](../reports/module-closure.json) 的 cache_trial 使用诊断 Wasm 35003fdc90cd 和新版输入脚本。启动专用本机 Cosmic 后，在仓库根目录运行以下命令。冷启动进入频道 1，返回登录界面并点击 Quit。收到 S8_CACHE_COLD 后在控制台输入 reload，重复进图与退出。第一次连接频道和正常退出均成功才会保留同一临时站点。
+The [module report](../reports/module-closure.json) records cache_trial with diagnostic Wasm 35003fdc90cd and the updated input script. Start a dedicated local Cosmic instance and run the following command from the repository root. On cold start, enter channel 1, return to login and click Quit. When S8_CACHE_COLD appears, type reload in the console and repeat map entry and exit. The temporary site stays open only if the first channel connection and normal exit both succeed.
 
 ```sh
 node tools/s7/serve.mjs --test --strict-aot --guard-build --js-guard --cache-pair --image-pack --brotli --play --online --local-cosmic
 ```
 
-| 指标 | 冷启动 | 同源热启动 |
+| Metric | Cold start | Same-origin warm start |
 |---|---:|---:|
-| WZ 导入 / 命中 | 17 / 0 | 0 / 17 |
-| 初始属性缓存字节 | 0 | 16,035,994 |
-| 导航至动画首帧 | 32.83 秒 | 14.92 秒 |
-| 双击角色至首图 | 31.24 秒 | 17.56 秒 |
-| 主游戏 Worker 属性缓存写入范围检查 | 0 | 492 |
-| 全区扫描 | 69 | 96 |
-| 旧版纹理占位实现命中 | 27,367 | 29,340 |
+| WZ imports / hits | 17 / 0 | 0 / 17 |
+| Initial property cache size in bytes | 0 | 16,035,994 |
+| Navigation to first animation frame | 32.83 s | 14.92 s |
+| Character double-click to first map frame | 31.24 s | 17.56 s |
+| Main game Worker property cache write range validation | 0 | 492 |
+| Full scans | 69 | 96 |
+| Calls to previous texture stubs | 27,367 | 29,340 |
 
-热启动索引包含 340,376 行。技能加载结束时累计命中 251,021 次，未命中 7 次。任务加载结束时累计命中 379,119 次，未命中 49 次。两次均记录 15 个执行区，版本与既有诊断回放相符，退出接口签名也一致。这只证明本次主游戏 Worker 实际经过了属性缓存写入检查。共享内存别名、各线程和执行时版本仍需核对。
+The warm start index contains 340,376 lines. At the end of skill loading, there are 251,021 hits and 7 misses. At the end of quest loading, there are 379,119 hits and 49 misses. Both record 15 executable regions, matching the existing diagnostic replay in version and exit interface signature. This confirms that the main game Worker actually passed the property cache write validation. Shared memory aliasing, per-thread, and runtime versioning still require verification.
 
-该诊断二进制仍包含旧纹理占位实现，所以两轮严格验收均失败。结果单列，未合并进原 13 次启动的计数。每种条件只有一次样本，且诊断构建带额外检查，不作为发布版性能估计。另有一次预跑在正常退出后关闭站点，未参与同源比较。
+The diagnostic binary still contains legacy texture placeholder implementations, resulting in both strict acceptance tests failing. Results are listed separately and not aggregated into the original 13-start count. Each condition has only one sample, and the diagnostic build includes additional checks, thus not considered for release performance estimation. Additionally, one pre-run was terminated normally after completion and excluded from the same-origin comparison.
 
-### 合并修复后的写入诊断
+### Write diagnostics after integrating the fixes
 
-在仓库根目录运行 `sh tools/s8/current-guard.sh`，将构建和检查结果写入独立的 current-guard 目录。对照上一节的回放命令，将 `--guard-build` 改为 `--current-guard` 并保留 `--js-guard`。旧版日志继续对应原来的 Wasm。
+Run `sh tools/s8/current-guard.sh` from the root of the repository directory, writing build and check results into a separate current-guard directory. Compare with the replay command in the previous section, replace `--guard-build` with `--current-guard` and retain `--js-guard`. Legacy logs continue to correspond to the original Wasm.
 
-新版诊断 Wasm 为 c768b3f1d83e。与 sound 构建对照，只有 startup.cpp 和 import-policy.cpp 增加写入检查编译开关，生成的加载器增加执行区摘要。D3D8、D3D9 和 DirectSound 三个目标文件逐字节一致。与独立复现的旧诊断版相比，1,024 个目标文件有 1,019 个相同，其余五个为上述三个后端、混音器和光栅化器。混音器和光栅化器的生成源码相同，目标文件存在差异，未认定两者行为等价。
+The new diagnostic Wasm is c768b3f1d83e. Relative to the sound build, only startup.cpp and import-policy.cpp gained write-check compiler flags. The generated loader adds an executable region digest. The D3D8, D3D9 and DirectSound object files are byte-identical. Against an independent reproduction of the previous diagnostic build, 1,019 of 1,024 object files matched. The exceptions were the three backends above, the mixer and the rasterizer. The mixer and rasterizer had identical generated sources but different object files, so behavioral equivalence remains unproven.
 
-先运行 `python3 tools/s8/rebuild_backends.py`，再运行 `python3 tools/s8/relink_current.py`。第一步对五个变化的对象独立编译。光栅化器保留五次结果，其中三次匹配新版，两次匹配旧版。第二步从原来独立编译的对象目录取出其余 1,019 个相同文件，与匹配的五个独立编译结果重新链接并插入写入检查。原始和插桩后的 Wasm、JS、符号表及写入检查清单逐字节一致。需要保留原有 provenance 目录，输出到新建的 current-guard/backend-check 和 current-guard/reproduced 目录。
+First run `python3 tools/s8/rebuild_backends.py`, then run `python3 tools/s8/relink_current.py`. Step one independently compiles five modified objects. The rasterizer retains five outputs, three of which match the new version and two match the old version. Step two extracts the remaining 1,019 identical files from the original independently compiled object directory, relinks them with the five independently compiled results, and inserts write-checking. The original and instrumented Wasm, JS, symbol tables, and write-checking manifests are byte-for-byte identical. The original provenance directory must be preserved, and outputs are written to newly created directories: `current-guard/backend-check` and `current-guard/reproduced`.
 
-[模块报告](../reports/module-closure.json) 中 current_guard_trial 记录本轮两次启动。使用独立本机 Cosmic 和无头 Chrome，冷启动从空站点开始，退出并保留同一站点后再次进图。两轮均连接 8484 → 7575 → 8484 后正常退出。15 个执行区的启动摘要和 337 个退出接口的参数个数、主处理函数和 14 个并行处理函数的符号及槽位均已与旧版对应记录核对。
+The current_guard_trial entry in the [module report](../reports/module-closure.json) logs two startup instances during this round. Using a standalone Cosmic and headless Chrome instance, cold starts begin from an empty site, exit, retain the same site, and re-enter the map. Both runs successfully complete the sequence 8484 → 7575 → 8484 before normal termination. Summary data for 15 executable regions, parameter counts, main handling functions, and 14 parallel function symbols and slots for 337 exit interfaces have been cross-verified against the corresponding records from the previous version.
 
-| 实测 | 冷启动 | 同源热启动 |
+| Measured | Cold start | Same-origin warm start |
 |---|---:|---:|
-| 导航至动画首帧 | 30.72 秒 | 14.27 秒 |
-| 双击角色至首图 | 29.77 秒 | 16.42 秒 |
-| 写入属性缓存读取目标前的范围检查 | 0 | 492 |
-| 全区扫描 | 81 | 81 |
-| 接口调用 | 68,081,959 | 61,434,406 |
-| AddDirtyRect 调用 | 28,020 | 28,320 |
+| Navigation to first animation frame | 30.72 s | 14.27 s |
+| Character double-click to first map frame | 29.77 s | 16.42 s |
+| Bounds check before writing to the property cache read destination | 0 | 492 |
+| Full scans | 81 | 81 |
+| Interface calls | 68,081,959 | 61,434,406 |
+| AddDirtyRect calls | 28,020 | 28,320 |
 
-已核对三个生成的 DirectX 单元和七个 SDK 单元中的 DX_STUB、D9_STUB、RES_STUB、FX_STUB，列出 444 个显式占位处理函数。两轮退出时的主函数和并行函数绑定均未发现上述名称。新版 AddDirtyRect 已走共享的纹理实现，接口计数不能证明每次返回成功。旧版占位失败记录继续保留。手写占位、间接调用与执行过程中绑定变化没有完整计数。未解释的执行页写入、过期预编译块和无映射代码版本仍待验。两轮严格验收均为待验，单次诊断样本不纳入首发性能预算。
+The audit of DX_STUB, D9_STUB, RES_STUB and FX_STUB in three generated DirectX units and seven SDK units identified 444 explicit stub handlers. Neither run showed those names among the primary or parallel function bindings at exit. AddDirtyRect now uses the shared texture implementation. Interface counts cannot prove every call succeeded. The earlier stub failures remain on record. Counts are incomplete for handwritten stubs, indirect calls and binding changes during execution. Unexplained executable page writes, stale precompiled blocks and unmapped code versions still require verification. Strict acceptance is pending for both runs. The initial release performance budget excludes these individual diagnostic samples.
 
-### 独立核对 Wasm 写入
+### Independent verification of Wasm writes
 
-运行 `python3 tools/s8/store_audit.py`。它从符号表确认两个检查函数编号，使用 Emscripten 同一工具链的 LLVM objdump 解码最终的 Wasm，不调用插桩器的指令解析逻辑。[流式检查器](../tools/s8/store-audit.cpp) 保留前七条指令，核对写入之前的局部变量保存与读取、检查函数编号、地址偏移及写入宽度。对批量复制核对源地址和长度变量，对原子比较交换核对两个操作数的顺序。模块报告 handler_trial.llvm_stores 记录工具和二进制摘要。
+Run `python3 tools/s8/store_audit.py`. It verifies two check function indices from the symbol table, uses Emscripten's same toolchain LLVM objdump to decode the final Wasm without invoking the instrumentation-based instruction parsing logic. The [streaming checker](../tools/s8/store-audit.cpp) retains the first seven instructions, verifying local variable save and load before write, function index checks, address offsets, and write width. For bulk copy operations, it validates source address and length variables. For atomic compare-and-swap, it checks operand order. The module reports handler_trial.llvm_stores, recording tool and binary digests.
 
-`node --test tools/s8/write-guard.test.mjs` 另以半开区间为参照，覆盖四个保护范围的八个端点。每个端点取九个起始位置、九种长度、三种偏移的写入检查和一次复制检查，共 2,592 组，另测零长保护区与地址溢出拒绝。该测试使用独立小模块。静态检查统计指令位置，不能推算运行时执行次数，不能覆盖 JavaScript 绕过 Wasm 发起的写入或证实多线程间没有竞争。
+`node --test tools/s8/write-guard.test.mjs` also uses a half-open interval as reference, covering eight endpoints of four protection regions. Each endpoint undergoes nine starting positions, nine lengths, three offsets for write checks, and one copy check, totaling 2,592 test cases. Additional tests are performed on zero-length protected regions and address overflow rejections. This test employs a standalone module. Static analysis tracks instruction locations but cannot infer runtime execution counts, cannot detect JavaScript bypassing Wasm-initiated writes, nor can it verify the absence of race conditions between threads.
 
-在 `0767bcae7045` 上，LLVM 23.0.0git 完整反汇编和检查通过。共核对 12,940,964 处写入，包括 12,935,215 处标量、1,208 处原子、1,905 处批量、2,636 处 SIMD，四项与插桩清单一致。
+On commit `0767bcae7045`, LLVM 23.0.0git passed full disassembly and verification. A total of 12,940,964 writes were inspected, including 12,935,215 scalar, 1,208 atomic, 1,905 batch, and 2,636 SIMD operations. All four categories aligned with the instrumentation checklist.
 
-### 音频共享缓冲区并发测试
+### Shared audio buffer concurrency tests
 
-运行 `node --test tools/s8/audio-ring.test.mjs`。测试将实际 Wasm 音频输出线程与 web/audio.js 连接，在 Node 中模拟 AudioWorklet 的调用环境。读写指针从 0xffffffc0 开始，填满 2,048 帧后暂停生产，消费完再额外请求 128 帧。该次输出为静音，读指针不动，缺口计数增加一次。暂停期间逐字节核对写指针、激活标志和整个采样区。恢复后先等待至少 1,024 帧，再连续取 512 批，每批 128 帧。两段合计 67,584 帧，左右声道逐样本核对通过。消费端按可用数量驱动，未测量实际声卡、浏览器调度延迟或实时断流率。
+Run `node --test tools/s8/audio-ring.test.mjs`. The test connects the actual Wasm audio output thread with web/audio.js and simulates an AudioWorklet invocation environment in Node.js. Read and write pointers start at 0xffffffc0. Production pauses after filling 2,048 frames, then requests an additional 128 frames upon consumption completion. This output is silent, the read pointer remains unchanged, and the gap counter increments once. During pause, byte-by-byte verification of the write pointer, activation flag, and entire sample buffer occurs. After resumption, at least 1,024 frames are waited before sequentially consuming 512 batches, each of 128 frames. Total frames processed: 67,584, with left and right channel samples verified sample-by-sample. The consumer drives consumption based on available data, with no measurement of actual sound card performance, browser scheduling latency, or real-time dropout rates.
 
-### 处理函数入口计数
+### Handler entry counts
 
-在已核对的 sound 和 current-guard 构建及对象来源记录就位后，执行 [tools/s8/handler-build.sh](../tools/s8/handler-build.sh)。已有诊断输出请先归档。独立诊断版 `0767bcae7045` 使用 [插桩脚本](../tools/s8/handler_build.py) 展开预处理宏，在 15 个单元中插入 64 位原子计数。每个目标定义或回退分支必须恰好找到一处。复用其余 1,009 个对象，重新链接后执行写入检查、打包和链接审计。在原诊断回放选项上追加 `--handler-audit`。生成的源码、对象和处理函数编号由 [模块清单](../reports/module-closure.json) 的 handler_trial 记录摘要或对应关系。
+After verifying the sound and current-guard builds and object source records, execute [tools/s8/handler-build.sh](../tools/s8/handler-build.sh). Archive existing diagnostic output prior to proceeding. The standalone diagnostic build `0767bcae7045` expands preprocessing macros via the [instrumentation script](../tools/s8/handler_build.py), inserting 64-bit atomic counters into 15 units. Each target definition or fallback branch must locate exactly one instance. Reuse the remaining 1,009 objects, relink, and perform write-check, packaging, and linking audits. Append `--handler-audit` to the original diagnostic replay options. Generated source code, object files, and handler function indices are derived from the handler_trial summary or mapping in the [module list](../reports/module-closure.json).
 
-本轮统计 444 个显式占位定义、5 个通用或手写函数、鼠标枚举和未实现导入两个回退分支。另用 5 个纹理和声音函数对照实际接口分派次数，分别记录两个受限平台接口的调用与参数分组。退出报告只输出正数及总槽数，校验时允许 Chrome 控制台消息乱序，拒绝重复槽、越界槽、缺失结束标记与对照计数不一致。只有本次固定构建和回放适用。
+This round reports 444 explicit placeholder definitions, 5 generic or hand-written functions, mouse enumeration, and two fallback branches for unimplemented imports. Additionally, 5 texture and sound function calls were cross-verified against actual interface dispatch counts, logging invocation and parameter grouping for two constrained platform interfaces. The exit report outputs only positive values and total slot counts. Console message ordering is tolerated during validation, but duplicate slots, out-of-bounds slots, missing end markers, and mismatched counter counts are rejected. Valid only for this pinned build and replay.
 
-| Chrome 隔离服进图后退出 | 冷启动 | 同源热启动 |
+| Chrome map entry and exit on the isolated server | Cold start | Same-origin warm start |
 |---|---:|---:|
-| 接口分派总数 | 69,537,121 | 70,804,454 |
-| 上述 451 个占位或回退点命中 | 0 | 0 |
-| D3D8、D3D9 AddDirtyRect 各自调用 | 28,284 | 28,948 |
+| Total interface dispatches | 69,537,121 | 70,804,454 |
+| Hits on the 451 stubs or fallbacks above | 0 | 0 |
+| D3D8 and D3D9 each invoke AddDirtyRect. | 28,284 | 28,948 |
 | DirectSound GetCurrentPosition | 38,197 | 36,113 |
-| DirectSound Lock、Unlock 各自调用 | 11,204 | 10,307 |
+| DirectSound Lock and Unlock each invoke their respective calls. | 11,204 | 10,307 |
 
-两轮都观察到一次进程快照请求（标志低四位为 2）及 228 次 NetBIOS 请求（命令字节 0x32 和 0x33 各 113 次，0x37 两次）。平台仍返回拒绝访问和适配器不可用。计数仅核对进入函数的次数，不能证明返回语义等价。未覆盖的手写替代实现、并发时序和其他场景仍待验证。全量 unimplemented_stub_hit_count 保留为空。
+Two instances observed a process snapshot request (flag low four bits set to 2) and 228 NetBIOS requests (command bytes 0x32 and 0x33 each occurring 113 times, 0x37 twice). The platform still returns "access denied" and "adapter unavailable". Counter validation only confirms entry function invocation counts and does not prove semantic equivalence of returned responses. Hand-written fallback implementations, concurrent timing, and other scenarios remain unverified. Full unimplemented_stub_hit_count is retained as empty.
 
-### 诊断版实测
+### Diagnostic build measurements
 
-诊断版本 `35003fdc90cd` 在 Chrome 三轮均正常退出。离线连接失败路径记录 12,094,168 条来宾指令，136 个接口。在线使用隔离 Cosmic 副本，连接端口依次为 8484、7576、7575、7576、8484。两次切换后均未看到 NPC 对话框残留。连续悬停三件装备，最后一件显示 Double Axe 提示。移动后切到后台再返回，画面正常更新。首帧 33.89 秒，首次进图 35.29 秒。共 15,987,777,939 条来宾指令、160 次全区扫描，337 条绑定记录合计 123,586,260 次调用。见 [执行报告](../reports/aot-coverage.json) 的 guard-offline 和 guard-play。
+Diagnosis build `35003fdc90cd` exits normally in Chrome across three iterations. Offline connection failure path logs 12,094,168 guest commands, 136 interfaces. Online usage isolates Cosmic copy with connection ports sequentially at 8484, 7576, 7575, 7576, 8484. After two switches, no NPC dialogue box residue is observed. Hovering continuously on three items, the last item displays a Double Axe prompt. After moving and switching to background then returning, the screen updates normally. First frame: 33.89 seconds, first map entry: 35.29 seconds. Total: 15,987,777,939 guest commands, 160 zone-wide scans, 337 binding records, summing to 123,586,260 calls. See [execution report](../reports/aot-coverage.json) under guard-offline and guard-play.
 
-第三轮 guard-warp 经两次有效传送往返，另有一次输入缺失前缀，成为隔离服普通聊天文本，未计作传送。正常退出前完成 127 次扫描和 100,781,945 次接口调用。三轮退出时查得 341 个不同接口的主函数表项，包含全部 44 个多候选接口。按模块名忽略大小写合并，对应符号及可选并行函数见 exit_bindings。DirectSound 的 QueryInterface 在生成阶段已被 buffer_query_interface 替换，保留原始候选供核查。guard-warp 采到 IsDBCSLeadByte 21,058 次及 GetKeyState 2 次。各轮同一接口的主函数签名均一致。194 个接口有隔离分支测试，覆盖范围写在各候选的 contract 字段。快照被拒绝、NetBIOS 无适配器等行为仍需结合场景评估。
+Third round of guard-warp achieved two successful warp transmissions with round-trip, one input prefix missing resulting in isolated guest chat text, not counted as a warp. Before normal exit, 127 scans and 100,781,945 interface calls were completed. At exit, 341 distinct interface main function entries were identified, including all 44 multi-candidate interfaces. After case-insensitive module name merging, corresponding symbols and optional parallel functions are detailed in exit_bindings. DirectSound's QueryInterface was replaced during generation with buffer_query_interface. The original candidate remains retained for verification. guard-warp captured IsDBCSLeadByte 21,058 times and GetKeyState 2 times. Main function signatures for the same interface across rounds remained identical. 194 interfaces have isolation branch tests, with coverage details documented in the contract field of each candidate. Snapshot rejections, lack of NetBIOS adapter, and similar behaviors still require contextual scenario evaluation.
 
-隔离测试还覆盖错误码的读写、内存范围边界、退出消息和光标计数。退出绑定指向项目的 find_window_ansi 和 load_image_icon。前者使用模拟窗口核对层级、类和标题匹配，后者使用合成资源核对图标组长度、图像编号和实例参数。SDK 中同名的默认实现未计入覆盖。GetKeyboardLayout 固定为 en-US，GetCurrentProcessId 固定为 1。FreeEnvironmentStringsW 仅返回成功，SetHandleCount 原样返回输入。测试确认当前实现的行为，未证明每个调用点都能接受这些限制，不能据此将未实现接口命中数填为零。
+Isolation testing also covers read/write of error codes, memory range boundaries, exit messages, and cursor counts. Exit bindings point to the project's find_window_ansi and load_image_icon. The former validates window hierarchy, class, and title matching against a simulated window, while the latter validates icon group length, image index, and instance parameters against synthesized resources. Default implementations in the SDK with identical names are not included in coverage. GetKeyboardLayout is fixed to en-US, and GetCurrentProcessId is fixed to 1. FreeEnvironmentStringsW only returns success, and SetHandleCount returns the input unchanged. Testing confirms the behavior of the current implementation, but no validation has been performed to ensure all call points can tolerate these constraints. Therefore, the count of unimplemented interface hits cannot be reported as zero.
 
-### 高频接口的独立测试
+### Isolated tests for frequently called interfaces
 
-[输入测试](../tools/s8/input.test.cpp) 从实际实现提取处理函数，检查短按与重复按键、负坐标和子窗口、重复字符抑制、消息过滤与派发、计时器回绕和输入法组合文本。默认 C 区域设置下遍历 65,536 个宽字符值，扩展区域设置只抽查部分字符。窗口、时钟、线程和宿主回调由测试提供，仍需游戏内验证输入法事件投递与焦点切换。重新生成测试前需保留 sound 构建的 generated/s6_user32_vcl.cpp。
+[Input Testing](../tools/s8/input.test.cpp) Extracts handler functions from actual implementation, verifying short press vs. repeated key presses, negative coordinates and subwindow handling, character repetition suppression, message filtering and dispatching, timer wraparound, and IME composition. Under default C region settings, it iterates through 65,536 wide character values. Extended region settings sample only a subset. Window, clock, thread, and host callback behaviors are provided by test, yet in-game validation of IME event delivery and focus switching remains required. Before re-generating tests, the generated/s6_user32_vcl.cpp from the sound build must be preserved.
 
-浏览器输入环形队列可用 255 条。修复前，连续 1,000 次移动会挤掉松键与失焦。新版 web/input.mjs 在队列满时暂存最多 256 条事件，只合并相邻且按钮和修饰键相同的移动，累计相对位移。若工作线程持续停顿且暂存也满，丢弃暂存并通过失焦释放按键，再按画布焦点恢复。该极端情况下会丢失操作。运行 node tools/s8/input-chrome.mjs 可在隔离 Chrome 画布重测，已验证焦点、按下、总位移 999、松开及失焦顺序。指针和键盘事件为合成输入。旧版游戏会话保留当时的脚本哈希。
+The browser ring buffer can hold up to 255 events. Prior to the fix, consecutive 1,000 movements would cause key release and blur issues. The new `web/input.mjs` temporarily stores up to 256 events when the queue is full, merging only adjacent movements with identical button and modifier keys, and accumulating relative displacements. If the worker thread remains idle and the temporary buffer is full, the stored events are discarded and the key press is released upon blur, then restored when canvas focus is regained. In such extreme cases, operations may be lost. Running `node tools/s8/input-chrome.mjs` enables isolated Chrome canvas retesting, verified for focus, press, total displacement (999), release, and blur sequence. Pointer and keyboard events are synthetic inputs. Previous game sessions retain the script hash at the time of the session.
 
-#### 新版输入在游戏内的复测
+#### In-game retest of the updated input path
 
-[模块报告](../reports/module-closure.json) 的 input_trial 记录了 c3e49cb73bf2 在独立 Cosmic 副本和无头 Chrome 中的回放。相对 sound_trial，仅宿主 web/input.mjs 有变。重审链接前将旧审计保留在 sound/return-link-audit.json。首帧动画 20.09 秒，首次进图 12.12 秒，均为单次采样。
+The [module report](../reports/module-closure.json) records input_trial for c3e49cb73bf2 on an independent Cosmic copy in headless Chrome. Only the host file web/input.mjs changed relative to sound_trial. The previous audit was saved as sound/return-link-audit.json before the new link audit. The first animation frame took 20.09 s and first map entry took 12.12 s. Both are single samples.
 
-进入地图后，测试命令 input-burst 在画布上发送方向键按下、1,000 次指针移动、松键、失焦和再次聚焦。角色没有持续右移。随后打开背包，切换悬停物品，完成 CH1 → CH2 → CH1。首次退出角色时多发了一次 Enter，登录页提示账号错误。关闭提示后重新登录 CH1，切到后台再返回，点击画布后再次打开背包，最后返回登录页正常退出。客户端端口与服务器频道记录吻合。游戏内未测量队列峰值，确认满队列行为的依据是隔离测试。没有验证系统输入法。
+After entering the map, the input-burst test command sends 1,000 pointer movements, direction key presses, key releases, blur, and refocus on the canvas. The character does not exhibit continuous rightward movement. Then, the player opens the inventory, switches hovered items, completing CH1 → CH2 → CH1. On the first exit, an extra Enter key is pressed, triggering an account error prompt on the login screen. After dismissing the prompt, the player relogs as CH1, switches to background, returns, clicks the canvas, reopens the inventory, and finally exits normally via the login screen. Client port and server channel logs match. In-game queue peak measurements were not taken. Evidence of full queue behavior is based on isolated testing. System input method was not verified.
 
-退出记录包含 439 次扫描和 332,956,382 次接口调用。未记录未知入口或代码不匹配停机。占位实现命中次数、无法解释的代码写入、过期预编译块、缺少映射的代码版本仍缺完整计数，保留待验。
+Exit records include 439 scans and 332,956,382 interface calls. No entries for unknown entry points or code mismatches causing downtime. Hit counts for placeholder implementations, unexplained code writes, expired precompiled blocks, and missing version mappings remain incomplete and pending verification.
 
-主模块、guard、size、texture 和 sound 已按当前 web/input.mjs 复核链接与压缩文件。复用旧目录时，运行 `python3 tools/s8/link_audit.py 构建目录 --refresh-input` 可保留此前的 link-audit.json 供历史回放使用。该命令仅允许输入脚本变化和对应的结构审批变动，其他宿主或二进制差异会中止刷新。新启动仍校验当前脚本，报告按会话分别验证新旧身份。
+The main module, guard, size, texture, and sound components have been verified against the current web/input.mjs and compressed files. When reusing an existing directory, running `python3 tools/s8/link_audit.py build-dir --refresh-input` retains the previous link-audit.json for historical replay. This command only permits changes to input scripts and corresponding structure approvals. Any differences in host or binary versions will halt the refresh. A new startup still validates the current script, reporting per-session verification of both new and old identities.
 
-#### 网络接口
+#### Network interfaces
 
-[网络语义测试](../tools/s8/network.test.cpp) 使用真实 Winsock 入口、共享套接字逻辑与浏览器后端，用脚本控制传输返回值、时钟与窗口。核对版本协商、地址转换、登录端口映射、频道限制、连接被拒绝、超时后重建、非阻塞事件、部分写入、读取与窥视、断开和引用计数。浏览器 getsockname 返回 10045，仍需结合调用方确认影响。两个 WSAStartup 入口共享实现。
+The [network semantics tests](../tools/s8/network.test.cpp) exercise the actual Winsock entry points, shared socket logic and browser backend with scripted transport results, clocks and windows. They cover version negotiation, address conversion, login port mapping, channel restrictions, connection refusal, recreation after timeout, nonblocking events, partial writes, reads and peeks, disconnects and reference counting. The browser returns 10045 for getsockname. Check the effect on its callers. Both WSAStartup entries share one implementation.
 
-[线程测试](../tools/s8/network.test.mjs) 通过 Node 独立线程运行实际 transport 和 socket-worker，用模拟 WebSocket 核对共享缓冲区、不同连接隔离、背压、64 KiB 边界、关闭或出错前的剩余数据。真实本机连接观测见 input_trial。
+The [thread tests](../tools/s8/network.test.mjs) run the actual transport and socket-worker in separate Node threads. A mock WebSocket checks shared buffers, connection isolation, backpressure, the 64 KiB boundary and data remaining before closure or error. See input_trial for real local connection observations.
 
-[模块报告](../reports/module-closure.json) 的 `observed.contract_coverage` 将 343 个已观察接口关联到 319 个处理函数。跨构建累计 4,903,280,205 次调用只用于归属统计。每个接口至少有一项分支测试，未逐次重放。旧版 AddDirtyRect 作为失败对照单列，不能从汇总调用数推断所有版本均命中占位实现。受限行为示例包括进程快照拒绝、无网络适配器、MIDI 合成器缺失及仅返回成功或无操作的处理函数。
+In the [module report](../reports/module-closure.json), `observed.contract_coverage` maps 343 observed interfaces to 319 handlers. The 4,903,280,205 calls across builds serve only to attribute calls to handlers. Every interface has at least one branch test. Individual calls were not replayed. The earlier AddDirtyRect failure is a separate control. Aggregate counts cannot show that every version hit the stub. Limitations include rejected process snapshots, absent network adapters, a missing MIDI synthesizer and handlers that simply return success or do nothing.
 
-`hle` 另列 14 个项目源文件中的注册路径。138 条直接注册中 100 条匹配退出绑定，38 条未观察到。启动表的 51 个 CRT 和 Automation 别名中 30 个有对应退出记录，21 个未观察到。[补充注册测试](../tools/s8/registration.test.cpp) 与主矩阵合计覆盖这 38 条直接注册对应的处理函数，包括剪贴板所有权、输入法候选窗、音频格式筛选、文字输出和互斥锁。部分入口共用处理函数，单测范围见每条记录的 `isolated`。另将 51 个别名逐个注册到真实的 SDK 注册表，用模拟目标验证名称、函数指针和调用约定传递，拒绝缺失目标、空函数及未知签名。未创建跳板，未验证这些别名在游戏中的实际解析或全部目标行为。该统计不含 SDK 自身的完整注册表和数据导入。手工替代项仍需逐项核对。
+`hle` lists 14 project source files under registration paths. Among 138 direct registrations, 100 match exit bindings, while 38 are unobserved. Out of 51 CRT and Automation aliases in the startup table, 30 have corresponding exit records, and 21 are unobserved. [Supplementary registration test](../tools/s8/registration.test.cpp) collectively covers the handling functions for the 38 direct registrations, including clipboard ownership, IME candidate window, audio format filtering, text output, and mutex handling. Some entry points share the same handling functions. Individual test scope is detailed in each record's `isolated`. Additionally, each of the 51 aliases is individually registered to the real SDK registry, with simulated targets used to validate name, function pointer, and calling convention passing—rejected for missing targets, empty functions, or unknown signatures. No stubs were created, and these aliases' actual resolution in-game or full target behavior were not verified. This statistic excludes the SDK's own complete registry and data import. Manual fallbacks still require item-by-item validation.
 
-- [compat.test.cpp](../tools/s8/compat.test.cpp) 用合成的 1 kHz MP3 比较整段与分段解码的 PCM，核对频率与幅值，并检查 MIDI、注册表、模块和线程分支。未连接真实音频设备。
-- [factory.test.cpp](../tools/s8/factory.test.cpp) 检查 D3D8/9 纹理层级、DXT1 行跨度、顶点布局、显示模式与设备能力，以及 COM、DirectInput 和 DirectSound 创建路径。旧版纹理占位调用必须返回预期错误。
-- [io.test.cpp](../tools/s8/io.test.cpp) 对同一份 65,547 字节的临时文件执行 Native 映射与 Wasm 分页读取，覆盖释放、文本与二进制读取、事件、虚拟内存及退出分支。部分系统调用和调度由测试模拟。
-- [ui.test.cpp](../tools/s8/ui.test.cpp) 检查窗口创建被拒、尺寸与可见性变化、父子窗口销毁和对话框关闭。两端均测试浏览器适配器策略。异常分派使用模拟栈。
+- [compat.test.cpp](../tools/s8/compat.test.cpp) Compares PCM output of full and segmented decoding using synthesized 1 kHz MP3, verifying frequency and amplitude, and checks MIDI, registry, module, and thread branches. No real audio device is connected.
+- [factory.test.cpp](../tools/s8/factory.test.cpp) verifies D3D8/9 texture layers, DXT1 row span, vertex layout, display modes, and device capabilities, as well as COM, DirectInput, and DirectSound creation paths. Legacy texture placeholder calls must return the expected errors.
+- [io.test.cpp](../tools/s8/io.test.cpp) performs native mapping and Wasm paginated reading on the same 65,547-byte temporary file, covering release, text and binary reading, event handling, virtual memory operations, and exit branches. Some system calls and scheduling are simulated by the test.
+- [ui.test.cpp](../tools/s8/ui.test.cpp) verifies window creation rejection, size and visibility changes, parent window destruction, and dialog closure. Browser adapter strategies are tested on both ends. Exception dispatch uses a simulated stack.
 
-- [gdi.test.cpp](../tools/s8/gdi.test.cpp) 覆盖 17 个 GDI 接口。用实际处理函数检查设备上下文、位图行对齐与释放、字体数据、字宽、基线居中和裁剪恢复。TextOutA 的退出绑定对应 `text_out_ansi<false>`。字符转换只模拟 ASCII，字形绘制只记录位置与参数，系统字体及像素效果仍待验。
-- sound.test.cpp 连接生成的 DirectSound 函数和实际混音器，使用离线时钟，模拟 COM 对象、通知事件和内存。覆盖创建、音量、格式、游标、锁定、回绕、通知及停止。Restore 只验证该后端无丢失状态时的返回值。
-- graphics.test.cpp 对照两个构建的共有函数，测试表面锁定、解锁、暂存、状态更新、绘制和提交。COM 表、设备、栅格化和分配回调采用模拟实现。另测修复版的脏矩形处理，单独计入修复验证。
-- system.test.cpp 从浏览器构建提取堆分配器与内核接口，检查分配失败后原块保留、零填充、回收合并、文件时间转换、每秒缓存、时钟轮询和帧等待。25 个处理函数对应 27 个接口，两个 CRT 库共用 malloc 和 free。测试在 2 MiB 内存中模拟时钟、两个线程的 TLS 区、句柄和调度回调。GetLocalTime 的秒和毫秒分别取自日历和运行时计时器，未验证跨秒同步。等待测试检查传参和返回值，未覆盖真实线程竞争。
-- hot.test.cpp 使用实际来宾内存访问函数与原子操作，检查有符号边界、32 位回绕、比较交换、矩形别名与负坐标、字符串截断及重叠复制。只测单线程，不证明并发调度正确。
-- Automation 测试采用独立分配记录，检查字符串深复制、间接引用指向目标、自引用上限、舍入和溢出。字符转换覆盖 CP1252、437、850 及默认页的全部字节往返，另外验证欧元符号、替换标志及短缓冲区。计时测试注入固定时钟，核对精度切换和重复读取。三角函数在一弧度取值的绝对误差限为双精度 1 附近的相邻值间距。
-- COM 使用模拟对象注册表和析构回调，执行原始引用计数、延迟释放队列、排空和视图释放。复核在排空前取得新引用、再次释放和重复排空。D3D8 测试检查同一纹理重复绑定、错设备、解绑、采样器状态迁移、绘制失败和成功后释放流。D9 调用由测试接收，不证明设备专用析构、实际像素或线程竞争正确。
-- 依次执行 `tools/s8/semantics.sh` 和 `python3 tools/s8/registration_matrix.py` 后再运行 `python3 tools/s8/report.py`。每档两端都返回成功才记录可执行文件、JS、Wasm 哈希。完整矩阵通过且输入未变化后替换本地 passed.json。生成报告时重算提取的函数体和本地表的身份。离线校验检查仓库内测试输入、矩阵完整性、绑定及模板参数，无法从哈希重新执行缺少的本地产物。
+- [gdi.test.cpp](../tools/s8/gdi.test.cpp) covers 17 GDI interfaces. It verifies device context, bitmap row alignment and release, font data, character width, baseline alignment, and clipping restoration using actual handling functions. The exit binding for TextOutA corresponds to `text_out_ansi<false>`. Character conversion simulates only ASCII. Glyph rendering records only position and parameters. System fonts and pixel effects remain unverified.
+- sound.test.cpp connects the generated DirectSound functions to the actual mixer, using an offline clock to simulate COM objects, notification events, and memory. It covers creation, volume, format, cursor, lock, wraparound, notification, and stop. Restore only validates the return value when the backend has no lost state.
+- The graphics.test.cpp file compares shared functions between two builds, testing surface locking, unlocking, pausing, state updates, rendering, and submission. COM tables, device, rasterization, and allocation callbacks are implemented using simulation. Additionally, a separate test is conducted for the fixed rectangle handling in the patched version, independently verified for correctness.
+- system.test.cpp extracts the heap allocator and kernel interfaces from the browser build. It checks preservation of the original block on allocation failure, zero filling, coalescing freed blocks, file time conversion, per-second caching, clock polling and frame waits. The 25 handlers cover 27 interfaces because two CRT libraries share malloc and free. The test simulates clocks, TLS for two threads, handles and scheduling callbacks in 2 MiB of memory. GetLocalTime reads seconds from the calendar and milliseconds from the runtime timer. Synchronization across second boundaries remains unverified. Wait tests check arguments and return values without real thread contention.
+- hot.test.cpp uses actual guest memory access functions and atomic operations to verify signed boundary conditions, 32-bit wraparound, compare-and-swap, rectangular aliasing, negative coordinates, string truncation, and overlapping copies. It tests only single-threaded scenarios and does not prove correctness of concurrent scheduling.
+- Automation tests employ isolated allocation logging, verifying deep string copies, indirect references pointing to targets, self-references upper bounds, rounding, and overflow. Character encoding coverage includes all byte transitions for CP1252, 437, 850, and the default page, plus validation of euro symbols, replacement flags, and short buffer scenarios. Timing tests inject fixed clock values to validate precision during clock switching and repeated reads. Trigonometric function absolute error at one radian is bounded by the adjacent spacing of double-precision values near 1.
+- COM uses a simulated registry and destructor callbacks to perform raw reference counting, delayed release queues, emptying, and view release. It validates acquiring new references before emptying, re-releasing, and repeated emptying. D3D8 tests verify repeated binding of the same texture, incorrect device, unbinding, sampler state transitions, draw failures and successes, and subsequent stream release. D9 calls are received by tests, without verification of device-specific destructors, actual pixel rendering, or correct thread contention.
+- Execute `tools/s8/semantics.sh` followed by `python3 tools/s8/registration_matrix.py`, then run `python3 tools/s8/report.py`. Record the executable, JS, and Wasm hashes only when both ends return success. Update the local `passed.json` upon full matrix validation and unchanged input. During report generation, recompute the function body and local table identities extracted. Offline validation checks repository test inputs, matrix integrity, bindings, and template parameters. Missing local artifacts cannot be re-executed from hashes.
 
-## 纹理脏矩形与旧构建失败
+## Texture dirty rectangles and failures in the previous build
 
-在汇总的 1,030,000 次 `IDirect3DTexture8::AddDirtyRect` 调用中，13 次启动共 972,857 次来自已复现的普通候选和诊断版。两个旧版的生成文件都把该槽绑定到 `DX_STUB`，始终返回 `D3DERR_NOTAVAILABLE`。有命中的会话按 `known_stubs.lower_bound` 判失败。其他占位实现仍可能存在，总次数保留为空。剩下两种试验构建没有相同的对象复现证据，未推算其结果。
+Among 1,030,000 calls to `IDirect3DTexture8::AddDirtyRect`, 13 launches accounted for 972,857 instances from reproduced regular candidates and diagnostic builds. Both legacy build-generated files bound the slot to `DX_STUB`, always returning `D3DERR_NOTAVAILABLE`. Sessions with hits failed validation according to `known_stubs.lower_bound`. Other placeholder implementations may still exist. Total counts remain unpopulated. The remaining two experiment builds lack equivalent object reproduction evidence, and their outcomes are not derivable.
 
-运行 `sh tools/s8/texture-build.sh` 在单独目录构建纹理修复版。D3D8 将通知转给共享 D3D9 后端。无矩形表示整层，拒绝非法指针、空矩形、负坐标和越界。当前渲染器按层缓存与上传，因此对所有现存 mip 层保留较新的 GPU 数据、失效解码缓存并请求整层同步。此策略可能增加局部更新的上传量。图形测试同时核对缓存通知顺序和嵌套锁释放后的像素。新行为未回填到两个旧版的接口覆盖结果。
+Run `sh tools/s8/texture-build.sh` to build a texture repair version in a separate directory. D3D8 forwards notifications to the shared D3D9 backend. The absence of a rectangle indicates a full layer. Invalid pointers, empty rectangles, negative coordinates, and out-of-bounds are rejected. The current renderer caches and uploads per-layer, thus retains the most recent GPU data for all existing mip layers, invalidates decoded cache, and requests full-layer synchronization. This strategy may increase the upload volume for localized updates. Graphics tests simultaneously verify cache notification ordering and pixel correctness after nested lock release. The new behavior is not retrofitted into the two previous interface override results.
 
-### 修复版 Chrome 回放
+### Chrome replay of the patched build
 
-新构建 `ab4781034ddf` 使用 `node tools/s7/serve.mjs --test --strict-aot --texture-build --image-pack --brotli --play --online --local-cosmic`。本次仅初始化临时数据库副本中的 S6Ui 口令，测试后已关闭 Cosmic 和 MariaDB。证据在 [module-closure.json](../reports/module-closure.json) 的 `texture_trial`，包括两个处理函数修改前后的 Wasm 函数体哈希、脚本身份、九张画面摘要和三次启动记录。
+New build `ab4781034ddf` uses `node tools/s7/serve.mjs --test --strict-aot --texture-build --image-pack --brotli --play --online --local-cosmic`. This build initializes only the S6Ui credential in a temporary database replica. Cosmic and MariaDB are shut down post-testing. Evidence is in [module-closure.json](../reports/module-closure.json) under `texture_trial`, including pre- and post-modification Wasm function body hashes, the script's identity, nine frame summaries, and three startup logs.
 
-|启动|动画首帧|首次进图|结果|
+|Launch|First animation frame|First map entry|Result|
 |---|---:|---:|---|
-|login|20.17 秒|未进图|登录输入失败，取消后正常退出|
-|play|19.54 秒|12.51 秒|2→1、返回登录界面，后续重登输入不完整，关闭浏览器，缺退出计数|
-|return|19.43 秒|12.24 秒|1→2→1、返回登录界面、正常退出|
+|login|20.17 s|No map entry|Login input failed, exited normally after cancellation|
+|play|19.54 s|12.51 s|2→1: Return to login interface. Subsequent re-login with incomplete input. Close browser. Missing exit count.|
+|return|19.43 s|12.24 s|1→2→1, returned to login and exited normally|
 
-最后一次放慢键盘输入，逐次选择频道再点击确认。服务端记录与浏览器连接顺序一致，切换后无可见残留对话框。物品栏相邻装备的图标与提示内容随悬停变化。退出记录包含 244 次扫描、50,660 次 AddDirtyRect 和各 89,781 次表面锁定及解锁。接口数量不表示每次返回成功。三次均为新 Chrome 配置，启动和进图仍超过 10 秒，不能据此认定纹理修改带来性能提升。旧构建的 T01–T12 结论不转移给该构建。
+Slowly reduced keyboard input, selecting each channel sequentially and confirming. The server logs connection order matching the browser, with no lingering dialogs after channel switch. Item slot icons and tooltips for adjacent equipment change dynamically on hover. Exit records include 244 scans, 50,660 AddDirtyRect calls, and 89,781 surface locks and unlocks each. Interface count does not indicate successful returns per request. All three runs used fresh Chrome configurations. Startup and map entry still exceeded 10 seconds, so texture modifications cannot be credited with performance gains. T01–T12 conclusions from the old build do not transfer to this build.
 
-## DirectSound 写游标
+## DirectSound write cursor
 
-旧版 GetCurrentPosition 在播放位置上加 10 毫秒，按完整采样帧向下取整。Lock 在指定 FROMWRITECURSOR 时却读取未更新的成员。48 kHz 双声道 16 位、4,096 字节环、播放位置 2,048 的对照用例中，查询得到 3,968，旧版锁定从 0 开始。修复版直接读取实时游标，用 64 位中间值计算相同的前移量，256 字节锁定返回两段各 128 字节。另测 22,050 Hz 未查询就锁定、流式语音在查询后前进、显式偏移和整环覆盖。组合标志下优先整环，保持原有起点。未采集实际游戏的锁定标志，不能把它认定为已报告的电子音成因。
+The legacy GetCurrentPosition adds 10 ms to the playback position and rounds down to the nearest complete sample frame. Lock reads an unupdated member when the FROMWRITECURSOR is specified. In a reference case with 48 kHz stereo, 16-bit, 4,096-byte ring, and playback position 2,048, the query returns 3,968. The legacy lock starts from 0. The fixed version directly reads the real-time cursor and computes the same forward offset using a 64-bit intermediate value. A 256-byte lock returns two segments of 128 bytes each. Additional tests show locking without query at 22,050 Hz, stream-based voice advancing after query, explicit offset, and full-ring coverage. Under combined flags, ring integrity takes precedence, preserving the original starting point. Actual game lock flags were not captured, so it cannot be attributed as a cause of the reported electronic audio issue.
 
-离线测试用相反符号的左右声道和 0.25、0.5 两档幅值。改写跨环尾的连续 32 帧，分别核对循环流、单次播放与停止后的静音。选取可精确表示的二进制分数，绝对误差须小于 0.000001，远小于一个 16 位采样步长。阈值仅适用于这个不重采样、无衰减的合成输入。
+Offline test with inverted left and right channel stereo signals and amplitude levels of 0.25 and 0.5. Modify the continuous 32-frame cross-ring tail, and separately verify cyclic flow, single-play behavior, and silence after stop. Select binary fractions that can be represented exactly. Absolute error must be less than 0.000001, significantly smaller than a 16-bit sample step. This threshold applies only to the non-resampled, non-attenuated synthetic input.
 
-运行 `sh tools/s8/sound-build.sh --full` 生成同时包含纹理和游标修复的版本。使用 `--sound-build` 选择该模块。单独的 `--texture-build` 保留旧游标行为用于同条件比较，不得作为最终版本。
+Run `sh tools/s8/sound-build.sh --full` to generate a version including both texture and cursor fixes. Use `--sound-build` to select this module. The standalone `--texture-build` retains the previous cursor behavior for conditional comparison and is not to be used as the final version.
 
-### 合并修复版三组冷启动和同源重开
+### Three cold starts and same-origin restarts with the combined fixes
 
-普通构建 c3e49cb73bf2 与 input_trial 使用相同的 Wasm 和宿主脚本。每组使用独立的本机数据库副本、Chrome 配置和 HTTPS 源，起始角色为玩具城的 200 级战神 S6Ui，登录频道 1。运行下列命令，进图后从系统菜单退出到登录页，点击 Quit。收到 S8_CACHE_COLD 后在控制台输入 reopen 重开同源页，再执行一次登录、进图和退出。三组共六次正常退出，累计 687 次执行区扫描。原始样本及重新计算的阶段中位数在 [性能报告](../reports/performance.json) 的 corrected_pairs 中。[离线检查](../tools/s8/corrected_pairs.py) 核对每组的构建、宿主、传输、缓存、进图、连接和退出计数。
+The regular build c3e49cb73bf2 uses the same Wasm and host script as input_trial. Each group employs a separate native database copy, Chrome configuration, and HTTPS source. The starting character is the level 200 Aran S6Ui from Ludibrium, logging into channel 1. Execute the following command: after entering the map, exit to the login screen via the system menu, then click Quit. Upon receiving S8_CACHE_COLD, input "reopen" in the console to reload the same-origin page, then perform a login, map entry, and exit again. Across three groups, six normal exits were recorded, totaling 687 executable region scans. Raw samples and recalculated median values for each phase are listed in the [performance report](../reports/performance.json) under corrected_pairs. The [offline verification](../tools/s8/corrected_pairs.py) cross-checks per group for build, host, transmission, caching, map entry, connection, and exit counts.
 
 ```sh
 node tools/s7/serve.mjs --test --play --online --local-cosmic --strict-aot \
   --sound-build --image-pack --brotli --cache-pair
 ```
 
-| 秒 | 首次导入三次 | 中位数 | 同源重开三次 | 中位数 |
+| Seconds | Three initial imports | Median | Three same-origin restarts | Median |
 |---|---|---:|---|---:|
-| 导航至首帧 | 19.854 / 20.332 / 20.362 | 20.332 | 10.173 / 8.460 / 8.824 | 8.824 |
-| 导航至图案 | 21.336 / 21.805 / 21.843 | 21.805 | 11.683 / 9.954 / 10.322 | 10.322 |
-| 双击角色至首图 | 14.481 / 13.756 / 14.261 | 14.261 | 9.916 / 9.077 / 10.209 | 9.916 |
+| Navigation to first frame | 19.854 / 20.332 / 20.362 | 20.332 | 10.173 / 8.460 / 8.824 | 8.824 |
+| Navigation to recognizable artwork | 21.336 / 21.805 / 21.843 | 21.805 | 11.683 / 9.954 / 10.322 | 10.322 |
+| Character double-click to first map frame | 14.481 / 13.756 / 14.261 | 14.261 | 9.916 / 9.077 / 10.209 | 9.916 |
 
-同源重开两项中位数低于 10 秒，仅第二组两项同时达标。首帧以可见像素阈值计，可辨认图案另列。每组只传输一套压缩的 Wasm、JS、初始化包，分别为 64,151,762、55,256、2,737,231 字节。热启动命中 17 个 WZ，仍有网络适配脚本请求。资源准备阶段中位数从 7,911 降到 120 毫秒，流式下载与编译从 1,504 降到 1,060 毫秒，两者存在重叠。技能和任务初始化中位数分别从 3.224 和 5.160 秒降到 2.067 和 3.523 秒。角色状态、地图和加载条件与历史预算样本不同，没有计算跨版本提速比例。四项完整计数依然待验。
+Same-origin restart median times fell below 10 seconds, with only the second group meeting both metrics. First frame time is measured by visible pixel threshold. Recognizable patterns are listed separately. Each group transmits a single compressed Wasm, JS, and initialization package, sized at 64,151,762, 55,256, and 2,737,231 bytes respectively. Warm start hit 17 WZ entries, with network adaptation scripts still being requested. Resource preparation median time dropped from 7,911 to 120 milliseconds. Streaming download and compilation reduced from 1,504 to 1,060 milliseconds, with overlap observed. Skill and quest initialization medians decreased from 3.224 and 5.160 seconds to 2.067 and 3.523 seconds. Character state, map, and load conditions differ from historical baseline samples. No cross-version speedup ratios were computed. Four full counts remain pending validation.
 
-### 合并修复版 Chrome 回放
+### Chrome replay with the combined fixes
 
-`c3e49cb73bf2` 在新临时服务器副本和全新 Chrome 配置上完成登录、首次进图、物品悬停、1→2→1、返回登录界面和正常退出。运行参数为 `node tools/s7/serve.mjs --test --strict-aot --sound-build --image-pack --brotli --play --online --local-cosmic`。本次导航至动画首帧 20.20 秒，可辨认图案 21.70 秒，双击角色至地图 12.82 秒。每项只有一个冷样本，均未满足 10 秒目标。
+`c3e49cb73bf2` completed login, first map frame, item hover, 1→2→1, return to login, and normal exit on a new temporary server instance and fresh Chrome configuration. Run parameters: `node tools/s7/serve.mjs --test --strict-aot --sound-build --image-pack --brotli --play --online --local-cosmic`. Navigation to animation first frame took 20.20 seconds, recognizable pattern appeared at 21.70 seconds, double-clicking character to map took 12.82 seconds. Each test had a single cold start sample and failed to meet the 10-second target.
 
-[模块报告](../reports/module-closure.json) 的 `sound_trial` 保存退出统计、两端频道顺序、截图摘要和 AudioWorklet 原始窗口。211 次扫描，164,795,221 次导入，49,774 次纹理通知，44,955 次声音游标查询，声音缓冲区锁定和解锁各 12,859 次。首 12 个活跃窗口合计 576,000 帧，无削波、无断流，未收到额外异常窗口。自动测试输出静音，不证明所有场景音质或用户实际听感。
+The [module report](../reports/module-closure.json) stores exit statistics, channel order on both sides, screenshot digests and raw AudioWorklet windows in `sound_trial`. The run recorded 211 scans, 164,795,221 imports, 49,774 texture notifications, 44,955 audio cursor queries and 12,859 calls each to lock and unlock sound buffers. The first 12 active windows totaled 576,000 frames with no clipping or underruns. No additional anomalous windows arrived. Automated output was muted. These results cannot establish audio quality across all scenes or what the user actually heard.
 
-与纹理版对照，归一化构建目录后编译命令一致，14 个生成的 C++ 单元中只有 s4_dsound.cpp 变化，1,024 个对象中 s4_dsound.cpp.o 与 s7_mixer.cpp.o 不同。混音器对象含构建目录绝对路径，未认定目录是唯一差异。两版分别锁定命令及模块哈希并核对导入、JS 和线程代理。正常退出时仍缺四项完整证据，未晋升为首发候选。
+Compared to the texture version, after normalizing the build directory, the compilation command remains identical. Among the 14 generated C++ units, only s4_dsound.cpp differs. Out of 1,024 object files, only s4_dsound.cpp.o and s7_mixer.cpp.o are different. The mixer object contains an absolute path to the build directory. The directory path is not conclusively identified as the sole difference. Both versions were locked with their command and module hashes, and verified against imports, JS, and thread proxies. Despite normal exit, four complete evidence sets are still missing, preventing promotion to first-class candidate.
 
-## 追加的宿主边界检查
+## Additional host boundary checks
 
-`tools/s8/link_audit.py` 核对 59 个函数导入的命名空间、名称、参数和返回类型以及共享内存限制，检查 Emscripten 线程代理列表。主模块和三片 -Oz 版本均通过。浏览器桥接涉及图像、输入、缓存、提示框和网络。审计过的脚本身份在 `tools/s8/browser-host.sha256`。修改脚本后应复核接口与代理路径，确认后再更新清单并重跑链接审计。
+`tools/s8/link_audit.py` verifies 59 function imports regarding namespace, name, parameters, return types, and shared memory limits, and checks the Emscripten thread proxy list. Both the main module and the three -Oz variants pass. Browser bridging involves images, input, caching, dialogs, and networking. Audited script identity is stored in `tools/s8/browser-host.sha256`. After script modifications, review the interface and proxy paths, confirm, update the list, and rerun the linking audit.
 
-严格单模块服务启动时读取已核对的脚本并固定响应内容，同时验证 Brotli 版脚本解压一致。host-offline、resource-offline、pair-exe、pair-pack、movement-current 及 recovery-current 两次启动实测正常退出，日志中的脚本身份与链接审计一致，结合宿主导入可排除原版 x86 DLL 原生调用。普通候选构建的这项结论仅限这七轮。早期会话和拆分版缺少相同的证据，仍然留空。另按已审核的主模块、编译单元清单、脚本和宿主导入身份进行结构核对。interp.cpp 与 thunks.cpp 未参与构建，cpu.cpp 的未翻译回退已被链接器移除。已生成的代码读取固定宽度并比较指令字节。Worker 编译静态 HTTP 主模块，pthread 实例化同一模块，宿主未提供从客户端 x86 字节生成可执行代码的接口。相应的 x86 运行时解码、解释器和 JIT 零值均为结构结论，非采样。版本变化后需重新核实。
+At startup the strict single-module server reads the reviewed scripts, fixes the response bytes for the session and verifies that the Brotli scripts decompress to the same bytes. The host-offline, resource-offline, pair-exe, pair-pack, movement-current and two recovery-current launches exited normally. Script identities in the logs matched the link audit. Along with the host imports, this rules out native calls into original x86 DLLs for those seven standard candidate runs. Earlier sessions and split builds lack equivalent evidence and remain blank. A structural check also covered the reviewed main module, translation unit list, scripts and host imports. The build excludes interp.cpp and thunks.cpp. The linker removed the untranslated fallback from cpu.cpp. Generated code reads fixed widths and compares instruction bytes. The Worker compiles the static main module served over HTTP, and pthreads instantiate that same module. The host exposes no interface for generating executable code from client x86 bytes. The zero counts for runtime x86 decoding, interpretation and JIT compilation follow from this structure. Recheck them after version changes.
 
-诊断版 `35003fdc90cd` 单独核对了六轮回放。模块报告的 `diagnostic_link_audit` 固定完整链接审计，核对独立重编译的命令、符号表、插桩后的 Wasm 和宿主导入。四轮使用原 JS，另两轮核对写前检查脚本、变换程序与实际响应哈希。每轮 `diagnostic_boundary` 记录排除 x86 解释、运行时解码、JIT 和原版 DLL 原生调用的结构依据。修改构建、响应脚本、插桩记录或链接审计时，负例测试要求拒绝复用证据。每轮仍缺未实现接口命中、未解释代码写入、过期编译块与无匹配版本四项计数。
+Diagnostic build `35003fdc90cd` independently replayed six iterations. The module reported `diagnostic_link_audit` with full link audit, verifying standalone recompilation commands, symbol tables, instrumented Wasm, and host-side injections. Four iterations used the original JS. Two additional rounds validated write-before-check scripts, transformed code, and actual response hashes. Each `diagnostic_boundary` entry documented exclusion of x86 interpretation, runtime decoding, JIT, and native calls from the original DLL. When modifications were made to build variants, response scripts, instrumentation logs, or link audit, negative test cases required rejection of reused evidence. Each round still lacked four key metrics: unimplemented interface hits, uninterpreted code writes, expired compilation blocks, and version mismatches.
 
-模块报告的 compilation 记录 1,024 个编译单元的选项及覆盖顺序。跨构建 343 个已观察接口都有源码候选和同名链接函数族，44 个有多个注册候选。movement-current 新观察到 134 次 CharNextA。第四轮 guard-passive 完成 471 次扫描并正常退出，面板、技能提示和文本编辑期间合计观察到 319 次 CharNextA，也记录到 CharPrevA。四轮退出绑定合计覆盖 343 个接口。函数族按未限定名匹配，包含模板特化和重载。别名、COM 转发或同名符号不能直接证明实际绑定，更不能确定接口行为已实现。
+The compilation section of the module report records options and override order for 1,024 translation units. Across builds, all 343 observed interfaces have candidate sources and linked function families with matching names. Of these, 44 have multiple registration candidates. The movement-current run added 134 observations of CharNextA. The fourth guard-passive run completed 471 scans and exited normally. It recorded 319 calls to CharNextA during panel use, skill tooltip display and text editing, along with calls to CharPrevA. Exit bindings across four runs cover 343 interfaces. Family matching uses unqualified names and includes template specializations and overloads. Aliases, COM forwarding or matching names alone cannot establish the actual binding or correct interface behavior.
 
-## 12 月 13 日新增对照
+## Additional comparisons on December 13
 
-锁定基线位于 [performance.json](../reports/performance.json) 的 baseline，执行 `python3 tools/s8/baseline.py` 可复核本机 EXE、17 个 WZ、服务端 JAR 和关键源码。该校验仅用于可复现实验。自定义 WZ 不纳入参考结果，普通 S7 入口仍允许兼容输入。浏览器交互测试使用临时配置和本机 HTTPS，自动注入的 /fixture/*.wz 模拟选文件，不计入站点分发字节。
+The baseline is located at [performance.json](../reports/performance.json) under the baseline section. Execute `python3 tools/s8/baseline.py` to verify the local EXE, 17 WZ files, server JAR, and key source code. This validation is intended solely for reproducible experiments. Custom WZ files are not included in the reference results. Standard S7 entry points remain compatible with regular input. Browser interaction tests use temporary configurations and local HTTPS, with automatically injected /fixture/*.wz files simulating file selection. These do not count toward site distribution bytes.
 
-主模块 `cff1fb83800f` 以严格构建排除 interp.cpp 和 thunks.cpp，保留 136,046 个函数编号。运行时统计包含 117,467 个入口、335,787 个返回点和 15 个可执行区。release 会话正常结束，累计 820 次扫描，分派命中 78,341 个不同地址。导入计数合计 616,472,944 次，与退出汇总相符。其中快照接口两次返回拒绝访问，Netbios 428 次返回 NRC_BRIDGE。它们是受限平台行为。逐接口注册候选及计数见 [模块清单](../reports/module-closure.json)，同名注册无法单独证明最终绑定或语义等价。逐场景标记使用截图前最近的累计检查点，缺测值保持为空。
+The main module `cff1fb83800f` employs a strict build excluding `interp.cpp` and `thunks.cpp`, retaining 136,046 function indices. Runtime statistics include 117,467 entry points, 335,787 return points, and 15 executable regions. The release session terminates normally, completing 820 scans with 78,341 distinct address dispatches. Total import counts sum to 616,472,944, matching the exit summary. Two snapshot interfaces return access denied, and Netbios reports 428 NRC_BRIDGE responses—behavior indicative of constrained platform conditions. Per-interface candidate registration and counts are detailed in [module list](../reports/module-closure.json). Identical registrations cannot individually validate final binding or semantic equivalence. Usage is marked per-scene with the most recent cumulative checkpoint prior to screenshot capture. Missing values remain null.
 
-在同一台 ARM64 Mac、800×600、同一隔离服、角色职业 522、等级 200、频道 2、地图 220010300 对照 XP 与浏览器。执行 `node tools/run-xp-reference.mjs --s8 --s6 --online --system32-test --local-cosmic`，每 10 毫秒采样 D3D 提交次数。XP 从运行命令返回至首次提交 38.798 秒，选角后第 7.765 秒截图仍黑屏，第 8.621 秒已见地图。浏览器该轮导航至首帧 22.348 秒、可辨认图案 23.818 秒，选角至首图 16.918 秒。启动起点不同。浏览器首次进图明显较慢。XP 静止 30 秒约 56.62 FPS，浏览器排除首个跨加载窗口后为 172.95、173.86、175.32 FPS，均为提交速率。动态怪物状态、相机位置及采样机制仍有差异。
+On the same ARM64 Mac, 800×600 resolution, within the same isolation suite, character job 522, level 200, channel 2, map 220010300, compare XP and browser. Execute `node tools/run-xp-reference.mjs --s8 --s6 --online --system32-test --local-cosmic`, sampling D3D submission count every 10 ms. XP takes 38.798 seconds from command execution to first submission. At 7.765 seconds post-character selection, the screenshot remains black, while at 8.621 seconds, the map is visible. The browser reaches the first frame at 22.348 seconds, with recognizable patterns at 23.818 seconds, and map visibility at 16.918 seconds post-character selection. Start times differ. The browser exhibits a significantly slower initial map entry. XP maintains ~56.62 FPS after 30 seconds of inactivity. The browser, excluding the first cross-load window, achieves 172.95, 173.86, and 175.32 FPS—consistent with submission rates. Dynamic monster states, camera positions, and sampling mechanisms remain inconsistent.
 
-### 首发性能预算
+### Initial release performance budget
 
-[性能校验](../tools/s8/performance_gate.py)从 release、resume-current 和 warm-current 的五次启动重算中位数、最大采样 RSS 以及双首领连续三窗的最大 P95。核对 XP 截图区间、提交恢复时间和静止提交速率。预算超限会阻止发布。仅对应 cff1fb83800f 开头的历史候选，未覆盖修复后构建的全部性能。
+The [performance check](../tools/s8/performance_gate.py) recomputes medians, peak sampled RSS and the highest P95 across three consecutive dual-boss windows from five launches of release, resume-current and warm-current. It checks XP screenshot intervals, time to resume submission and idle submission rates. Exceeding a budget blocks release. This evidence covers the historical candidate starting with cff1fb83800f. Full performance verification of the patched builds is still pending.
 
-以下是本机回归上限。以三次首次导入、两次同源重开的中位数为依据，向上预留约 1 至 3 秒，另保留首帧和进图各低于 10 秒的优化目标。仅限本机 HTTPS、Chrome 无头模式和参考输入，不能外推公网或其他设备。
+The following local regression limits allow about 1 to 3 seconds above the medians for three first imports and two same-origin relaunches. The optimization targets remain below 10 seconds each for the first frame and map entry. These limits apply only to local HTTPS, headless Chrome and the reference inputs. They do not predict performance on public networks or other devices.
 
-| 指标 | 首次导入 | 同源重开 | 首次 / 重开预算 |
+| Metric | First import | Same-origin restart | Initial / restart budget |
 |---|---:|---:|---:|
-| 导航至动画首帧 | 22.35 秒 | 10.58 秒 | 24 / 12 秒 |
-| 导航至图案 | 23.82 秒 | 12.08 秒 | 记录观察值 |
-| 双击角色至首图 | 15.04 秒 | 10.56 秒 | 18 / 12 秒 |
+| Navigation to first animation frame | 22.35 s | 10.58 s | 24 / 12 s |
+| Navigation to recognizable artwork | 23.82 s | 12.08 s | Record observed values |
+| Character double-click to first map frame | 15.04 s | 10.56 s | 18 / 12 s |
 
-同源重开均命中全部 17 个 WZ，三次加载只传输一套 Wasm、JS 和初始化包。实际首次传输分别为 64,116,507、55,256、2,737,231 字节。主模块未压缩为 451,037,216 字节。相同函数体候选 963,844 字节，链接日志移除 4,769 节，不按未命中记录删入口。浏览器子进程树每两秒采样，warm-current 最大 2,791,200 KiB，预算 3.5 GiB 留出采样波动，进程共享页可重复计数。50 毫秒页面定时器用于观察主线程响应，不能代表端到端输入延迟。
+Same-origin restarts hit the cache for all 17 WZ files. The three loads transferred just one copy each of Wasm, JS and the initialization package. Initial transfer sizes were 64,116,507 bytes, 55,256 bytes and 2,737,231 bytes respectively. The uncompressed main module was 451,037,216 bytes. Potential duplicate function bodies accounted for 963,844 bytes. The link log recorded 4,769 discarded sections. No entry was removed solely because a trace missed it. Sampling the browser process tree every two seconds gave a peak of 2,791,200 KiB for warm-current. The 3.5 GiB budget allows for sampling variation. Shared pages can be counted more than once. The page timer runs every 50 ms and measures main thread responsiveness only. End-to-end input latency requires a separate measurement.
 
-玩具城召唤两只首领后连续三个 10 秒窗口的提交速率为 138.49、141.17、139.54 FPS，P95 为 12.66、12.34、12.59 毫秒，均低于 16.67 毫秒预算。共 29 帧超过 16.67 毫秒，最大 42.56 毫秒。传送和召唤窗口最大 2,103.59 和 438.55 毫秒。截图仅能确认抓取时同屏，受击会移动镜头。不能据此承诺每一帧均达到 60 或 120 FPS。
+After summoning two bosses in Ludibrium, the submission rates across three consecutive 10-second windows were 138.49, 141.17, and 139.54 FPS. P95 latency values were 12.66, 12.34, and 12.59 milliseconds, all below the 16.67-millisecond target. A total of 29 frames exceeded the 16.67-millisecond threshold, with a peak latency of 42.56 milliseconds. The maximum transition times for teleportation and summoning were 2,103.59 and 438.55 milliseconds, respectively. Screenshots confirm only co-occurring frames at capture time. Upon impact, the camera shifts. This does not guarantee that every frame achieves 60 or 120 FPS.
 
-### 加载阶段对照
+### Loading phases
 
-[性能报告](../reports/performance.json) 的 loading_comparison 逐轮关联原始时钟。下表用毫秒表示各阶段中位数。心跳列记录导航到首帧期间最长一次 50 毫秒定时器间隔，不能当作输入延迟。RSS 是浏览器进程树采样峰值，单位为 MiB，可能重复统计共享页。重开与首次导入共享一次进程树采样。
+The loading_comparison in the [performance report](../reports/performance.json) correlates raw timestamps round-by-round. The table below shows median values in milliseconds for each phase. The heartbeat column records the longest 50-millisecond timer interval observed during navigation to the first map frame and should not be interpreted as input latency. RSS is the peak sampled value from the browser process tree, in MiB, and may include duplicate counting of shared pages. Reopening and first import share a single process tree sample.
 
-| 方案 | 次数 | 下载及编译 | 实例化 | 实例化后至运行时及线程池就绪 | OPFS 就绪 | 进入来宾至首帧 | 最长心跳 | RSS |
+| Approach | Count | Download and compilation | Instantiation | Instantiation to runtime and thread pool readiness | OPFS ready | Guest entry to first frame | Longest heartbeat interval | RSS |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Brotli 流式首次 | 3 | 2135 | 112 | 48 | 8882 | 12694 | 397 | 2726 |
-| Brotli 流式重开 | 2 | 919 | 26 | 22 | 143 | 9526 | 81 | 2726 |
-| Brotli 缓冲 | 1 | 1907 | 59 | 23 | 8312 | 12623 | 275 | 2071 |
-| 无压缩流式 | 1 | 3258 | 93 | 65 | 9059 | 13192 | 310 | 2083 |
-| 三片 -Oz | 1 | 1596 | 101 | 48 | 7567 | 12585 | 246 | 2253 |
-| 延迟模块 | 1 | 1647 | 143 | 56 | 7925 | 12766 | 233 | 2345 |
+| Brotli streaming, first run | 3 | 2135 | 112 | 48 | 8882 | 12694 | 397 | 2726 |
+| Brotli streaming, restart | 2 | 919 | 26 | 22 | 143 | 9526 | 81 | 2726 |
+| Buffered Brotli | 1 | 1907 | 59 | 23 | 8312 | 12623 | 275 | 2071 |
+| Uncompressed streaming | 1 | 3258 | 93 | 65 | 9059 | 13192 | 310 | 2083 |
+| Three modules with -Oz | 1 | 1596 | 101 | 48 | 7567 | 12585 | 246 | 2253 |
+| Deferred module | 1 | 1647 | 143 | 56 | 7925 | 12766 | 233 | 2345 |
 
-资源准备与 Wasm 并行，时钟起点分别为 game_Loading 和 startWasm。各列不能直接相加。首次导入时，三轮都是资源准备比线程池慢。重开时，两轮均等到线程池就绪才继续。重开没有服务端传输，只能确认复用了缓存响应，无法由此判断 Chrome 内部机器码缓存是否命中。先保留流式加载，冷启动优先减少资源复制和来宾初始化，热启动还需缩短线程池就绪前的等待。
+Resource preparation and Wasm loading run in parallel. Their clocks start at game_Loading and startWasm respectively. Do not add the column values. On all three initial imports, resource preparation took longer than thread pool startup. Both restarts waited for the thread pool to become ready. The absence of server transfers on restart confirms response cache reuse. It cannot show whether Chrome reused cached machine code. Keep streaming for now. Prioritize reducing resource copies and guest initialization on cold start and shortening the wait for thread pool readiness on warm start.
 
-### 链接体积对照
+### Linked binary sizes
 
-`python3 tools/s8/link_trial.py` 使用同一批严格版对象，单独链接并保存映射表，最后恢复普通 S7 构建。正常链接用时 2.82 秒，复现首发候选的完整哈希。禁用无用节消除时，cpu.cpp 中原本会被删除的引用缺少 interp_call 和 recomp_run_thunk，原样链接失败。仅在两份体积对照中给这两个符号提供必定中止的实现，未接入浏览器或发布目标。
+`python3 tools/s8/link_trial.py` uses the same batch of strict objects to independently link and save the mapping table, then restores the regular S7 build. Normal linking takes 2.82 seconds and reproduces the full hash of the first map frame candidate. When dead code elimination is disabled, the references originally removed from cpu.cpp are missing interp_call and recomp_run_thunk, resulting in failed linking. Only in the two volume comparisons are implementations of these symbols provided with guaranteed termination, without integration into the browser or release target.
 
-| 对照 | 链接秒数 | Wasm 字节 | 定义函数数 | 导出数 |
+| Comparison | Link time in seconds | Wasm bytes | Defined functions | Exports |
 |---|---:|---:|---:|---:|
-| 开启无用节消除，附加中止实现 | 2.89 | 451,037,216 | 135,987 | 48 |
-| 关闭无用节消除，附加中止实现 | 2.89 | 451,761,000 | 139,210 | 48 |
+| Section garbage collection enabled, abort implementation added | 2.89 | 451,037,216 | 135,987 | 48 |
+| Section garbage collection disabled, abort implementation added | 2.89 | 451,761,000 | 139,210 | 48 |
 
-开启消除后两份有无附加实现的 Wasm 逐字节一致。两组导出名称和类别相同，减少 3,223 个函数和 723,784 字节，约占文件的 0.16%。映射表按函数归属统计，最大的生成对象来自 0067 区，代码占 16,193,302 字节。见性能报告 link_trial。链接时间不含对象编译、报告及压缩。后续在独立环境运行保留中止实现的对照，见下文的快速选角对照。
+After enabling elimination, the two Wasm binaries exhibit byte-for-byte identity with no additional implementation. Both sets share identical export names and categories, reducing 3,223 functions and 723,784 bytes, accounting for approximately 0.16% of the file. The symbol map is aggregated by function ownership, with the largest generated object originating from the 0067 section, containing 16,193,302 bytes of code. See performance report [link_trial]. Link time excludes object compilation, report generation, and compression. Subsequently, a control run preserving the disabled implementation is performed in an isolated environment, as detailed in the following quick character selection comparison.
 
-### 五项方案选择
+### Decisions on five proposals
 
-| 方案 | 动画首帧 / 进图 | 取舍 |
+| Approach | First animation frame / map entry | Trade-off |
 |---|---:|---|
-| Brotli 流式编译 | 22.35 / 15.04 秒 | 保留为本地候选。首次导入三轮，下载与编译重叠，合计 1.56 至 2.29 秒。 |
-| Brotli 缓冲后编译 | 21.24 / 14.58 秒 | 一轮，下载到 1.605 秒，编译到 1.907 秒。需保留完整解压缓冲区，未证明更快。 |
-| 不压缩流式传输 | 22.59 / 13.97 秒 | 一轮，保留客户端不接受 br 时的回退。下载和编译合计 3.26 秒。 |
-| 三片 -Oz | 20.43 / 14.64 秒 | 一轮，448,070,242 字节，压缩后 63,429,344 字节。增量构建含打包和恢复耗时 58.29 秒，非全量构建。暂缓默认启用。 |
-| 延迟模块 | 20.95 / 13.86 秒 | 一轮，首屏 Wasm 和门函数合计压缩 62,342,585 字节，子模块另需 1,724,222 字节。暂缓默认启用。 |
+| Brotli streaming compilation | 22.35 / 15.04 s | Retain as local candidate. First import takes three passes, with download and compile overlapping, totaling 1.56 to 2.29 seconds. |
+| Compile after buffering Brotli | 21.24 / 14.58 s | One round: download time 1.605 seconds, compile time 1.907 seconds. Full decompression buffer must be retained. No evidence of improved performance. |
+| Uncompressed streaming | 22.59 / 13.97 s | One round: revert to client when br is not accepted. Download and compile total: 3.26 seconds. |
+| Three modules with -Oz | 20.43 / 14.64 s | One round: 448,070,242 bytes, compressed to 63,429,344 bytes. Incremental build (including packaging and recovery) took 58.29 seconds, non-full build. Default enablement postponed. |
+| Deferred module | 20.95 / 13.86 s | One round: Wasm and door function compression combined totals 62,342,585 bytes, with additional 1,724,222 bytes required for submodules. Deferred from default enablement. |
 
-各行均使用本机初始化包。它去除浏览器用户提供 EXE 的要求，仍重建等价文件用于映像加载、自读取和指令核对。包长 8,410,336 字节。保留原始 EXE 路径。本机未确认分发许可，不能公开分发。
+Each row uses the local initialization package. It eliminates the requirement for browser users to provide an EXE, while still reconstructing equivalent files for image loading, self-reading, and instruction validation. Package size: 8,410,336 bytes. Original EXE path is retained. Local distribution license is not confirmed. Distribution is not permitted.
 
-### 原始 EXE 与初始化包对照
+### Original EXE and initialization package comparison
 
-同一严格构建及浏览器脚本，在独立的两个全新 Chrome 配置中，使用同一测试服副本、S6Ui 角色、职业 2112、等级 200、地图 220010300、出生点 1。执行上方本机交互命令，pair-exe 去掉 `--image-pack`，pair-pack 保留。均登录频道 2，切到 1 再回 2，退出角色后在同一游戏进程重登，最后正常退出。两次迁移后均无残留对话框。查看 performance.json 的 image_comparison 和两组 runs。
+Same strict build and browser script, executed in two independent fresh Chrome configurations, using the same test server instance, S6Ui character, job 2112, level 200, map 220010300, spawn point 1. The local interaction commands from above are performed, with `--image-pack` removed in pair-exe and retained in pair-pack. Both sessions log into channel 2, switch to channel 1, then back to channel 2, exit the character, and re-login within the same game process, followed by normal logout. After both migrations, no residual dialog boxes remain. performance.json is inspected for image_comparison and the two runs.
 
-| 路径 | OPFS 导入 / 命中 | 首帧 | 可辨认图案 | 首次进图 |
+| Path | OPFS imports / hits | First frame | Recognizable artwork | First map entry |
 |---|---:|---:|---:|---:|
-| 原始 EXE | 18 / 0 | 22.97 秒 | 24.45 秒 | 14.16 秒 |
-| 初始化包 | 17 / 0 | 19.21 秒 | 20.70 秒 | 13.28 秒 |
+| Original EXE | 18 / 0 | 22.97 s | 24.45 s | 14.16 s |
+| Initialization package | 17 / 0 | 19.21 s | 20.70 s | 13.28 s |
 
-两组各一轮，不能据此断定性能收益。原始 EXE 为 8,503,296 字节。初始化包仅请求数据包与同一批 WZ，未提供 EXE 路由。逐字节还原检查包括头部、节间空隙及文件尾。导入表和地址表已分别核对，参考文件没有基址重定位目录。两组 Worker 的入口、WinMain、资源初始化、显示模式及七次连接顺序一致。异步进度日志中 nmcogame.dll 通知与 PE 入口顺序不同，因此保留原始接收序列，DLL 仅比较名称、基址和次数，未声称完整 DLL 顺序等价。
+Two groups each run one round. Performance gains cannot be concluded from this alone. The original EXE is 8,503,296 bytes. The initialization package only requests data packets and the same batch of WZ, without EXE routing. Byte-by-byte reconstruction includes headers, section gaps, and file tails. Import tables and address tables have been individually verified. The reference file contains no base relocation directory. Both Worker groups share identical entry points, WinMain, resource initialization, display modes, and seven connection sequences. In the asynchronous progress log, nmcogame.dll notifications differ in order from PE entry sequence. Thus, the original reception sequence is retained. The DLL compares only by name, base address, and count, and does not claim full DLL sequence equivalence.
 
-用 `python3 tools/s8/split.py --lazy` 生成延迟原型，启动时增加 `--lazy-split`。基于 release 与 plain-current 的分派采样选择 007e、0093、0095 三个区，移动 542 个函数。早调用经类型匹配的表项等待同一份已校验数据。动画期间预取 38.96 毫秒，进图等待 0.01 毫秒、安装 7.08 毫秒。三个非黑帧即终止的诊断会取消未完成预取，须用交互测试验证实际安装。提前调用和门函数异常另有合成用例。自动化轮次后补齐手动页面的预取条件，保留早期基线 trial_sources 和最终 baseline.sources，两次基线间 worker.js、page.js 和 startup.mjs 有变化。分组时间以 Wasm 哈希和加载选项区分，不能据此认定每轮页面脚本逐字节相同。
+Generate a lazy prototype using `python3 tools/s8/split.py --lazy`, and enable `--lazy-split` at startup. Dispatch sampling from release and plain-current selects zones 007e, 0093, and 0095, relocating 542 functions. Early calls wait for table entries matched by type, holding validated data. During animation, prefetch takes 38.96 ms. Map transition waits 0.01 ms. Installation takes 7.08 ms. Diagnostics terminating on three non-black frames cancel pending prefetches—actual installation must be validated via interactive testing. Synthetic test cases for early calls and gate function exceptions are separately generated. Post-automation, manual page prefetch conditions are completed, retaining early baseline `trial_sources` and final `baseline.sources`. Differences in `worker.js`, `page.js`, and `startup.mjs` exist between the two baselines. Grouping times are distinguished by Wasm hash and load options, and cannot be used to assert that page scripts are byte-for-byte identical across rounds.
 
-### 静态转移位置与运行记录
+### Static control transfer sites and runtime traces
 
-[入口对照](../tools/s8/entry_matrix.py) 从 S8 实际编译命令、翻译源码和包含片段重新统计，再单独遍历 S6 源码集合。先运行 S6 入口审计生成 `tools/bin/s6/entry-audit.json`。在 S8 构建目录准备好后运行 `python3 tools/s8/report.py`。按模块的明细见 [模块报告](../reports/module-closure.json) 的 `code_versions.transfers`。
+[Entry Mapping](../tools/s8/entry_matrix.py) Recompute entry points from S8 actual build commands, translated source code, and included snippets, then independently traverse the S6 source code collection. First run S6 entry audit to generate `tools/bin/s6/entry-audit.json`. After the S8 build directory is ready, execute `python3 tools/s8/report.py`. Module-level details are available in the [Module Report](../reports/module-closure.json) under `code_versions.transfers`.
 
-| 来源 | 生成位置 | 按类型与来源地址去重 |
+| Source | Generated sites | Distinct by type and source address |
 |---|---:|---:|
-| 间接调用 | 31,485 | 28,308 |
-| 间接跳转 | 890 | 775 |
-| 异常恢复 | 7 | 6 |
+| Indirect calls | 31,485 | 28,308 |
+| Indirect jumps | 890 | 775 |
+| Exception recovery | 7 | 6 |
 
-S6 生成 30,861 处，S8 生成 32,382 处。147 处合并指令按最后一条指令的偏移定位，7 处异常恢复按恢复点单列。两版去重后的 29,089 个来源和 100,644 个直接目标集合均相同。来源出现次数没有给出实际目标或执行次数。完整源码中仍有 5,425 个静态未建模位置，尚未证明每个位置的可达性。
+S6 generates 30,861 locations, S8 generates 32,382 locations. 147 instruction merges are positioned by the offset of the last instruction. 7 exception recoveries are listed individually based on recovery point. The de-duplicated source sets of 29,089 sources and 100,644 direct target sets are identical between both versions. The frequency of source occurrences does not provide actual target or execution counts. 5,425 static unmodeled locations remain in the full source code, and reachability of each location has not been proven.
 
-S6 的 12 个历史停止目标均在 S8 分发表中，未发现缺失的返回地址。117 个没有全局入口的直接目标与 S6 相同。S6 另有 2,259 个虚表候选、7,626 个回调候选仍无全局入口，可能重叠。已识别跳转表没有缺失全局目标。这里没有将推测地址加入编译清单。
+All 12 historical stop targets from S6 are present in the S8 fingerprint table. No missing return addresses are detected. 117 direct targets without global entry points are identical to those in S6. S6 additionally has 2,259 virtual table candidates and 7,626 callback candidates lacking global entry points, potentially overlapping. No identified jump table is missing global targets. Hypothesized addresses are not included in the compilation list.
 
-[执行报告](../reports/aot-coverage.json) 的每个场景保留 `candidate_sessions` 和 `candidate_summary`，按整轮启动汇总失败、缺测和停止位置。同一轮可能关联多个场景，不能跨场景相加或把整轮故障定位到某一帧。早期构建的三次停止记录仍保留在各自的 runs 中。
+Each scene in the [Execution Report](../reports/aot-coverage.json) retains `candidate_sessions` and `candidate_summary`, aggregating failures, missing tests, and stop positions per full round startup. Multiple scenes may be associated with the same round, and scene-level metrics must not be aggregated across scenes or attributed to a specific frame. Stop records from early builds remain within their respective runs.
 
-### 手工替代的测试范围
+### Test coverage for manual replacements
 
-[模块报告](../reports/module-closure.json) 的 `hle.substitutions` 逐项记录 18 条已列出的手工替代与平台限制。每项均列出入口、源码、场景、类别、行为、测试路径和覆盖范围。报告检查会核对测试文件与运行矩阵。这里只覆盖已经识别的分支，仍需审计遗漏项和实际场景中的行为差异。
+The [module report](../reports/module-closure.json) lists 18 manual replacements and platform limitations under `hle.substitutions`. Each record identifies the entry point, source, scenario, category, behavior, test path and coverage. The report checker cross-checks test files against the execution matrix. This covers identified branches only. Missing cases and behavioral differences in actual gameplay still need review.
 
-- [WZ 测试](../tools/s8/wz.test.cpp) 使用浏览器分支，模拟存储、分配和来宾调用。覆盖任务、怪物图鉴、技能和制作的十步初始化、错误调用者和接收者、任务上下文恢复、按需加载宠物与重复查询。属性缓存测试覆盖键、文本、四种数值类型、映射释放、字符串分配失败、截断及校验错误。
-- [兼容分支测试](../tools/s8/substitution.test.cpp) 使用构建锁定的 zlib 子集，将 600 字节分两次输出并对照校验和，检查损坏流的消息释放。玩家提示检查时钟回绕、到期、文本和布局变化以及锚点引用。RenderFlash 检查禁用标志和两个指针的八种组合。旧版异常入口检查地址、十个前导字节和两平台不同的映像策略。未实测 XP 上缺失媒体时的异常返回。
-- [异常测试](../tools/s8/throw.test.cpp) 使用实际抛出入口和模拟分派，检查嵌套捕获中重新抛出的对象选择、无捕获重抛、无效地址及展开期间再次抛出。完整的跨模块栈展开仍待验证。
-- [换频道测试](../tools/s7/channel-release.test.cpp) 核对待消费的左键释放只生效一次，且对话框或新按下事件会取消旧状态。
+- The [WZ tests](../tools/s8/wz.test.cpp) exercise the browser path using simulated storage, allocation and guest calls. They cover the ten initialization steps for quests, the Monster Book, skills and crafting, incorrect callers and receivers, quest context restoration, on-demand pet loading and repeated lookups. Property cache tests cover keys, text, four numeric types, unmapping, string allocation failures, truncation and checksum errors.
+- [Compatibility branch testing](../tools/s8/substitution.test.cpp) Uses a build-locked subset of zlib to output 600 bytes in two chunks with checksum validation, verifying message release on corrupted streams. Player prompts check for clock wraparound, expiration, text and layout changes, and anchor references. RenderFlash checks eight combinations of disabled flags and two pointers. Legacy exception entry checks addresses, ten leading bytes, and platform-different image strategies. No test conducted for exception return when media is missing on XP.
+- [Exception testing](../tools/s8/throw.test.cpp) uses actual entry points and simulated dispatch to verify object selection during re-throw in nested catches, re-throw without catch, invalid addresses, and re-throw during expansion. Full cross-module stack unwinding remains unverified.
+- The [channel switch test](../tools/s7/channel-release.test.cpp) confirms that a pending left mouse button release is consumed only once. A dialog or a new button press clears the previous state.
 
-### Canvas 手工替代与翻译函数对照
+### Canvas replacements and translated functions
 
-[Canvas 测试](../tools/s8/canvas.test.cpp) 从锁定的 `boot_1010.cpp` 取七个生成函数。将 Canvas.dll 中两个相邻例程的指令区按 0x10100000 基址修正四处绝对地址，并在执行这些例程时逐条核对指令字节。两端均使用确定性生成的颜色和透明度查找表，未加载真实画面。
+[Canvas test](../tools/s8/canvas.test.cpp) extracts seven generated functions from the pinned `boot_1010.cpp`. It adjusts the instruction ranges of two adjacent routines in Canvas.dll by 0x10100000 base offset to absolute addresses, and verifies each instruction byte during execution. Deterministic color and transparency lookup tables are applied at both ends, without loading actual visuals.
 
-每档执行 65,536 组单像素对照，遍历所有 16 位目标像素值，每次搭配一个源值和一个透明度。比较通用寄存器、返回点、进位、溢出、零、符号、奇偶标志、栈暂存区、指令数和最后执行地址。另测进度边界和代码字节变化时拒绝快捷路径。
+Per tier, performs 65,536 single-pixel comparisons, iterating over all 16-bit target pixel values, pairing each with a source value and an alpha transparency. Compares general-purpose registers, return address, carry, overflow, zero, sign, parity flags, stack scratch space, instruction count, and final execution address. Excludes fast-path when measuring progress boundaries or code byte changes.
 
-整行测试组合三种操作、三种宽度和七档透明度，共 63 组。比较包含行间填充和两端保护字节的整个缓冲区、返回后的栈参数、通用寄存器和上述标志。源目标重叠或待填充的行不相同时必须回退。这个对照没有覆盖调度交错、所有颜色组合或游戏内画面一致性。
+Test 63 combinations of three operations, three widths, and seven transparency levels. Compare the entire buffer including inter-line padding and end-of-line guard bytes, returned stack parameters, general-purpose registers, and the aforementioned flags. Retain fallback if source-target overlap or differing rows to be padded. This comparison does not cover schedule interleaving, all color combinations, or in-game frame consistency.
 
-### 延迟模块的首次调用和并发安装
+### First calls and concurrent installation of deferred modules
 
-[传输校验](../tools/s8/performance_gate.py) 按服务端实际返回逐个核对 release、size-current 和 late-current 的 Wasm 文件、字节数与压缩方式，重复请求会导致校验失败。延迟版在首帧前传输主模块和门函数 62,342,585 字节，较单模块减少 1,773,922 字节。计入子模块后共 64,066,807 字节，仅减少 49,700 字节。这三个数都只算 Wasm 响应体。
+[Transmission validation](../tools/s8/performance_gate.py) verifies the Wasm file, byte count, and compression method of release, size-current, and late-current responses against the actual server return, one by one. Repeated requests cause validation failures. The delayed version transmits the main module and gate function before the first frame, totaling 62,342,585 bytes, reducing the single-module load by 1,773,922 bytes. Including submodules, the total is 64,066,807 bytes, a reduction of only 49,700 bytes. All three values refer solely to the Wasm response body.
 
-运行 `node --test tools/s8/field-workers.test.mjs` 时使用本地 gate.wasm、field.wasm 和实际安装脚本。两名 Node Worker 共享 Wasm 内存和下载缓冲区，在页面触发预取前进入门函数。正常路径只下载一次，两个独立函数表各更新 542 个槽位，逐项核对参数个数及前一槽不变。负例只翻转内存副本最后一个字节，首次加载和一次重试均被拒绝，两个表保留全部原入口。网络响应由测试提供，父模块使用模拟导入，安装通知处主动抛出带标签的 Wasm 异常以免运行游戏代码。无本地生成文件时五个用例均显示跳过。
+Running `node --test tools/s8/field-workers.test.mjs` with local `gate.wasm`, `field.wasm`, and the actual installation script. Two Node Workers share Wasm memory and download buffers, entering the door function before page prefetch triggers. The normal path downloads once. Each independent function table updates 542 slots, with parameters counted and previous slot values verified per entry. Negative cases flip the last byte of the memory copy. Both initial load and one retry are rejected, and both tables retain all original entry points. Network responses are provided by test. The parent module uses simulated imports, and installation notifications actively throw labeled Wasm exceptions to avoid executing game code. When no local files are generated, all five test cases show "skipped".
 
-另外三组首轮响应分别模拟过期版本、截断与 HTTP 503。第二次请求前核对共享缓冲区仍为空且未就绪，随后使用 reload 取得正确模块。两名提前调用的 Worker 共用一次重试，逐字节核对已发布内容，并确认各自的 542 个槽位全部安装。
+The other three initial response groups simulate expired versions, truncation, and HTTP 503. Before the second request, it verifies that the shared buffer is still empty and unready, then uses reload to obtain the correct module. Two pre-invoked Workers share a single retry, perform byte-by-byte comparison of the published content, and confirm that all 542 slots for each are fully installed.
 
-另运行 `PYTHONPATH=tools/s8 python3 -m unittest test_defer`。用项目生成的门函数加载小型合成子模块，子模块写入共享内存后回调父级，验证首次加载与后续直接调用的返回值、异常标签和载荷，四次调用只安装一次。此项仅测试合成模块。游戏实测见下文的快速选角对照。
+Run `PYTHONPATH=tools/s8 python3 -m unittest test_defer`. Load a small synthetic submodule via the project-generated gate function, write it to shared memory, then trigger a callback to the parent. Validate return values, exception tags, and payloads for the first load and subsequent direct calls. Only one installation occurs across four calls. This test is limited to synthetic modules. In-game validation results are shown in the following quick character selection comparison.
 
-### 跨模块 C++ 异常回归
+### Cross-module C++ exception regression
 
-运行 `sh tools/s8/deferred-exception.sh`。Emscripten 以 `-pthread -fwasm-exceptions` 编译父模块，使用拆分工具生成的门函数覆盖真实函数指针槽。首次调用安装小型 Wasm 子模块，子模块回调父模块并抛出带整数载荷的 C++ 异常，父模块按类型捕获。后续直接通过同一槽调用，交替验证返回值、连续抛出后恢复、两层局部对象的析构次数和安装次数。
+Run `sh tools/s8/deferred-exception.sh`. Emscripten compiles the parent module with `-pthread -fwasm-exceptions`, and uses the split tool-generated gate functions to override the real function pointer slots. On first call, install a small Wasm sub-module. The sub-module invokes the parent module and throws a C++ exception with an integer payload, which is caught by the parent module by type. Subsequent calls directly dispatch through the same slot, alternating validation of return values, recovery after consecutive exceptions, and the number of destructor invocations for two nested local objects, as well as the number of installations.
 
-本机 Node 下 O0、O2、Oz 各完成六次调用，每档三次抛出、十二次析构、一次安装。此项验证跨模块栈展开机制，未覆盖浏览器游戏中的具体异常路径。
+On the local Node, O0, O2, and Oz each complete six calls, with three throws, twelve destructors, and one installation per tier. This validates the cross-module stack expansion mechanism, but does not cover specific exception paths in browser-based games.
 
-### 选角时延迟模块尚未就绪
+### Character selection before the deferred module is ready
 
-本机 Chrome、独立 Cosmic、角色 S6Ui、频道 1、玩具城。用下列命令启动，登录并双击角色，进图后退出到登录页再关闭客户端。仅在测试服务器内推迟 field.wasm 响应，收到连接频道的计时事件后三秒放行，120 秒超时放行不计通过。见 [驱动](../tools/s8/late-selection.mjs) 和 [性能记录](../reports/performance.json) 的 late_selection。
+Use Chrome on this machine, an isolated Cosmic instance, character S6Ui, channel 1 and Ludibrium. Start with the command below, log in and double-click the character. After entering the map, return to login and close the client. Delay the field.wasm response only on the test server. Release it three seconds after the channel connection timing event. Release on the 120-second timeout does not count as a pass. See the [driver](../tools/s8/late-selection.mjs) and late_selection in the [performance record](../reports/performance.json).
 
 ```sh
 node --import ./tools/s8/late-selection.mjs tools/s7/serve.mjs \
   --test --play --online --local-cosmic --strict-aot --image-pack --brotli --lazy-split
 ```
 
-Chrome 在动画时开始预取。测试服共暂留响应 42.45 秒，包含人工登录操作。双击角色后 120 毫秒连接频道。首次调用等待 2,429.03 毫秒，安装 7.50 毫秒，选角到首图共 15,914.4 毫秒。前后两个提交窗口最大间隔分别为 2,493.05 和 12,089.42 毫秒。同期页面的 50 毫秒心跳有 319 个样本，P95 为 51.52 毫秒。心跳仍在运行时游戏画面可能停顿，心跳不能用来衡量输入延迟。退出码 0，记录 170 次扫描。
+Chrome begins prefetching during animation. The test server retains a response time of 42.45 seconds, including manual login operations. After double-clicking a character, a 120 ms connection to the channel is established. The first call latency is 2,429.03 ms, installation takes 7.50 ms, and character selection to first map frame takes 15,914.4 ms. The maximum interval between the two submission windows is 2,493.05 ms and 12,089.42 ms, respectively. For the 50 ms heartbeat, 319 samples were observed, with a P95 of 51.52 ms. Game visuals may freeze during active heartbeat, so heartbeat cannot be used to measure input latency. Exit code 0, with 170 scan records logged.
 
-旧版无延迟对照 late-current 的首次调用等待 0.01 毫秒，安装 7.08 毫秒，选角至首图 13,857.3 毫秒。两次地图及角色状态没有严格配对，不能将整个差值归因于网络。首次调用等待直接证实了下载未完成时的阻塞，故暂不默认启用拆分。该实验没有使用新版写入诊断，也没有计入首发性能预算。
+The legacy version with no latency versus late-current shows a first call wait of 0.01 ms, increasing to 7.08 ms upon installation, and 13,857.3 ms from character selection to first map frame. Map and character state transitions are not strictly synchronized, so the full difference cannot be attributed to network latency. The first call wait directly confirms blocking during download, and splitting is therefore not assumed enabled. This experiment did not utilize the new write diagnosis, nor did it account for initial performance budget.
 
-### 手动页面的延迟模块预取
+### Deferred module prefetch on the manual launch page
 
-[Chrome 驱动](../tools/s8/manual-split.mjs) 使用独立配置、手动页面的文件选择控件和启动按钮。服务器使用本机 Cosmic 和数据库副本，页面 URL 不含 test，每次均从空缓存导入 17 份 WZ 和初始化包。离线尝试在显示第一帧前结束，无预取。联网仅连接本机登录服务，不提交账号。结果见 [性能报告](../reports/performance.json) 的 `manual_split`。
+The [Chrome driver](../tools/s8/manual-split.mjs) uses an isolated profile, the manual page's file picker and its start button. Run Cosmic and a database copy locally. The page URL omits test. Each run imports 17 WZ files and the initialization package with an empty cache. The offline attempt ended before displaying a frame and did not prefetch. The online test contacted only the local login server and submitted no account information. See `manual_split` in the [performance report](../reports/performance.json).
 
-| 测试 | 导航到首帧 | 导航到图案 | 延迟模块 |
+| Test | Navigation to first frame | Navigation to recognizable artwork | Deferred module |
 |---|---:|---:|---|
-| 正常 | 17.98 秒 | 19.41 秒 | 一次请求，45.08 毫秒 |
-| 首次请求失败 | 16.61 秒 | 18.11 秒 | 第二次成功，合计 40.84 毫秒 |
-| 等长错误内容 | 16.50 秒 | 17.99 秒 | 两次响应均修改末字节，版本校验拒绝 |
+| Normal | 17.98 s | 19.41 s | One request, 45.08 ms |
+| First request failed | 16.61 s | 18.11 s | Second succeeded, 40.84 ms total |
+| Invalid content of the same length | 16.50 s | 17.99 s | Version check rejected both responses after the last byte changed |
 
-每种条件只有一轮。注入的故障仅作用于 `/field.wasm` 的响应，磁盘文件保持不变。驱动在出现图案并记录预取结果后主动关闭 Chrome，外层测试服务器报告 `Chrome exited`。这三轮只验证预取，不能据此判定进图、子模块安装或正常退出。使用以下命令时应先启动隔离的本机 Cosmic，确保数据库和游戏端口只监听回环地址。用 `manual_split.collect()` 校验三个本地记录。
+Each condition is tested once. Injected faults affect only the response of `/field.wasm` and leave disk files unchanged. The driver actively closes Chrome after detecting a pattern and recording prefetch results. The outer test server reports `Chrome exited`. These three rounds only validate prefetch behavior and cannot be used to determine entry into map, sub-module installation, or normal exit. Before running the following command, start an isolated local Cosmic instance to ensure the database and game port listen only to loopback addresses. Use `manual_split.collect()` to verify the three local records.
 
 ```sh
 for mode in normal retry mismatch; do
@@ -467,17 +467,17 @@ done
 PYTHONPATH=tools/s8 python3 -c 'import manual_split; manual_split.collect()'
 ```
 
-断服测试使用 buffer-current，进图后关闭本机隔离服。重连 8484 返回 10061，显示连接失败提示，自动确认后以 0 退出，记录了 103 次扫描。未验证原会话在服务恢复后的重连。
+Disconnection test uses buffer-current. After entering the map, locally disable the isolation. On reconnecting to 8484, receive error 10061, showing "connection failed" prompt. Automatically confirmed and exits with code 0. 103 scans recorded. Original session reconnection after service recovery not verified.
 
-### 新构建回放
+### Replay on the new build
 
-启动本地交互会话后执行 `release-stages 0 51`。此命令使用 release-server.log 与 release-stages/，与历史 continuous/ 分开。出现 S8_STAGE_INCOMPLETE 时，应先将隔离服 stage.txt 设为 reset-position，按当前镜头双击测试 NPC，再从未确认的阶段继续。按键输入前最多尝试三次，拒绝复用旧日志、覆盖已有截图。此次在 33 和 46 前未获确认，分三次启动分别完成 0–32、33–45、46–51。阶段 48 后手动重新定位。服务端 52 条转职记录与截图齐全，但前两次运行缺正常退出统计。将监控日志冻结至 release-stages/observed.log，保存本轮之前的前缀到 release/observed.log，截止时间写入 release-stages/interval.json 的 skills_end。
+After initiating a local interactive session, execute `release-stages 0 51`. This command uses release-server.log and release-stages/ and is separated from historical continuous/ data. When encountering S8_STAGE_INCOMPLETE, first set the isolated stage's stage.txt to reset-position, then perform a double-click test on the NPC at the current camera view, and proceed to the unconfirmed stage(s). Prior to input, attempt up to three times. Reject reusing old logs and overwrite existing screenshots. No confirmation was received before stages 33 and 46, so three separate launches were initiated to complete 0–32, 33–45, and 46–51 respectively. Manual repositioning was performed after stage 48. The server-side records for job advancement at stage 52 are complete and include all screenshots, though the first two runs lacked normal exit statistics. Freeze monitoring logs into release-stages/observed.log, preserve the prefix prior to this round in release/observed.log, and record the cutoff time in release-stages/interval.json under skills_end.
 
-[新构建逐项证据](../reports/s8-skills.json) 的 release 记录 205 项匹配请求、70 项未匹配、116 项仍需触发。之前的单独复测属于不同构建，不计入本轮结果。阶段 45 可见已捕获的 COM 异常，仍需核对对应技能效果。输出静音，音频监控有削波，不能判断逐项听感。release 会话另记录移动和梯子、装备背包、拾取攻击、相邻地图往返、后台恢复、双向迁移频道、退出重登。在本轮两次切频道后未观察到对话框残留。
+The release record for [step-by-step evidence](../reports/s8-skills.json) includes 205 matched requests, 70 unmatched requests, and 116 pending triggers. Previous standalone regression tests from different builds are not included in this round's results. Phase 45 shows captured COM exceptions. Corresponding skill effects still require verification. Output is silent. Audio monitoring exhibits clipping, preventing subjective audio quality assessment. The release session separately logs mobile and ladder, equipment inventory, pickup attack, adjacent map transitions, background recovery, bidirectional channel migration, and logout/relogin. No dialog remnants were observed after two channel switches in this round.
 
-### 旧版对照及复测方法
+### Previous build comparison and retest procedure
 
-先按 [S7 构建说明](../platforms/wasm/README.md) 准备锁定输入和翻译分片，安装 Brotli 命令行工具。以下命令从仓库根目录执行。普通严格构建共享 S7 的对象缓存，需串行执行，退出时恢复普通构建选项。保留历史回放的工作区请勿覆盖旧模块。已有 S7 生成文件时，只需使用 texture-build.sh 和 sound-build.sh 的独立目录进行这两项修复对照。
+Follow the [S7 Build Guidelines](../platforms/wasm/README.md) to prepare pinned input and translation shards. Install the Brotli command-line tool. Execute the following commands from the repository root. A regular strict build shares S7's object cache and must be executed sequentially, with normal build options restored upon exit. Do not overwrite the historical replay workspace with existing modules. When S7 build artifacts already exist, perform the texture-build.sh and sound-build.sh fixes in their respective isolated directories for direct comparison.
 
 ```sh
 tools/s8/build.sh
@@ -493,140 +493,140 @@ node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli
 node tools/s7/serve.mjs --test --strict-aot --image-pack --brotli --online --local-cosmic
 ```
 
-第一条浏览器命令验证离线错误处理。第二条需要在本机运行 Cosmic，自动检查参考 WZ、Worker、音频、GPU 和网络，达到三个非黑帧后终止。加 `--play` 进入交互模式，运行时按兼容格式导入 WZ，此路径不逐文件验证参考哈希。首次导入使用全新 Chrome 配置。用 `reopen` 在同源重开，核对 OPFS 命中、实际 HTTP 传输和属性缓存。
+First command-line browser validation for offline error handling. Second, run Cosmic locally with automatic checks against reference WZ, Worker, audio, GPU, and network. Terminate after three non-black frames. Add `--play` to enter interactive mode. Import WZ in compatible format during runtime, without verifying each file's reference hash. Use a fresh Chrome profile on first import. Use `reopen` to reopen in the same origin, verifying OPFS hits, actual HTTP transfers, and attribute caching.
 
-对照组分别去掉 `--image-pack` 或 `--brotli`，或增加 `--buffered`。体积试验先执行 `tools/s8/build.sh --size-build`，启动时增加 `--size-build`。拆分试验执行 `python3 tools/s8/split.py` 后用 `--split`。只在本机使用这些产物。初始化包从锁定 PE 提取并重建等价的内存文件，保留自读取和校验，尚无分发许可。
+The control group omits `--image-pack` or `--brotli`, or adds `--buffered`. For volume testing, first run `tools/s8/build.sh --size-build`, then enable `--size-build` at startup. For splitting tests, execute `python3 tools/s8/split.py` followed by `--split`. These artifacts are used only on the local machine. The initialization package is extracted from the locked PE and rebuilt into an equivalent memory file, retaining read-only access and validation. No distribution license is currently available.
 
-## 方案与数据
+## Approach and data
 
-- [性能记录](../reports/performance.json) 按 Wasm 哈希区分构建。冷导入包括约 2 GB 本机 WZ，诊断模式额外运行一轮 Worker。流式下载和编译重叠，不能把合并用时再加到资源导入上。
-- 首轮严格构建为 451,033,318 字节，Brotli 后 64,110,861 字节。保留压缩协商和流式编译。压缩不减少 Wasm 线性内存容量。三个分片改用 `-Oz` 后整体为 448,066,344 字节，缺少相同场景长帧对照，暂不默认启用。
-- 拆分原型转移 4,909 个函数，独立模块 19,491,309 字节。主模块和工作线程各自安装表项，启动前并行编译两个模块。已到达三个非黑帧。后续按首屏和进图调用记录筛出 542 个函数，另测快速选角和跨模块异常。
-- 两轮较早的首次导入到动画首帧中位数 19.56 秒，到首个地图帧 13.02 秒。带堆统计版本同源热启动两次中位数 10.59 秒，热进图仅一例 12.46 秒。均未达到 10 秒目标。v64 首次连接空闲超时，重启进程后从运行命令返回到首次 D3D 提交约 22.34 秒。两者起点与终点不同，不能计算加速比。
-- 上一版严格构建 `1d975e957e94` 首次导入三次、同源重开两次。导航到动画首帧中位数分别为 21.26、10.97 秒，到可辨认图案为 22.75、12.47 秒，双击角色到首个地图帧为 14.18、10.39 秒。任务缓存第二次同源重开命中 379,075 次，未命中 52 次。首次网络记录只有 JS、Wasm、初始化包，同源重开命中 17 个 WZ，未观察到额外的这三项传输。continuous 浏览器进程树每两秒采样，共 707 次，最大 RSS 合计 2,903,840 KiB。采样从启动后开始，共享内存可能重复计算。
-- 玩具城双首领召唤后的三个窗口分别为 120.97、119.56、125.72 FPS，帧时间 P95 分别为 15.23、14.28、13.40 毫秒，81 帧超过 16.67 毫秒。该值为 GPU 提交速率。截图仅证明采样时同屏，受击会改变视野。召唤过程另有一帧 610.52 毫秒，未计入这三个窗口。尚缺同条件 v64 完整对照，暂不设首发承诺。
+- The [performance report](../reports/performance.json) distinguishes builds by Wasm hash. A cold import reads about 2 GB of local WZ files. Diagnostic mode runs an extra Worker pass. Streaming download and compilation overlap, so do not add their combined duration to the asset import time.
+- The initial strict build is 451,033,318 bytes, compressed to 64,110,861 bytes with Brotli. Compression negotiation and streaming compilation are retained. Compression does not reduce Wasm linear memory capacity. The three shards, using `-Oz`, reduce to 448,066,344 bytes overall. No long-frame comparison under identical scenarios is available. Fallback not enabled by default.
+- Split 4,909 functions in prototype transfer, isolating 19,491,309 bytes into independent modules. The main module and worker thread each install entry table entries, with both modules compiled in parallel prior to startup. Three non-black frames have been reached. Subsequently, 542 functions were identified through screening of first-screen and map-transition call records. Additional testing included rapid job selection and cross-module exception handling.
+- Two early rounds of first import to animation first frame median: 19.56 seconds, to first map frame: 13.02 seconds. With heap statistics enabled, same-origin warm start (two instances) median: 10.59 seconds. warm-in-map occurred once at 12.46 seconds. Neither met the 10-second target. v64 first connection idle timeout: after process restart, from command return to first D3D submission: 22.34 seconds. The start and end points differ between cases, so acceleration ratio cannot be computed.
+- The previous version strictly pinned build `1d975e957e94` was imported three times, with two identical restarts. Navigation to the median animation first frame took 21.26 and 10.97 seconds, respectively. To recognizable patterns took 22.75 and 12.47 seconds. Double-clicking a character to the first map frame took 14.18 and 10.39 seconds. The quest cache achieved 379,075 hits and 52 misses during the second identical restart. The first network record contained only JS, Wasm, and initialization packages. During the identical restart, 17 WZ files were hit, with no additional transmissions of these three components observed. The continuous browser process tree was sampled every two seconds, totaling 707 samples, with a peak RSS of 2,903,840 KiB. Sampling began at startup. Shared memory may have been double-counted.
+- The three windows following the summoning of the both bosses in Ludibrium report 120.97, 119.56, and 125.72 FPS, with P95 frame times of 15.23, 14.28, and 13.40 milliseconds respectively. 81 frames exceed 16.67 milliseconds. These values represent GPU submission rates. Screenshots only confirm co-sampling at the time of capture. Impact effects alter the field of view. An additional frame of 610.52 milliseconds occurs during the summoning process and is not included in these three windows. Full comparison data for v64 under identical conditions is currently unavailable. No first-frame performance guarantee is provided.
 
-## 执行与回归门槛
+## Execution and regression criteria
 
-[执行记录](../reports/aot-coverage.json) 和 [模块清单](../reports/module-closure.json) 使用 [S6 入口审计](../reports/s6-entry-coverage.md) 作为起点。每次达到检查点需要严格构建标识和实际执行计数。每一亿条指令及正常退出时比较可执行区，逐指令校验仍保留。扫描不能排除中途写入后恢复。分发入口去重数不等于全部指令覆盖数。空值表示未核实，不能按零计。当前审计范围及限制见下文的合并诊断记录。
+The [execution record](../reports/aot-coverage.json) and [module inventory](../reports/module-closure.json) start from the [S6 entry point audit](../reports/s6-entry-coverage.md). Each checkpoint requires a strict build identifier and actual execution counts. Compare executable regions every hundred million instructions and at normal exit. Retain per-instruction verification. Scans cannot exclude writes reverted between checks. Distinct dispatch entries do not measure full instruction coverage. Null values indicate missing evidence and must never be counted as zero. See the combined diagnostic records below for the current audit scope and limitations.
 
-| 范围 | 实测及待验 |
+| Scope | Measured and pending |
 |---|---|
-| T01–T02 | 已到登录、选角、进图。同一构建冷启动三次，热启动两次。 |
-| T03–T06 | 已观察移动、跳跃、爬梯、职业 NPC、装备及背包、受击。服务端收到攻击、拾取和 west00 请求，药水出现在 Use 栏，存档地图从 220010300 变为 220010200。仍需核对伤害、物品消耗与音画。 |
-| T07–T08 | 已观察到两个方向的频道迁移。最近一次频道 2 回到 1 后无残留对话框，返回登录并正常退出。两轮同源重开分别确认了职业 2112 和 522、等级 200、地图 220010300。第二轮回到登录界面后正常退出。 |
-| T09–T11 | 已测离线、损坏包、版本错配、同源缓存与后台恢复。在线关服后重连返回 10061，出现连接错误提示，退出码 0。已补测缺文件恢复，已验证服务恢复后同源重开重新登录和多轮切图，待核对后台恢复后连续音频。 |
-| T12 | [逐项记录](../reports/s8-skills.json) 按阶段关联服务端请求与截图哈希。上一版单进程完成 13 条路线全部 52 个阶段。391 项中 162 项匹配请求，113 项未匹配，116 项需要额外触发证据。早期分批结果分别为 190、85、116。请求只证明到达服务端，仍需核对目标、消耗、状态、被动触发和音画。 |
+| T01–T02 | Reached login, character selection, map entry. Performed three cold starts and two warm starts on the same build. |
+| T03–T06 | We observed movement, jumping, ladder climbing, job NPCs, equipment, inventory and hits taken. The server received attack, pickup and west00 requests. A potion appeared in the Use tab and the saved map changed from 220010300 to 220010200. Damage, item consumption, visuals and audio still need verification. |
+| T07–T08 | Two-directional channel migration has been observed. After the most recent migration from channel 2 back to channel 1, no residual dialog box remains. The player returns to login and exits normally. Both rounds of reopening the same origin confirmed job 2112 and 522, level 200, map 220010300. Following the second round, the player returns to the login interface and exits normally. |
+| T09–T11 | Offline, corrupted package, version mismatch, stale cache, and backend recovery tested. After online shutdown and reconnect, error 10061 (connection error) is returned. Exit code is 0. Missing file recovery has been retested. Service recovery verified with re-opening via same-origin cache and multiple map transitions. Pending validation of continuous audio post-backend recovery. |
+| T12 | [Per-case records](../reports/s8-skills.json) link server requests and screenshot hashes by job stage. The previous build completed all 52 stages of 13 paths in one process. Of 391 cases, 162 matched requests, 113 lacked matches and 116 needed additional trigger evidence. The earlier batched results were 190, 85 and 116 respectively. Requests establish only that the server received them. Targets, costs, state, passive triggers, sound and visuals still need verification. |
 
-仅在独立的 S6 测试服副本中使用 `tools/s8/fixture.py`，该工具会写入测试 NPC。预先生成 S6 技能用例与键位表，执行 `python3 tools/s8/replay.py` 导出分组输入。将隔离服控制台日志写到 `tools/bin/s8/candidate-server.log`，将浏览器交互日志写到 `tools/bin/s8/continuous.log`。使用 S6Ui、频道 2、地图 220010300，启动角色请求监控，确保测试 NPC 9000041 在画布 (451, 355)。在严格模式、本地 Cosmic、在线交互测试终端输入 `stages 0 51`。命令会逐次设置 `stage.txt`，双击 NPC，确认新的职业与键位日志，再执行输入并截图。只在新一轮的日志与截图目录中运行，避免混用旧的阶段记录。日志仅保留在本地。本轮在连续回放后才单独验证 controls 恢复键位，后续版本在每个阶段前另清除状态，仍需重新跑全程。将连续日志的 SHA-256、双首领窗口起止行号（从 1 开始，含两端）、技能请求截止时间（不含）分别写入 `tools/bin/s8/continuous/interval.json` 的 `log_sha256`、`first_line`、`last_line`、`skills_end`（HH:MM:SS.sss）。按本次实验目录结构用 `python3 tools/s8/observations.py` 和 `python3 tools/s8/report.py` 汇总。
+Use `tools/s8/fixture.py` exclusively in an isolated S6 test server instance to spawn test NPCs. Pre-generate S6 skill use cases and key mappings. Execute `python3 tools/s8/replay.py` to export grouped inputs. Write isolated server console logs to `tools/bin/s8/candidate-server.log` and browser interaction logs to `tools/bin/s8/continuous.log`. Use S6Ui, Channel 2, Map 220010300, start character selection monitoring, and ensure test NPC 9000041 is positioned at canvas coordinates (451, 355). Under strict mode, local Cosmic, and online interaction test terminal, input `stages 0 51`. This command sequentially populates `stage.txt`, double-click the NPC, verify new job and key mapping logs, then execute inputs and capture screenshots. Run only in a new log and screenshot directory to avoid mixing old stage records. Logs are retained only locally. In this round, validate control key restoration only after continuous replay. Future versions will clear state before each stage, requiring full re-execution. Write the continuous log's SHA-256, start and end line numbers of the dual-boss window (1-based, inclusive of both ends), and skill request cutoff time (exclusive) to `tools/bin/s8/continuous/interval.json` under fields `log_sha256`, `first_line`, `last_line`, and `skills_end` (HH:MM:SS.sss), respectively. Use `python3 tools/s8/observations.py` and `python3 tools/s8/report.py` with the current experiment's directory structure to aggregate results.
 
-先前连续回放曾在三个阶段中断。阶段编号从 0 开始。
+Previous consecutive replays have intermittently failed at three distinct stages. Stage indices begin at 0.
 
-1. 阶段 24，Sound_DX8 抛出内存不足，缺少 MSVCRT 的 `_CxxThrowException` 绑定。补齐绑定后，复测观察到 `1085c3e0` 在 DirectSound Play 路径抛出异常，随后在 `1085ea4c` 缺少 `__CxxFrameHandler`。两者均已接入现有异常分派器。上一版连续回放在阶段 24 收到 COM 错误并继续，阶段 29 实际回收了 124 个空闲通道。这两项分别验证了异常恢复和通道复用。最早抛出的具体错误码未记录，无法确认是同一原因。
-2. 阶段 34，切换到 411 后曾收到未分类的 Wasm 异常。上一版连续回放通过该阶段，先前异常没有足够信息单独归因。
-3. 阶段 50，Gr2D 在 `108079a5` 经虚表调用了地址零，此时最大空闲块约 117 MB。最新回放通过，仍需追踪对象生命周期，禁止将零地址视为可用入口。
+1. Phase 24: Sound_DX8 throws out-of-memory error due to missing MSVCRT `_CxxThrowException` binding. After adding the binding, retesting reveals exception at `1085c3e0` in the DirectSound Play path, followed by absence of `__CxxFrameHandler` at `1085ea4c`. Both have been integrated into the existing exception dispatching mechanism. In the prior version, continuous replay at Phase 24 encountered COM errors and continued execution. At Phase 29, 124 idle channels were actually recycled. These validate exception recovery and channel reuse. The specific error code initially reported is unrecorded, preventing confirmation of a common root cause.
+2. Phase 34: After switching to 411, an unclassified Wasm exception was received. The previous version passed continuous replay through this phase, and the prior exception lacked sufficient information for isolated attribution.
+3. Phase 50, Gr2D at `108079a5` invoked address zero via vtable. At this time, the largest free block is approximately 117 MB. The latest replay passed. However, object lifecycle tracking is still required. Address zero must not be considered a valid entry point.
 
-上一版连续回放未重启，回到登录后才重新打开页面。所有规定场景均需在同一候选构建上通过，且严格执行指标有证据支持，才能标记 S8 完成。
+The previous version of continuous replay did not restart. It returned to the login screen before reopening the page. All specified scenarios must pass on the same candidate build, and all strict metric requirements must be empirically validated before marking S8 as complete.
 
-## 单技能复测
+## Single-skill retest
 
-先归档连续回放的监控记录至 `continuous/observed.log`。运行 `python3 tools/s8/retry.py` 和 `python3 tools/s8/fixture.py`，使用同一隔离服。保留服务器日志为 `retry-server.log`，浏览器日志为 `retry.log` 或 `retry2.log`。在原测试点使用 `probes 0 112`，范围两端均包含。脚本在每次按键前切换职业、准备武器、恢复 HP 和 MP、清除增益，校验职业、武器和新键位日志。发出按键后截图，再次双击测试 NPC 记录状态。若技能导致位移，按实际位置点击 NPC 补录。将 `reset-position` 写入隔离服 stage.txt 并点击测试 NPC 可回到 1 号出生点。
+First archive monitoring data from the continuous replay in `continuous/observed.log`. Run `python3 tools/s8/retry.py` and `python3 tools/s8/fixture.py` on the same isolated server. Keep server logs in `retry-server.log` and browser logs in `retry.log` or `retry2.log`. At the original test location, run `probes 0 112` with both endpoints included. Before each key press the script changes jobs, equips a weapon, restores HP and MP, clears buffs and checks the job, weapon and new key binding logs. After the key press, take a screenshot and double-click the test NPC again to record state. If the skill moves the character, click the NPC at its actual position to complete the record. Write `reset-position` to the isolated server's stage.txt and click the NPC to return to spawn point 1.
 
-将该轮服务端日志和监控日志归档为 `retry/server.log` 和 `retry/observed.log`，执行 `python3 tools/s8/probe_report.py`。只匹配同角色、对应技能编号、同一对快照时间窗中的请求。净消耗包含受伤及自动恢复，不能直接当作技能费用。Recoil Shot 和 Combat Step 因位移导致后置快照延迟，消耗列留空。跨午夜需分文件处理。副本脚本不能移到正式服。
+Archive the service-side and monitoring logs as `retry/server.log` and `retry/observed.log`, then execute `python3 tools/s8/probe_report.py`. Match only requests with the same character, corresponding skill ID, and within the same snapshot time window. Net consumption includes damage taken and auto-healing and should not be treated as direct skill cost. For Recoil Shot and Combat Step, due to positional displacement causing post-snapshot delay, consumption fields remain blank. Cross-midnight cases require separate file handling. Dungeon scripts must not be migrated to the live server.
 
-[单技能证据](../reports/s8-probes.json) 中 113 个缺失项全部复测，88 项匹配请求，40 项服务端新增同编号增益。第一轮控制脚本误重复提交编号 5，脚本拒绝覆盖已存截图并停止。第一轮完成编号 0–6，重开后继续 7–112。另测 4 个组合，依次按键 180 毫秒、等待 1650 毫秒、按目标技能键 240 毫秒，重复前后快照步骤。编号 10 为 f → d，81 为 g → h，103 为 j → k，104 为 j → l。单独归档这段日志至 `conditions/server.log`、`conditions/observed.log` 和 `conditions/<编号>.png`。四张截图分别可见火焰、变身光效和两次登船状态，不能单凭静帧判断命中。四个请求序列均匹配，分别为火焰充能后 Charged Blow、变身后 Shockwave、登船后 Battleship Cannon 和 Battleship Torpedo。跨轮次共 254/275 项观察到请求，21 项仍未匹配，另有 116 项需专门设计触发条件。各阶段中的同名技能分别计数。所有自动测试将输出设为静音，AudioWorklet 在部分窗口记录到满幅采样，尚未核实听感与逐技能音效。
+The [single-skill evidence](../reports/s8-probes.json) covers retests of all 113 missing cases. Requests matched in 88 cases and the server added a buff with the same ID in 40. The control script submitted ID 5 twice in the first round. It refused to overwrite an existing screenshot and stopped. The first round covered IDs 0–6 and the restart continued with 7–112. For 4 additional combinations, hold the prerequisite key for 180 ms, wait 1650 ms, press the target skill key for 240 ms and repeat the before and after snapshots. The sequences were f → d for 10, g → h for 81, j → k for 103 and j → l for 104. Archive these results separately in `conditions/server.log`, `conditions/observed.log` and `conditions/<id>.png`. The screenshots show flames, a transformation effect and two instances of boarding the ship. Still frames cannot confirm hits. All four request sequences matched, covering Fire Charge followed by Charged Blow, Transformation followed by Shockwave, and boarding followed by Battleship Cannon or Battleship Torpedo. Across rounds, 254/275 cases had observed requests, 21 remained unmatched and 116 required specific trigger conditions. Count the same skill separately at each job stage. All automated tests muted output. AudioWorklet recorded full-scale samples in some windows. Perceived sound quality and individual skill effects remain unverified.
 
-## 静态构建核对
+## Static build verification
 
-严格构建打包后执行 `tools/s8/link_audit.py`，核对主模块导入表、完整函数编号、分派符号和链接器移除记录。上一版主模块共 136,048 个函数编号，包含 59 个函数导入，另有一个共享内存导入。上游 interp.cpp 的初始化符号仍在，解释器调用入口、通用未知调用回退及运行时 thunk 入口均已从本轮链接移除。该结论限定于所列符号与主模块。不能用它推断所有运行时计数均为零。
+Strictly build-packaged, execute `tools/s8/link_audit.py`, verifying the main module's import table, complete function indices, dispatch symbols, and linker removal records. The previous version's main module contained 136,048 function indices, including 59 function imports, plus one shared memory import. The upstream `interp.cpp` initialization symbol remains present. However, the interpreter entry point, generic unknown call fallback, and runtime thunk entry points have been removed in this linking pass. This conclusion applies only to the listed symbols within the main module. It does not imply that all runtime counters are zero.
 
-`tools/s8/semantics.sh` 在 Apple ARM64 和 Node Wasm 下，以 -O0、-O1、-O2、-O3、-Oz 分别运行十六组测试，共 160 次执行通过，包括接口分支测试。另有 `registration_matrix` 的六组补充测试共 60 次执行通过，单独记录输入和产物哈希。每档旋转执行 63,488 次独立逐位对照。另测音频通道复用、非对齐访存、小端布局、x87 与 SSE 四种舍入模式、NaN 和溢出、超过双精度精确整数范围的栈操作，以及成组指令中间字节变更、栈写和异常序言。这些测试只覆盖所列路径。
+`tools/s8/semantics.sh` is executed with sixteen test suites on Apple ARM64 and Node Wasm, at optimization levels -O0, -O1, -O2, -O3, and -Oz, resulting in 160 successful executions including interface branch testing. An additional six test cases from `registration_matrix` yield 60 successful executions, with input and output hash values recorded separately. Each optimization level undergoes 63,488 independent bit-by-bit comparisons. Additional tests include audio channel reuse, unaligned memory access, little-endian layout, x87 and SSE rounding modes (four variants), NaN and overflow behavior, stack operations beyond double-precision integer range, grouped instruction intermediate byte modifications, stack writes, and exception prologues. These tests cover only the explicitly listed paths.
 
-## 离线回归
+## Offline regression tests
 
-早期构建和普通 S7 均在关闭连接错误对话框后产生未捕获的 Wasm 异常。入口 `009f19f2` 建立异常恢复点，随后经 `009f1c09` 跳入另一翻译分片。原跳转循环先返回宿主函数，导致恢复点失效。现仅在持有恢复点的翻译函数上保留调用帧，其他跳转仍使用原循环。新构建离线运行显示原始错误对话框、正常退出并完成代码区检查。普通 S7 复测也以退出码 0 结束。
+Early builds and regular S7 both produce uncaught Wasm exceptions after the connection error dialog is closed. Entry point `009f19f2` establishes an exception recovery point, then jumps via `009f1c09` to another translation slice. The original jump loop initially returns to the host function, rendering the recovery point ineffective. Now, only the translation function holding the recovery point retains the call frame. All other jumps continue using the original loop. Offline testing of the new build shows the original error dialog, normal exit, and successful code region validation. Re-testing of regular S7 also ends with exit code 0.
 
-### 修正后的 UTF-8 检查与内存引用
+### Corrected UTF-8 checks and memory references
 
-模块报告的 `utf8_heap_audit` 使用实际修复版脚本，按在线和离线诊断的脚本哈希交叉核对。语法树检查保留修复后实际行号，内联长度函数使后续位置偏移 12 行。155 处视图引用仍为 94 处标量写入、36 处索引读取和 25 处其他使用。12 类批量与间接检查全部匹配。除旧版的 13 个错误变体外，错误跳过字符和强制把容量改为 1 也都被拒绝。脚本检查没有追踪所有线程中的动态别名。
+The `utf8_heap_audit` module uses the actual patched script, cross-verifying script hash against online and offline diagnostic scripts. The syntax tree check retains the corrected line numbers post-fix, with inlined length functions shifting subsequent position offsets by 12 lines. View references at location 155 remain tied to 94 scalar writes, 36 index reads, and 25 other usages. All 12 classes of batch and indirect checks match. Variants of errors from the old version—13 in total—are rejected, as are skipped characters and forced capacity reductions to 1. Script analysis does not track dynamic aliasing across all threads.
 
-### 链接映射与重复函数
+### Link map and duplicate functions
 
-按链接顺序将 135,987 个定义函数的编码长度逐个与映射表核对。类型索引和内容哈希相同的 305 组有 4,510 个额外副本，共 963,844 字节，约为原文件的 0.21%。性能报告 `link_trial.controls.gc.repeated` 列出最大的十组、函数编号与来源对象。其中 recomp_dirty 有 787 个额外副本，recomp_return 有 783 个。二者来自头文件中的内部链接函数。函数指针可能依赖独立地址，暂未做跨对象合并。
+Verify, in link order, the encoding length of each of the 135,987 defined function definitions against the mapping table. 305 groups with matching type index and content hash contain 4,510 additional copies, totaling 963,844 bytes, approximately 0.21% of the original file. The performance report `link_trial.controls.gc.repeated` lists the top ten groups by size, along with function IDs and source objects. The function `recomp_dirty` has 787 extra copies, and `recomp_return` has 783. Both originate from internal linkage functions in the header file. Function pointers may depend on independent addresses. cross-object merging has not yet been performed.
 
-48 个导出中 35 个在生成脚本里能找到直接引用，另 13 个是 11 个 EM_JS 元数据符号及其起止边界。它们用于构建流程，未据此修改链接器或删除入口。统计仅对应开启无用节消除的原对照构建。
+Out of 48 exports, 35 are directly referenced in the generated script. The remaining 13 correspond to 11 EM_JS metadata symbols and their boundary ranges. They are used in the build flow and did not result in modifications to the linker or removal of entry points. This statistic applies only to the original baseline build with dead code elimination enabled.
 
-### 前台恢复版职业回放
+### Job replay with the foreground recovery fix
 
-`aot-coverage.json` 的 `focus_skills` 记录普通严格构建 `c3e49cb73bf2` 和页面 `f1487c386385`。Chrome 在独立本地 Cosmic 测试服以 S6Ui 登录，频道 1 转 2，在地图 220010300 使用测试 NPC。一次进程内按顺序完成 13 条路线、52 个阶段，正常退回登录后退出。累计 2,371 次扫描、79,540 个不同分派入口、339 种已记录接口。未观察到未知 PC 或未知间接目标停止。四项缺失计数仍为待验。
+`aot-coverage.json`'s `focus_skills` records the standard strict build `c3e49cb73bf2` and page `f1487c386385`. Chrome logs in with S6Ui on the isolated local Cosmic test server, switching channel 1 to 2, and uses a test NPC in map 220010300. Within a single process, 13 routes and 52 stages are completed sequentially, then normally logged out and exited. Total of 2,371 scans, 79,540 distinct dispatch entry points, and 339 recorded interfaces observed. No unknown PC or unknown indirect target stops were observed. Four missing counts remain under review.
 
-使用隔离目录 `tools/bin/s8/focus-stages`，将测试服日志保存在 cosmic.log，客户端记录保存在 play.log。登录后在交互控制台输入 `focus-stages 0 51 X Y`，坐标以 800×600 画布为准。受击或技能位移后重新定位 NPC，使用首个未完成的下标续跑。下标 1、7、38、47 处合计 8 次未取得及时确认，保留全部中断。下标 7 服务器两次初始化，只使用最后一次初始化后的技能请求。核对职业、武器、键位数量、截图摘要、按键窗口与服务器记录，未把连续回放间隙的累计扫描当成某个技能的专属计数。
+Using the isolated directory `tools/bin/s8/focus-stages`, save test server logs to `cosmic.log` and client records to `play.log`. After login, input `focus-stages 0 51 X Y` in the interactive console, where coordinates are referenced to an 800×600 canvas. Upon being hit or after a skill-based displacement, reposition the NPC and continue from the first uncompleted index. At indices 1, 7, 38, and 47, a total of 8 instances failed to receive timely confirmation. All interruptions are retained. For index 7, the server underwent two initializations. Only the skill request following the final initialization is used. Verify job, weapon, keybind count, screenshot summaries, keypress window, and server records. Do not treat cumulative scans during consecutive replay gaps as exclusive counters for any specific skill.
 
-391 项用例中，275 项有按键输入。196 项在对应阶段匹配到请求，79 项没有，另 116 项需要被动或条件触发证据。与历史候选连续回放相比，新增 10 项匹配，19 项此前匹配的本次没有匹配。地图状态和攻击条件有差异，不能直接归因为版本退化。
+Out of 391 use cases, 275 included keyboard input. 196 cases matched requests at the corresponding stage, while 79 did not. An additional 116 cases required evidence of passive or conditional triggers. Compared to historical candidate continuous replay, 10 new matches were added, and 19 previously matched cases failed to match this time. Differences in map state and attack conditions were observed, which cannot be attributed to version degradation.
 
-连续回放结束后，以本次隔离服的测试 NPC 分别执行 `probe 11`、`probe 12`、`probe 13`，每次确认职业 121 与钝器 1322000 后按对应的 G、J、L 键，截图，再执行同编号的 after 记录。三次均收到一级请求，分别新增 1211004、1211006、1211008，MP 均净消耗 25。补测后合计匹配 199/275。未验证全部画面、声音、被动和效果，不沿用历史版补测结果。
+After continuous replay, run `probe 11`, `probe 12` and `probe 13` at the test NPC on this isolated server. For each case, confirm job 121 and blunt weapon 1322000, press G, J or L respectively, take a screenshot and record after with the same ID. All three cases produced level-one requests and added 1211004, 1211006 and 1211008 respectively. Each consumed a net 25 MP. The follow-up brought the total to 199/275 matches. Visuals, sound, passives and effects remain partially unverified. This count excludes previous builds' follow-up results.
 
-### 前台恢复版的技能补测
+### Additional skill tests with the foreground recovery fix
 
-`focus_retry` 与 `focus_condition` 都使用上节的 Wasm、页面和加载选项，分别在两个新建的本地 Cosmic 副本中直接进入频道 2。前者正常退出，扫描 1,053 次，后者正常退出，扫描 1,410 次，两次分别观察到 339 个接口名。另一次没有交互输入通道的启动停在动画，已关闭并保留独立日志，不计为正常退出。
+`focus_retry` and `focus_condition` both use the Wasm, page, and loading options from the previous section, directly entering channel 2 in two newly created local Cosmic instances. `focus_retry` exits normally, scanned 1,053 times, while `focus_condition` exits normally, scanned 1,410 times, with 339 interface names observed in each run. A separate startup without any interactive input channel stalled in animation, was shut down and logged independently, and is not counted as a normal exit.
 
-| 回放 | 窗口数 | 新增匹配用例 | 累计匹配 |
+| Replay | Windows | New matching cases | Cumulative matches |
 |---|---:|---:|---:|
-| 逐转连续回放 | 52 个阶段 | 196 | 196 |
-| 钝器 | 3 | 3 | 199 |
-| 单项补测 | 76 | 52 | 251 |
-| 前置条件及站位重试 | 37 | 24 | 275 |
+| Continuous replay through job advancements | 52 stages | 196 | 196 |
+| Blunt weapon | 3 | 3 | 199 |
+| Individual retest | 76 | 52 | 251 |
+| Prerequisite and positioning retries | 37 | 24 | 275 |
 
-`focus_requests` 以职业阶段与技能编号去重，保留请求来源和攻击目标数。275 个按键用例中，27 个至少一次报告正目标数，99 个只报告零目标，其余没有目标数字段。客户端报告的目标数不证明服务端认可伤害。另有 116 个被动或条件用例。部分截图被自动打开的怪物图鉴遮挡，无法确认完整画面和音效。
+`focus_requests` are deduplicated by job stage and skill ID, retaining request origin and attack target count. Among 275 keypress use cases, 27 reported a positive target count at least once, 99 reported zero target count exclusively, and the remainder lacked a target count field. Client-reported target counts do not indicate server-acknowledged damage. Additionally, 116 passive or conditional use cases exist. Some screenshots are obscured by automatically opened monster reference guides, preventing full visual and audio verification.
 
-20 个用例有同编号请求和新增增益。其中 19 个窗口的净消耗符合一级技能数据。Enrage 最后一次测试先开斗气，普通攻击连续九次各报告一个目标，随后收到 1121010。增益列表同时新增 1111002 和 1121010。该窗口 MP 净减少 36，Enrage 单独需要 11。保留不匹配，未把整窗变化归因于一次施放。
+20 use cases involve identical request IDs and newly added buffs. In 19 windows, net consumption aligns with first-level skill data. During the final test of Enrage, the player first activates Qi, then performs nine consecutive normal attacks, each reporting a target, followed by receiving 1121010. The buff list simultaneously adds 1111002 and 1121010. In this window, MP net decrease is 36, with Enrage alone requiring 11. Mismatches are retained. The full window change is not attributed to a single buff application.
 
-1. 分别准备 `focus-retry`、`focus-condition` 的独立 instance 和数据库副本。沿用本地 S6Ui、频道 2、地图 220010300 限制。用 `python3 tools/s8/retry.py --focus` 和 `python3 tools/s8/fixture.py --focus` 准备第一组，启用角色监控并在地图左侧边界放置测试 NPC，交互命令为 `focus-probes 0 75`。下标 20 两次未取得施放前快照，重新定位后再测。
-2. 用 `python3 tools/s8/condition_inputs.py --focus` 和 `python3 tools/s8/fixture.py --focus --extras` 准备第二组，使用 `condition-probes 76 100`。25 个窗口覆盖剩余 24 项，其中两项使用同一 Barrage 技能。记录高转技能移除、变身冷却重置、能量、飞镖、斗气和进阶斗气状态。Chakra 前将 HP 调到上限的三分之一。预置条件不能证明正常培养流程。
-3. 另 12 次重试按相同编号执行 probe、按键、截图、after，截图保留为 `repeat-编号-重试序号.png`。Panic 与 Coma 先开斗气，向右走约 2.7 秒后进行四次普通攻击，再按技能键。冰雷传送按住右方向连续尝试两次。Barrage 变身后向右走约 2.4 秒再试。Enrage 在本地副本增加 18 只普通蜗牛后重新站位验证，测试结束已关闭该副本。失败窗口均保留。重试快照包含回到 NPC 的时间，期间可能受击或回复。
+1. Prepare separate instances of `focus-retry` and `focus-condition`, along with database replicas. Retain local S6Ui, Channel 2, Map 220010300 constraints. Use `python3 tools/s8/retry.py --focus` and `python3 tools/s8/fixture.py --focus` to set up the first group. Enable character monitoring and place a test NPC at the left boundary of the map. Interaction command: `focus-probes 0 75`. On attempt 20, two attempts failed to capture pre-cast snapshots. Reposition and retry.
+2. Use `python3 tools/s8/condition_inputs.py --focus` and `python3 tools/s8/fixture.py --focus --extras` to prepare the second set, employing `condition-probes 76 100`. 25 windows cover the remaining 24 items, with two using the same Barrage skill. Log removal of high-rotation skills, transformation cooldown reset, energy, darts, chakra, and advanced chakra states. Set HP to one-third of maximum prior to Chakra. Precondition cannot validate normal cultivation flow.
+3. For 12 additional retries, repeat the probe, key press, screenshot and after sequence with the same case number. Save screenshots as `repeat-<id>-<retry>.png`. For Panic and Coma, activate Combo Attack, move right for about 2.7 seconds, perform four basic attacks and press the skill key. For Ice/Lightning Teleport, hold right and try twice in succession. For Barrage, transform and walk right for about 2.4 seconds before retrying. For Enrage, add 18 regular Snails on the local copy and reposition the character. The copy was shut down after testing. All failed windows remain on record. Retry snapshots include the time to return to the NPC, when the character could take damage or recover.
 
-### 分组指令的版本核对
+### Version checks for grouped instructions
 
-[分组核对程序](../tools/s8/group_versions.py) 读取实际编译的 s7_hot.cpp，与重定位后的 PE 可执行区和普通翻译的逐条指令长度对照。分组内的每个地址必须落在原始指令边界，分组末尾也必须完整结束。分组压栈另校验寄存器、立即数、符号扩展、长度与末条偏移，拒绝 ESP 作为可提前取值的源寄存器。函数序言字节来自实际 hot.hpp，整段比较同时核对嵌入字节串的长度。
+The [group validation program](../tools/s8/group_versions.py) reads the actual compiled s7_hot.cpp and compares it against the relocated PE executable section and the per-instruction length derived from direct translation. Every address within a group must align to the original instruction boundaries, and the group must end cleanly and completely. Stack push operations are separately validated for register, immediate value, symbol extension, length, and final offset. ESP is disallowed as a source register for early read. The function prologue bytes originate from the actual hot.hpp, and the entire segment is compared, including the embedded byte string length.
 
-| 路径 | 位置 | 组内指令 |
+| Path | Location | Instructions per group |
 |---|---:|---:|
 | hot_span | 17,593 | 45,573 |
 | hot_push | 1,168 | 2,903 |
 | hot_prologue | 10 | 100 |
 | equal_bytes | 75 | 1,372 |
-| 合计 | 18,846 | 49,948 |
+| Total | 18,846 | 49,948 |
 
-模块报告 `code_versions.grouped` 单独保存结果。hot_span 已包含在原有字节检查统计中，不能累加两组数字。重复翻译位置会重复计数。此处证据限于静态输入与指令边界，未证明运行时没有其他线程在检查与使用之间写入代码。
+The module report `code_versions.grouped` shall store results independently. The `hot_span` is already included in the existing byte-level check statistics and must not have its values aggregated across two sets. Duplicate translation locations will be counted multiple times. Current evidence is limited to static input and instruction boundaries, and no runtime proof exists that no other thread wrote to the code between check and usage.
 
-### 主游戏 Worker 和 pthread 的写入核对
+### Write checks on the main game Worker and pthreads
 
-`thread_trial` 与 `thread_game` 使用独立的 `--thread-audit` 诊断选项。旧版主线程统计和分模块试验继续使用修改前的启动脚本摘要，原始版本副本为 `tools/bin/s8/handler-cache/pre-thread-runner.mjs`。新诊断在发给 pthread 的初始化消息中传递独立共享计数区。每个线程只能注册一次，按线程号区分主游戏 Worker 和八个 pthread。激活后按类别累计非空检查。计数溢出、缺少线程、主线程两套计数不一致或任意线程记录检查异常都会拒绝通过。缓存代码即使捕获异常，失败标志仍会保留。
+`thread_trial` and `thread_game` use independent `--thread-audit` diagnostic options. The legacy main-thread statistics and per-module trials continue to use the pre-modified startup script summary. The original version is retained as `tools/bin/s8/handler-cache/pre-thread-runner.mjs`. New diagnostics pass a separate shared counter area in the initialization message sent to pthread. Each thread is registered only once, distinguished by thread ID, with the main game Worker and eight pthreads respectively. After activation, non-empty checks are aggregated by category. Failures are rejected if counter overflow, missing threads, inconsistent counts between the main thread, or any thread recording abnormal checks occur. Exception handling in cache code preserves the failure flag regardless.
 
-从根目录运行 `node tools/s7/serve.mjs --test --strict-aot --current-guard --handler-audit --js-guard --thread-audit --image-pack --brotli` 可复测离线启动。在独立本机测试服使用额外选项 `--play --online --local-cosmic`，测试角色从 2 频道进图，打开背包并从弓箭悬停切换至弩箭，再切到频道 1 并返回 2。退出角色后退出客户端。
+Run `node tools/s7/serve.mjs --test --strict-aot --current-guard --handler-audit --js-guard --thread-audit --image-pack --brotli` from the root directory to enable offline replay. In a standalone local test server, use additional options `--play --online --local-cosmic`. Test character entry from channel 2, open the inventory, hover with the bow, switch to crossbow, switch back to channel 1, then return to channel 2. After character exit, close the client.
 
-| 检查 | 离线预期连接失败 | 本机在线 |
+| Check | Expected offline connection failure | Local online session |
 |---|---:|---:|
-| 已注册 pthread | 8 | 8 |
-| 有写入检查的 pthread | 4 | 8 |
-| 子线程标量 | 13,684 | 4,713,612 |
-| 子线程原子操作 | 4 | 8 |
-| 主线程标量 | 3,256 | 503,630 |
-| 主线程文件读取 | 0 | 28,715 |
+| Registered pthreads | 8 | 8 |
+| Pthreads with write checks | 4 | 8 |
+| Child thread scalar writes | 13,684 | 4,713,612 |
+| Child thread atomic operations | 4 | 8 |
+| Main thread scalar writes | 3,256 | 503,630 |
+| Main thread file reads | 0 | 28,715 |
 
-在线进程正常退出，记录 148 次执行区扫描，首次导航至动画 37.51 秒，进图 37.16 秒。插桩开销不纳入普通构建预算。语法树报告 `thread_heap_audit` 在原有检查之外验证 FS.read 和延迟文件写入使用按请求长度截取的视图，针对越界扩展和错误偏移新增两项负例。Node 独立测试另核对八个实际并发 Worker、缓存捕获异常、重复注册和缺失线程。
+Online processes exit normally. 148 entry point scans are logged: first map frame navigation takes 37.51 seconds, map entry takes 37.16 seconds. Instrumentation overhead is excluded from regular build budgets. The syntax tree reports `thread_heap_audit` with additional validation of FS.read and delayed file writes using request-length-truncated views, adding two negative cases for buffer overreads and erroneous offsets. Node independent tests verify eight actual concurrent Workers, cache exception capture, duplicate registration, and missing thread detection.
 
-这些数值是调用写入检查的次数。一次范围检查可能覆盖多个字节，也可能因读取失败没有发生写入。统计截至主进程输出汇总，未对其他线程建立退出屏障，也未排除所有未经过检查的别名路径。未据此填写全量执行页写入计数。
+These values represent the number of times write checks are invoked. A range check may cover multiple bytes, and write operations may not occur if read attempts fail. Statistics are aggregated at the main process output summary and do not establish exit barriers for other threads. All alias paths that bypassed checks are not excluded. Full-page write count is not populated based on this data.
 
-### 诊断版退出时的线程同步
+### Thread synchronization at diagnostic build exit
 
-[独立回放记录](../reports/module-closure.json) 的 `drain_game` 对应 Wasm `20cfe29e26e3`。本机 Chrome 冷启动，首次动画 35.80 秒，首次进图 34.57 秒。打开背包，依次悬停两种箭矢，完成 CH2 → CH1 → CH2 并退出。服务端记录的频道顺序相符。插桩时延不计入普通版性能结果。
+The [independent replay record](../reports/module-closure.json) associates `drain_game` with Wasm `20cfe29e26e3`. On a local Chrome cold start, the first animation took 35.80 s and first map entry took 34.57 s. The replay opened the inventory, hovered over two types of arrows in turn, switched CH2 → CH1 → CH2 and exited. The server recorded the same channel order. Performance results for the standard build exclude instrumentation overhead.
 
-1. 入口返回后驱动调度器直至来宾线程退出，超时以 73 中止。音频线程回收后输出 `S8_AUDIO_JOINED`。本轮完成 118 次执行区扫描，退出码为 0。
-2. 主游戏 Worker 在 callMain 返回后向完整线程池发送停驻请求。每个 pthread 在新一轮消息处理时确认编号，然后阻塞，直至主游戏 Worker 将其终止。编号重复、缺失或五秒内未全部确认都会使汇总失败。
-3. 本轮收到编号 1–8 的确认。主游戏 Worker 记录 430,892 次标量检查，8 个 pthread 合计 4,015,268 次标量检查和 8 次原子检查。LLVM 对最终 Wasm 的独立反汇编与插桩清单相符。
+1. After entry point return, drive the dispatcher until the guest thread exits, timeout at 73. Upon audio thread recovery, output `S8_AUDIO_JOINED`. This round completes 118 executable region scans with exit code 0.
+2. After the main game Worker returns from callMain, it sends a pause request to the full thread pool. Each pthread confirms its ID during the next message processing cycle, then blocks until the main game Worker terminates it. If any ID is duplicated, missing, or if not all IDs confirm within five seconds, the aggregation fails.
+3. Received confirmations numbered 1–8. The main game Worker recorded 430,892 scalar checks, with 8 pthreads collectively reporting 4,015,268 scalar checks and 8 atomic checks. LLVM's independent disassembly of the final Wasm matches the instrumentation log.
 
-复跑时在已有 handlers 诊断产物上依次执行以下命令。沿用本机测试服和独立浏览器配置。启动器只适用于此诊断构建。
+On replay, execute the following commands sequentially on existing handlers diagnostic artifacts. Continue using the local test server and standalone browser configurations. The launcher is valid only for this diagnostic build.
 
 ```sh
 python3 tools/s8/drain_build.py
@@ -638,27 +638,27 @@ node tools/s8/drain-serve.mjs
 node tools/bin/drain-runner.mjs --test --strict-aot --current-guard --handler-audit --js-guard --thread-audit --image-pack --brotli --online --local-cosmic --play
 ```
 
-这个屏障限定于 pthread 的宿主写入汇总。页面与音频工作线程持有的共享内存引用、执行版本一致性和逐接口语义仍需单独验证。历史回放的计数范围保持原样。
+This barrier is limited to pthread host writes to the aggregate. Page and audio worker thread shared memory references, execution version consistency, and per-interface semantics still require individual validation. The count range for historical replay remains unchanged.
 
-复核时将 `drain_game` 与 `thread_game` 对照。15 个执行区的起始地址、长度和启动摘要均一致。编译参数与宿主导入一致。符号表新增四个调度器函数，另一个全局析构函数的编译器编号变化。校验器拒绝执行区摘要、链接参数或新增符号偏离记录的样本。
+During validation, compare `drain_game` against `thread_game`. The starting addresses, lengths, and startup summaries of the 15 executable regions are identical. Compilation parameters and host inputs are consistent. The symbol table includes four new scheduler functions. The compiler ID for another global destructor has changed. The validator rejects samples where executable region summaries, linking parameters, or new symbol deviations differ.
 
-[音频共享内存测试](../tools/s8/audio-alias.test.mjs)单独运行页面的音频消息分支与实际 AudioWorklet 处理器。测试以非零偏移创建环形缓冲，扩大 Wasm 内存后依次模拟播放、中断、暂停、恢复和关闭，逐字节比对整个内存。两种测量模式下，页面只改变偏移 8 的激活字段，处理器只改变偏移 0 的读取游标，均位于已检查的 12 字节内。该测试使用模拟音频设备，未测真实设备的调度时序。
+[Audio shared memory test](../tools/s8/audio-alias.test.mjs) runs the audio message branch of a standalone page in isolation with the actual AudioWorklet processor. The test creates a ring buffer with non-zero offset and expands Wasm memory, then sequentially simulates play, interrupt, pause, resume, and close operations, byte-by-byte comparing the entire memory. Under both measurement modes, the page modifies only the activation field at offset 8, while the processor alters only the read cursor at offset 0, both within the verified 12-byte range. This test uses a simulated audio device and does not measure real device scheduling timing.
 
-### 调用时的接口绑定
+### Interface binding at call time
 
-[模块报告](../reports/module-closure.json) 的 `invocation_trial` 使用独立的 Wasm `82abd67e684e`。在上一轮带退出屏障的构建上，只替换 import-policy.cpp 编译单元并重新链接、插桩、打包和反汇编。实际运行的宿主脚本、启动时的 15 个执行区版本、入口数和返回点数与退出屏障回放一致。
+The `invocation_trial` in the [module report](../reports/module-closure.json) uses a standalone Wasm module `82abd67e684e`. On the previous build with exit barrier, only the import-policy.cpp compilation unit was replaced, and the build was relinked, instrumented, packaged, and disassembled. The actual host script, 15 executable regions at startup, entry count, and return point count match those of the exit barrier replay.
 
-[计数器](../tools/s8/binding_build.py)在普通和地图快速分派的四个调用点、实际调用前按跳板编号记录首次函数表槽和参数约定。后续同一跳板出现不同绑定或 64 位计数溢出会触发 Wasm 陷阱。进入未覆盖的自由运行或延迟分派时标记整轮无效。[校验器](../tools/s8/binding_evidence.py)逐项对照 Wasm 函数表、退出绑定、API 计数和已观察的处理函数签名，核对每轮的总调用数与结束标记。
+The [counter](../tools/s8/binding_build.py) records the first function table slot and parameter convention at jumpboard-indexed entry points prior to actual invocation, for both regular and map-quick dispatch. Different bindings or 64-bit overflow on subsequent same jumpboard triggers a Wasm trap. The entire round is marked invalid upon entry into uncovered free-running or delayed dispatch. The [validator](../tools/s8/binding_evidence.py) cross-checks the Wasm function table, exit bindings, API counts, and observed handler signatures, verifying the total invocation count per round against termination markers.
 
-| 独立会话 | 接口数 | 调用次数 | 执行区扫描 |
+| Independent session | Interfaces | Calls | Executable memory scans |
 |---|---:|---:|---:|
-| 离线启动及连接错误对话框 | 136 | 36,334 | 1 |
-| 在线聊天框编辑、背包、CH2 → CH1 → CH2 | 339 | 89,446,123 | 112 |
-| 登录与进图后各一次切回前台、传送至射手村及玩具城 | 338 | 92,628,316 | 117 |
+| Offline startup and connection error dialog | 136 | 36,334 | 1 |
+| Chat box editing, inventory, CH2 → CH1 → CH2 | 339 | 89,446,123 | 112 |
+| Login and upon entering the map, each perform a single return to foreground, teleportation to the Henesys and Ludibrium. | 338 | 92,628,316 | 117 |
 
-三轮合计 182,110,773 次，按 DLL 名忽略大小写去重后覆盖已观察的 343 个接口。普通叶函数 97 次，普通通用路径 4,588,217 次，地图叶函数 25,381,625 次，地图通用路径 152,140,834 次。最后一轮记录 13,758 次 IsDBCSLeadByte 和 1 次 UnhookWindowsHookEx。独立 Wasm 反例验证切换函数、改变参数约定及计数溢出均能中止。三轮没有发现调用时与退出时绑定不一致。此处不检查没有调用发生时的临时重绑定，也不能证明这些处理函数的所有输入、返回值和副作用正确。
+Total of 182,110,773 executions. After deduplication by DLL name (case-insensitive), covers 343 observed interfaces. 97 occurrences of regular leaf functions, 4,588,217 of regular generic paths, 25,381,625 of map leaf functions, and 152,140,834 of map generic paths. The final round recorded 13,758 instances of IsDBCSLeadByte and 1 instance of UnhookWindowsHookEx. Independent Wasm-based counterexample validation for switch functions, parameter convention changes, and overflow conditions all result in termination. No discrepancies between call and exit bindings were observed across three rounds. Temporary rebindings during absence of calls are not verified, and no guarantees are provided regarding correctness of all inputs, return values, and side effects of these handler functions.
 
-复跑时保留 handlers 与 drain 的原始对象，在仓库根目录依次执行以下命令。在线测试使用与退出同步测试相同的独立本机服，启动器改为 `tools/bin/binding-runner.mjs`，追加 `--online --local-cosmic --play`。每轮使用独立的测试服数据副本。
+During replay, retain the original handler and drain objects. Execute the following commands sequentially in the root directory of the repository. For online testing, use the same standalone local server as the exit synchronization test, but change the launcher to `tools/bin/binding-runner.mjs`, appending `--online --local-cosmic --play`. A separate test server data copy is used for each round.
 
 ```sh
 python3 tools/s8/binding_build.py
@@ -670,86 +670,86 @@ node tools/s8/binding-serve.mjs
 node tools/bin/binding-runner.mjs --test --strict-aot --current-guard --handler-audit --js-guard --thread-audit --image-pack --brotli
 ```
 
-### 前台恢复版被动技能面板对照
+### Passive skill panel comparison after foreground recovery
 
-[回放报告](../reports/aot-coverage.json) 的 `isolated_stats` 使用与前台恢复版 52 阶段回放相同的 Wasm `c3e49cb73bf2` 和页面。独立测试服角色 S6Ui 在频道 2、地图 220010300 完成 24 组关闭与满级对照，覆盖 21 个不同技能编号。相同技能在不同路线配不同武器时分别记一组。正常退出，执行区扫描 523 次。
+The `isolated_stats` in the [replay report](../reports/aot-coverage.json) uses the same Wasm `c3e49cb73bf2` and page as the foreground recovery version at stage 52. Test character S6Ui in the isolated test environment completed 24 sets of closed vs. max-level comparisons on channel 2, map 220010300, covering 21 distinct skill IDs. Each skill is recorded separately when paired with different weapons across different routes. Normal exit. Executable region scanned 523 times.
 
-| 对照内容 | 组数 | 观测结果 |
+| Comparison | Groups | Observed result |
 |---|---:|---|
-| The Blessing of Amazon | 2 | 命中增加 16 |
-| Thrust | 2 | 移动速度从 100% 升至 130% |
-| Nimble Body、Bullet Time | 4 | 命中和回避各增加 20 |
-| 基础武器精通 | 13 | 攻击下限上升、上限不变，命中增加 20 |
-| Bow Expert、Marksman Boost、High Mastery | 3 | 攻击上下限都上升，命中、回避和移动速度不变 |
+| The Blessing of Amazon | 2 | Accuracy increased by 16 |
+| Thrust | 2 | Movement speed rose from 100% to 130% |
+| Nimble Body, Bullet Time | 4 | Accuracy and avoidability each increased by 20 |
+| Basic weapon mastery | 13 | Attack lower bound increased, upper bound unchanged, hit rate increased by 20%. |
+| Bow Expert, Marksman Boost, High Mastery | 3 | Attack upper and lower bounds increased. Hit rate, dodge rate, and movement speed remained unchanged. |
 
-每次设置均取消增益并移除清单内其他已学习的技能，检查技能等级、职业和武器。服务器 Skill.wz XML 的满级参数及文件摘要随组保存。面板字段依次为攻击下限、上限、命中、回避、速度百分比。逐位匹配固定位置的数字字形，先复核早期人工读数的 58 张截图，再读取本轮 48 张。缺少面板、读数不明、旧日志或职业与武器不符均拒绝采信。截图仅留本机。
+Each configuration reset clears buffs and removes all previously learned skills from the list. Verify skill levels, class, and weapon. The maximum parameter values and file summary of the server's Skill.wz XML are preserved and stored per group. Panel fields are sequentially: attack lower bound, upper bound, hit rate, dodge rate, and speed percentage. Bit-by-bit match digit glyphs at fixed positions, first cross-verifying 58 prior manually recorded screenshots, then reading 48 current screenshots. Screenshots with missing panels, unclear readings, outdated logs, or mismatched class/weapon are rejected. Screenshots are retained only locally.
 
-复跑使用新的 `tools/bin/s8/isolated-stats` 数据库和 instance 副本。在启动隔离服前运行 `python3 tools/s8/isolated_stats.py`，启动普通 strict-aot 的 sound-build 浏览器测试。将 S6Ui 移到地图最左侧并放置 9000041，双击画布坐标 (47,435) 初始化，按 S 并展开详情。控制台执行 `isolated-stats 0 23`，完成后退出游戏，用 `node tools/s8/stat-captures.mjs` 检查读数。已有的截图不会覆盖。
+Re-run using the new `tools/bin/s8/isolated-stats` database and instance copy. Before launching the isolated server, run `python3 tools/s8/isolated_stats.py`, then start a regular strict-aot sound-build browser test. Move S6Ui to the leftmost edge of the map and place item 9000041. Double-click canvas coordinate (47,435) to initialize, press S and expand details. In the console, execute `isolated-stats 0 23`, then exit the game. Use `node tools/s8/stat-captures.mjs` to verify readings. Existing screenshots are not overwritten.
 
-本轮只验证面板变化。未逐一确认武器伤害计算、暴击、弹药容量、正常学习前置条件或服务器战斗结果。116 个没有普通按键的用例中，另有 75 个被动或条件技能、11 个组合输入、4 个联动动作和 2 个双击方向输入仍需专门证据。
+This round only validates UI changes. Individual verification of weapon damage calculation, crit rate, ammo capacity, normal learning prerequisites, or server-side battle outcomes is not performed. Among the 116 use cases without standard input keys, an additional 75 involve passive or conditional skills, 11 involve combined inputs, 4 involve linked actions, and 2 involve double-directional input—each requiring dedicated evidence.
 
-### 前台恢复版特殊输入回放
+### Special input replay after foreground recovery
 
-[回放报告](../reports/aot-coverage.json) 的 `gestures` 记录 23 个独立窗口，覆盖 2 个海盗冲刺用例、11 个战神组合输入和 4 个联动动作。普通构建 `c3e49cb73bf2`，频道 2，地图 220010300，正常退出，执行区扫描 768 次。用同一测试服副本的 S6Ui，清除其他路线已学习的清单技能，恢复默认键位，使用方向键和普通攻击键。保留每次请求、前后 MP、增益和连击数。每个窗口的 MP 净变化与服务器技能数据中记录的消耗之和相符，未定义 mpCon 的技能按零计入这一对照。
+The [replay report](../reports/aot-coverage.json) records 23 independent windows under `gestures`, covering 2 Pirate Dash cases, 11 Aran input combinations and 4 linked actions. Standard build `c3e49cb73bf2` exited normally on channel 2, map 220010300, after 768 scans of executable memory. Using S6Ui on the same server copy, we cleared listed skills learned on other job paths, restored default bindings and used the arrow keys and basic attack key. Each window retains requests and before-and-after MP, buffs and combo counts. Net MP change matched the total cost in the server skill data in every window. Skills with no mpCon field count as zero for this comparison.
 
-- 两条海盗路线分别装备拳套和短枪。未学习 Dash 时双击左方向键无请求、无消耗。学满后均收到 10 级请求，消耗 5 MP。保持按键时两次都新增 5001005，松开后采样均无此增益。
-- 战神四个阶段均收到对应的连击请求。二转时重复使用的一转 Double Swing 只按原始用例统计。首次尝试 Combo Smash、Combo Fenrir 只收到普通攻击。将 NPC 设置和按键放在同一批输入中复测，收到对应请求，客户端分别报告 3 和 4 个目标。保留失败窗口。首次和复测的时序与周围怪物状态不同，无法单独确定原因。
-- Combo Drain、Combo Barrier 分别新增 21100005、21120007。Combo Tempest 收到请求，客户端报告 14 个目标。相关窗口在测试 NPC 处预置 30、100 或 200 连击。没有验证正常积累到门槛的过程。
-- 17 项均有同编号请求，9 项至少一次报告正目标数。部分画面被怪物图鉴遮挡。请求和客户端目标数不证明实际伤害或音画正确。另 75 个被动或条件用例仍需专项证据。
+- Two pirate routes are equipped with knuckles and guns, respectively. When Dash is not learned, pressing the left direction key twice generates no request and no MP consumption. After fully learning Dash, both routes trigger a level 10 request with 5 MP consumed. While holding the key, both routes increment 5001005 twice. Upon key release, no such increment is observed.
+- Aran receives corresponding combo requests across all four stages. During second job advancement, the reused Double Swing from first job is counted only once, based on the original use case. Initial attempts for Combo Smash and Combo Fenrir yield only normal attack requests. When NPC state and key inputs are combined in a single input batch for retesting, the expected requests are received. The client reports 3 and 4 targets respectively. Failure window is retained. The timing of first and retest attempts differs from surrounding monster states, preventing isolation of the root cause.
+- Combo Drain and Combo Barrier gain new IDs 21100005 and 21120007 respectively. Combo Tempest receives request. Client reports 14 targets. Test NPCs pre-set window values at 30, 100, or 200 consecutive hits. No validation of normal accumulation to threshold process performed.
+- 17 requests have identical request IDs, with 9 cases reporting at least one instance of correct target count. Some UI elements are obscured by monster encyclopedia overlays. Request and client-reported target counts do not validate actual damage or audio-visual synchronization. An additional 75 passive or conditional use cases require dedicated evidence.
 
-复跑时在 `tools/bin/s8/gestures` 准备独立数据库及 instance 副本，用 `python3 tools/s8/gesture_fixture.py` 生成 9000041 脚本。沿用普通 sound-build 测试，登录后启用本机角色监控，将测试 NPC 置于最左侧。按 [输入顺序](../tools/s8/gesture_evidence.py) 的 TRIALS 设置 stage.txt 为 probe 加编号、双击 NPC，执行[各窗口的按键](../tools/s8/gesture_inputs.py)，截图后设置 after 加编号、双击 NPC。rapid 和 held 模式从首次双击分别等待 820 和 1100 毫秒再按键。held 在 after 记录后松开方向键。运行报告脚本时检查前后快照与技能等级，按时间窗口匹配相应角色请求。
+For a replay, prepare independent database and instance copies under `tools/bin/s8/gestures` and generate the script for 9000041 with `python3 tools/s8/gesture_fixture.py`. Follow the standard sound-build test. Enable local character monitoring after login and place the test NPC at the far left. Follow TRIALS in the [input sequence](../tools/s8/gesture_evidence.py). Write probe and the case number to stage.txt, double-click the NPC, perform the [key presses for each window](../tools/s8/gesture_inputs.py), take a screenshot, write after and the case number, then double-click the NPC again. In rapid and held modes wait 820 and 1100 ms respectively after the first double-click before pressing the key. In held mode, release the arrow key after recording the after state. Run the report script to check both snapshots and the skill level and match character requests within each time window.
 
-### 高转技能替换与触发条件
+### Higher-level skill substitutions and triggers
 
-[技能回放报告](../reports/aot-coverage.json) 的 `upgrade_pairs` 将前台恢复版的两组历史监控日志按施放前后时间重新解析。每个窗口只接受一次可识别的技能请求，分别核对按键、职业、装备、请求类型、MP 差与技能编号。测试角色保留了其他转职阶段的技能，这些配对可以验证客户端替换行为，不用于证明正常学习流程。
+The `upgrade_pairs` in the [Skill Replay Report](../reports/aot-coverage.json) reparse two historical monitoring logs from the foreground recovery version based on pre- and post-cast timestamps. Each window accepts only one identifiable skill request, validating input, class, gear, request type, MP delta, and skill ID. Test characters retain skills from prior job advancement stages. These pairs verify client-side skill replacement behavior and are not used to validate normal learning workflows.
 
-| 原按键技能 | 保留高转技能时 | 移除高转技能后 |
+| Skill originally bound to the key | With higher-job skill | After removing higher-job skill |
 |---|---|---|
-| Double Shot，两个路线窗口 | Burst Fire，每目标报告 3 次攻击，消耗 13 MP | Double Shot，每目标报告 2 次攻击，消耗 4 MP |
-| Octopus | 新增 5220002，消耗 26 MP | 新增 5211001，消耗 11 MP |
-| Homing Beacon | Bullseye，消耗 35 MP | Homing Beacon，消耗 20 MP |
+| Double Shot in two job path windows | Burst Fire: 3 attacks reported per target, consumes 13 MP | Double Shot: 2 attack reports per target, consumes 4 MP |
+| Octopus | Added 5220002, consumes 26 MP | Added 5211001, consumes 11 MP |
+| Homing Beacon | Bullseye, 35 MP spent | Homing Beacon, consumes 20 MP |
 
-Burst Fire 两次复测共用一次移除。第二组控制窗口开始时升级技能已为零。两个角色副本的怪物状态可能不同，命中、伤害、召唤持续时间和标记是否生效仍需另测。
+Burst Fire undergoes two retests sharing a single removal. At the start of the second control window, skill level upgrades are zero. Monster states may differ between the two character copies. Hit detection, damage, summon duration, and mark effectiveness remain to be verified separately.
 
-战神的 `gestures.windows[5..7]` 使用同一普通攻击输入。随着职业变化，双击与三击请求从 21000002 和 21100001 变为 21110007 和 21110008，再变为 21120009 和 21120010。技能等级和职业同时改变，分别记录 Full Swing 与 Over Swing 的关联序列，未据此断言伤害倍率正确。第 13 号窗口预置 200 连击，Combo Tempest 后新增 21000000，对 Combo Ability 仅记录此条件下的增益。
+Aran's `gestures.windows[5..7]` uses the same basic attack input. As job changes, double and triple attack requests transition from 21000002 and 21100001 to 21110007 and 21110008, then to 21120009 and 21120010. Skill levels and job changes are recorded concurrently, with sequences for Full Swing and Over Swing tracked. No assertion is made regarding damage multipliers based on these. Window 13 is pre-configured for 200 hits, with an additional 21000000 introduced after Combo Tempest. For Combo Ability, only the buff under this condition is recorded.
 
-### 属性点与自然恢复对照
+### Ability points and natural recovery
 
-在本机独立服务器副本中将 USE_RANDOMIZE_HPMP_GAIN 设为 false。S6Ui 保持 200 级，每次试验设定 HP、MP 各 16,000，上限各 20,000，移除其他路线在技能清单内的技能。两次设置间的转职可改变可用属性点，每次只对照同一窗口的前后状态。
+Set USE_RANDOMIZE_HPMP_GAIN to false in the local server instance running independently. S6Ui remains at level 200, with HP and MP initialized to 16,000 each and capped at 20,000. Remove all skills from the skill list except those on the designated route. Job advancement between trials may alter available attribute points. Each test only compares pre- and post-state within the same window.
 
-浏览器打开属性面板，点击指定的加号和确认。首轮保留确认框截图和确认后的面板。每次按服务端时间比对分配请求、可用属性点减少 1、已用属性点增加 1、对应属性上限变化和截图数值。7 组的额外加成均等于 Skill.wz 满级 y 参数。
+Open the browser's property panel, click the plus sign and confirm. Capture the confirmation dialog and the panel after confirmation for the first round. For each iteration, compare against server time, record request allocation, decrement available attribute points by 1, increment used attribute points by 1, track corresponding attribute cap changes, and capture numerical values. The additional bonuses for 7 sets each equal the y-parameter value in Skill.wz at max level.
 
-| 路线 | 单次分配 | 未学习 | 满级 |
+| Job path | Single allocation | Unlearned | Max level |
 |---|---|---:|---:|
-| 英雄、圣骑士、黑骑士 | HP | 20 | 50 |
-| 火毒、冰雷、主教 | MP | 18 | 28 |
-| 冲锋队长 | HP | 18 | 38 |
+| Hero, Paladin, Dark Knight | HP | 20 | 50 |
+| Fire/Poison, Ice/Lightning, Bishop | MP | 18 | 28 |
+| Buccaneer | HP | 18 | 38 |
 
-自然恢复按每次请求的数值统计。校验器核对服务器实际变化等于窗口内全部恢复请求之和，并确认截图读数是这批请求到达期间出现过的 HP 与 MP 组合。战士 HP 每次从 10 增至 60。满级时观测到 8 个连续间隔，范围 4,972–5,016 毫秒。服务器 String.wz 说明每 10 秒恢复，频率差异待原版同等级复测。法师 MP 每次从 3 增至 323，满级参数没有明确数值，保留实测差值 320，未把它作为理论值。以上结果不外推到角色升级、攀爬恢复或开启随机加点的服务器。
+Natural recovery is tracked per request value. The validator confirms that the server's actual changes match the sum of all recovery requests within the window, and that the screenshot readings include all observed HP and MP combinations occurring during the request arrival period. For warriors, HP increases from 10 to 60 per request. At max level, 8 consecutive intervals were observed, ranging from 4,972 to 5,016 milliseconds. The server's String.wz indicates recovery every 10 seconds. Frequency discrepancies remain pending revalidation on the original same-level server. For mages, MP increases from 3 to 323 per request. The max-level value is not explicitly defined, retaining the measured delta of 320, which is not considered a theoretical value. These results do not extend to servers with character level-ups, climbing recovery, or random stat boosts.
 
-复跑时仅使用独立的 `tools/bin/s8/pool-trial`，准备与前台恢复回放相同的本机数据库、instance 和启动脚本。用 `python3 tools/s8/pool_fixture.py` 生成 NPC 和固定增益配置，运行 `python3 tools/s8/pool_drive.py`。登录频道 2，启用该角色的监控，在地图 220010300 最左侧放置测试 NPC。确认双击位置 (47,435)，保持属性面板关闭，执行 `pool 0 29`。首次实测在窗口 0 手动确认弹窗，窗口 1–13 逐个执行加点，窗口 14 后遇到 NPC 应答超时，补充窗口之间的等待后从 15 继续。脚本已纳入确认和等待。原始截图与日志保存在本机，公开报告保留摘要和按窗口提取的数值。
+During replay, use only the independent `tools/bin/s8/pool-trial` tool. Prepare a local database, instance, and startup script identical to the foreground recovery replay setup. Generate NPC and fixed buff configurations using `python3 tools/s8/pool_fixture.py`, then run `python3 tools/s8/pool_drive.py`. Join channel 2, enable monitoring for the character, and place a test NPC at the leftmost position of map 220010300. Confirm the double-click position (47,435) with the attributes panel closed, then execute `pool 0 29`. The first real test manually confirms the popup in window 0. Windows 1–13 sequentially perform job advancement, while window 14 encounters NPC response timeout. After adding delays between windows, resume from window 15. The script now includes confirmation and wait logic. Original screenshots and logs are saved locally. Public reports retain only summaries and extracted values per window.
 
-勇士和骑士的 Improving MP Recovery 均从每次 3 MP 增至 33 MP，额外 30 点与满级参数相符。详见 [pool_trial](../reports/aot-coverage.json)。同一报告的 `skill_evidence.cases` 以职业阶段和技能编号标识全部 391 个用例。每行标明可回查的测试窗口与观测类型，`missing` 仅列尚无触发或关联证据的项目。带有证据的用例仍需按实际效果分别验收。
+The MP recovery for Warriors and Knights has increased from 3 MP per instance to 33 MP, with an additional 30 MP aligning with max-level parameters. See [pool_trial](../reports/aot-coverage.json). The `skill_evidence.cases` in the same report identifies all 391 test cases by job stage and skill ID. Each line specifies a traceable test window and observation type. `missing` entries list only those with no triggering or associated evidence. Cases with evidence still require individual validation based on actual performance.
 
-### 盾牌精通的装备条件
+### Equipment requirements for Shield Mastery
 
-在独立的 `tools/bin/s8/shield-trial/instance` 副本执行 `python3 tools/s8/shield_fixture.py` 安装测试 NPC。使用与恢复测试相同的 S6Ui、频道 2 和地图 220010300，在左边界放置 NPC 9000041。顺序运行编号 0–11，每次将 `probe 编号` 写入副本的 `stage.txt`，双击 NPC，等待对应的 S8_SHIELD before 记录。按 S 打开属性，第一次点详情，保留展开状态。保存原始的 1000 × 907 截图为 `shield-编号.png`，关闭属性，将控制文件改成 `after 编号`，再次双击 NPC，确认 after 记录后再继续。
+Install the test NPC in a separate copy of `tools/bin/s8/shield-trial/instance` with `python3 tools/s8/shield_fixture.py`. Use the same S6Ui character, channel 2 and map 220010300 as in the recovery test. Place NPC 9000041 at the left edge. Run cases 0–11 in order. Write `probe <id>` to the copy's `stage.txt`, double-click the NPC and wait for the corresponding S8_SHIELD before record. Press S to open the stats panel. Click Details on the first run and keep it expanded. Save the original 1000 × 907 screenshot as `shield-<id>.png`, close the panel, change the control file to `after <id>`, double-click the NPC again and confirm the after record before continuing.
 
-按无盾未学、无盾满级、有盾未学、有盾满级排列每组窗口。读取武器防御字段的原始字形，用历史手工标记的属性截图校准十个数字。前后记录核对职业、武器、技能等级、盾牌编号及实际防御。盾牌 1092008 的防御为 10，三个技能的满级参数均为 200%，因此最后一个窗口预期比无盾时增加 20 点。详见 [shield_trial](../reports/aot-coverage.json)。此处仅检验客户端属性面板，实际受击伤害仍待核对。
+Arrange the windows in the order: no shield, unlearned. No shield, max level, with shield, unlearned, with shield, max level. Read the raw glyph of the weapon's defense field and calibrate the ten-digit values using historically manually annotated attribute screenshots. Cross-validate the front and back records for class, weapon, skill level, shield ID, and actual defense. Shield 1092008 has a defense value of 10. The maximum parameters for three skills are all 200%, so the final window is expected to increase by 20 points compared to the no-shield case. See [shield_trial](../reports/aot-coverage.json). This check only validates the client's attribute panel. Actual damage taken remains to be verified.
 
-### 页面图形回读与共享内存增长
+### Graphics readback and shared memory growth
 
-执行 `node --test tools/s8/page-readback.test.mjs`。从 `platforms/wasm/window.cpp` 提取 s7_compute 和 s7_collect 的 JS 函数体，使用真实 Node Worker 发送共享内存和应答槽，在接收端运行 `web/page.js` 的 compute 分支。分别测试同步回读和 Present 的成功与失败。接收端拿到 Present 消息后才允许 Worker 扩展内存，将收集目标放入新增页。通过应答槽确认写入完成，比较整个共享内存，并在复用暂存区后再次核对独立显示帧。
+Execute `node --test tools/s8/page-readback.test.mjs`. Extract the JS function bodies for `s7_compute` and `s7_collect` from `platforms/wasm/window.cpp`. Use a real Node Worker to send shared memory and reply slot, and run the `compute` branch of `web/page.js` on the receiver end. Test both synchronous readback and successful/failed Present operations. The receiver allows the Worker to expand memory only after receiving a Present message, and places collection targets into a newly allocated page. Confirm write completion via the reply slot, compare the entire shared memory, and verify the independent display frame again after reusing the temporary buffer.
 
-四项均通过。同步成功仅覆盖目标的 960,000 字节，Present 成功仅覆盖新增页中的收集目标，两种失败均保留原值。GPU 输出使用固定字节模拟。此测试覆盖源代码的消息和别名路径，无法替代浏览器实机 WebGPU 测量或完整的运行时写入审计。
+All four cases passed. Synchronization successfully covered 960,000 bytes of the target, while Present successfully covered collection targets within newly allocated pages. Both failures retained original values. GPU output used fixed-byte simulation. This test coverage includes message and alias paths in the source code, but cannot replace browser-based real-world WebGPU measurements or full runtime write auditing.
 
-### 环境变量快照的分配与释放
+### Environment snapshot allocation and release
 
-[模块报告](../reports/module-closure.json) 的 `environment_trial.original` 回查构建 `82abd67e684e`。离线、进图、焦点三轮的分派与退出绑定都指向函数表槽 1171，每轮调用 5 次 `FreeEnvironmentStringsW`。原处理函数只返回成功。15 次调用只能确认命中该实现，原获取函数会缓存地址，不能据此推算泄漏的字节数。
+In the [module report](../reports/module-closure.json), `environment_trial.original` revisits build `82abd67e684e`. Dispatch and exit bindings pointed to function table slot 1171 in the offline, map entry and focus runs. Each run called `FreeEnvironmentStringsW` 5 times. The old handler simply returned success. These 15 calls establish that execution reached the handler. Because the original getter caches addresses, they cannot establish how many bytes leaked.
 
-新实现通过生成的 kernel32 分开管理公开的 A/W 快照与内部宽字符查询缓存。公开调用各自持有一份独立快照。释放时检查地址和编码，成功后从记录表移除。更新环境变量会回收内部缓存，先前发给调用方的快照仍有效。重置客户进程时清空所有权记录。此改动应用于使用 scheduler.cmake 的构建，未修改外部 SDK。
+A new implementation separates the management of public A/W snapshots and internal wide-character query caches through generated kernel32. Public calls maintain their own independent snapshots. On release, address and encoding are validated. If successful, the entry is removed from the record table. Updating environment variables triggers recycling of the internal cache, while previously delivered snapshots to the caller remain valid. Upon client process reset, ownership records are cleared. This change applies to builds using scheduler.cmake and does not modify the external SDK.
 
-在项目根目录依次运行以下命令。诊断开关默认关闭。专项构建只记录操作、编码、地址及存活数量，不记录变量值。
+Run the following commands in sequence from the project root directory. Diagnostic switches are disabled by default. Special builds record only operations, coding, addresses, and survival count. They do not record variable values.
 
 ```sh
 sh tools/s8/environment-build.sh
@@ -757,15 +757,15 @@ node tools/s8/environment-serve.mjs
 node tools/bin/environment-runner.mjs --test --strict-aot --image-pack --environment-build >tools/bin/s8/environment/offline.log 2>&1
 ```
 
-Chrome 构建 `c40b41c9d5b0` 在预期的离线连接错误对话框后正常退出。游戏部分共 36,332 次接口调用，其中 5 次宽字符获取、5 次宽字符释放与成功操作日志逐次对应。最多同时持有 1 份，退出时为 0。此轮不含在线进图，也没有覆盖完整的占位或动态写入计数。与 `c3e49cb73bf2` 比较，归一化构建路径后命令相同，生成源文件中仅 s4_kernel32.cpp 改变。1,024 个对象中有 3 个字节不同，另两项为 s7_raster.cpp.o、s7_mixer.cpp.o，故不按单对象替换归因。
+Chrome build `c40b41c9d5b0` exits normally after displaying the expected offline connection error dialog. The game makes a total of 36,332 interface calls, with 5 wide-character acquires and 5 wide-character releases corresponding sequentially to successful operation logs. Maximum concurrent holdings: 1 at any time, drops to 0 on exit. This round includes no online map entry and does not cover full placeholder or dynamic write counters. Compared to `c3e49cb73bf2`, after normalizing the build path, the command remains identical. Only the source file `s4_kernel32.cpp` differs. Among 1,024 objects, 3 bytes differ. Additional differences in `s7_raster.cpp.o` and `s7_mixer.cpp.o`, thus not attributed to individual object replacement.
 
-`environment-test.sh` 运行 Native 和 Node/Wasm 两组独立测试，各使用 O0、O1、O2、O3、Oz。使用生成的接口实现、SDK 字符串写入和实际堆分配器，模拟环境变量来源。核对空环境、双 NUL、非 BMP 字符、同时持有多个快照、修改后保留旧值、错误编码、内部缓存与重复释放、连续一万轮申请释放以及堆耗尽后恢复。堆耗尽警告为该项预期输出。生产开关关闭的内核对象也已编译，并对其提取的实现运行相同测试。
+`environment-test.sh` runs separate tests for Native and Node/Wasm, each using O0, O1, O2, O3, and Oz. It employs generated interface implementations, SDK string writes, and actual heap allocators to simulate environment variable sources. It validates empty environment, dual NUL, non-BMP characters, multiple snapshot holdings, value retention after modification, old value preservation, error encoding, internal caching with duplicate release, ten thousand consecutive allocate-and-free cycles, and heap exhaustion recovery. A heap exhaustion warning is expected as part of the output. The production switch-disabled kernel objects are also compiled, and the same test suite is applied to their implementations.
 
-### DirectSound 设备生命周期
+### DirectSound device lifecycle
 
-旧记录的 `DS_Initialize` 无条件成功。新版本按 [Microsoft 的 IDirectSound8::Initialize 说明](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/ee418047(v=vs.85)) 区分 COM 创建、直接创建和重复初始化。设备共用一个 COM 对象，初始协作级别为 0，初始化后默认使用 DSSCL_NORMAL，允许切换到 1–4。错误码及默认播放设备标识参见 [DirectSound 头文件](https://github.com/wine-mirror/wine/blob/master/include/dsound.h)。
+The `DS_Initialize` of the old record unconditionally succeeds. The new version distinguishes between COM creation, direct creation, and reinitialization according to [Microsoft's IDirectSound8::Initialize documentation](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/ee418047(v=vs.85). The device shares a single COM object, initially with a collaboration level of 0. After initialization, it defaults to DSSCL_NORMAL, allowing switching to levels 1–4. Error codes and default playback device identifiers are referenced in the [DirectSound header file](https://github.com/wine-mirror/wine/blob/master/include/dsound.h).
 
-在单播放端点模型中，空指针、全零 GUID、默认播放和默认语音播放映射到同一端点，其他设备返回无驱动程序。未初始化时，创建与复制缓冲区、读设备能力、切换协作级别、Compact、读写扬声器设置、核对认证共八个入口先拒绝调用。此项仅验证初始化约束。Compact、扬声器配置与实际认证能力仍需另行审计。不会尝试切换系统默认设备。
+In the single playback endpoint model, null pointers, zero-UUIDs, default playback, and default voice playback map to the same endpoint. All other devices return no driver. Prior to initialization, eight entry points—buffer creation and copy, read device capabilities, switch collaboration level, Compact, read/write speaker settings, and authentication verification—reject calls. This validation only enforces initialization constraints. Compact and speaker configuration, along with actual authentication capabilities, require separate audits. System default device switching is not attempted.
 
 ```sh
 sh tools/s8/device-build.sh
@@ -773,17 +773,17 @@ sh tools/s8/device-test.sh
 node tools/s8/device-serve.mjs
 ```
 
-使用隔离测试服和本地交互脚本，将浏览器入口设为 `node tools/bin/device-runner.mjs --test --play --online --local-cosmic --strict-aot --image-pack --brotli --device-build`。将日志保存到 `tools/bin/s8/device-game/` 的 `play.log` 和 `cosmic.log`。用 S6Ui 选择频道 2 进图后分别截取 `field.png` 和打开背包的 `items.png`。正常退回登录后退出。只记录静音测试中的音频数据，不作主观听感判断。
+Use an isolated test instance with local interaction scripts, setting the browser entry point to `node tools/bin/device-runner.mjs --test --play --online --local-cosmic --strict-aot --image-pack --brotli --device-build`. Save logs to `tools/bin/s8/device-game/` as `play.log` and `cosmic.log`. Use S6Ui to select channel 2 and capture `field.png` upon entry and `items.png` after opening the inventory. Log out normally after returning to the login screen. Record only audio data from silent tests. No subjective auditory evaluation is performed.
 
-专项测试从本次生成的 s4_dsound.cpp 提取设备方法，与项目实际混音器一起运行。Native 和 Node/Wasm 使用 O0、O1、O2、O3、Oz，检查失败后的设备状态、输出哨兵、重试、重复初始化、协作级别、缓冲区与混音。历史纹理和写游标记录使用加入设备文件前的 CMake 内容复核原哈希。历史结果与新版分开统计。
+Specialized testing extracts device methods from the generated s4_dsound.cpp and runs them in conjunction with the project's actual mixer. Native and Node/Wasm builds use optimization levels O0, O1, O2, O3, and Oz. After failure, device states, output sentinels, retries, repeated initializations, collaboration levels, buffer and mixing behavior are verified. Historical texture and write cursor records are validated against the original hash from CMake content prior to device file inclusion. Historical results are separately tracked from new versions.
 
-[模块报告](../reports/module-closure.json) 的 `device_trial` 记录构建 `516cc0fcb533`。第一次输入时机过早，取消条款对话框后未进图，游戏退出后脚本写入已关闭的调试管道，报告 EPIPE。原始日志单独保存在 device-cancel。第二轮确认登录页后再输入，频道 2 选角至首图 13,794.5 毫秒，检查背包后退出，147 次扫描。2 次 DirectSoundCreate、1 次 IDirectSound8::Initialize、18 次 IDirectSound8::CreateSoundBuffer、26 次播放，Lock 与 Unlock 各 9,177 次。12 个 48,000 帧窗口峰值最大 0.679，未报告削波或断流。工作线程报告最早的十二个活跃窗口以及其后检测到异常的窗口，无法单独认定每个 UI 音效均已播放。接口次数也不能证明每次调用返回值。
+The [module report](../reports/module-closure.json) records build `516cc0fcb533` under `device_trial`. The first run sent input too early. Canceling the terms dialog prevented map entry. After the game exited, the script wrote to a closed debugging pipe and reported EPIPE. The original log is preserved separately in device-cancel. The second run waited for the login page before sending input. Character selection on channel 2 to the first map frame took 13,794.5 ms. The run checked the inventory and exited after 147 scans. Counts included 2 DirectSoundCreate calls, 1 IDirectSound8::Initialize, 18 IDirectSound8::CreateSoundBuffer, 26 playback calls and 9,177 calls each to Lock and Unlock. The maximum peak across 12 windows of 48,000 frames was 0.679. No clipping or underruns were reported. The worker reports its first twelve active windows and subsequent windows with anomalies. These samples cannot establish that every UI sound played, and call counts cannot establish individual return values.
 
-此后修复交互脚本的管道错误处理。Chrome 退出后拒绝新请求，已发请求在读写管道关闭或报错后结束等待。通过 `node --test tools/s7/interactive.test.mjs` 模拟两端错误及首次写入前退出。此测试与两轮历史浏览器记录分开。
+Fixed error handling in the interactive script pipeline. After Chrome exits, new requests are rejected. Previously sent requests terminate upon pipeline read/write closure or error. Simulated endpoint errors and early exit before first write via `node --test tools/s7/interactive.test.mjs`. This test is separated from two prior browser session records.
 
-### DLL 恢复时保持执行区只读
+### Keeping executable memory read-only during DLL restoration
 
-`V083_WRITE_GUARD` 诊断构建在挂载 DLL 时使用独立的 [执行区保护实现](../platforms/wasm/sealed-guard.hpp)。旧构建比较代码内容后允许整块复制，检查与实际复制之间存在时间差。新实现按地址排序执行区，先核对所有相交执行区的范围与初始字节，再只恢复其间的数据段。普通写入和批量复制共用同一个检查，整块复制即使内容相同也会触发异常。完成登记后，检查也覆盖保护表、页索引及封存标志自身。普通无插桩构建未使用此诊断路径。
+`V083_WRITE_GUARD` diagnostic build uses an independent [executable region protection implementation](../platforms/wasm/sealed-guard.hpp) when loading a DLL. Previous builds compared code content and allowed bulk copy if the content was identical, with a time gap between check and actual copy. The new implementation sorts executable regions by address, first verifying the ranges and initial bytes of all overlapping executable regions, then restoring only the data segments between them. Both regular writes and bulk copies share the same validation check. Even identical bulk copies trigger exceptions. After registration, the check also validates the protection table, page index, and its own flag. Regular, non-instrumented builds do not use this diagnostic path.
 
 ```sh
 node --test tools/s8/sealed.test.mjs
@@ -793,64 +793,64 @@ node tools/s8/sealed-serve.mjs
 node tools/bin/sealed-runner.mjs --test --strict-aot --image-pack --brotli --current-guard --sealed-build --js-guard --thread-audit >tools/bin/s8/sealed-joined/offline.log 2>&1
 ```
 
-联机复测在同一命令中加入 `--play --online --local-cosmic`，将客户端和隔离服输出分别保存至 `tools/bin/s8/sealed-game/play.log` 和 `cosmic.log`。S6Ui 选择频道 2，进入地图 220010300，保存 field.png。打开背包，依次悬停两件装备，保存 inventory.png。退回登录页后正常退出。报告的 `sealed_trial` 绑定独立的诊断模块、脚本、线程汇总、截图、调用表和日志。退出前等待音频停止，退出后等待 8 个 pthread 确认，再汇总宿主写入。页面通过单独 HTTP 请求上传每条进度消息，接收端曾在首条恢复记录后才收到 S8_STRICT。启用顺序需结合启动源码与 S8_GUARD 确认。
+Online regression testing includes `--play --online --local-cosmic` to capture client and isolated service outputs separately to `tools/bin/s8/sealed-game/play.log` and `cosmic.log`. S6Ui selects channel 2, enters map 220010300, and saves field.png. Open the inventory, hover sequentially over two items, and save inventory.png. After returning to the login page, exit normally. The `sealed_trial` report binds a dedicated diagnostic module, script, thread summary, screenshots, call stack, and logs. Before exit, wait for audio to stop. After exit, wait for 8 pthreads to confirm, then aggregate host writes. Each progress update is uploaded via a separate HTTP request. The receiver only received S8_STRICT after the first recovery record. Startup sequence must be validated against source code and S8_GUARD.
 
-| Chrome 路径 | 恢复的 DLL 数 | 跳过的执行字节 | 复制的数据字节 | 完整扫描次数 | 已观察接口 |
+| Chrome path | DLLs restored | Executable bytes skipped | Data bytes copied | Full scans | Interfaces observed |
 |---|---:|---:|---:|---:|---:|
-| 离线连接失败并退出 | 5 | 2,245,632 | 2,800,640 | 1 | 136 |
-| 联机进图与背包 | 13 | 3,179,520 | 4,029,440 | 81 | 337 |
+| Offline connection failure and exit | 5 | 2,245,632 | 2,800,640 | 1 | 136 |
+| Online map entry and inventory | 13 | 3,179,520 | 4,029,440 | 81 | 337 |
 
-构建 `adbdfc4cb7e5` 两轮均正常退出，15 个初始执行区的地址、长度和哈希与重定位后的参考文件逐区一致。LLVM 反汇编独立核对了 12,935,288 条标量写入、748 条原子写入、1,906 条批量操作和 2,637 条 SIMD 写入的检查位置与参数。这些是静态指令数。联机诊断耗时不计入发布性能，仍需验证所有 JS 别名、手工替代、实际执行代码版本和发布构建的完整场景。
+Build `adbdfc4cb7e5` exits normally in both rounds. The 15 initial executable region addresses, lengths, and hashes match exactly with the relocated reference file on a per-region basis. The LLVM disassembler independently verified 12,935,288 scalar writes, 748 atomic writes, 1,906 batch operations, and 2,637 SIMD writes in terms of check locations and parameters. These are static instruction counts. Online diagnostics overhead is not included in release performance metrics. All JS aliases, hand-tuned substitutions, actual executed code versions, and full release build scenarios still require validation.
 
-这两轮回放分别绑定了链接清单、写入审计、浏览器脚本与插桩配置的指纹。仅在完整退出且与审阅版本一致时，报告才将运行时 x86 解码、解释执行、JIT 和原生 DLL 调用四项记为结构性零值。未实现的替代函数命中、未解释的代码写入、过期预编译块及未映射代码版本仍为待核验项。
+The two replay cycles respectively capture fingerprints from the link list, write audit, browser script, and instrumentation configuration. Runtime x86 decoding, interpretation, JIT execution, and native DLL calls are only reported as structural zeros if the session fully exits and matches the review version. Unimplemented alternative function hits, uninterpreted code writes, expired precompiled blocks, and unmapped code versions remain pending verification.
 
 
-[JS 堆审计](../tools/s8/heap-audit.mjs) 还逐项绑定了三版胶水脚本中 25 处非索引访问的完整语句。对每版分别做六次同一行内的变异测试，覆盖缓存、随机填充、网络、文件、图像检查与输入队列。所有变异均被拒绝。语句核对只能约束已审阅的直接引用，间接传递到其他线程的共享视图仍需单独核验。
+[JS heap audit](../tools/s8/heap-audit.mjs) also individually validated 25 complete statements with non-indexed access from three versions of glue scripts. Six mutations per version were performed on the same line, covering cache, random padding, network, file, image validation, and input queue. All mutations were rejected. Statement verification only constrains direct references reviewed. Indirect propagation to shared views across threads requires separate validation.
 
-### 属性强化和药剂精通
+### Elemental Amplification and Alchemist
 
-在本机 Chrome 构建 `516cc0fcb533` 上，用隔离 Cosmic 的 S6Ui 在频道 2、地图 220010300 测量。角色 200 级，HP 和 MP 上限均为 20,000。每次切换职业、武器与技能后，从游戏按 A 一次。按服务端时间将动作请求与前后快照配对。每次施法前 MP 都是 20,000，每次用药前 HP 都是 16,000。
+On local Chrome build `516cc0fcb533`, using isolated Cosmic S6Ui in channel 2, map 220010300. Character level 200, HP and MP caps both at 20,000. After each job, weapon, and skill change, press A once on the client. Pair action requests with pre- and post-snapshot timestamps based on server time. MP is at 20,000 prior to each spell cast, and HP is at 16,000 prior to each item use.
 
-| 被动技能 | 操作 | 未学习 | 满级 | 数据依据 |
+| Passive skill | Action | Unlearned | Max level | Data source |
 |---|---|---:|---:|---|
-| 火毒属性强化 2110001 | 30 级 Explosion | 消耗 50 MP | 消耗 100 MP | mpCon 50，30 级 x 为 200% |
-| 冰雷属性强化 2210001 | 30 级 Ice Strike | 消耗 50 MP | 消耗 100 MP | mpCon 50，30 级 x 为 200% |
-| 药剂精通 4110000 | 使用 2000002 一瓶 | 恢复 300 HP | 恢复 450 HP | hp 300，20 级 x 为 150% |
+| Fire/Poison Elemental Amplification 2110001 | Level 30 Explosion | 50 MP spent | 100 MP spent | mpCon 50, 30-level x at 200% |
+| Ice/Lightning Elemental Amplification 2210001 | Level 30 Ice Strike | 50 MP spent | 100 MP spent | mpCon 50, 30-level x at 200% |
+| Alchemist 4110000 | Used one 2000002 potion | 300 HP restored | 450 HP restored | HP 300, Level 20, X = 150% |
 
-两轮用药净增分别为 300、460 和 310、450 HP，每次库存减少一瓶。460 和 310 所在窗口各出现一次 10 HP 自然恢复请求，保留原值并排除在效果比较之外。服务端 WZ 中的伤害倍率和药效持续时间仍需独立对照。浏览器返回登录页后正常退出，共扫描 674 次。
+Net HP increases from two doses were 300, 460 and 310, 450 respectively, with one bottle depletion per application. A single 10 HP natural recovery request occurred within the 460 and 310 windows. Original values retained and excluded from effect comparison. Server WZ damage multipliers and potion duration effects require independent verification. After browser redirects to login page, normal logout occurred, with 674 scans performed.
 
-复测时使用新的独立数据库和 `tools/bin/s8/modifier-trial/instance` 副本，启动前运行 `python3 tools/s8/modifier_fixture.py`。使用 device-build、strict-aot、image-pack、Brotli、本机 Cosmic 和角色请求监控。把角色移到最左侧，放置临时 NPC 9000041。按 0、1、2、3、4、5、4、5 的次序写入 `stage.txt`，每次写入 `probe N` 后双击 NPC，等到 before 记录再按 A，动作完成后写入 `after N` 再双击 NPC。检查 [modifier_trial](../reports/aot-coverage.json) 与[采集逻辑](../tools/s8/modifier_evidence.py)。首次有两个进程写入同一浏览器日志，那份记录已单独隔离。新采集使用独占文件，只有一次连接频道。
+During regression testing, use a new, isolated database and a copy of `tools/bin/s8/modifier-trial/instance`. Before startup, run `python3 tools/s8/modifier_fixture.py`. Use device-build, strict-aot, image-pack, Brotli, native Cosmic, and character request monitoring. Move the character to the leftmost position and place temporary NPC 9000041. Write the sequence 0, 1, 2, 3, 4, 5, 4, 5 into `stage.txt`, and after each write of `probe N`, double-click the NPC, wait until the "before" record is captured, then press A. Upon completion of the action, write `after N` and double-click the NPC again. Verify [modifier_trial](../reports/aot-coverage.json) and [data collection logic](../tools/s8/modifier_evidence.py). Initially, two processes wrote to the same browser log. That record has been isolated separately. The new collection uses exclusive file access with only one channel connection.
 
-### 音频修复版的连接拒绝与自定义 WZ
+### Connection refusal and custom WZ files after the audio fix
 
-浏览器构建 `516cc0fcb533`，四次独立 Chrome 配置。见 [device_resources](../reports/aot-coverage.json) 和 [采集校验](../tools/s8/device_resources.py)。该组数据与早期构建 `cff1fb83800f` 的计数分开，未替换早期失败记录。
+Browser build `516cc0fcb533` ran with four independent Chrome profiles. See [device_resources](../reports/aot-coverage.json) and the [capture validator](../tools/s8/device_resources.py). These counts remain separate from earlier build `cff1fb83800f` and preserve all earlier failures.
 
-| 记录 | 启动时的 WZ | 结果 | 执行区扫描 |
+| Record | WZ files at startup | Result | Executable memory scans |
 |---|---|---|---:|
-| reference | 参考文件 | 诊断和游戏各命中 17 份缓存，离线提示后正常退出 | 1 |
-| custom | 自定义 Base.wz | 离线提示后正常退出，未映射 Base.wz | 1 |
-| refused | 自定义 Base.wz | 本机 8484 关闭，三次 10061，出现连接错误提示后正常退出 | 1 |
-| connected | 自定义 Base.wz | 本机 8484 连接成功，映射 6,540 字节的 Base.wz，显示开场和登录页后正常退出 | 54 |
+| reference | Reference files | 17 cache hits recorded for diagnosis and game. Application exits normally after offline prompt. | 1 |
+| custom | Custom Base.wz | After offline prompt, exits normally. Base.wz not mapped. | 1 |
+| refused | Custom Base.wz | Local 8484 shut down. Three instances of 10061 error occurred, followed by connection error prompt and normal exit. | 1 |
+| connected | Custom Base.wz | Local 8484 connected successfully, mapped 6,540 bytes of Base.wz, displayed opening and login screens, then exited normally. | 54 |
 
-四轮均检查空缓存、冷导入、损坏或版本不匹配的初始化包、重复或截断文件、无效选择后的缓存、显式覆盖、参考模式拒绝自定义文件、缺失文件与恢复等 14 项。每轮都记录了全部 17 个 WZ 的响应，启动游戏时未再次导入文件。自定义组在恢复原文件后再次覆盖临时目录的 Base.wz，逐字节核对缓存。只改动首个目录条目之前偏移 16 的注释字节。测试报告中的摘要用于标识样本，普通用户无需匹配这份 WZ 摘要。未验证任意内容修改的兼容性。
+All four runs covered 14 checks, including empty cache, cold import, corrupt or mismatched initialization package, duplicate or truncated files, cache state after invalid selection, explicit replacement, rejection of custom files in reference mode, missing files and recovery. Each run recorded responses for all 17 WZ files. Game startup did not import them again. After restoring the originals, the custom group replaced Base.wz in the temporary directory again and compared the cache byte by byte. Only the comment byte at offset 16 before the first directory entry changed. Report digests identify test samples. Regular users do not need to match this WZ digest. Compatibility with arbitrary content changes remains unverified.
 
-第一次联机驱动缺少配套启动脚本，本机服务提前退出。该次及后一次拒绝连接日志各缺一条 WZ 响应记录，均排除在上表之外。修复本地驱动后分别在服务开启和关闭时复测。两次使用不同的临时浏览器目录，不能证明会话内自动重连。联网样本从游戏页面导航到首帧为 13.58 秒，到图案可辨认为 15.07 秒。资源页此前已导入文件，此处不计为冷启动基准。
+The first online drive lacked accompanying startup scripts, causing the local service to terminate prematurely. Both instances missed one WZ response log entry during connection rejection, and these cases are excluded from the table above. After fixing the local driver, retests were conducted at both service startup and shutdown. Two separate temporary browser directories were used, neither confirming session-level automatic reconnection. Network samples navigated from the game page to first frame in 13.58 seconds, reaching recognizable pattern in 15.07 seconds. Resource page files were previously imported. Thus, cold start benchmark is not considered here.
 
-使用 `node tools/s8/device-resources.mjs` 和追加 `--custom-wz` 分别执行前两项。另两项使用 `--local-custom` 参数，强制只连接本地 Cosmic。拒绝连接场景需关闭本地登录服务。联网场景使用隔离的服务端副本，确认进入登录页后点击 Quit。原始日志及截图仅存本机。四轮的未实现替代函数命中、未解释的代码写入、过期代码块和未映射代码版本仍缺完整计数。
+Execute the first two items using `node tools/s8/device-resources.mjs` with appended `--custom-wz`. The last two items use the `--local-custom` parameter to forcibly connect only to local Cosmic. For denied connection scenarios, disable the local login server. In networked scenarios, use an isolated server instance. After confirming entry into the login page, click Quit. Original logs and screenshots are retained only on the local machine. Four rounds of unimplemented fallback function hits, undocumented code injections, obsolete code segments, and un-mapped code versions still lack complete counters.
 
-### 同一次运行的接口、共享内存与代码版本核验
+### Interface, shared memory and code version checks in one run
 
-[模块报告](../reports/module-closure.json) 的 `hle_review` 逐项关联 343 个已观察接口、319 个处理函数及其输入约束。原始契约、测试文件和适用限制见同一报告的 `observed.interfaces`。138 个项目注册中 100 个有绑定记录，38 个仅有隔离测试。51 个别名中 30 个有绑定记录，21 个仅核对了注册时的目标和调用约定。18 项手工替代按行为、限制、时序、优化和兼容性分类。每项均保留源码、入口、场景与测试。审计完成只表示这些条目已归类并核对测试。它不能证明未执行分支与 Windows 行为相同。
+In the [module report](../reports/module-closure.json), `hle_review` maps 343 observed interfaces to 319 handlers and their input constraints. See `observed.interfaces` in the same report for the original contracts, test files and limitations. Of 138 project registrations, 100 have recorded bindings and 38 have isolated tests only. Of 51 aliases, 30 have recorded bindings. For the remaining 21, checks cover the target and calling convention at registration only. The 18 manual replacements are grouped by behavior, limitations, timing, optimization and compatibility. Each retains its source, entry point, scenario and tests. Completing the audit means that these entries have been classified and their tests reviewed. Behavior on unexecuted branches may still differ from Windows.
 
-历史 SDK 对照中，环境字符串释放和声卡初始化的无条件成功、脏矩形的固定失败都不能证明新实现正确。新报告分别引用 environment_trial、device_trial 和 texture_trial。进程快照明确拒绝访问，NetBIOS 返回无适配器，GetAdaptersInfo 不暴露宿主网卡，MIDI 测试不覆盖实体设备。删除临界区仅对已初始化、无人持有、无宿主句柄的锁接受空操作。两轮各有 20 次普通初始化、51 次带自旋参数的初始化和 1 次删除，删除地址均有初始化记录，六个字段均为 0、0xffffffff、0、0、0、0。未证明删除后继续使用或竞争删除的语义。
+In the historical SDK mapping, unconditional success of environment string release and sound card initialization, along with fixed failures of dirty rectangle operations, do not validate the correctness of the new implementation. New reports reference environment_trial, device_trial, and texture_trial. Process snapshots explicitly reject access, NetBIOS returns no adapter, GetAdaptersInfo does not expose the host network interface, and MIDI testing fails to cover physical devices. Empty operations are only applied to locks that are already initialized, unheld, and have no host handle. Each round includes 20 regular initializations, 51 spin-parameterized initializations, and 1 deletion. All deletion addresses have corresponding initialization records, and all six fields are 0, 0xffffffff, 0, 0, 0, 0. No evidence is provided for semantics of continuing usage after deletion or race conditions during deletion.
 
-`closure_trial` 使用 `ace201e411ff`。离线连接失败后正常退出，136 个接口共 36,334 次调用。独立 Cosmic 频道 2 进图、开关背包、返回登录、退出，337 个接口共 60,430,976 次调用。逐个比对调用时函数表槽、参数数量、四条分发路径、退出绑定和计数。联机对照命中脏矩形 28,147 次，音频锁定和解锁各 14,230 次，快照拒绝 1 次，NetBIOS 208 次。444 个显式占位实现和另外 7 条回退路径均无命中。未穷举隐含占位逻辑，完整的 unimplemented_stub_hit_count 仍保留空值。
+`closure_trial` uses `ace201e411ff`. After offline connection failure, it exits normally. 136 interfaces, 36,334 calls total. Independent Cosmic channel: 2-in-map, toggle inventory, return to login, exit. 337 interfaces, 60,430,976 calls total. Each call is compared against function table slots, parameter count, four dispatch paths, exit bindings, and counters. Online comparison matches dirty rectangles 28,147 times, audio lock/unlock each 14,230 times, snapshot rejection 1 time, NetBIOS 208 times. 444 explicit placeholder implementations and 7 additional fallback paths show zero hits. Implicit placeholder logic not exhaustively enumerated. unimplemented_stub_hit_count remains null.
 
-`closure_qualification` 只对上述两次诊断生效。913 个翻译目标文件均与独立重编译清单逐字节相同，包含 2,931,870 个普通检查点、25,219 个热路径检查点和 17,593 个区间。分别核对 15 个重定位执行区的地址、长度和哈希。离线和联机分别恢复 5、13 个 DLL，跳过 2,245,632、3,179,520 个执行字节，正常完成 1、71 次扫描。LLVM 独立核对最终 Wasm 中 12,935,313 条标量、1,216 条原子、1,906 条批量、2,638 条 SIMD 写入。封存后写入执行区或保护元数据会终止运行。版本结论同时依赖对象身份、初始字节、写入保护和正常退出。
+`closure_qualification` is effective only for the two diagnostics above. All 913 translation target files match the independently recompiled manifest byte-for-byte, including 2,931,870 ordinary checkpoints, 25,219 hot-path checkpoints, and 17,593 intervals. Addresses, lengths, and hashes of 15 relocation executable regions were individually verified. Offline and online recovery restored 5 and 13 DLLs respectively, skipping 2,245,632 and 3,179,520 executed bytes, and completed 1 and 71 scans successfully. LLVM independently validated 12,935,313 scalar, 1,216 atomic, 1,906 bulk, and 2,638 SIMD writes in the final Wasm. Writing to executable regions or protection metadata after sealing terminates execution. Version conclusions depend simultaneously on object identity, initial bytes, write protection, and normal exit.
 
-JS 检查使用实际服务脚本。移除两处逐字核对的线程退出屏障后，与已审阅的线程插桩脚本一致。语法树核对 94 个标量写、36 个读、25 个其他引用和 12 类适配器。单独测试音频索引与扩容、网络接收、文件短读、缓存切片、图像回读。联机记录 336,503 次标量检查、28,696 次文件读入、34 次网络写入、57 次输入写入和 4 次 GPU 回读检查。音频结束后等待 8 名工作线程确认停驻。单条进度通过独立请求传输，终止三条日志可乱序，必须全部到齐且内容匹配。
+JS validation uses actual service scripts. After removing two line-by-line thread exit barriers, the behavior matches the reviewed thread instrumentation scripts. Syntax tree validation covers 94 scalar writes, 36 scalar reads, 25 other references, and 12 adapter types. Independent tests are performed for audio indexing and scaling, network reception, file short reads, cache slicing, and image readback. Online recording captures 336,503 scalar checks, 28,696 file reads, 34 network writes, 57 input writes, and 4 GPU readback checks. After audio completion, wait for confirmation from 8 worker threads to halt. Individual progress is verified via independent request transmission. Termination of three logs may be out of order, but all must arrive and match in content.
 
-复测使用已有 sealed 构建目录和 SDK。运行以下命令后，在同一目录将联机命令增加 `--play --online --local-cosmic`，保存 play.log、cosmic.log、field.png、inventory.png 至 tools/bin/s8/closure-game。仅使用独立本地测试服。新采样须重新审阅指纹。
+Regression testing uses the existing sealed build directory and SDK. After running the following command, append `--play --online --local-cosmic` to the online command, and save play.log, cosmic.log, field.png, and inventory.png to tools/bin/s8/closure-game. Only use the standalone local test server. New samples must undergo re-fingerprint review.
 
 ```sh
 sh tools/s8/closure-build.sh
@@ -860,35 +860,35 @@ node --test tools/s8/{aliases,audio-alias,page-readback,thread-writes,sealed,clo
 PYTHONPATH=tools/s8 python3 -m unittest test_closure_evidence test_contract_matrix
 ```
 
-### 快速选角与拆分最终对照
+### Final comparison of rapid character selection and module splitting
 
-**保留单体 Wasm、链接时无用节消除和 Brotli 流式传输。** 三片 `-Oz` 和按需拆分均留作试验选项。本机冷启动每种配置各一次，数据见 [performance.json](../reports/performance.json) 的 `selection_trial`。这一批使用同一代体积试验构建，独立 Chrome 用户目录、相同的 17 个 WZ、初始化包、玩具城角色、频道 2 和回放脚本。它们用于选择方案，不替代修复版的发布验收。每次双击频道 2 后等待 2.3 秒双击角色，没有等待子模块就绪的步骤。
+**Retain single Wasm, link-time section elimination, and Brotli streaming.** Three `-Oz` optimizations and on-demand splitting remain as experimental options. Native cold starts were performed once per configuration, data available in [performance.json](../reports/performance.json) under `selection_trial`. This batch used a generation-identical volume test build, isolated Chrome user directories, identical 17 WZ files, initialization packages, Ludibrium characters, Channel 2, and replay scripts for selection purposes, not as substitutes for release validation of a fixed version. After each double-click on Channel 2, wait 2.3 seconds before double-clicking the character, with no waiting for submodule readiness.
 
-| 方案 | 首屏 Wasm 压缩字节 | 导航到首个非黑帧 / 图案帧（秒） | 选角到频道 / 首图（秒） | 最长提交间隔（秒） |
+| Approach | Compressed Wasm bytes for the initial screen | Navigation to first nonblack frame / artwork (s) | Selection to channel / first map frame (s) | Longest submission interval (s) |
 |---|---:|---:|---:|---:|
-| 保留未用节的对照 | 64,267,649 | 22.67 / 24.14 | 0.203 / 15.26 | 13.44 |
-| 单体，启用无用节消除 | 64,116,507 | 21.40 / 22.89 | 0.126 / 13.60 | 11.94 |
-| 三片 -Oz | 63,429,344 | 21.16 / 22.60 | 0.172 / 14.02 | 12.33 |
-| 正常拆分 | 62,342,585 | 23.15 / 24.58 | 0.131 / 14.25 | 12.58 |
-| 同一拆分，延迟响应 | 62,342,585 | 27.61 / 29.06 | 0.151 / 17.92 | 13.74 |
+| Control retaining unused sections | 64,267,649 | 22.67 / 24.14 | 0.203 / 15.26 | 13.44 |
+| Monolithic with section garbage collection | 64,116,507 | 21.40 / 22.89 | 0.126 / 13.60 | 11.94 |
+| Three modules with -Oz | 63,429,344 | 21.16 / 22.60 | 0.172 / 14.02 | 12.33 |
+| Standard split | 62,342,585 | 23.15 / 24.58 | 0.131 / 14.25 | 12.58 |
+| Same split with delayed response | 62,342,585 | 27.61 / 29.06 | 0.151 / 17.92 | 13.74 |
 
-保留未用节的版本使用链接体积对照中的 retained_trap，仅在隔离环境运行。两处解释器残留引用只能触发中止。该对照还引入额外的系统调用胶水，不能单独归因运行时间差异。复测时将 link-trial/retained_trap 中的 Wasm、JS 和符号表复制到 tools/bin/s8/retained，执行 `python3 tools/s8/package.py tools/bin/s8/retained` 并使用 timing-retained-runner。
+Retain unutilized version usage via link volume comparison using retained_trap. Run exclusively in isolated environments. The two interpreter residual references can only trigger termination. This comparison also introduces additional system call glue, which cannot be isolated as a cause of runtime differences. During retesting, copy the Wasm, JS, and symbol tables from link-trial/retained_trap to tools/bin/s8/retained, execute `python3 tools/s8/package.py tools/bin/s8/retained`, and use timing-retained-runner.
 
-正常拆分在动画开始时预取，82.41 毫秒完成。首次调用等待 0.01 毫秒，安装 7.94 毫秒。首屏包含 2,082 字节的门模块，后续另取 1,724,222 字节。合计比单体仅节省 49,700 字节。故意将子模块响应延迟至连接频道后三秒，首次调用等待 2,433.95 毫秒，安装 4.95 毫秒。首图比正常拆分晚 3.67 秒。只有门函数等待是直接测得的阻塞，不能将整段差值归因于拆分。预取开始于首次非黑帧之后，延迟组较慢的首帧也不能归因于响应延迟。
+Lazy loading is preloaded at animation start, completing in 82.41 milliseconds. First call waits 0.01 milliseconds, installation takes 7.94 milliseconds. The first screen includes 2,082 bytes of the door module, with an additional 1,724,222 bytes loaded later. Total saves 49,700 bytes compared to a monolithic approach. Intentionally delaying sub-module response until three seconds after channel connection, first call waits 2,433.95 milliseconds, installation takes 4.95 milliseconds. First frame is delayed by 3.67 seconds compared to normal splitting. Only door function wait is directly measured as a bottleneck. The full difference cannot be attributed to splitting. Preload begins after the first non-black frame. Latency in the first frame cannot be attributed to response delay.
 
-| 方案 | 角色双击出队（毫秒） | 加载中 I 键出队（秒） | 进图后 I 键出队 / 之后首次观察到绘制完成（毫秒，中位数） |
+| Approach | Character double-click dequeue time (ms) | I key dequeue time during loading (s) | After entering the map, dequeue on I key / first observed frame completion (milliseconds, median) |
 |---|---:|---:|---:|
-| 保留未用节的对照 | 2.36 | 11.35 | 3.12 / 4.40 |
-| 单体 | 0.70 | 9.86 | 2.73 / 4.49 |
-| 三片 -Oz | 0.84 | 10.18 | 2.06 / 4.82 |
-| 正常拆分 | 2.95 | 10.45 | 3.01 / 4.48 |
-| 延迟响应 | 1.35 | 0.29 | 1.32 / 3.60 |
+| Control retaining unused sections | 2.36 | 11.35 | 3.12 / 4.40 |
+| Monolithic | 0.70 | 9.86 | 2.73 / 4.49 |
+| Three modules with -Oz | 0.84 | 10.18 | 2.06 / 4.82 |
+| Standard split | 2.95 | 10.45 | 3.01 / 4.48 |
+| Delayed response | 1.35 | 0.29 | 1.32 / 3.60 |
 
-[计时脚本](../tools/s8/timing-serve.mjs) 在输入环末尾另加时间戳区，不改原记录或游戏内存。页面在发布槽位前打点，游戏线程在复制输入后、释放槽位前回写时间。按同一时间原点换算微秒，覆盖最后槽位和 32 位时间戳回绕。加载中只发一次 I 键，进图后开关背包共十次。下一次绘制完成可能来自已在处理的帧，不能代表屏幕实际显示按键效果的时刻。延迟响应改变了按键到达时的加载阶段，单个探针可能赶在下一段长任务前被消费。0.29 秒不能说明该组更流畅。前两次试跑分别未完成登录和正常退出，均排除。后续优先分段处理首次进图的同步初始化并测量每段之间的输入等待。
+A [timing script](../tools/s8/timing-serve.mjs) appends a timestamp zone at the end of the input ring, without modifying original records or game memory. A checkpoint is taken before the page is released to the production slot, and the game thread writes back the timestamp after copying input and before releasing the slot. All times are converted to microseconds using a common time origin, with the final slot and 32-bit timestamp overflow handled accordingly. During loading, only one 'I' key is sent. After entering the map, the inventory is toggled ten times. The next frame render may originate from a frame already being processed and does not represent the actual screen display of the keypress effect. Delayed response alters the loading phase at which the keypress arrives, and a single probe may be consumed before a subsequent long task begins. A 0.29-second latency does not indicate smoother performance. The first two runs failed to complete login or exited normally and are therefore excluded. Subsequent work prioritizes segmented processing of the initial map sync initialization, measuring input wait times between segments.
 
-**真实游戏异常。** 普通、体积优化、正常拆分和延迟拆分各经历三次 RaiseException，其中两次为 `00a60be5` 处的 `ZException`，另一次代码为 `406d1388`。两次 C++ 帧处理和各次返回地址链均与单体一致。为确认实际跨模块执行，另将 `fn_00a60bb7` 和 `hot_00a60bb7` 连同原 542 个函数移入诊断子模块。两个实例内计数器分别在函数入口增加，主模块收到异常时读到 (1, 0)、(1, 1)。首次经门函数触发提前加载，随后成功登录、进图、操作背包、退回登录页面并正常退出。这个诊断改变了加载时机，耗时不用于选择方案。这里只核对这两条实际路径的控制流和恢复，独立 C++ 试验另测异常载荷和析构次数。
+**Real-game exception.** Normal, volume-optimized, normal splitting, and delayed splitting each experienced three RaiseException instances: two at `ZException` at address `00a60be5`, and one at address `406d1388`. Both C++ frame processing and return address chains during the two instances matched the monolithic case exactly. To verify actual cross-module execution, `fn_00a60bb7` and `hot_00a60bb7` were moved along with the original 542 functions into a diagnostic submodule. Counter increments occurred at function entry in both instances, and upon receiving the exception in the main module, the values were recorded as (1, 0) and (1, 1). The first gate function triggered early loading, followed by successful login, map entry, inventory operations, return to login, and normal exit. This diagnostic altered the loading timing, rendering timing data unsuitable for scheme selection. Here, only the control flow and recovery of these two actual paths were verified. Independent C++ trials separately measured exception payload and destructor invocation counts.
 
-复测先准备体积试验和链接对照产物，再运行以下命令。计时服务仅在本机测试模式运行，账号从独立测试环境输入。普通组使用 timing-runner，体积组追加 `--size-build`，正常拆分追加 `--lazy-split`，延迟和异常组换用 timing-held-runner 和 timing-eh-runner 并保留 `--lazy-split`。每组需保留客户端 play.log 与服务端 cosmic.log。
+Perform volume testing and link-based product comparison first, then run the following command. The timing service runs only in local test mode. Account input comes from an isolated test environment. Regular group uses timing-runner. Volume group adds `--size-build`. Normal split adds `--lazy-split`. Delayed and error groups use timing-held-runner and timing-eh-runner respectively, retaining `--lazy-split`. Each group must retain the client's play.log and server's cosmic.log.
 
 ```sh
 python3 tools/s8/split.py --lazy
@@ -899,415 +899,415 @@ node --test tools/s8/timing.test.mjs tools/s8/field-workers.test.mjs
 PYTHONPATH=tools/s8 python3 -m unittest test_selection_evidence test_defer
 ```
 
-### S8.5 首图阻塞定位与输入测量
+### S8.5 first map stalls and input measurements
 
-本机独立 Cosmic 副本，Chrome，严格静态单体 Wasm，频道 2。每组首次导入 17 个文件，正常退回标题并退出，再在同源重开，要求 17 个文件全部命中。每个版本各一对，属于定位样本，尚不能据此判断稳定达标。原始步骤、输入、构建与脚本摘要见 [performance.json](../reports/performance.json) 的 `s85`。
+Local Cosmic copy, Chrome, strictly static monolithic Wasm, channel 2. Each group imports 17 files on first run, normally returns to title and exits. Upon re-launching from the same origin, all 17 files must be matched. One pair per version, serving as localization samples. Stability and compliance cannot be determined from this alone. Original steps, inputs, builds, and script summaries are available in [performance.json](../reports/performance.json) under `s85`.
 
-| 构建 | 冷首图 | 热首图 | 冷加载 I 键出队 | 热加载 I 键出队 | 进图后 I 键出队中位数（冷 / 热） |
+| Build | Cold first map frame | Warm first map frame | Cold load I key dequeue | Warm load I key dequeue | After entering the map, use the I key to dequeue the median value (cold / warm). |
 |---|---:|---:|---:|---:|---:|
-| baseline，分项计时 | 14.797 s | 9.516 s | 10985 ms | 6258 ms | 4.79 / 2.35 ms |
-| pump，管理器初始化期间轮询 | 14.571 s | 9.444 s | 363 ms | 1.95 ms | 3.12 / 1.44 ms |
+| baseline, per-stage timing | 14.797 s | 9.516 s | 10985 ms | 6258 ms | 4.79 / 2.35 ms |
+| pump, poll during manager initialization | 14.571 s | 9.444 s | 363 ms | 1.95 ms | 3.12 / 1.44 ms |
 
-基线冷启动中，技能 3871 ms，任务 5759 ms。两者共花 223 ms 读取映射页，44 ms 解压，3660 ms 处理属性，其余 5703 ms 包含对象构造、调用和调度等待。热启动中，技能 2524 ms，任务 3680 ms。各项按当前线程的嵌套区间互斥计时。频道时间包含选角到收到连接结果的整段等待，不能归因于网络传输。纹理计时只覆盖浏览器提交帧缓冲写入的同步耗时。
+In baseline cold start: skill takes 3871 ms, quest takes 5759 ms. Both spend 223 ms reading map pages, 44 ms decompressing, 3660 ms processing attributes. The remaining 5703 ms includes object construction, call, and dispatch wait times. In warm start: skill takes 2524 ms, quest takes 3680 ms. Times are measured within nested thread intervals with mutual exclusion per current thread. Channel time encompasses the entire duration from character selection to receiving connection confirmation and cannot be attributed to network transmission. Texture timing covers only the synchronization overhead when the browser submits frame buffer writes.
 
-从 pump 开始，每 125 ms 向角色双击位置发送一次静止指针事件，经过正常输入环。记录发出、出队、下一次画面提交完成的时间。单独保留一次加载期 I 键和十次进图后 I 键。下一帧可能仍是黑屏，未验证背包何时可见。pump 冷热分别观察到 115/115 和 74/74 个探针。冷启动出队中位数 2.51 ms，P95 为 1744 ms，最长 2371 ms。最长等待发生在技能初始化之前。热启动 I 键虽已出队，下一帧仍等了 6545 ms。
+Starting from the pump, a static pointer event is sent every 125 ms to the character's double-click position via the normal input pipeline. Record the timestamps of event emission, dequeue, and completion of the next frame submission. Isolate one load-phase I-key and ten in-map I-keys. The next frame may still be black. Inventory visibility timing is unverified. The pump observes 115/115 and 74/74 probes under cold and warm starts, respectively. Cold start dequeue median is 2.51 ms, P95 is 1744 ms, with a maximum of 2371 ms. The longest wait occurs prior to skill initialization. Despite the I-key being dequeued during warm start, the next frame still waits 6545 ms.
 
-登录期后台创建管理器的试验中，8 槽线程池无法再创建线程。9 槽构建能启动，但技能初始化阶段出现运行时中止，栈中有条件变量的定时等待。启用快速分派后仍失败。已撤回该实现，失败样本不参与耗时比较。后续只把无运行时对象依赖的解码工作交给独立 Worker。
+During login phase backend manager trials, the 8-slot thread pool failed to create new threads. The 9-slot build could start, but encountered runtime termination during skill initialization, with the stack showing a condition variable's timed wait. The failure persisted even after enabling fast dispatch. The implementation has been reverted. Failed samples are excluded from latency comparison. Going forward, only decoding work without runtime object dependencies is delegated to a standalone Worker.
 
-#### 加载期输入队列
+#### Input queue during loading
 
-gap 在前台主线程连续执行时每 2048 次分派检查一次。如果常规轮询已中断 8 ms，则暂存寄存器和线程错误码，处理一批输入并恢复上下文。单批最多处理 255 条，合并相邻且没有按键修饰的悬停移动，保留累计位移、点击、拖动、按键、滚轮和焦点边界。事件出队后仍需等待客户程序处理消息并绘图。
+gap performs a check every 2048 dispatches in the foreground main thread. If the regular polling has been interrupted for 8 ms, it saves the register state and thread error code, processes a batch of input, and restores the context. Each batch processes at most 255 events, merging adjacent hover movements without key modifiers, preserving accumulated displacement, clicks, drags, key presses, scroll, and focus boundary changes. After events are dequeued, the client program must still process the messages and perform rendering.
 
-| 试验 | 首图 | 探针观察 / 发出 | 出队中位 / P95 / 最大（ms） | 到下一帧最大（ms） | 加载 I 键出队（ms） | 进图后中位（ms） |
+| Trial | First map frame | Probes observed / sent | Dequeued median / P95 / maximum (ms) | Maximum time to next frame (ms) | I key dequeue during loading (ms) | Median after map entry (ms) |
 |---|---:|---:|---:|---:|---:|---:|
-| gap 冷 | 16.055 s | 127 / 127 | 4.79 / 21.91 / 397.09 | 14255.82 | 6.02 | 3.57 |
-| gap 热 | 10.224 s | 81 / 81 | 4.76 / 8.05 / 466.91 | 8785.76 | 4.19 | 2.70 |
-| cache2 冷 | 15.627 s | 124 / 124 | 4.86 / 39.82 / 472.87 | 13926.01 | 5.45 | 2.69 |
-| cache2 热 | 9.921 s | 79 / 79 | 4.61 / 106.00 / 480.35 | 8527.21 | 5.89 | 3.45 |
+| gap cold | 16.055 s | 127 / 127 | 4.79 / 21.91 / 397.09 | 14255.82 | 6.02 | 3.57 |
+| gap warm | 10.224 s | 81 / 81 | 4.76 / 8.05 / 466.91 | 8785.76 | 4.19 | 2.70 |
+| cache2 cold | 15.627 s | 124 / 124 | 4.86 / 39.82 / 472.87 | 13926.01 | 5.45 | 2.69 |
+| cache2 warm | 9.921 s | 79 / 79 | 4.61 / 106.00 / 480.35 | 8527.21 | 5.89 | 3.45 |
 
-gap 测量期间有并发编译。cache2 使用相同 Wasm 和单独的试验脚本，未更换默认浏览器缓存。热启动恢复了 342202 条索引，累计命中 378519 次。四轮都在连上频道后出现接近半秒的出队空档，仍超过第一阶段预算。探针经过输入环的数量不能证明每个事件都触发了游戏操作。
+During the gap measurement period, concurrent compilation occurred. cache2 used the same Wasm binary and separate test scripts, without replacing the default browser cache. Warm start recovered 342202 index entries, with a total of 378519 hits. In all four rounds, a near-half-second delay in the input queue appeared after joining the channel, still exceeding the first-phase budget. The probe count through the input ring cannot confirm that each event triggered a game operation.
 
-cache2 仅缓存独立字符串和数值。按资源名称、文件大小、修改时间、显式导入状态和版本判断可复用性。替换文件时，校验已有块，保留其他归档的行，重新计算块校验值，最后发布文件头。原有 C++ 加载器继续验证类型、长度和范围。Node 测试覆盖同尺寸替换、混合归档、损坏尾块、写入中断和空间不足。真实自定义 WZ 的整套浏览器回归仍待验证。
+cache2 caches only independent strings and numeric values. Reusability is determined by resource name, file size, modification time, explicit import status, and version. Upon file replacement, existing blocks are verified, retained archive lines are preserved, new block checksums are recalculated, and the file header is published. The original C++ loader continues to validate type, length, and range. Node tests cover identical-sized replacements, mixed archives, corrupted tail blocks, write interruption, and space exhaustion. Full browser regression for custom WZs remains unverified.
 
-#### 连接处的 500 ms 休眠与可见响应
+#### The 500 ms connection sleep and visible response
 
-对照译码和实际调用日志，`0x0049500e` 压入 500，`0x00495013` 间接调用 Sleep，返回地址是 `0x00495019`。该等待在连接登录服和频道服时均出现。wait 试验分段处理所有 20–2000 ms 的前台休眠。channel 构建仅处理上述返回地址、等待恰为 500 ms 且上下文为前台线程的调用，其他路径保持原行为。分段时最多睡眠 8 ms，截止时间不变。选角后的两次实际等待为 500.615 ms 和 500.540 ms。
+Comparing decoded instructions with actual call logs, `0x0049500e` pushes 500, and `0x00495013` performs an indirect call to Sleep with return address at `0x00495019`. This wait occurs during both connection to the login server and the channel server. The wait test segment handles all 20–2000 ms foreground sleeps. Channel builds only process calls with the aforementioned return address, a wait duration exactly at 500 ms, and foreground thread context. All other paths retain original behavior. During segmentation, maximum sleep is capped at 8 ms, with deadline unchanged. The two actual waits after character selection are 500.615 ms and 500.540 ms.
 
-| 试验 | 首图 | 探针观察 / 发出 | 出队中位 / P95 / 最大（ms） | 加载 I 键出队（ms） | 进图后中位（ms） |
+| Trial | First map frame | Probes observed / sent | Dequeued median / P95 / maximum (ms) | I key dequeue during loading (ms) | Median after map entry (ms) |
 |---|---:|---:|---:|---:|---:|
-| wait 冷 | 15.743 s | 124 / 124 | 5.02 / 14.42 / 111.72 | 2.62 | 2.02 |
-| wait 热 | 10.065 s | 79 / 79 | 5.15 / 8.03 / 8.42 | 0.90 | 2.15 |
-| channel 冷 | 14.337 s | 114 / 114 | 4.13 / 11.30 / 50.105 | 4.53 | 4.44 |
-| channel 热 | 10.203 s | 81 / 81 | 4.13 / 7.96 / 8.79 | 8.06 | 3.95 |
+| wait cold | 15.743 s | 124 / 124 | 5.02 / 14.42 / 111.72 | 2.62 | 2.02 |
+| wait warm | 10.065 s | 79 / 79 | 5.15 / 8.03 / 8.42 | 0.90 | 2.15 |
+| channel cold | 14.337 s | 114 / 114 | 4.13 / 11.30 / 50.105 | 4.53 | 4.44 |
+| channel warm | 10.203 s | 81 / 81 | 4.13 / 7.96 / 8.79 | 8.06 | 3.95 |
 
-channel 两次都满足第一阶段的输入排队目标。冷启动超过最终预算 0.105 ms。首图时间仍未达到第一阶段目标。两轮时间不足以证明改善或回退。
+Channel meets the first-stage input queue target in both runs. Cold start exceeds final budget by 0.105 ms. First map frame time still fails to meet first-stage target. Two runs are insufficient to demonstrate improvement or regression.
 
-加载中的 I 键在地图出现后打开背包。按下至下一次画面提交分别为 11.221 s 和 7.308 s。在此地图、角色、窗口位置下，以 4 像素间距采样 16 位画面上部的近白像素，结合进图前后截图与十次开合分布，用 1500 个采样点区分背包开关。首个超过该值的画面距按键约 11.57 s 和 7.64 s，进图后十次开合的可见变化中位数约 46.44 ms 和 38.40 ms。该画面特征只用于本组诊断，不能用作其他地图的通过标准。已确认排队时间下降后仍有跨场景操作，待明确一次性短按策略。
+The I key opens the inventory after map entry. The time from key press to next frame submission is 11.221 s and 7.308 s, respectively. Under the current map, character, and window position, 16-bit upper-screen pixel samples are taken at 4-pixel intervals, focusing on near-white pixels. Combined with pre- and post-map screenshots and ten open/close cycles, 1500 sample points are used to distinguish inventory toggle events. The first frame exceeding this threshold occurs at approximately 11.57 s and 7.64 s, with median visible changes across ten open/close cycles at 46.44 ms and 38.40 ms. This frame signature is valid only for diagnostic purposes in this group and cannot serve as an acceptance criterion for other maps. It has been confirmed that cross-scene operations persist even after queue time reduction. A strategy for single-press optimization remains to be defined.
 
-检查脚本与试验条件见 [S8.5 测量说明](../tools/s85/README.md)。未重测职业路线。真实自定义资源、切图重登、异常回退、音频准备耗时、网络等待分解及稳定帧时间仍需独立验收。
+Script and test conditions are specified in [S8.5 Measurement Description](../tools/s85/README.md). No retesting of job progression paths has been conducted. Real custom resource handling, tile re-rendering on re-login, exception rollback, audio preparation latency, network wait time breakdown, and stable frame time require independent verification.
 
-#### 加载期间屏蔽游戏按键
+#### Blocking game keys during loading
 
-按用户决定，keys 使用与 channel 相同的 Wasm，在网页端连接频道时开始屏蔽键盘。地图黑屏后呈现有内容的画面时恢复。后续地图黑屏也启用同一规则。加载前已转交的按键先释放一次，加载中按住的键须松开再按。返回登录服、连接失败、失焦和弹窗保留恢复路径。鼠标、滚轮和焦点继续传递。
+Upon user decision, keys use the same Wasm as the channel. When connecting to a channel via the web client, keyboard input is blocked. Keyboard input is restored when the map transitions from black screen to a content-rendered frame. This rule applies to subsequent map black screens as well. Keys previously handed off before loading are released once. Keys held during loading must be released before re-pressing. Recovery paths are retained upon returning to login server, connection failure, window blur, or popup. Mouse, scroll wheel, and focus are passed through uninterrupted.
 
-| keys 回放 | 首图 | 屏蔽键盘事件 / 残留按键 | 指针观察 / 发出 | 指针出队中位 / P95 / 最大（ms） | 进图后 I 键出队中位（ms） |
+| keys replay | First map frame | Blocked keyboard events / keys still held | Pointer events observed / sent | Pointer dequeue median / P95 / maximum (ms) | Median I key dequeue after map entry (ms) |
 |---|---:|---:|---:|---:|---:|
-| 冷启动 | 15.545 s | 2 / 0 | 123 / 123 | 4.93 / 11.59 / 59.005 | 4.48 |
-| 同源重开 | 9.767 s | 2 / 0 | 78 / 78 | 3.09 / 7.15 / 7.615 | 3.63 |
+| Cold start | 15.545 s | 2 / 0 | 123 / 123 | 4.93 / 11.59 / 59.005 | 4.48 |
+| Same-origin restart | 9.767 s | 2 / 0 | 78 / 78 | 3.09 / 7.15 / 7.615 | 3.63 |
 
-两轮加载时按 I 都未打开背包。屏蔽的按下和释放没有进入共享队列，报告 `loading_us` 记为 null。每轮进图后重新按 I 十次，画面开合顺序正确。按本地图近白像素变化估计，进图后首次打开背包耗时约 285 ms 和 246 ms，十次开合的可见变化中位数约 43 ms 和 41 ms。首开涉及额外工作，尚未定位。地图切换使用画面明暗启发式，尚未覆盖无黑屏过渡或极暗地图。启动动画跳过、登录输入仍按原规则处理。
+During two loading cycles, pressing I did not open the inventory. Pressed and released I inputs were shielded and did not enter the shared queue. `loading_us` is reported as null. After each map transition, pressing I ten times correctly sequences the inventory open/close. Based on on-map near-white pixel variation estimates, the first inventory open after map entry takes approximately 285 ms and 246 ms, with median visible change across ten open/close cycles at about 43 ms and 41 ms. The initial open involves additional work, and the root cause remains undetermined. Map transitions use a screen brightness heuristic, though coverage is lacking for transitions without black screen or extremely dark maps. Skipping startup animations and login input processing follow existing rules.
 
-#### 登录阶段的协作预加载
+#### Cooperative preloading during login
 
-使用 `tools/s85/build.sh` 的 `--warm` 候选。在登录动画已经呈现、技能和任务初始化入口均完整时启动一个独立 guest 栈。使用原构造器和共享调度器，依次执行五个技能和三个任务步骤。遇到原始管理器的读取时按原规则等待，保留任务上下文暂存、析构中止与同步初始化回退。只预加载与角色无关的全局表。尚未按当前职业拆分表内的构造。
+Use the `--warm` candidate with `tools/s85/build.sh`. Launch an independent guest stack after the login animation has been displayed and both skill and quest initialization entry points are fully initialized. Use the original constructor and shared scheduler to sequentially execute five skill steps and three quest steps. When encountering a read from the original manager, wait according to original rules, preserving task context, deferring destruction, and enabling synchronous initialization fallback. Preload only global tables unrelated to the character. Global table entries have not yet been partitioned by current job.
 
-此前预加载线程触发渲染回读时无法访问提交线程的 JS 任务。owner 把回读交给持有该任务的游戏线程，限制待写 OPFS 数据总量为 32 MiB 并按提交顺序写入。boost 仅在没有待回读任务且三角形列表为空时省去转交。它把触发时间从首个满足条件的 Present 后 2 秒提前至 0.5 秒，给后台线程约 3 ms 时间片，并在等待初始化结束时以 5 ms 超时检查输入。原有启动路径仍可独立构建。
+Prior to the pre-load thread triggering render readback, it could not access the JS tasks from the submission thread. The owner delegates the readback to the game thread holding the task, limiting the total amount of data written to OPFS to 32 MiB and writing it in submission order. The boost is skipped only when there are no pending readback tasks and the triangle list is empty. It reduces the trigger time from 2 seconds after the first qualifying Present to 0.5 seconds, granting the background thread a 3 ms time slice, and performs a 5 ms timeout check on input while waiting for initialization to complete. The original startup path remains independently buildable.
 
-| 组别 | 选角至首图（秒） | 等待预加载（毫秒） | 指针观察 / 发出 | 出队中位 / P95 / 最大（毫秒） | 进图后按键出队中位（毫秒） |
+| Group | Selection to first map frame (s) | Preload wait (ms) | Pointer events observed / sent | Dequeue median / P95 / maximum (milliseconds) | Median key dequeue after map entry (ms) |
 |---|---:|---:|---:|---:|---:|
-| owner 冷 | 9.929 | 3255.47 | 78 / 78 | 7.52 / 2782.71 / 3158.45 | 5.00 |
-| owner 热 | 4.041 | 270.15 | 31 / 31 | 4.61 / 115.56 / 240.84 | 4.11 |
-| boost 冷 | 5.082 | 0.07 | 38 / 38 | 4.58 / 39.37 / 109.60 | 1.64 |
-| boost 热 | 3.063 | 0.02 | 24 / 24 | 3.13 / 8.62 / 11.87 | 4.19 |
-| fast 冷 | 7.599 | 317.12 | 59 / 59 | 4.54 / 10.07 / 118.17 | 3.66 |
-| fast 热 | 3.078 | 0.02 | 24 / 24 | 3.65 / 9.02 / 9.07 | 3.60 |
+| owner cold | 9.929 | 3255.47 | 78 / 78 | 7.52 / 2782.71 / 3158.45 | 5.00 |
+| owner warm | 4.041 | 270.15 | 31 / 31 | 4.61 / 115.56 / 240.84 | 4.11 |
+| boost cold | 5.082 | 0.07 | 38 / 38 | 4.58 / 39.37 / 109.60 | 1.64 |
+| boost warm | 3.063 | 0.02 | 24 / 24 | 3.13 / 8.62 / 11.87 | 4.19 |
+| fast cold | 7.599 | 317.12 | 59 / 59 | 4.54 / 10.07 / 118.17 | 3.66 |
+| fast warm | 3.078 | 0.02 | 24 / 24 | 3.65 / 9.02 / 9.07 | 3.60 |
 
-fast 与 boost 使用同一个 Wasm，第二次 Escape 后少等 4.5 秒。fast 期间还在运行语义编译对照，不能用两组差值推断登录停留时间的因果效应。两组各有一对冷、热数据。fast 两轮页面丢弃、页面合并、首图待发布事件和共享队列剩余事件均为零。每轮加载时按 I 一次，按下和松开均未进入游戏。首图后的十次开合逐项核对，要求在下一次按键之前且 800 ms 内观察到对应画面变化。
+fast and boost use the same Wasm. After the second Escape, 4.5 seconds are omitted. During the fast phase, semantic compilation comparison continues, making it impossible to infer the causal effect of login dwell time using the difference between the two groups. Each group contains one cold and one warm data pair. In the fast group, both rounds show zero page discards, page merges, first-map pending-release events, and shared queue remainder events. On each load, the "I" key is pressed once—both press and release do not trigger game entry. For each of the ten consecutive open/close actions after the first map, the corresponding screen change must be observed before the next key press and within 800 ms.
 
-| 组别 | 探针发出至下一帧中位 / 最大（毫秒） | 首次打开背包 / 十次开合可见中位（毫秒） |
+| Group | Probe emission to next frame median / maximum (milliseconds) | First inventory opening / median visible response over ten open-close cycles (ms) |
 |---|---:|---:|
-| boost 冷 | 844 / 3158 | 294 / 42 |
-| boost 热 | 409 / 1749 | 202 / 40 |
-| fast 冷 | 2091 / 5717 | 302 / 45 |
-| fast 热 | 394 / 1747 | 215 / 44 |
+| boost cold | 844 / 3158 | 294 / 42 |
+| boost warm | 409 / 1749 | 202 / 40 |
+| fast cold | 2091 / 5717 | 302 / 45 |
+| fast warm | 394 / 1747 | 215 / 44 |
 
-按键在首图后约 5.4 秒开始。可见响应描述该时刻的背包操作，首次可操作的确切时刻仍待测。黑屏中的鼠标事件即使及时出队，也可能要等到首图才有下一次画面提交。boost 冷、热的音频模块准备耗时分别为 252 和 26 毫秒，节点创建为 6.70 和 2.25 毫秒，发生在启动阶段。选角区间内完整采样窗口的同步网络桥接等待合计分别为 5.51 和 3.19 毫秒。此项不涵盖异步等待服务端回复。纹理统计只计页面提交。初始化步骤的其他耗时包含构造、调度和等待，不能全部算作对象构建的 CPU 时间。
+Mouse input begins approximately 5.4 seconds after the first map frame. Response visibility describes operations in the inventory at this moment. The exact first actionable timestamp remains unmeasured. Mouse events during black screen, even if promptly dequeued, may not be processed until the first map frame for the next screen submission. Audio module boot-up and warm-up times are 252 and 26 milliseconds respectively, with node creation taking 6.70 and 2.25 milliseconds, occurring during the startup phase. Synchronization network bridging latency within the character selection window totals 5.51 and 3.19 milliseconds respectively. This does not include asynchronous waits for server responses. Texture statistics only count page submissions. Additional initialization latencies include construction, scheduling, and waiting, and cannot be fully attributed to CPU time spent in object instantiation.
 
-分文件缓存与 boost 组合的 repeat 试验冷、热首图用时 8.089 秒和 2.610 秒。热启动首次 I 键实际落在首图后约 230 毫秒，正常打开背包。原有固定延迟无法保证按在加载期间，整对样本未计入通过回放。后续改为检测到淡出后发出按键，保留原有一次屏蔽、十次正常操作的要求。
+Repeat tests with file-level caching and Boost show cold start first map frame time of 8.089 seconds and warm start first map frame time of 2.610 seconds. During warm start, the actual I-key input occurs approximately 230 milliseconds after the first map frame, allowing normal inventory opening. The original fixed delay could not guarantee input timing during loading. Replay samples were not counted toward pass criteria. Subsequently, input is triggered upon detection of fade-out, retaining the original requirement of one suppression and ten normal operations.
 
-fade 使用同一 Wasm、分文件缓存与快速选角，在淡出时发送按键。冷、热首图分别用时 7.229 和 3.185 秒。两次都拦截了按下、松开各一次。首图时页面丢弃、合并和两级积压快照均为零。冷启动 55 个指针样本的出队中位、P95、最大为 4.57、52.93、111.51 毫秒，热启动 25 个样本分别为 4.58、7.46、7.78 毫秒。下一帧最长等待分别为 5382 和 1813 毫秒。待写缓存块的峰值为 4,123,404 字节和 0 字节。热启动执行完任务构造时累计命中 358,573 条属性记录。
+fade uses the same Wasm, file-split caching, and fast character selection, sending input during fade-out. Cold and warm first-map frame times are 7.229 and 3.185 seconds respectively. Both cases intercept one press and one release event. Zero page discard, merge, and two-level snapshot backlog occur during first-map frame. Cold start median, P95, and maximum dequeue times for 55 pointer samples are 4.57, 52.93, and 111.51 milliseconds. Warm start for 25 samples are 4.58, 7.46, and 7.78 milliseconds. Maximum wait time to next frame is 5382 and 1813 milliseconds respectively. Peak pending write cache block size is 4,123,404 bytes and 0 bytes respectively. Warm start achieves 358,573 attribute record hits during task construction.
 
-fade 冷、热进图后按键出队中位分别为 5.34 和 4.32 毫秒，冷启动超过 5 毫秒预算。每轮十次背包开合全部匹配。首次打开可见延迟为 299 和 214 毫秒，开合可见中位为 60 和 46 毫秒。
+Fade cold and warm start frame time after input queue dispatch have median values of 5.34 and 4.32 milliseconds, respectively. Cold start exceeds the 5-millisecond budget. All ten rounds of inventory open/close operations match perfectly. First map frame visible latency is 299 and 214 milliseconds, with open/close visible median latency at 60 and 46 milliseconds.
 
-登录预加载尚未作为默认构建。仍需覆盖角色切换和断线取消，测量真正连续占用调度器的时段，并在同等负载下复测。当前冷启动最长指针出队未满足 50 毫秒最终目标，不能据此确认可稳定达到首图冷启动 5 秒、热启动 3 秒的目标。
+Login preloading remains off by default. Test cancellation on character changes and disconnects, measure uninterrupted scheduler occupancy and repeat under comparable load. The longest cold-start pointer dequeue exceeded the final 50 ms target. This sample cannot establish consistent first map times of 5 s cold and 3 s warm.
 
-#### 分文件缓存与自定义 WZ 替换
+#### Per-file caching and custom WZ replacement
 
-网页默认使用同源 OPFS 的 `properties-v2.bin`。它保存可重建索引的标量和字符串记录，运行时指针和对象图仍在本次进程内构造。显式导入会使该文件的行失效，其他行按文件名、大小和修改时间复用。格式版本不符时重建。C++ 读取时还会逐块验证校验和、行边界和类型。单元测试逐项核对 16 个可映射的 WZ 编号、混合块、截断、损坏、中断和存储空间不足。直接在浏览器存储外部篡改文件并保留所有元数据超出标识范围。
+The web page defaults to using the same-origin OPFS `properties-v2.bin`. It stores scalar and string records that are reconstructible, with runtime pointers and object graphs constructed in-process during execution. Explicit imports invalidate the file's lines. Other lines are reused based on filename, size, and modification time. Reconstruction occurs when format version mismatches are detected. During C++ read operations, checksums, line boundaries, and types are validated block-by-block. Unit tests verify 16 mappable WZ indices, mixed blocks, truncation, corruption, interruption, and storage exhaustion scenarios. Direct browser storage of externally modified files while preserving all metadata beyond identifier scope is permitted.
 
-custom 使用带协作预加载的 boost Wasm，网页资源模块与正式源码一致。首次导入 17 个文件。重开时用临时 OPFS 中 5,993,452 字节的 Quest.wz 生成同尺寸副本，仅修改偏移 16 的注释字节。通过正式选择文件入口导入并回读核对。原游戏文件未改动。新一轮导入 1 个文件、复用 16 个，保留 10,615,542 字节、214,348 条索引。技能阶段命中 229,767 次，任务阶段新增保存 127,818 条记录。这个测试覆盖选择、失效和重新解析，不验证改变任务规则的兼容性。
+Custom uses Boost Wasm with cooperative preloading. Web resource module matches official source code. Initial import loads 17 files. On restart, a Quest.wz copy of 5,993,452 bytes is generated from a temporary OPFS, with only the comment byte at offset 16 modified. Import and read-back validation is performed via the official character selection entry point. The original game files remain unaltered. The next round imports 1 file and reuses 16, retaining 10,615,542 bytes and 214,348 index entries. During skill phase, 229,767 hits are recorded. During quest phase, 127,818 new records are saved. This test covers selection, failure, and re-parsing. Task rule changes compatibility is not verified.
 
-| 阶段 | 首图（秒） | 指针观察 / 发出 | 出队中位 / P95 / 最大（毫秒） | 至下一帧中位 / 最大（毫秒） | 进图后按键出队中位（毫秒） | 背包首开 / 开合可见中位（毫秒） |
+| Stage | First map frame (s) | Pointer events observed / sent | Dequeue median / P95 / maximum (milliseconds) | Median / maximum time to next frame (ms) | Median key dequeue after map entry (ms) | First inventory opening / median visible toggle (ms) |
 |---|---:|---:|---:|---:|---:|---:|
-| 首次导入 | 7.435 | 57 / 57 | 4.60 / 27.61 / 112.86 | 1929 / 5431 | 3.42 | 313 / 48 |
-| 替换任务文件 | 3.030 | 23 / 23 | 2.90 / 7.80 / 77.32 | 638 / 2014 | 3.79 | 228 / 45 |
+| First import | 7.435 | 57 / 57 | 4.60 / 27.61 / 112.86 | 1929 / 5431 | 3.42 | 313 / 48 |
+| Replace quest file | 3.030 | 23 / 23 | 2.90 / 7.80 / 77.32 | 638 / 2014 | 3.79 | 228 / 45 |
 
-两轮均完成加载键屏蔽、进图后十次开合、退出和本机对端校验。数据见 [性能报告](../reports/performance.json) 中的 `s85.custom`。第二轮的 warm 表示同源重开，含一次实际替换。
+Both rounds completed load key masking, ten open-close cycles after map entry, exit, and local end-to-end validation. Data is available in `s85.custom` of the [performance report](../reports/performance.json). The second round's warm start indicates a same-origin restart, including one actual build replacement.
 
-#### 文件替换时的独立 Worker
+#### Dedicated Worker for file replacement
 
-rows 在临时浏览器中再次用正式资源模块替换同尺寸 Quest.wz。独立 Worker 接手一个 16,087,142 字节的可转移缓冲区，按原序校验并压紧未失效的块。最终保留 10,615,468 字节，恢复 214,345 条索引。缓冲区大小只描述此次迁移的主要数据区。未测得浏览器进程的整体内存峰值。
+Rows are reloaded in the temporary browser by replacing the official resource module with the same-sized Quest.wz. A standalone Worker takes over a transferable buffer of 16,087,142 bytes, validates and compresses intact blocks in original order. Finally, 10,615,468 bytes are retained, and 214,345 index entries are recovered. The buffer size describes only the primary data region during this migration. The peak memory usage of the browser process was not measured.
 
-| 读取 | 发往 Worker（含启动与排队） | 筛选累计 | 分片数 | 最长分片 | 返回（含排队） | 重写并发布 |
+| Read | Send to Worker including startup and queueing | Total filtering time | Slices | Longest slice | Return including queueing | Rewrite and publish |
 |---:|---:|---:|---:|---:|---:|---:|
 | 4.93 ms | 6.15 ms | 75.71 ms | 25 | 3.38 ms | 0.39 ms | 8.96 ms |
 
-测试覆盖了缓冲区移交后 Worker 退出的恢复。写入前文件保持完整，接管失败时原线程重新读取并按相同规则处理。普通首装及全部命中的启动跳过迁移。独立 Worker 只处理不依赖运行时对象的缓存块。初始化仍需等待迁移返回，OPFS 读写也仍在游戏线程。登录期的技能及任务构造继续用协作调度。较早一次同条件试验的迁移日志被截断，未纳入这张表。
+Testing covers recovery of Worker termination after buffer handoff. File integrity is preserved prior to write. Upon takeover failure, the original thread re-reads and processes according to the same rules. Normal first-load and all-hit startup bypass migration. Independent Workers process only cache blocks independent of runtime objects. Initialization still waits for migration completion. OPFS read/write remains in the game thread. Skill and quest construction during login continues using cooperative scheduling. Migration logs from an earlier test under identical conditions were truncated and excluded from this table.
 
-rows 的冷启动和局部重建首图分别为 7.513 秒、3.673 秒。指针探针分别全部收回 58 和 27 个，冷启动中位 / P95 / 最大为 6.41 / 48.23 / 102.54 毫秒，局部重建为 4.59 / 8.58 / 73.79 毫秒。进图后按键出队中位分别为 4.18 和 3.24 毫秒。两次加载均屏蔽按键，十次开合的可见延迟中位分别为 48.82 和 45.13 毫秒。音频两轮各记录 12 个完整的 48000 帧窗口，均无削波及缓冲不足。页面只记录前十二个非静音窗口和出现异常的完整窗口，不含退出前未满窗口的尾部。此次回放不能证明迁移 Worker 缩短了总进图时间。
+Cold start and partial reconstruction first map frame times are 7.513 seconds and 3.673 seconds, respectively. Pointer probe recovery counts are 58 and 27, respectively. Cold start median / P95 / maximum is 6.41 / 48.23 / 102.54 milliseconds. Partial reconstruction is 4.59 / 8.58 / 73.79 milliseconds. After map entry, median input queue dispatch times are 4.18 and 3.24 milliseconds. Both load scenarios suppress input. Median visible latency over ten open-close cycles are 48.82 and 45.13 milliseconds, respectively. Audio captures 12 full 48000-frame windows per round, with no clipping or buffer underflow. Page records only the first twelve non-silent windows and complete windows exhibiting anomalies, excluding the tail portions of windows not yet full prior to exit. This replay does not demonstrate that migrating the Worker reduced total map entry time.
 
-#### 协作调度与首次可操作时间
+#### Cooperative scheduling and time to first action
 
-slices 从第一个满足条件的 Present 开始预加载，取消额外 500 毫秒延迟。调度器发生交接时暂停计时，取回调度权时重置 3 毫秒预算。导入函数中的线程切换不再消耗下一片预算。统计的是预加载线程连续持有调度权的墙钟时间，包含此期间的系统抢占、代理同步和宿主调用。没有把旧的两次显式让出之间的间隔与新指标混合。
+Slices begin preloading from the first present that satisfies the condition, eliminating an additional 500 ms delay. Timer pauses upon scheduler handoff and resets to 3 ms budget upon regaining scheduler rights. Thread switching within imported functions no longer consumes budget for the next slice. Statistics track the wall-clock time during which the preloading thread holds scheduler rights continuously, including system preemptions, proxy synchronization, and host calls. The gap between two explicit yields in the old system is not mixed with the new metric.
 
-| 快速选角 | 首图（秒） | 预加载总时间 / 持有调度权（秒） | 超过 4 ms 的区间 / 总区间 | 最长（毫秒） | 指针中位 / P95 / 最大（毫秒） |
+| Rapid character selection | First map frame (s) | Total preload time / time holding scheduler (s) | Intervals over 4 ms / total intervals | Longest (ms) | Pointer median / P95 / Maximum (milliseconds) |
 |---|---:|---:|---:|---:|---:|
-| slices 冷 | 5.366 | 19.63 / 12.39 | 53 / 5960 | 9.14 | 6.05 / 44.20 / 78.87 |
-| slices 热 | 3.076 | 12.57 / 8.12 | 12 / 4274 | 13.49 | 3.78 / 8.95 / 10.05 |
-| early 冷 | 4.790 | 18.52 / 11.42 | 40 / 5787 | 11.48 | 5.55 / 63.98 / 137.82 |
-| early 热 | 3.992 | 13.52 / 8.36 | 27 / 4340 | 8.84 | 5.90 / 32.43 / 66.49 |
+| slices cold | 5.366 | 19.63 / 12.39 | 53 / 5960 | 9.14 | 6.05 / 44.20 / 78.87 |
+| slices warm | 3.076 | 12.57 / 8.12 | 12 / 4274 | 13.49 | 3.78 / 8.95 / 10.05 |
+| early cold | 4.790 | 18.52 / 11.42 | 40 / 5787 | 11.48 | 5.55 / 63.98 / 137.82 |
+| early warm | 3.992 | 13.52 / 8.36 | 27 / 4340 | 8.84 | 5.90 / 32.43 / 66.49 |
 
-early 改为首图后立即按 I。时间从首图算起，选角至可见一列从双击角色算起。首次成功代表这一操作的可用上界，不能推出所有地图操作都已就绪。
+After early transition to the first map, immediately press I. Time starts from the first map frame. Character selection is measured from when the character column becomes visible, starting from the first double-click. The first successful execution represents the upper bound of operability for this operation. It cannot be inferred that all map operations are ready.
 
-| 场景 | 按键（毫秒） | 出队（毫秒） | 下一帧（毫秒） | 背包可见（毫秒） | 选角至可见（秒） |
+| Scenario | Key press (ms) | Dequeue (ms) | Next frame (ms) | Inventory visible (ms) | Selection to visible response (s) |
 |---|---:|---:|---:|---:|---:|
-| 冷启动 | 20.08 | 27.71 | 60.65 | 377.52 | 5.167 |
-| 同源重开 | 21.63 | 24.66 | 179.48 | 535.64 | 4.528 |
+| Cold start | 20.08 | 27.71 | 60.65 | 377.52 | 5.167 |
+| Same-origin restart | 21.63 | 24.66 | 179.48 | 535.64 | 4.528 |
 
-首图仍在淡入。以 boost、slices、custom、rows 四组历史截图一致的明暗差异交叉核对。冷启动首开 7497 / 7971 个亮点匹配，关闭 7939 / 7971 个暗点匹配。热启动分别为 7887 / 8229 和 8221 / 8229，十次开合序列均匹配。两轮加载键均拦截两次，跨阶段长按残留为零。
+The first map frame is still fading in. Cross-validated against historical screenshots from boost, slices, custom, and rows groups using consistent light-dark differences. Cold start: 7497 / 7971 bright spots matched, 7939 / 7971 dark spots matched. Warm start: 7887 / 8229 and 8221 / 8229, respectively. All ten open-close sequences matched. Both load triggers intercepted twice. cross-phase long-press residue is zero.
 
-early 冷启动首图快照中共享队列有 1 个事件。第 38 个探针于首图前约 3.87 毫秒发出，首图后约 1.19 毫秒出队，在首次按键之前。报告保留该非零快照。冷、热全会话游戏端分别合并 1 和 0 个事件。四次页面丢弃、页面合并、待发布和最终未观察的指针探针均为零。
+In the early cold run, the first map frame snapshot showed 1 event in the shared queue. Probe 38 was sent about 3.87 ms before the first frame and dequeued about 1.19 ms afterward, before the first key press. The report retains this nonzero snapshot. The game coalesced 1 event over the cold session and 0 over the warm session. All four runs had zero page drops, page merges, pending publications and pointer probes left unobserved at exit.
 
-#### 前台输入检查频率对照
+#### Foreground input polling frequency
 
-gaps 和 pulse 都使用协作预加载和相同的快速选角。分别在前台每 2048 次和每 256 次分派检查一次输入截止时间。两者保留 8 毫秒的输入轮询截止时间，原有正常消息循环仍可更早消费。gaps 初期与语义测试编译重叠。每组仅一对样本。
+Gaps and Pulse both utilize cooperative preloading and the same rapid job selection. Each performs an input deadline check every 2048th and every 256th frame in the foreground. Both retain an 8 ms input polling deadline, allowing the original normal message loop to consume inputs earlier. Gaps initially overlaps with semantic test compilation. One sample pair per group.
 
-| 回放 | 首图（秒） | 指针出队中位 / P95 / 最大（毫秒） | 超过 20 ms 的处理间隔数 / 最长（毫秒） | 进图后按键出队中位（毫秒） |
+| Replay | First map frame (s) | Pointer dequeue median / P95 / maximum (milliseconds) | Number of processing intervals exceeding 20 ms / Maximum (milliseconds) | Median key dequeue after map entry (ms) |
 |---|---:|---:|---:|---:|
-| gaps 冷 | 5.629 | 6.00 / 58.79 / 87.51 | 20 / 141.31 | 3.72 |
-| gaps 热 | 3.445 | 5.62 / 7.64 / 7.99 | 1 / 24.89 | 3.57 |
-| pulse 冷 | 5.862 | 5.15 / 14.58 / 74.17 | 16 / 135.56 | 2.52 |
-| pulse 热 | 3.238 | 3.78 / 7.82 / 8.61 | 0 / 无 | 2.90 |
+| gaps cold | 5.629 | 6.00 / 58.79 / 87.51 | 20 / 141.31 | 3.72 |
+| gaps warm | 3.445 | 5.62 / 7.64 / 7.99 | 1 / 24.89 | 3.57 |
+| pulse cold | 5.862 | 5.15 / 14.58 / 74.17 | 16 / 135.56 | 2.52 |
+| pulse warm | 3.238 | 3.78 / 7.82 / 8.61 | 0 / none | 2.90 |
 
-四次选角区间内，记录到的 20 毫秒以上的定时休眠均为原有分段执行的频道 Sleep(500)，未发现超过 20 毫秒的主线程阻塞式调度等待。检查间隔、等待、休眠可能重叠，不能相加。处理间隔的 PC 是下次轮询的位置，无法仅凭它确定耗时函数。前台提高频率后冷启动仍出现 130 毫秒以上的处理空档，首图和输入等待变化方向不一致。保留 2048 次分派的频率，下一轮测量大段同步调用、资源读取和 Wasm 内存扩容，核对与这些空档的重合度。
+In all four character selection intervals, every recorded timer sleep over 20 ms came from the original channel Sleep(500) executed in slices. No blocking scheduler wait on the main thread exceeded 20 ms. Polling gaps, waits and sleeps can overlap, so their durations cannot be added. The recorded PC identifies the next poll and cannot establish the duration of a function on its own. More frequent foreground polling still left cold-start gaps over 130 ms. First map time and input delays did not change consistently. Keep the interval of 2048 dispatches. Next, measure long synchronous calls, resource reads and Wasm memory growth and check whether they coincide with these gaps.
 
-#### 首图期间的 Wasm 延迟编译
+#### Lazy Wasm compilation during first map entry
 
-在本机隔离 Chrome 的快速选角回放中，从登录完成后到首图后第一次截图记录游戏 Worker 的 CPU 采样、V8 编译事件和八个同步导入的调用时长。只统计双击角色到首图的交集。以两次页面标记对齐时钟，四次漂移均小于 0.04 ms。第一次试采的热启动缺少开头 166 ms，未纳入表格。复测在双击前增加 800 ms 让采样启动。采样会增加负载，以下各一对，不能用作发布预算。
+In the isolated Chrome environment for rapid job selection replay on local machine, record the Worker's CPU sampling, V8 compilation events, and eight synchronized imported call durations from login completion to the first map frame, capturing only the intersection between character selection and the first map frame. Align timestamps with two page markers. Drift across all four instances remains below 0.04 ms. The initial hot-start trial lacked the first 166 ms and is excluded from the table. Retesting introduced an 800 ms delay before the double-click to align sampling startup. Sampling introduces additional load. None of the following pairs can be used for release budgeting.
 
-| 采样组 | 选角到首图（秒） | 至少 0.5 ms 的延迟编译次数 / 合计（毫秒） | 最长单次编译（毫秒） | 指针出队中位 / P95 / 最大（毫秒） |
+| Sample group | Selection to first map frame (s) | At least 0.5 ms of compilation delay per total (in milliseconds) | Longest individual compilation (ms) | Pointer dequeue median / P95 / maximum (milliseconds) |
 |---|---:|---:|---:|---:|
-| cpu2 冷 | 6.039 | 154 / 922.22 | 140.44 | 5.43 / 57.52 / 87.50 |
-| primecpu 冷 | 5.469 | 151 / 554.82 | 43.78 | 4.67 / 9.18 / 88.14 |
-| cpu2 热 | 3.469 | 0 / 0 | 无 | 4.60 / 11.66 / 13.94 |
-| primecpu 热 | 3.541 | 0 / 0 | 无 | 5.09 / 12.96 / 15.77 |
+| cpu2 cold | 6.039 | 154 / 922.22 | 140.44 | 5.43 / 57.52 / 87.50 |
+| primecpu cold | 5.469 | 151 / 554.82 | 43.78 | 4.67 / 9.18 / 88.14 |
+| cpu2 warm | 3.469 | 0 / 0 | None | 4.60 / 11.66 / 13.94 |
+| primecpu warm | 3.541 | 0 / 0 | None | 5.09 / 12.96 / 15.77 |
 
-对照组冷启动中，选角后 3778.47 ms 开始的 157.39 ms 轮询间隔覆盖 140.44 ms 的 wasm.CompileLazy。符号表指向 fn_005cac3d。其他四个较大的入口为 0092efe9、00855d02、0067cf06、00930b27，五次共 364.48 ms。CPU 采样显示的 dispatch_one 包含引擎首次调用开销。同步导入记录中未见覆盖该段的长调用。
+In the control group cold start, the 157.39 ms polling interval starting at 3778.47 ms covers the 140.44 ms wasm.CompileLazy. The symbol table points to fn_005cac3d. The other four larger entry points are 0092efe9, 00855d02, 0067cf06, and 00930b27, collectively consuming 364.48 ms. CPU sampling shows dispatch_one includes the initial engine invocation overhead. No long calls covering this segment are observed in the synchronous import records.
 
-primecpu 在登录动画期间使用独立线程触发这五个静态函数的首次调用。空上下文立即返回，不读写游戏状态。冷、热线程内用时 419.54 和 0.10 ms，均在连接频道之前结束。选角后的编译记录里五个目标均未再次出现。热启动没有可确认的收益。冷启动仍有 143.41 ms 间隔，573 个采样中 406 个在等待，调用栈包含 006ec58b 循环的调度检查。下一步在主线程取回执行权后检查输入。
+The primecpu triggers the initial invocation of these five static functions via a separate thread during the login animation. The empty context returns immediately without reading or writing game state. Cold and hot thread execution times are 419.54 ms and 0.10 ms, respectively, both completing before channel connection. In the character selection compilation log, none of the five targets appear again. Hot start shows no verifiable performance benefit. Cold start retains a 143.41 ms delay. Out of 573 samples, 406 are in waiting state, with call stacks containing the 006ec58b loop's scheduling check. The next step, upon regaining execution priority in the main thread, performs input inspection.
 
-原始 trace 留在本机。摘要、时钟误差、原始间隔和符号表摘要见性能报告 s85_profiles。cpu2 冷启动第十次背包操作的亮点数从 2246 降到 1574，未满足关闭阈值 1500，保留为视觉验证失败。其余三次各十个状态均符合。四次加载中的 I 均屏蔽了按下和松开，首图共享队列均为空。
+Raw traces remain local. The performance report's s85_profiles section includes digests, clock error, raw intervals and symbol table digests. On the tenth inventory action of the cpu2 cold run, the bright pixel count fell from 2246 to 1574, still above the closed threshold of 1500. Keep this as a failed visual check. The other three runs each matched all ten states. All four loads blocked both press and release of I. The shared queue was empty on every first map frame.
 
-#### 调度恢复与选角全程采样
+#### Resuming the scheduler and sampling character selection
 
-resume 在前述预热试验上增加循环检查。主线程在调度器交回执行权、释放调度锁后，若在非原子区且输入截止时间已到，调用现有输入轮询。继续保留尾跳检查、递归保护、寄存器和 LastError 恢复。独立 Worker 不参与输入出队。双击角色松开即派发首个静止指针事件，随后每 125 ms 一次。下列两组使用同一个 Wasm，均关闭 CPU 采样。
+Resume the pre-warm test with added cycle checks. After the main thread is handed back execution and releases the scheduler lock, if it is in a non-atomic region and the input deadline has elapsed, invoke the existing input polling routine. Retain independent checks for tail jump, recursive protection, register, and LastError recovery. The independent Worker does not participate in input dequeue. On double-clicking and releasing a character, dispatch the first static pointer event. Thereafter, every 125 ms. The following two groups use the same Wasm and both disable CPU sampling.
 
-第一次快速选角冷、热首图为 4.459 和 3.371 秒。冷启动 37 个探针全部出队，其中第 37 个在首图前 7.44 ms 发布，首图后约 6.11 ms 出队。按键日志起点为首图后 4.80 ms，两者相交。虽然观察到背包打开，无法证明首按前队列已排空。整对结果保存在性能报告 s85_retries，排除在通过样本之外。复测将按键出队和画面响应的计时起点统一到同一次读钟，延后打印日志。仍要求首图快照中的全部事件在首按前出队。
+First-time quick character selection cold and warm start frame times were 4.459 and 3.371 seconds, respectively. During cold start, all 37 probes were dequeued, with the 37th probe issued 7.44 ms before the first map frame and dequeued approximately 6.11 ms after the first map frame. The input log start point aligned with 4.80 ms after the first map frame, resulting in an intersection. Although inventory opening events were observed, this does not confirm that the input queue was empty prior to the first keypress. The full pair of results are saved in the performance report s85_retries and are excluded from pass criteria. Retesting aligns the timing of input de-queue and visual response to the same clock tick, with delayed log printing. The requirement remains that all events in the first map frame snapshot must be dequeued prior to the first keypress.
 
-复测 resume2 冷、热首图分别为 5.906 和 3.236 秒。两轮均满足首图第一阶段目标，尚未稳定达到 5 秒和 3 秒。下表以事件发布时刻分组，时间单位为毫秒。各列依次为中位数、P95 和最大值。最后一列为下一次收到帧的时间，不能据此推断操作已显示。
+Regression test resume2 cold and warm first-frame times are 5.906 and 3.236 seconds, respectively. Both runs meet the first-phase first-frame goal, but have not yet stabilized at 5 seconds and 3 seconds. The table below groups data by event publication timestamp, in milliseconds. Columns show median, P95, and maximum values, respectively. The final column indicates the time until the next received frame, which cannot be used to infer that the operation has been displayed.
 
-| 阶段 | 样本数 | 指针出队 | 下一帧 |
+| Stage | Samples | Pointer dequeue | Next frame |
 |---|---:|---:|---:|
-| 冷，双击至频道 | 4 | 1.77 / 3.16 / 3.16 | 68.19 / 257.27 / 257.27 |
-| 冷，频道至淡出 | 11 | 6.83 / 14.09 / 14.09 | 30.26 / 447.25 / 447.25 |
-| 冷，淡出至首图 | 33 | 6.30 / 19.50 / 34.05 | 1930.13 / 3805.14 / 3929.34 |
-| 热，双击至频道 | 1 | 0.60 / 0.60 / 0.60 | 17.49 / 17.49 / 17.49 |
-| 热，频道至淡出 | 10 | 5.11 / 13.95 / 13.95 | 8.42 / 496.79 / 496.79 |
-| 热，淡出至首图 | 15 | 3.78 / 6.64 / 6.64 | 976.77 / 1852.32 / 1852.32 |
+| Cold, double-click to channel | 4 | 1.77 / 3.16 / 3.16 | 68.19 / 257.27 / 257.27 |
+| Cold, channel to fade | 11 | 6.83 / 14.09 / 14.09 | 30.26 / 447.25 / 447.25 |
+| Cold, fade to first map frame | 33 | 6.30 / 19.50 / 34.05 | 1930.13 / 3805.14 / 3929.34 |
+| Warm, double-click to channel | 1 | 0.60 / 0.60 / 0.60 | 17.49 / 17.49 / 17.49 |
+| Warm, channel to fade | 10 | 5.11 / 13.95 / 13.95 | 8.42 / 496.79 / 496.79 |
+| Warm, fade to first map frame | 15 | 3.78 / 6.64 / 6.64 | 976.77 / 1852.32 / 1852.32 |
 
-两次首图队列均为空。加载时的 I 键按下和松开都被拦截，不参与出队耗时统计。冷、热分别在首图后 24.91 和 19.21 ms 再按 I，背包在首图后 415.14 和 447.91 ms 可见。十次按键的出队中位数分别为 3.31 和 2.46 ms。两次十个画面状态均符合，独立截图比对和严格静态退出检查通过。两次各 12 个音频窗口未发现削波或缺帧，未覆盖整场音频。
+Both first-map queue entries were empty. I-key press and release during load were intercepted and not included in dequeue timing statistics. Cold and warm start I-key presses occurred 24.91 ms and 19.21 ms after the first map frame, respectively. Character inventorys became visible 415.14 ms and 447.91 ms after the first map frame, respectively. Median dequeue times for ten key presses were 3.31 ms and 2.46 ms. Both runs passed independent screenshot comparison and strict static exit validation. No clipping or drop frames were observed in any of the 12 audio windows. Full audio coverage was not achieved.
 
-冷、热线性内存峰值分别为 707.63 和 710.56 MiB，客体堆使用量的采样最大值为 86.46 和 82.55 MiB。后台最长连续占用为 30.55 和 18.00 ms，超过 4 ms 的片段分别有 105 / 6280 和 7 / 4205。轮询改动没有解决加载黑屏期间长时间没有新画面的问题。全局表预加载与预编译仍为试验选项。
+Cold and hot linearity memory peaks are 707.63 MiB and 710.56 MiB, respectively. Guest heap usage sampling maximums are 86.46 MiB and 82.55 MiB. Background maximum continuous occupancy is 30.55 ms and 18.00 ms, with segments exceeding 4 ms occurring at 105/6280 and 7/4205. Polling fixes do not resolve the issue of no new frames during loading black screen periods. Global table preloading and precompilation remain experimental options.
 
-#### 玩具城往返的加载输入
+#### Loading input on a round trip through Ludibrium
 
-本机隔离 Cosmic 的合成角色从 220010300 到 220000000，再返回起点。使用 resume2 同一份严格静态 Wasm。每次在首个黑帧触发过滤前按住左方向键，检查自动释放。黑屏中松开左键、按下和松开 Escape、按住右键并移动鼠标 1000 次，失焦后恢复，松开右键并按住 I。重现画面后发送 I 的自动重复和松开，再按两次 I 检查背包开关。按键与指针压力由临时页面生成，传送和进入地图后的实际操作由浏览器输入接口发送。
+Isolate Cosmic's synthetic character from 220010300 to 220000000, then return to origin. Use the same strict static Wasm via resume2. Before the first black frame triggers filtering, hold the left arrow key. Verify automatic release. During black screen, release the left key, press and release Escape, hold the right arrow, and move the mouse 1000 times. After losing focus, restore focus, release the right key, then press I. After re-rendering, send repeated and released I presses, then press I twice to verify inventory toggle. Key and pointer pressure are generated via a temporary page. Actual operations during teleportation and map entry are sent via the browser input interface.
 
-首轮 travel 的队列日志在第 160 字符截断，仅用作同地图截图参考。后续回放用完整日志。复测的每次切图都只向游戏提交左方向键按下、自动松开、失焦和恢复四条非移动记录。加载结束时记录的一个长按键在恢复时重复和松开都被拦截。每次有 746 个移动在页面合并，未丢弃，首帧和 400 ms 后均无待发布或待消费记录。退出时另核对整个会话的发布数与游戏实际处理和合并的数量。
+The queue log for the first travel is truncated at the 160th character and is used solely as a reference for in-map screenshot comparison. Subsequent replays use the full log. Each retest map transition submits only four non-movement records: left direction key press, auto-release, focus loss, and focus restoration. A long press recorded at load completion is intercepted upon recovery, with both repeat and release actions blocked. Each page merge includes 746 movement entries, none discarded. No pending or consumable records exist at the first frame or 400 ms later. On exit, the total number of publishes is cross-verified against the actual number processed and merged by the game.
 
-| 回放 | 选角至首图（秒） | 往返黑屏（毫秒） | 全程发布 / 交付 / 游戏合并 | 最高窗口 P95 / 最长帧（毫秒） |
+| Replay | Selection to first map frame (s) | Round-trip blackout (ms) | Total published / delivered / coalesced by game | Highest window P95 / longest frame (ms) |
 |---|---:|---:|---:|---:|
-| travel2 冷 | 4.596 | 2172 / 588 | 710 / 206 / 504 | 13.25 / 2983.60 |
-| travel2 热 | 3.278 | 1840 / 549 | 701 / 197 / 504 | 10.30 / 1819.89 |
-| travel3 冷 | 5.199 | 2482 / 606 | 715 / 211 / 504 | 12.80 / 3258.75 |
-| travel3 替换 Quest.wz 重开 | 2.555 | 1648 / 553 | 694 / 190 / 504 | 10.52 / 1629.66 |
+| travel2 cold | 4.596 | 2172 / 588 | 710 / 206 / 504 | 13.25 / 2983.60 |
+| travel2 warm | 3.278 | 1840 / 549 | 701 / 197 / 504 | 10.30 / 1819.89 |
+| travel3 cold | 5.199 | 2482 / 606 | 715 / 211 / 504 | 12.80 / 3258.75 |
+| Replace Quest.wz in travel3 and restart. | 2.555 | 1648 / 553 | 694 / 190 / 504 | 10.52 / 1629.66 |
 
-每组服务端确认四次 WarpCommand。每次会话重新按下 I 共 14 次，均有出队和下一帧时间。每个会话采集的 12 个音频窗口未报告缺帧或削波。换文件重开复用 16 个 WZ，重新导入 Quest.wz，Worker 分 26 片迁移，最长 3.735 ms。窗口包含切图和退出，仍有秒级长帧。原始分段数据和截图摘要在性能报告 s85_travel。
+Each server instance confirms four WarpCommand requests. Each session presses I key 14 times, with each press resulting in enqueue and next frame time. Across 12 audio windows per session, no dropped frames or clipping is reported. Upon file reload, 16 WZ files are reused, and Quest.wz is reimported. The Worker splits the file into 26 segments, with maximum migration latency of 3.735 ms. Windows include map transitions and exit events, still exhibiting second-level long frames. Raw segmented data and screenshot summaries are included in performance report s85_travel.
 
-主城亮色背景影响亮暗分类。单次主城参考下 travel2 冷启动关闭时仅 2687 / 3060 个点偏暗。采用独立的 travel 冷热共同参考后，travel3 两次主城关闭仍只有 1497 / 1846 和 1580 / 1832，低于原有 90% 阈值，保留为不确定。人工检查 travel3 冷启动截图确认关闭。此后新增标题与标签栏固定区域的独立核对，八次打开均与四份原有打开截图的 1600 个绿通道采样点完全一致，关闭后仅有 49 至 96 点相同。该项是检查亮度误报后补充的验证，不能视为预先设定的独立盲测。
+The bright town background affects brightness classification. Using a single town reference, only 2687 / 3060 points were darker when the window closed in the travel2 cold run. With a separate reference shared by the cold and warm travel runs, the two travel3 closures in town still scored only 1497 / 1846 and 1580 / 1832. Both fell below the original 90% threshold and remain inconclusive. Manual inspection of the travel3 cold run screenshot confirmed that the window closed. A separate check then compared fixed areas of the title and tab bars. All 1600 green-channel samples matched the four original reference screenshots in all eight open states. Only 49 to 96 matched after closing. We added this check after investigating the brightness classifier's false positives, so it does not qualify as a preplanned independent blind test.
 
-#### 按需构建职业技能书
+#### On-demand job skill books
 
-三组独立的快速选角与玩具城往返，均在本机隔离服使用与 travel2 相同的角色和地图。试验仅对登录预加载器中返回地址为 0075c61a 的原构建调用生效。原枚举器负责选取资源、建立引用。技能查询 0075c755 和整本查询 0075c70a 仍读取原管理器的两张表，首次需要时在同一接收对象上执行 0075c858。按技能号除以 10000 取书号，与 0075cb21 的原始校验一致。未消费参数在技能管理器析构前按原顺序释放。工具会校验四个生成函数的摘要、链接符号、请求唯一性、交付与清理计数。模拟调用测试覆盖递归查找及重复查询，真实回放没有触发递归。
+Three independent rapid character selection and Ludibrium round-trip tests, conducted within the local isolation suite using the same character and map as travel2, show effectiveness only when the original build of the login preloader returns address 0075c61a. The original enumerator handles resource selection and reference establishment. Skill query 0075c755 and full book query 0075c70a continue to read from the two tables of the original manager, executing 0075c858 for the first time on the same receiving object. The book ID is derived by dividing the skill ID by 10000, matching the original validation at 0075cb21. Unconsumed parameters are released in original order prior to the skill manager's destruction. The tool validates digests, linked symbols, request uniqueness, delivery, and cleanup counts of four generated functions. Simulation call tests cover recursive lookups and repeated queries. Actual replay does not trigger recursion.
 
-books 冷、热各延迟 68 本，实际构建 11 本，剩余 57 本的引用在退出前释放。首图前耗时分别为 489.99 和 252.79 ms。编号 2100 的首次请求在冷启动首图之前、热启动首图之后。hinted 在登录期仅对两次首图前共同请求的 10 本恢复提前构建，仍保留其他书的首次访问路径。这份优先列表来自单一角色的测量，未验证其他职业的性能，不代表全服通用的依赖集合。
+In both cold and warm runs, books deferred 68 skill books, built 11 and released references to the remaining 57 before exit. Work before the first map frame took 489.99 and 252.79 ms respectively. The first request for ID 2100 came before the first map frame on cold start and after it on warm start. The hinted trial restored early construction during login for just the 10 books requested before that frame on both runs. Other books still use the first-access path. The priority list comes from one character. Its performance on other jobs and relevance to the wider server population remain unverified.
 
-任务不能套用相同的延迟策略。0071dcd0 为每个任务调用 0071e1d6，该函数会更新管理器偏移 0x88、0xd0、0x1e0、0x240 等全局索引。首次进图的 00a08a2b 通过 00a08a93 读取 0x240，直接跳过未接任务会改变该列表。现阶段保留原任务初始化顺序。
+Quests cannot use the same deferral strategy. For every quest, 0071dcd0 calls 0071e1d6, which updates global indexes at manager offsets including 0x88, 0xd0, 0x1e0 and 0x240. On first map entry, 00a08a2b reads 0x240 through 00a08a93. Skipping quests the character has yet to accept would change that list. Keep the original quest initialization order for now.
 
-| 构建与回放 | 技能准备（秒） | 任务准备（秒） | 选角至首图（秒） | 选角期指针最长出队（毫秒） |
+| Build and replay | Skill setup (s) | Quest setup (s) | Selection to first map frame (s) | Maximum pointer dequeue during selection (ms) |
 |---|---:|---:|---:|---:|
-| books 冷 | 1.71 | 12.76 | 5.404 | 52.31 |
-| books 热 | 1.13 | 7.49 | 3.370 | 9.56 |
-| hinted 冷 | 2.43 | 12.31 | 4.492 | 17.97 |
-| hinted 热 | 1.62 | 7.95 | 2.676 | 15.58 |
-| hinted2 冷 | 2.39 | 12.44 | 4.623 | 35.89 |
-| hinted2 替换 Quest.wz 重开 | 1.64 | 10.81 | 3.194 | 8.53 |
+| books cold | 1.71 | 12.76 | 5.404 | 52.31 |
+| books warm | 1.13 | 7.49 | 3.370 | 9.56 |
+| hinted cold | 2.43 | 12.31 | 4.492 | 17.97 |
+| hinted warm | 1.62 | 7.95 | 2.676 | 15.58 |
+| hinted2 cold | 2.39 | 12.44 | 4.623 | 35.89 |
+| Replace Quest.wz with hinted2 and restart. | 1.64 | 10.81 | 3.194 | 8.53 |
 
-前两列是后台各步骤的累计墙钟时间，含调度等待。六个样本均在双击选角前完成这两项准备，因此不能从选角到首图的时间中直接扣减。hinted 和 hinted2 使用同一个 Wasm。常规冷、热各一次同时达到 5 秒和 3 秒目标。独立冷启动复测仍在 5 秒内，替换文件重开高于 3 秒。替换后复用 16 个文件，缓存迁移共 19 片，最长 5.21 ms，超过 4 ms 预算。不能据此宣布稳定达标。
+The first two columns show cumulative wall-clock times for backend steps, including dispatch latency. All six samples completed these preparations before the first character selection, so the time from character selection to first map frame cannot be directly reduced by these values. The hinted and hinted2 variants use the same Wasm. Both regular cold and warm starts achieved target times of 5 and 3 seconds, respectively. Independent cold start retests remained under 5 seconds, though file replacement on restart exceeded 3 seconds. After file replacement, 16 files were reused with cache migration across 19 slices, with a maximum latency of 5.21 ms, exceeding the 4 ms budget. Therefore, stable performance cannot be declared based on these results.
 
-此项实验保持默认关闭。初始技能书优先级只验证了这一组角色和资源。其他职业、特殊技能 ID 的遍历顺序以及不经两处常规查询入口的路径仍需检查。数据见性能报告 s85_books。
+This experiment remains disabled by default. Initial skill book priority validation was performed only for the specified set of characters and resources. Additional verification for other classes, traversal order of special skill IDs, and paths bypassing the two standard query entry points remains pending. Data is available in performance report s85_books.
 
-三组共 12 次切图的亮度判定均为不确定，保留原始计数。独立标题栏检查中每次打开均命中 1600 个样本，关闭后为 45 至 91 个。每次会话退出都核对了队列和引用计数。两组预取回放均在首图后才构建编号 2100 的书，耗时 17.09 至 24.14 ms，另外 57 本未请求的书都执行了清理。复测未施放或逐项核对职业技能效果。
+All 12 cutscene brightness evaluations across three groups were uncertain. Original counts retained. During independent header bar checks, 1600 samples were hit upon each open, dropping to 45–91 upon close. Queue and reference count were verified upon each session exit. Both pre-fetch replay groups constructed book #2100 only after the first map frame, taking 17.09–24.14 ms. Additionally, cleanup was performed for 57 unrequested books. Retesting did not include any skill casting or individual verification of skill effects.
 
-### 分文件迁移与未通过的回城样本
+### Per-file migration and a failed town return
 
-同尺寸替换 Quest.wz，复用其他 16 个文件。在校验整块后，将连续保留的行合并搬移。没有删除行的区块沿用已验证的校验和，混合区块重算。长度或档案编号无效时，整个区块和其后内容均不发布。每完成一个区块检查 2 ms 预算。将单块处理移到同步函数，外层负责让出执行权和记录最慢分片。
+Replace Quest.wz with the same size, reusing the other 16 files. After integrity verification, merge and relocate consecutive retained rows. Blocks without deleted rows retain previously validated checksums. Mixed blocks are recalculated. If length or archive ID is invalid, the entire block and all subsequent content are not published. After each block is processed, check the 2 ms budget. Move single-block processing to a synchronous function. The outer layer yields execution rights and records the slowest fragment.
 
-| 回放 | 筛选工作 ms | 分片数 | 最长 ms | 读 / 写 ms |
+| Replay | Filtering work (ms) | Slices | Maximum (ms) | Read / write (ms) |
 |---|---:|---:|---:|---:|
-| hinted2 原始逐行搬移 | 60.88 | 19 | 5.21 | 2.97 / 14.62 |
-| hinted3 连续搬移 | 41.80 | 19 | 5.82 | 3.82 / 10.93 |
-| objects 独立单块函数 | 34.63 | 15 | 3.78 | 4.03 / 25.49 |
+| hinted2 original row-by-row copy | 60.88 | 19 | 5.21 | 2.97 / 14.62 |
+| hinted3 contiguous copy | 41.80 | 19 | 5.82 | 3.82 / 10.93 |
+| objects separate single-block function | 34.63 | 15 | 3.78 | 4.03 / 25.49 |
 
-各次约 14.76 MB，文件内容和调度时机有差异。objects 使用额外计时的 Wasm，第二片最慢。写入时间增长，不能将后台筛选节省的时间当成首图收益。
+Each instance approximately 14.76 MB, with variations in content and scheduling timing. The `objects` module uses a Wasm with additional timing, performing the slowest in the second stage. Write time increases, and the time saved by background filtering cannot be considered a benefit in the first map frame.
 
-hinted3 冷启动第二次切图黑屏仅 11.87 ms。第一帧共享环仍有 3 条记录，之后归零。整次会话页面发布 710 条，游戏消费 206 条、合并 504 条，未记录丢弃。没有逐条时间戳证明哪三条跨帧，故保留在性能报告 s85_travel_rejected，不算通过。objects 后续四次切图首帧队列均为空，截图中两次亮度不确定，四次标题栏匹配通过。该构建缺少任务明细，排除在对象耗时对照之外。
+hinted3 cold start second map transition black screen duration: 11.87 ms. First frame shared ring retains 3 records, then resets to zero. Entire session page publish count: 710, game consumption: 206, merged: 504, no discard records logged. No per-frame timestamp confirms which three entries cross-frame, thus retained in performance report s85_travel_rejected. Not considered passed. Objects: in subsequent four map transitions, first-frame queue is empty. Two screenshot brightness values are uncertain. Four title bar matches pass. This build lacks task details and is excluded from object timing comparison.
 
-### 管理器与对象构建的等待
+### Waits during manager and object construction
 
-objects2 改为在 guest_call 外计时。该调用使用 setjmp 接收游戏返回，部分译码入口不能保证沿普通 C++ 调用栈返回。对每个管理器的第一个入口记录原构建函数调用次数、嵌套资源处理以及让出执行权的区间。两次构建计数一致，所有暂停和构建计时均已闭合。单位为毫秒，数值有包含关系，不能跨列相加。
+The objects2 trial moves timing outside guest_call. That function receives game returns via setjmp. Some translated entries may bypass the ordinary C++ call stack on return. For the first entry of each manager, record calls to the original constructor, nested resource processing and intervals when execution yielded. Both runs produced equal construction counts and closed every pause and construction timer. All values are in milliseconds. Some columns include others, so do not add them.
 
-| 样本 | 对象数 | 管理器入口 | 其中让出 | 子对象构建 | 构建期间让出 | 扣除让出和嵌套资源处理的构建时间 |
+| Sample | Objects | Manager entry | Time yielded | Child object construction | Time yielded during construction | Construction time excluding yields and nested resource processing |
 |---|---:|---:|---:|---:|---:|---:|
-| 冷启动技能书 | 13 | 1734.42 | 410.20 | 1461.41 | 323.49 | 776.35 |
-| 冷启动任务 | 2807 | 11554.94 | 4723.72 | 7847.36 | 3333.17 | 3229.48 |
-| 替换后技能书 | 13 | 1459.52 | 292.65 | 1268.81 | 228.64 | 872.86 |
-| 替换后任务 | 2807 | 10730.42 | 4201.74 | 7255.29 | 2941.10 | 3041.38 |
+| Cold skill books | 13 | 1734.42 | 410.20 | 1461.41 | 323.49 | 776.35 |
+| Cold quests | 2807 | 11554.94 | 4723.72 | 7847.36 | 3333.17 | 3229.48 |
+| Skill books after replacement | 13 | 1459.52 | 292.65 | 1268.81 | 228.64 | 872.86 |
+| Quests after replacement | 2807 | 10730.42 | 4201.74 | 7255.29 | 2941.10 | 3041.38 |
 
-重开时替换 Quest.wz 的注释字节，任务内容相同。分文件缓存的 Worker 筛选耗时 25.26 ms，分 13 片，第一片最长 2.23 ms。读写分别为 4.75 和 11.03 ms。另计游戏线程预加载，冷启动 4655 片中有 9 片超过 4 ms，最长 11.52 ms。重开 4361 片中有 6 片超出，最长 11.81 ms。
+On restart, replace the comment bytes in Quest.wz. Task content remains identical. The Worker with file-based caching filters for 25.26 ms, split into 13 segments, with the first segment taking up to 2.23 ms. Read and write times are 4.75 ms and 11.03 ms, respectively. Additionally, game thread preloading: during cold start, out of 4655 segments, 9 exceed 4 ms, with the longest at 11.52 ms. On restart, out of 4361 segments, 6 exceed the threshold, with the longest at 11.81 ms.
 
-两次任务准备分别早于双击 4.558 和 5.774 秒，均没有与选角区间重叠。选角到首图为 4.807 和 3.155 秒。加载中指针出队最大 42.24 和 12.91 ms。冷启动最长一次超过 20 ms 的输入轮询间隔为 54.96 ms，记录地址为 00453a72，重开在选角区间未记录超过 20 ms 的轮询间隔。轮询间隔和指针实际排队时长口径不同。
+Two task preparations occurred 4.558 s and 5.774 s before double-click, neither overlapping with the character selection interval. Character selection to first map frame took 4.807 s and 3.155 s respectively. Maximum load pointer dequeue time was 42.24 ms and 12.91ms. During cold start, the longest input polling interval exceeding 20 ms was 54.96 ms, recorded at address 00453a72. Upon restart, no polling interval exceeding 20 ms was recorded within the character selection window. Polling interval and pointer actual queue duration use different metrics.
 
-两次纹理提交分别累计 60.14 和 60.10 ms，音频模块准备 288.12 和 19.03 ms，节点创建 6.73 和 3.99 ms。完整落入选角采样区间的本机网络调用分别有 88 和 30 次，累计同步等待 5.60 和 1.88 ms。网络计时不含等待远端响应期间的游戏轮询。此结果支持优先检查首图路径，尚不能把进图延迟归因于某一个子系统。
+Two texture submissions accumulated 60.14 ms and 60.10 ms respectively, audio module preparation took 288.12 ms and 19.03 ms, and node creation consumed 6.73 ms and 3.99 ms. Local network calls within character selection sampling intervals occurred 88 and 30 times respectively, with cumulative sync waits of 5.60 ms and 1.88 ms. Network timing excludes waiting for remote responses during game polling. These results support prioritizing the first map frame path. However, map entry latency cannot yet be attributed to any specific subsystem.
 
-| objects2 输入实测，毫秒 | 中位数 | P95 | 最大值 |
+| objects2 input measurements (ms) | Median | P95 | Maximum |
 |---|---:|---:|---:|
-| 冷启动选角指针出队，40 次 | 3.44 | 8.35 | 42.24 |
-| 替换后选角指针出队，26 次 | 3.81 | 9.16 | 12.91 |
-| 冷启动指针至下一帧 | 657.75 | 2846.09 | 3095.49 |
-| 替换后指针至下一帧 | 364.21 | 1603.14 | 1728.73 |
-| 冷启动首图前十次背包键出队 | 5.42 | 5.92 | 5.92 |
-| 替换后首图前十次背包键出队 | 3.14 | 16.40 | 16.40 |
+| Cold pointer dequeue at selection, 40 samples | 3.44 | 8.35 | 42.24 |
+| Pointer dequeue at selection after replacement, 26 samples | 3.81 | 9.16 | 12.91 |
+| Cold pointer to next frame | 657.75 | 2846.09 | 3095.49 |
+| Pointer to next frame after replacement | 364.21 | 1603.14 | 1728.73 |
+| Cold first ten inventory key dequeues on the first map | 5.42 | 5.92 | 5.92 |
+| First ten inventory key dequeues on the first map after replacement | 3.14 | 16.40 | 16.40 |
 
-主线程及时读取输入时，游戏仍可能数秒没有提交画面。加载按键在页面拦截，未纳入出队延迟。两次首图各拦截 2 个键盘事件，四次切图各拦截 6 个，首帧均没有排队事件。两次会话分别发布 713 和 699 条记录，退出时全部核对，无丢弃。四次切图有三次亮度判定不确定，打开背包时标题栏 1600 点全部匹配，关闭时匹配 54 至 102 点。两次各采集 12 个音频窗口，无削波和间断。帧时间窗口包含切图停顿，不能据此证明稳定场景已达标。冷启动背包键中位数和替换文件后首图仍高于目标。
+The main thread can read input promptly while the game goes several seconds without submitting a frame. The page blocks keys during loading and excludes them from dequeue latency. It blocked 2 keyboard events on each first map entry and 6 on each of four transitions. Every first frame had an empty queue. The two sessions published 713 and 699 records. All were accounted for at exit with no drops. Brightness was inconclusive on three transitions. All 1600 title bar points matched with the inventory open and 54 to 102 matched with it closed. Each run sampled 12 audio windows with no clipping or gaps. Frame time windows include transition stalls and cannot establish steady-state performance. Median inventory key latency on cold start and first map time after file replacement still exceed their targets.
 
-### 前台轮询与后台分片对照
+### Foreground polling and background time slices
 
-切图回放每次先分别打开和关闭两张地图上的背包，随后在第二张地图连续执行十次。前文的“前十次”包含四次切图操作，以下统一取最后十次重复操作。每次进入和返回地图的四次操作单列保留。
+Slice-and-replay: First, independently open and close the inventorys on both maps. Then, on the second map, perform ten consecutive operations. The initial "first ten" includes four map transitions. Henceforth, only the last ten repetitions are considered. Each entry and exit from the map—four operations in total—are individually preserved.
 
-| 构建和场景 | 选角到首图 s | 指针排队最大 ms | 重复背包键中位 ms | 重复背包键 P95 ms | 预加载超 4 ms 片数 / 总片数 |
+| Build and scenario | Selection to first map frame (s) | Maximum pointer queue time (ms) | Repeated inventory key median (ms) | Repeated inventory key P95 (ms) | Preload slices over 4 ms / total |
 |---|---:|---:|---:|---:|---:|
-| objects2 冷 | 4.807 | 42.24 | 5.54 | 7.00 | 9 / 4655 |
-| objects2 替换后重开 | 3.155 | 12.91 | 3.48 | 16.40 | 6 / 4361 |
-| short 冷 | 4.967 | 21.92 | 1.23 | 2.57 | 55 / 6470 |
-| short 同源重开 | 3.088 | 8.25 | 1.11 | 6.18 | 4 / 4428 |
-| peak 冷 | 4.701 | 41.22 | 2.05 | 2.96 | 20 / 4787 |
-| peak 同源重开 | 3.199 | 15.39 | 0.82 | 9.76 | 6 / 3368 |
+| objects2 cold | 4.807 | 42.24 | 5.54 | 7.00 | 9 / 4655 |
+| objects2 restart after replacement | 3.155 | 12.91 | 3.48 | 16.40 | 6 / 4361 |
+| short cold | 4.967 | 21.92 | 1.23 | 2.57 | 55 / 6470 |
+| short same-origin restart | 3.088 | 8.25 | 1.11 | 6.18 | 4 / 4428 |
+| peak cold | 4.701 | 41.22 | 2.05 | 2.96 | 20 / 4787 |
+| peak same-origin restart | 3.199 | 15.39 | 0.82 | 9.76 | 6 / 3368 |
 
-short 将前台输入轮询期限从 8 ms 缩短至 3 ms，并将后台目标从 3 ms 缩短至 2 ms。两轮输入延迟下降，冷启动后台超时片数上升。一次冷启动出现 4 个削波采样，保留在 s85_audio_rejected。没有调整 AudioWorklet 检测阈值。该回放不计入验收通过次数。
+Shortened the front-end input polling period from 8 ms to 3 ms and reduced the background target from 3 ms to 2 ms. Both input latencies decreased, while cold-start background timeout samples increased. One cold start produced 4 clipped samples, retained in s85_audio_rejected. The AudioWorklet detection threshold was not adjusted. This replay does not count toward acceptance criteria.
 
-peak 保留 3 ms 前台轮询，后台回到 3 ms。在原混音器硬截断前按立体声帧的较大绝对值计算同一个增益。峰值不超过 0.875 时保持原值，超过时平滑压缩至 0.99 以下。该策略改变高峰值瞬态，保持试验开关，不更改默认音频。两次各 12 个活跃窗口未记录削波或断音。该数值只包含前 12 个活跃窗口及之后所有异常，不能证明所有播放场景都没有问题。
+Peak retains 3 ms front-end polling, backend returns to 3 ms. Before the original mixer hard clip, compute the same gain based on the larger absolute value of stereo frames. When peak exceeds 0.875, maintain original value. Otherwise, smoothly compress to below 0.99. This strategy reduces peak transient spikes, retains experimental toggle, and does not alter default audio. No clipping or dropouts were recorded across 12 active windows twice. This value includes only the first 12 active windows and subsequent anomalies, and cannot be used to prove all playback scenarios are free of issues.
 
-两次会话分别发布 924 和 700 条输入记录，退出时环形队列与待发队列均为空，丢弃为零。四次切图首帧无积压，三次亮度判定不确定，独立标题栏校验通过。十次重复操作的按键到下一帧中位数分别为 8.52、7.05 ms。每组只有十次按键，P95 使用最近秩，相当于最大值。
+Two sessions emitted 924 and 700 input records respectively. Upon exit, both the ring buffer and pending queue were empty, with zero discards. Four map transitions showed no frame backlog. Three brightness judgments were uncertain. Independent title bar validation passed. For ten repeated operations, the median latency from key press to next frame was 8.52 ms and 7.05 ms respectively. Each group contained only ten key events. P95 used the most recent rank, equivalent to the maximum value.
 
-### 返回登录服时的异常恢复
+### Exception recovery on return to the login server
 
-通过隔离网关在频道 2 连接成功后拒绝第一次会话返回登录服的连接。服务器和本地数据副本继续运行。peak 在第三次拒绝后抛出连接终止异常，进入 00a06735 的清理表时遇到未编译入口 00ae9734，严格模式停止。证据保留在 s85_recovery_rejected。此前由服务端停机触发的 S8 异常回放使用了不同的调用栈。
+After establishing a connection in channel 2 via the isolated gateway, the first session is rejected upon attempting to return to the login server. The server and local data replica continue operating. Peak throws a connection termination exception after the third rejection, encountering an uncompiled entry point 00ae9734 during cleanup at 00a06735, and halts under strict mode. Evidence is retained in s85_recovery_rejected. Prior S8 exception replay triggered by server shutdown utilizes a different call stack.
 
-从六个 VC6 处理器的 FuncInfo 读取 36 个非空清理动作。20 个缺失动作和 4 个直接依赖加入永久清单。Native 重建审计得到 117491 个入口，优先候选和缺失返回地址均为空。仍有 117 个直接目标候选，不能推断覆盖所有异常路径。补编译后的 Wasm 通过静态链接审计和本次清理表逐项核对，未添加解释器或跳过异常处理。
+Read 36 non-empty cleanup actions from FuncInfo of six VC6 processors. Add 20 missing actions and 4 directly dependent actions to the permanent list. Native rebuild audit yields 117491 entry points. Priority candidates and missing return addresses are both empty. Still 117 direct target candidates remain, insufficient to infer coverage of all exception paths. The compiled Wasm passes static linking audit and is verified entry-by-entry against the current cleanup table, with no interpreter added and no exception handling skipped.
 
-recover2 在原路径收到三次 10061，报告连接错误对话框，测试页自动应答，客户端退出码为 0。同源新标签页复用 17 个文件，重登并进入频道 2，往返两张地图后正常返回登录服。冷启动和重开分别为 4.957 和 2.948 秒。首次会话有一次音频断流，此后还记录到页面进入后台，选角阶段仅采到 7 个指针事件，心跳 P95 约 1002 ms。不能从事件先后推断断流原因。这组结果保留在 s85_audio_rejected，不能算作音频或前台性能通过。
+recover2 receives three 10061 errors on the original path, triggering a connection error dialog. The test page automatically responds, and the client exits with exit code 0. A new tab from the same origin reuses 17 files. Upon re-login and entry into channel 2, normal return to the login server occurs after two map transitions. Cold start and restart times are 4.957 and 2.948 seconds, respectively. The first session experiences one audio drop. Subsequent logs record page backgrounding, and during character selection only 7 pointer events are captured. Heartbeat P95 is approximately 1002 ms. No causal inference can be drawn between event sequence and the drop cause. These results are retained under s85_audio_rejected and do not meet acceptance criteria for audio or foreground performance.
 
-recover3 复用完全相同的 Wasm、网页脚本和网关，使用新浏览器目录和新本地副本。两次会话均未报告页面隐藏。首次回登录服遇到三次拒绝后报告预期错误并正常退出，重开时 17 个文件全部命中，重登进入频道 2，返回登录服成功。四次切图首帧均无积压，键盘事件符合预期，标题栏检查全部通过，其中三次亮度判定不确定。两次各 12 个活跃音频窗口，未报告削波或断流。
+recover3 reuses identical Wasm, web scripts, and gateway components, with new browser directory and local copy. Neither session reported page hiding. On first re-login to the login server, three connection rejections were observed, followed by expected error reporting and normal exit. Upon restart, all 17 files were hit. Upon re-entry into channel 2, successful return to the login server was achieved. All four map transitions showed zero frame backlog. Keyboard events matched expectations. Title bar checks passed fully, though three brightness determinations remained uncertain. Two sessions each featured 12 active audio windows, with no clipping or dropout reported.
 
-| recover3 | 冷启动 | 故障后重登 |
+| recover3 | Cold start | Login after failure |
 |---|---:|---:|
-| 双击到首图 s | 4.841 | 3.156 |
-| 选角指针出队中位 / P95 / 最大 ms | 2.49 / 8.59 / 16.29 | 1.59 / 7.45 / 7.69 |
-| 重复背包键出队中位 / P95 / 最大 ms | 2.30 / 17.53 / 17.53 | 1.31 / 6.34 / 6.34 |
-| 重复背包键到下一帧中位 / P95 / 最大 ms | 6.51 / 18.99 / 18.99 | 7.37 / 13.69 / 13.69 |
-| 静置窗口帧数 / 平均 FPS | 1674 / 167.38 | 1706 / 170.59 |
-| 静置帧间隔中位 / P95 / 最大 ms | 5.23 / 9.48 / 99.23 | 5.26 / 9.50 / 31.58 |
-| 超过 16.67 ms / 8.33 ms 的帧数 | 4 / 181 | 1 / 178 |
-| 预加载最长分片 ms | 57.60 | 11.47 |
-| 超过 4 ms 的分片数 / 总数 | 29 / 4656 | 8 / 3237 |
+| Double-click to first map frame (s) | 4.841 | 3.156 |
+| Character selection pointer dequeue median / P95 / maximum ms | 2.49 / 8.59 / 16.29 | 1.59 / 7.45 / 7.69 |
+| Repeating inventory key dequeue median / P95 / maximum ms | 2.30 / 17.53 / 17.53 | 1.31 / 6.34 / 6.34 |
+| Repeat inventory key to next frame median / P95 / maximum ms | 6.51 / 18.99 / 18.99 | 7.37 / 13.69 / 13.69 |
+| Idle window frames / mean FPS | 1674 / 167.38 | 1706 / 170.59 |
+| Median / P95 / Max frame interval in idle ms | 5.23 / 9.48 / 99.23 | 5.26 / 9.50 / 31.58 |
+| More than 16.67 ms / 8.33 ms per frame | 4 / 181 | 1 / 178 |
+| Longest preload slice (ms) | 57.60 | 11.47 |
+| Slices over 4 ms / total | 29 / 4656 | 8 / 3237 |
 
-每次静置 24 秒，跳过跨越最后一次背包操作的窗口，取下一个完整 10 秒窗口。峰值压缩离线对照还在 Native 和 Node Wasm 各跑了一次。向两个立体声帧叠加过载，原混音器恰有 4 个削波采样，试验构建为 0，后续 254 帧逐样本相同。静置窗口仍有长帧，重登时间仍超过 3 秒，未证明可稳定满足所有性能目标。
+Every 24-second idle period skips the window spanning the last inventory operation, then selects the next full 10-second window. Peak compression offline benchmarks were run once for both Native and Node Wasm. Overloaded stereo frames were summed, with the original mixer having exactly 4 clipping samples. The trial build was set to 0, and the subsequent 254 frames matched sample-by-sample. The idle window still contains long frames, and re-login time remains above 3 seconds, failing to prove stable satisfaction of all performance objectives.
 
-### 后台建立属性索引
+### Background property indexing
 
-相同的严格静态 Wasm 在两个独立的本机服务端副本中各跑一对快速选角回放。第一对 indexed 原样重开，第二对 indexed2 只修改临时 Quest.wz 注释中的一个字节。替换后复用另外 16 个文件，保留的 9,283,364 字节全部进入新索引。技能加载结束时有 182,452 次命中，任务加载结束时累计新写入 127,818 条。这里验证的是同尺寸替换后的失效范围，未改动任务内容。
+Two independent native service endpoints run a pair of fast character selection replays with identical strict static Wasm. The first pair, indexed, is restarted exactly as-is. The second pair, indexed2, modifies a single byte in the temporary Quest.wz annotation. After replacement, the remaining 16 files are reused, and all 9,283,364 bytes retained are included in the new index. At skill load completion, there are 182,452 hits. At quest load completion, a total of 127,818 new entries are written. This validates the failure scope after replacement of the same size, with no changes to quest content.
 
-| 观测项 | 首次 | 原样重开 | 另一次首次 | 替换后重开 |
+| Measurement | First run | Restart without changes | Separate first run | Restart after replacement |
 |---|---:|---:|---:|---:|
-| 双击至首图 s | 4.7231 | 3.2894 | 4.6646 | 3.1404 |
-| 加载指针出队中位 / P95 / 最大 ms | 1.92 / 17.37 / 17.55 | 1.53 / 4.51 / 6.05 | 1.72 / 7.23 / 23.11 | 1.64 / 3.94 / 6.52 |
-| 加载指针到下一帧中位 / P95 / 最大 ms | 876.45 / 3126.80 / 3251.04 | 399.69 / 1830.69 / 1951.92 | 847.62 / 3033.87 / 3160.16 | 375.05 / 1693.34 / 1816.12 |
-| 背包键出队中位 / P95 / 最大 ms | 2.07 / 3.24 / 3.24 | 1.63 / 5.49 / 5.49 | 1.56 / 5.72 / 5.72 | 0.88 / 2.73 / 2.73 |
-| 背包键到下一帧中位 / P95 / 最大 ms | 7.00 / 15.37 / 15.37 | 6.65 / 7.57 / 7.57 | 7.01 / 15.90 / 15.90 | 7.31 / 14.58 / 14.58 |
-| 索引条目 | — | 322925 | — | 194884 |
-| 索引向量容量 B | — | 18955336 | — | 13477668 |
-| 游戏线程复制次数 | — | 4 | — | 3 |
-| 复制总计 ms | — | 5.68 | — | 3.995 |
-| 最长复制 ms | — | 1.735 | — | 1.53 |
-| 后台解析片数 | — | 14 | — | 9 |
-| 解析总计 ms | — | 28.14 | — | 17.84 |
-| 最长解析 ms | — | 2.095 | — | 2.1 |
-| 索引启动到提交 ms | — | 55.29 | — | 37.28 |
-| 来宾堆已用采样峰值 MiB | 77.75 | 75.2 | 77.7 | 77.36 |
-| Wasm 线性内存采样峰值 MiB | 812.0 | 801.88 | 803.75 | 821.56 |
-| 技能和任务预加载最长分片 ms | 25.47 | 11.355 | 25.21 | 11.46 |
-| 超过 4 ms 的预加载片数 | 16 | 3 | 13 | 19 |
+| Double-click to first map frame (s) | 4.7231 | 3.2894 | 4.6646 | 3.1404 |
+| Loading pointer dequeued median / P95 / maximum ms | 1.92 / 17.37 / 17.55 | 1.53 / 4.51 / 6.05 | 1.72 / 7.23 / 23.11 | 1.64 / 3.94 / 6.52 |
+| Load pointer to next frame midpoint / P95 / max ms | 876.45 / 3126.80 / 3251.04 | 399.69 / 1830.69 / 1951.92 | 847.62 / 3033.87 / 3160.16 | 375.05 / 1693.34 / 1816.12 |
+| Inventory key dequeue median / P95 / maximum ms | 2.07 / 3.24 / 3.24 | 1.63 / 5.49 / 5.49 | 1.56 / 5.72 / 5.72 | 0.88 / 2.73 / 2.73 |
+| Inventory key to next frame median / P95 / maximum ms | 7.00 / 15.37 / 15.37 | 6.65 / 7.57 / 7.57 | 7.01 / 15.90 / 15.90 | 7.31 / 14.58 / 14.58 |
+| Index entries | — | 322925 | — | 194884 |
+| Index vector capacity (B) | — | 18955336 | — | 13477668 |
+| Game thread copies | — | 4 | — | 3 |
+| Total copy time (ms) | — | 5.68 | — | 3.995 |
+| Longest copy (ms) | — | 1.735 | — | 1.53 |
+| Background parsing slices | — | 14 | — | 9 |
+| Total parsing time (ms) | — | 28.14 | — | 17.84 |
+| Longest parsing slice (ms) | — | 2.095 | — | 2.1 |
+| Index startup to commit (ms) | — | 55.29 | — | 37.28 |
+| Peak sampled guest heap usage (MiB) | 77.75 | 75.2 | 77.7 | 77.36 |
+| Peak sampled Wasm linear memory (MiB) | 812.0 | 801.88 | 803.75 | 821.56 |
+| Longest skill and quest preload slice (ms) | 25.47 | 11.355 | 25.21 | 11.46 |
+| Preload slices over 4 ms | 16 | 3 | 13 | 19 |
 
-冷启动没有旧索引，不启动解析任务。复制和解析同时进行，按完整区块校验，所有者一次接收可用前缀。解析计时不含初始分配，端到端计时包含分配和调度。内存为运行期采样，不能由此推断浏览器进程 RSS 或短时分配峰值。
+Cold start has no old index and does not initiate parsing tasks. Copy and parsing proceed in parallel, with full block validation, and the owner receives available prefixes once. Parsing timing excludes initial allocation. end-to-end timing includes both allocation and dispatch. Memory is sampled at runtime and cannot be used to infer browser process RSS or short-term allocation peaks.
 
-索引解析与共享游戏对象的预加载分别计时。后者仍有超过 4 ms 的连续占用。原样重开未达到 3 秒，额外线程与缓存表也有成本，保留显式 --index 开关。下一帧计时表示画面提交机会，背包实际开关另用截图标题栏核对。
+Index parsing and preloading of shared game objects are timed separately. The latter still exhibits continuous occupancy exceeding 4 ms. Fresh restarts do not reach 3 seconds. Additional threads and cache tables incur overhead. Retain explicit --index switch. The next frame timestamp indicates the opportunity for frame submission. Inventory toggle is verified separately via screenshot title bar.
 
-四次首图各屏蔽 2 个键盘事件，八次切图各屏蔽 6 个并覆盖跨图长按。退出时已发布的 3,042 条事件全部核对，页面等待、共享队列残余和丢弃均为 0。六次切图的画面亮度判定不确定，八次均通过背包标题栏采样。每次会话采集 12 个一秒音频窗口，未发现削波或断流。
+Each of four first map entries blocked 2 keyboard events. Each of eight transitions blocked 6 and covered keys held across maps. At exit, all 3,042 published events matched. Pending page events, shared queue residue and drops were all 0. Brightness was inconclusive on six transitions. All eight passed inventory title bar sampling. Each session sampled 12 one-second audio windows with no clipping or underruns.
 
-本轮加载指针出队最长约 23.11 ms，到下一帧最长仍有 3.251 s。短轮询解决了队列积压，未消除同步初始化期间的画面停顿。历史回归覆盖普通与快速选角、同源重开、文件替换、首图首次操作、异常恢复和静置帧时间，各轮使用的构建见性能报告。此次 indexed 构建只复测快速选角、切图和普通退出，未重跑断线恢复和静置窗口。
+The pointer dequeue latency for this round is approximately 23.11 ms, with the maximum time to the next frame reaching up to 3.251 s. Short polling resolves queue backlog but does not eliminate the screen freeze during synchronous initialization. Historical regression coverage includes standard and rapid character selection, same-origin reopening, file replacement, first map first operation, exception recovery, and idle frame timing. Build details for each round are documented in the performance report. This indexed build only retested rapid character selection, map transition, and standard exit. No reexecution of disconnection recovery or idle window scenarios was performed.
 
-### 握手数据到达后提前重试
+### Early retries when handshake data arrives
 
-v083 的 00494ff6 请求读取问候包长度。返回 WSAEWOULDBLOCK 后，00495013 请求 Sleep(500)，00495019 递减重试次数。--ready 试验保留原有收包和异常路径，只有前台在对应调用点读取双字节长度失败时，才在已有输入轮询边界检查同一连接的可读字节数。达到 v083 问候包的 16 字节时允许提前返回一次。更短的分段数据、关闭或超时不会触发提前重试。模拟测试覆盖 15 字节、完整包、错误、超时、其他线程、句柄和调用点，未额外读取数据。
+v083's 00494ff6 requests reading the greeting packet length. Upon returning WSAEWOULDBLOCK, 00495013 invokes Sleep(500), and 00495019 decrements retry count. --ready tests retain original receive and exception paths. Only when the front-end fails to read a double-byte length at the corresponding call point is a read boundary check performed for the same connection's readable byte count. A premature return is permitted upon reaching 16 bytes of the v083 greeting packet. Shorter segmented data, disconnection, or timeout do not trigger premature retry. Simulation tests cover 15 bytes, full packet, errors, timeouts, other threads, handles, and call points, with no additional data read.
 
-同一台设备、同一合成角色快速选角进入 220010300，往返 220000000。每组独立启动临时服务端，重开复用浏览器来源。indexed 保留完整休眠。ready 首次试验的字节数日志被浏览器过滤，保留计时作为诊断。greeting 使用可审计的日志，冷启动退出后模拟登录服拒绝三次，核对错误提示、退出和重新登录。
+On the same device, rapidly select the same synthetic character, enter 220010300 and make a round trip to 220000000. Start an independent temporary server for each pair and reuse the browser origin on restart. The indexed build keeps the full sleep. The browser filtered the byte count log in the first ready trial, so retain those timings for diagnosis only. The greeting build uses auditable logs. After the cold run exits, simulate three login server refusals and verify the error prompt, exit and repeat login.
 
-| 观测项 | ready 冷 | ready 热 | greeting 冷 | greeting 热 |
+| Measurement | ready cold | ready warm | greeting cold | greeting warm |
 |---|---:|---:|---:|---:|
-| 选角至首图 s | 3.941 | 2.692 | 4.069 | 2.768 |
-| 频道等待 ms，含记录开销 | 42.335 | 9.470 | 34.230 | 9.175 |
-| 检查次数 / 到达字节数 | 未采集 | 未采集 | 5 / 16 | 2 / 16 |
-| 指针出队中位 / P95 / 最大 ms | 1.94 / 20.12 / 22.13 | 2.01 / 3.35 / 3.56 | 1.72 / 8.57 / 21.79 | 2.25 / 3.05 / 3.34 |
-| 背包键出队中位 ms | 1.25 | 1.16 | 1.84 | 1.48 |
-| 预加载最长片 ms | 12.19 | 9.315 | 22.86 | 4.905 |
+| Selection to first map frame (s) | 3.941 | 2.692 | 4.069 | 2.768 |
+| Channel wait including logging (ms) | 42.335 | 9.470 | 34.230 | 9.175 |
+| Checks / bytes received | Not recorded | Not recorded | 5 / 16 | 2 / 16 |
+| pointer dequeue median / P95 / max ms | 1.94 / 20.12 / 22.13 | 2.01 / 3.35 / 3.56 | 1.72 / 8.57 / 21.79 | 2.25 / 3.05 / 3.34 |
+| Median inventory key dequeue (ms) | 1.25 | 1.16 | 1.84 | 1.48 |
+| Longest preload slice (ms) | 12.19 | 9.315 | 22.86 | 4.905 |
 
-greeting 两次各 12 个一秒音频窗口，削波和断流均为零。静置 10 秒平均 170.26 / 168.62 FPS，单帧最长 40.66 / 38.84 ms。八次切图的按键核对通过，七次亮度不确定，全部通过独立标题栏核对。原样重开的 indexed 为 4.723 / 3.289 秒。仅频道等待本身可直接量出约 0.46–0.49 秒的缩短，首图总差异还包含运行波动。当前只覆盖本机回环连接。该方案改变了特定休眠的实际时长，保留独立试验开关。
+Each greeting run captured 12 one-second audio windows with zero clipping or underruns. The 10-second idle averages were 170.26 / 168.62 FPS and the longest frames took 40.66 / 38.84 ms. Key checks passed on all eight map transitions. Brightness was inconclusive on seven, but all passed an independent title bar check. The indexed pair with unchanged files took 4.723 / 3.289 s. Only the reduction in channel wait of about 0.46–0.49 s is directly attributable to this change. Overall first map times also reflect run-to-run variation. Tests cover local loopback only. The change shortens a specific sleep, so it remains behind a separate experimental flag.
 
-### 首图依赖与公共资源预取
+### First map dependencies and shared resource prefetch
 
-demand 和 common 都使用握手试验。用同一角色在同一本机地图重复快速选角，记录前台 ResMan 入口的首次请求。按 .img 根路径分组，四次回放各记录 98 项，其中选角前 15 项、选角到首图 38 项、首图后 45 项。未归类调用分别为 432、430、435、433 次，另列于报告中。观察范围仅限所选八个目录中的 ASCII 路径。
+Both demand and common use handshake testing. The same character is selected rapidly within the same local map, and the first request to the front-end ResMan entry point is recorded. Grouped by .img root path, each replay records 98 items: 15 items before character selection, 38 items from character selection to first map frame, and 45 items after the first map frame. Unclassified calls amount to 432, 430, 435, and 433 respectively, listed separately in the report. Observation scope is limited to ASCII paths within the selected eight directories.
 
-| 首次请求区间 | 角色 | UI | 地图 | 怪物 | NPC | 任务 |
+| First request interval | Character | UI | Map | Monster | NPC | Quest |
 |---|---:|---:|---:|---:|---:|---:|
-| 双击前 | 7 | 6 | 2 | 0 | 0 | 0 |
-| 双击到首图 | 28 | 1 | 5 | 2 | 1 | 1 |
-| 首图后及往返 | 11 | 2 | 5 | 0 | 27 | 0 |
+| Before double-click | 7 | 6 | 2 | 0 | 0 | 0 |
+| Double-click to first map frame | 28 | 1 | 5 | 2 | 1 | 1 |
+| After the first map frame and on round trips | 11 | 2 | 5 | 0 | 27 | 0 |
 
-首图 220010300 首次请求的怪物为 3110101 和 3210204，NPC 为 9001105。其余 27 个 NPC 的首次请求晚于首图。角色目录包含勋章、披风和坐骑等，不能从资源路径推断当前装备。QuestInfo 来自原有提示预取入口，不代表玩家已接任务。
+First map frame: 220010300. Initial monster requests: 3110101 and 3210204. NPC: 9001105. The remaining 27 NPCs had their first requests occur after the first map frame. Character directory includes medals, cloaks, and mounts—equipment cannot be inferred from resource paths. QuestInfo comes from the original hint prefetch entry point and does not indicate that the player has accepted a quest.
 
-common 在任务表就绪后调用原 GetObject 查询 MapHelper、StatusBar、AreaCode 和 QuestInfo。每次查询释放结果，再让出调度权。四个文件均属于 demand 两次选角期首次请求的交集。冷、热初始化分别提前 3.473 / 9.094 秒完成这四项，查询墙钟时间合计 12.970 / 6.980 ms。相同的前台请求仍执行，四个首次调用点一致，部分角色和 NPC 的重复调用次数有变化。尚未验证跨角色对象身份及所有任务的依赖顺序。
+On quest table readiness, common invokes the original GetObject to query MapHelper, StatusBar, AreaCode, and QuestInfo. Each query releases its result and yields scheduling privilege. All four files belong to the intersection of two demand requests during the initial character selection phase. Cold and warm initialization complete these four queries 3.473 / 9.094 ms early, with total wall-clock query times aggregating to 12.970 / 6.980 ms. The same foreground requests are still processed, with consistent first-call points across all four. However, the number of repeated calls for certain characters and NPCs varies. Cross-character object identity and dependency ordering for all quests remain unverified.
 
-| 指标 | demand 冷 | demand 热 | common 冷 | common 热 |
+| Metric | demand cold | demand warm | common cold | common warm |
 |---|---:|---:|---:|---:|
-| 选角到首图 s | 4.313 | 2.710 | 4.221 | 2.562 |
-| 指针出队中位 / P95 / 最大 ms | 2.14 / 26.90 / 46.92 | 1.18 / 3.01 / 3.02 | 2.12 / 22.55 / 48.90 | 1.06 / 3.65 / 4.83 |
-| 背包键出队中位 / P95 / 最大 ms | 1.69 / 5.13 / 5.13 | 1.34 / 6.52 / 6.52 | 2.06 / 6.77 / 6.77 | 1.49 / 10.30 / 10.30 |
-| 预加载最长分片 ms | 22.725 | 11.440 | 9.195 | 6.045 |
-| 超过 4 ms 的分片数 | 36 | 15 | 45 | 15 |
+| Selection to first map frame (s) | 4.313 | 2.710 | 4.221 | 2.562 |
+| pointer dequeue median / P95 / max ms | 2.14 / 26.90 / 46.92 | 1.18 / 3.01 / 3.02 | 2.12 / 22.55 / 48.90 | 1.06 / 3.65 / 4.83 |
+| Inventory key dequeue median / P95 / maximum ms | 1.69 / 5.13 / 5.13 | 1.34 / 6.52 / 6.52 | 2.06 / 6.77 / 6.77 | 1.49 / 10.30 / 10.30 |
+| Longest preload slice (ms) | 22.725 | 11.440 | 9.195 | 6.045 |
+| Slices over 4 ms | 36 | 15 | 45 | 15 |
 
-八次切图均核对按键及标题栏，其中五次画面亮度判定不确定。各轮音频采样均未发现断流或削波。四个查询的耗时远小于首图时间差，背包按键 P95 也有上升。样本不足以认定收益，保留独立开关。当前预取队列只有公共路径，尚无按角色或地图动态生成的任务。前台已请求、汇合、切换连接及换图时的跳过策略见试验代码。上述四次查询均完成后才切换连接，未验证实际中断进行中的队列。
+All eight frame slicing checks verified input and title bar behavior. In five cases, screen brightness assessment remained uncertain. All audio samples showed no dropouts or clipping. Query latency for the four cases was significantly lower than the first-frame time difference, and the inventory P95 response rate also showed an increase. Sample size is insufficient to confirm performance gains. Independent toggle remains retained. Current pre-fetch queue supports only common paths and lacks dynamic task generation by character or map. Frontend request, merge, connection switching, and map transition skip strategies are documented in test code. Connection switching occurred only after completion of all four queries. Actual interruption of ongoing queues was not validated.
 
-### 选角依赖与过期预取
+### Character selection dependencies and stale prefetches
 
-以下四组在同一设备、同一合成角色、同一地图进行，每组两次启动。selected 根据当前槽位查询地图和装备，双击时清空再重选相同角色，产生重复查询。reuse 记录当前登录期已尝试和前台已请求的路径，另覆盖发型和脸型。冷启动发型查询历时 237.05 ms，仅提前 0.74 ms 完成，期间有一次 117.13 ms 的轮询间隔。两者时间重叠，尚无法确认阻塞原因。
+Four groups were conducted on the same device, same synthesized character, and same map, with two launches per group. Selected: queries the map and equipment based on current slot. Upon double-click, clears and reselects the same character, triggering repeated queries. Reuse: records paths already attempted during login session and front-end requests, and overrides hairstyle and face type. Cold start hairstyle query duration: 237.05 ms, completed 0.74 ms earlier, with one polling interval of 117.13 ms during. Overlapping timing observed. Root cause of blocking remains unconfirmed.
 
-scoped 和 preview2 使用完全相同的严格静态构建。在选中角色的地图与采样地图相同时，允许使用 demand 和 common 四次回放都请求的五个路径。首个地图根可立即查询。其余项延后 500 ms，给预览留出时间。前台已经访问时仅跳过相应的后台任务，始终保留原游戏查询。每次都会核对 98 个前台资源根路径以及选角至首图的 38 个首次请求。报告内的任务耗时包含调度等待，预加载总时长也包含等待选择的空闲时间。
+The scoped and preview2 builds use identical strict static builds. When the selected character's map matches the sampled map, five paths requested by demand and common across all four replay instances are permitted. The first map root can be queried immediately. All other entries are delayed by 500 ms to allow time for preview. If the foreground has already been accessed, the corresponding background tasks are skipped, and the original game query is retained. Each instance verifies 98 foreground resource root paths and 38 initial requests from character selection to the first map. Task duration reported includes scheduling wait time, and total pre-load duration includes idle time while awaiting character selection.
 
-| 试验 | 选角至首图 s | 地图根耗时 ms | 预览最长轮询空档 ms | 加载指针出队中位 / P95 / 最大 ms | 背包键出队中位 / P95 / 最大 ms | 最长分片 ms | 超 4 ms 次数 |
+| Trial | Selection to first map frame (s) | Map root lookup (ms) | Longest polling gap during preview (ms) | Loading pointer dequeued median / P95 / maximum ms | Inventory key dequeue median / P95 / maximum ms | Longest slice (ms) | Intervals over 4 ms |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| selected 冷 | 4.4255 | 129.375 | 92.38 | 1.41 / 10.96 / 41.09 | 1.52 / 2.43 / 2.43 | 17.64 | 25 |
-| selected 热 | 2.4431 | 94.66 | — | 1.94 / 3.06 / 3.17 | 3.00 / 6.71 / 6.71 | 14.06 | 5 |
-| reuse 冷 | 3.9843 | 116.12 | 117.13 | 1.88 / 3.37 / 16.28 | 0.79 / 5.12 / 5.12 | 9.38 | 13 |
-| reuse 热 | 2.5469 | 81.965 | — | 1.80 / 2.84 / 2.85 | 0.73 / 5.82 / 5.82 | 13.185 | 5 |
-| scoped 冷 | 4.1372 | 122.9 | 93.36 | 1.52 / 13.80 / 39.17 | 1.41 / 5.57 / 5.57 | 10.2 | 11 |
-| scoped 热 | 2.4096 | 87.365 | — | 1.07 / 2.83 / 3.20 | 1.43 / 2.82 / 2.82 | 4.905 | 2 |
-| preview2 冷 | 3.9259 | 116.77 | 88.505 | 1.32 / 10.27 / 23.91 | 0.86 / 2.96 / 2.96 | 10.39 | 7 |
-| preview2 热 | 2.3951 | 91.395 | — | 1.70 / 3.46 / 5.26 | 1.94 / 16.99 / 16.99 | 6.26 | 5 |
+| selected cold | 4.4255 | 129.375 | 92.38 | 1.41 / 10.96 / 41.09 | 1.52 / 2.43 / 2.43 | 17.64 | 25 |
+| selected warm | 2.4431 | 94.66 | — | 1.94 / 3.06 / 3.17 | 3.00 / 6.71 / 6.71 | 14.06 | 5 |
+| reuse cold | 3.9843 | 116.12 | 117.13 | 1.88 / 3.37 / 16.28 | 0.79 / 5.12 / 5.12 | 9.38 | 13 |
+| reuse warm | 2.5469 | 81.965 | — | 1.80 / 2.84 / 2.85 | 0.73 / 5.82 / 5.82 | 13.185 | 5 |
+| scoped cold | 4.1372 | 122.9 | 93.36 | 1.52 / 13.80 / 39.17 | 1.41 / 5.57 / 5.57 | 10.2 | 11 |
+| scoped warm | 2.4096 | 87.365 | — | 1.07 / 2.83 / 3.20 | 1.43 / 2.82 / 2.82 | 4.905 | 2 |
+| preview2 cold | 3.9259 | 116.77 | 88.505 | 1.32 / 10.27 / 23.91 | 0.86 / 2.96 / 2.96 | 10.39 | 7 |
+| preview2 warm | 2.3951 | 91.395 | — | 1.70 / 3.46 / 5.26 | 1.94 / 16.99 / 16.99 | 6.26 | 5 |
 
-预览空档列为双击前最后 2300 ms 内开始、超过 20 ms 的轮询间隔，横线表示未观察到超阈值记录。scoped 直接双击，两次均只完成地图根。两轮选择各产生九个候选，合计完成一个、复用一个、取消十六个。preview2 将相同的 2300 ms 等待拆成 1000 ms 和 1300 ms，中间单击选中该角色。每次先取消八个过期候选，随后复用地图根，跳过三项前台外观。以下是另五个提示在角色双击前完成的提前量，单位为毫秒。
+Preview gap entries are shown as double-clicks initiated within the last 2300 ms, with polling intervals exceeding 20 ms. Dashes indicate no observed records above threshold. Scoped double-clicks complete only the map root. Each round generates nine candidates, resulting in one completed, one reused, and sixteen canceled. preview2 splits the identical 2300 ms wait into 1000 ms and 1300 ms, with a single click selecting the character during the interval. Each time, eight expired candidates are first canceled, then the map root is reused, skipping three foreground appearances. The following five hints complete prior to the character double-click, with lead times in milliseconds.
 
-| 地图 220010300 依赖 | 冷 | 热 |
+| Map 220010300 dependencies | Cold | Warm |
 |---|---:|---:|
 | Map/Obj/acc4.img | 799.90 | 808.14 |
 | Map/Obj/connect.img | 797.46 | 805.16 |
@@ -1315,39 +1315,39 @@ scoped 和 preview2 使用完全相同的严格静态构建。在选中角色的
 | Mob/3210204.img | 791.88 | 800.88 |
 | Npc/9001105.img | 789.38 | 797.86 |
 
-首次单击预览回放 preview 冷、热首图为 3.803 / 2.375 秒，五项提示均完成。热启动连接后没有观察到握手休眠，未触发提前重试，单独归入 s85_no_channel_wait，不计入提前重试通过样本。preview2 使用全新本机副本复测，热启动也没有触发握手休眠。两次的频道连接记录之后都直接进入淡出，没有相应的定时器和休眠记录。两组均只用于诊断选角及资源访问，均不计入握手唤醒通过样本。
+The first single-click preview replay, preview, reached the first map frame in 3.803 / 2.375 s cold and warm. All five hints completed. The warm connection skipped the handshake sleep and never triggered an early retry. It is recorded separately in s85_no_channel_wait and excluded from early retry passes. The preview2 retest used a fresh local copy and also skipped the handshake sleep on warm start. Both warm runs went straight from the channel connection log to the fade with no corresponding timer or sleep record. Use these pairs only to diagnose character selection and resource access. Neither counts as a passing handshake wake-up sample.
 
-每组四次切图，加载按键与新按键均通过核对。未把亮度不确定的样本改判为亮度通过，另用背包标题栏核对。两槽位模拟覆盖查询途中切换不同角色、无效地址、未选中和重复选择。浏览器只验证了同一角色的取消和重选。没有证据证明其他地图具备同样的提示命中或收益。未采样地图继续按需加载。当前试验仅提前获取资源，不创建 NPC、怪物或任务实例。没有对已接任务做选择性初始化。
+Four cut scenes per group. Load button and new button inputs verified. Samples with uncertain brightness were not reclassified as brightness-passing. Inventory header validation performed separately. Two-slot simulation coverage tested role switching, invalid addresses, unselected states, and duplicate selections. Browser validation limited to canceling and reselecting the same character. No evidence indicates other maps exhibit equivalent prompt hit rate or benefit. Map continuation loaded on-demand only. Current test only preloads resources. No NPC, monster, or quest instance creation. Selective initialization of ongoing quests was not performed.
 
-### 双角色切换与调度预算
+### Two-character switching and scheduling budget
 
-使用 scoped 的同一份严格静态 Wasm，将两个合成角色放在一次性 Cosmic 副本的两个槽位。A 在 220010300，B 在 220000000。选择阶段总等待保持 2300 ms，最后都双击 A。下面的首图时间从双击算起，后台最长占用包含登录准备阶段。完整数据见 [性能记录](../reports/performance.json) 的 s85_books.backtrack 和 s85_no_channel_wait.switch。
+Using a scoped, strictly static Wasm, two composite characters are placed in two slots of a one-time Cosmic instance. Character A is at 220010300, Character B at 220000000. Total wait time during character selection is maintained at 2300 ms, with both characters ultimately double-clicked on A. The first map frame time, measured from the double-click, includes the longest backend occupancy, encompassing the login preparation phase. Full data is available in [performance records](../reports/performance.json) under s85_books.backtrack and s85_no_channel_wait.switch.
 
-| 顺序 | 启动 | 首图（秒） | 后台分片数 | 超过 4 ms | 最长（ms） |
+| Order | Launch | First map frame (s) | Background slices | Over 4 ms | Longest (ms) |
 |---|---|---:|---:|---:|---:|
-| B → A | 冷 | 3.815 | 5087 | 15 | 23.535 |
-| B → A | 热 | 2.338 | 4401 | 3 | 5.565 |
-| A → B → A | 冷 | 3.691 | 5116 | 11 | 11.560 |
-| A → B → A | 热 | 2.336 | 4414 | 4 | 5.655 |
+| B → A | Cold | 3.815 | 5087 | 15 | 23.535 |
+| B → A | Warm | 2.338 | 4401 | 3 | 5.565 |
+| A → B → A | Cold | 3.691 | 5116 | 11 | 11.560 |
+| A → B → A | Warm | 2.336 | 4414 | 4 | 5.655 |
 
-第一组的热启动没有发生频道握手休眠，单列为诊断。第二组冷、热均完成三次握手等待核对。切离 A 时丢弃 8 项，返回后复用 A 的地图根。前台已请求的 5 项跳过，剩余五项仅在最后一次选择 A 超过 500 ms 后执行。每轮共完成 7 次查询，两个地图根各一次。B 的地图根到主动传送时才有首次前台请求，不能算作 A 首图命中。两组均核对 98 个前台资源、38 个首图加载请求、每组四次切图与加载按键。每组三张亮度不确定的截图另以背包标题栏核对。
+The first group's warm start skipped the channel handshake sleep and remains a separate diagnostic sample. Both cold and warm runs in the second group verified all three handshake waits. Switching away from A discarded 8 items. Switching back reused A's map root. The loader skipped 5 items already requested in the foreground and ran the remaining five only after A had been selected again for more than 500 ms. Each run completed 7 lookups, including one for each map root. The first foreground request for B's root came only during a later teleport. It does not count as a hit for A's initial map. Both groups verified 98 foreground resources, 38 first map requests, four transitions per group and keys during loading. Each group used the inventory title bar to check three screenshots with inconclusive brightness.
 
-第二组热启动时，独立 Worker 用 15 片解析 14755328 字节，最长 2.185 ms。有序复制 4 次，合计 5.695 ms，最长 1.650 ms，索引分配 18949632 字节。冷、热 Wasm 线性内存最大分别为 843120640 和 840761344 字节，guest 已用堆采样最大分别为 82110352 和 79177040 字节。这些数值不能相加，也不代表 Chrome 总 RSS。协作线程按 3 ms 预算在安全边界交还调度，不能保证任意一片小于 4 ms。第一次地图查询的墙钟时间约 100 ms，包含让出时间。静止时背包键出队中位数为 0.503 / 1.375 ms。
+On the second group's warm start, a dedicated Worker parsed 14755328 bytes in 15 slices. The longest took 2.185 ms. The 4 ordered copies took 5.695 ms in total and at most 1.650 ms each. The index allocation was 18949632 bytes. Peak Wasm linear memory reached 843120640 bytes cold and 840761344 bytes warm. The corresponding sampled guest heap peaks were 82110352 and 79177040 bytes. These measurements overlap and do not represent total Chrome RSS. The cooperative thread yields at safe points with a 3 ms budget. Individual slices can exceed 4 ms. The first map lookup took about 100 ms of wall time including yields. Median inventory key dequeue times while idle were 0.503 / 1.375 ms.
 
-### 已接任务状态与首次进图验收
+### Active quest state and first map acceptance
 
-[active 回放](../reports/performance.json)采用单角色预览，选角页停留 2.3 秒，含一次单击，随后双击。为核对任务状态，在试验构建中观察 004e6200 返回点。Cosmic 合成角色有 7 条 STARTED，另外 3 条未开始。依据 PacketCreator.addQuestInfo 和 Quest.getInfoNumber，Check.img.xml 的完成条件另有 2 个独立进度键。客户端冷、热均只写入 9 条状态。逐次检查剩余数量、容器大小、键唯一性、返回对象与桶中节点的值地址相同。冷启动在双击后 232.055 至 232.205 ms 完成这九次返回，热启动在 104.090 至 104.215 ms 完成。均在连接频道之后、首图之前，调用深度为 1。此处没有观察到递归，不能推断任意自定义任务均不会重入。
+[active replay](../reports/performance.json) uses single-character preview. Character selection page lingers for 2.3 seconds, including one click, followed by a double-click. To verify quest status, observe the return point of 004e6200 in the test build. Cosmic-synthesized characters show 7 STARTED entries, with 3 remaining unstarted. Additional 2 independent progress keys are defined in Check.img.xml via PacketCreator.addQuestInfo and Quest.getInfoNumber. Both cold and warm starts write only 9 status entries. Sequentially verify remaining count, container size, key uniqueness, return object address, and node value address within the bucket. Cold start completes the nine returns between 232.055 and 232.205 ms after the double-click. Warm start completes within 104.090 to 104.215 ms. Both occur after channel connection and before the first map frame, with call depth of 1. No recursion is observed, and thus no inference can be made that any custom task will not re-enter.
 
-角色进度沿用原有按需解码，不提前创建未接任务状态。任务定义仍需按原顺序建立 2807 项全局索引，登录期协作准备，前台访问时按需汇合。技能书使用原构造入口。选角预取只触及资源，怪物、NPC 实例由原游戏逻辑按需创建。没有将任务定义、进度或实例地址写入持久缓存。
+Character progress retains the existing on-demand decoding approach, without pre-creating states for unassigned tasks. Task definitions still require establishing 2807 global indices in original order during login period preparation, with on-demand aggregation performed during front-end access. Skill book uses the original construction entry point. Character selection preloading only accesses resources. Monster and NPC instances are created on-demand by the original game logic. No task definitions, progress, or instance addresses are written to persistent cache.
 
-| active 指标 | 冷启动 | 同源重开 |
+| active metrics | Cold start | Same-origin restart |
 |---|---:|---:|
-| 双击到首图 | 3.823 s | 2.524 s |
-| 指针样本发布 / 消费 | 32 / 32 | 21 / 21 |
-| 指针排队中位 / P95 / 最大 ms | 2.173 / 29.370 / 42.490 | 1.260 / 2.930 / 4.370 |
-| 指针到下一帧中位 / P95 / 最大 ms | 956.738 / 2768.610 / 2895.025 | 534.690 / 1658.355 / 1785.165 |
-| 进图静止背包键中位 / P95 / 最大 ms | 1.708 / 5.790 / 5.790 | 1.043 / 2.770 / 2.770 |
-| 后台最长分片 ms | 22.575 | 4.695 |
-| 音频断流 / 削波 | 0 / 0 | 0 / 0 |
+| Double-click to first map frame | 3.823 s | 2.524 s |
+| Pointer samples published / consumed | 32 / 32 | 21 / 21 |
+| Pointer queue median / P95 / maximum ms | 2.173 / 29.370 / 42.490 | 1.260 / 2.930 / 4.370 |
+| Pointer to next frame / P95 / max ms | 956.738 / 2768.610 / 2895.025 | 534.690 / 1658.355 / 1785.165 |
+| Static character selection inventory input at mid-position / P95 / maximum ms | 1.708 / 5.790 / 5.790 | 1.043 / 2.770 / 2.770 |
+| Longest background slice (ms) | 22.575 | 4.695 |
+| Audio underruns / clipping | 0 / 0 | 0 / 0 |
 
-四次切图均核对输入，三张亮度不确定的截图用背包标题栏复核。加载时屏蔽游戏键，不能算作零延迟样本。指针虽已消费，黑屏期间仍可能等待数秒才有下一帧。此轮达到四项性能目标，不能保证其他地图、设备或网络相同。分文件缓存与加载键盘策略已接入网页。涉及原游戏管理器调度、按需技能书、属性索引 Worker、选角预取、握手唤醒及混音的组合仍需显式启用，发布前应在同一候选上复跑跨场景回归。
+Four frame captures were verified for input consistency. Three brightness-uncertain screenshots were cross-checked using the inventory title bar. Game keys are disabled during load, and such cases cannot be considered zero-latency samples. Although input has been consumed, a black screen may still delay the next frame by several seconds. This round achieved all four performance objectives, but results cannot be guaranteed across other maps, devices, or network conditions. File-based caching and keyboard loading strategies have been integrated into the web page. The combined workflow involving the original game manager scheduler, on-demand skill books, attribute index Worker, character preloading, handshake wake-up, and audio mixing requires explicit enablement. Prior to release, cross-scene regression testing must be re-run on the same candidate.

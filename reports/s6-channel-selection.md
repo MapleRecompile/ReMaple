@@ -1,20 +1,20 @@
-# S6 频道选择回归
+# S6 channel selection regression
 
-2026-12-12，macOS ARM64，Scania CH.1。同一账号、同一角色列表。测试止于选角画面，未进入地图。
+2026-12-12 on macOS ARM64, Scania CH.1. Both runs used the same account and character list and stopped at character selection before entering a map.
 
-原构建在 `00a02deb` 读取任务管理器以写入上下文，最近六次有等待记录的耗时为 0.438–5.496 秒。新构建使用原版写入指令，任务表加载期间将最新值暂存到客体内存，初始化结束后再发布。仍对实际消费任务表和析构执行同步。
+The previous build read the quest manager at `00a02deb` to write the context. The last six recorded waits took 0.438–5.496 seconds. The new build keeps the original write instruction, stages the latest value in guest memory while the quest table loads, then publishes it when initialization finishes. Reads that consume the table and calls to the destructor still synchronize.
 
-最终 Native SHA-256 为 `497ead76165abcf3c1fbc3096bb0ba43e56f5cd90a4ef6154b258d5ed52ccf8e`。以下两次均启用技能、任务预加载及频道写入优化，仅切换外观预加载。每组一次，不能推断稳定的平均值。
+The final native build has SHA-256 `497ead76165abcf3c1fbc3096bb0ba43e56f5cd90a4ef6154b258d5ed52ccf8e`. Both runs enabled skill and quest preloading and the channel write optimization. Only appearance preloading varied. One sample per configuration cannot establish a stable average.
 
-| 指标 | 关闭外观预加载 | 默认开启 |
+| Metric | Appearance preload off | On by default |
 |---|---:|---:|
-| 频道写入触发等待 | 0 次 | 0 次 |
-| 请求发送所在显示帧间隔 | 41.69 ms | 16.66 ms |
-| 选角阶段最长客体帧间隔 | 497.24 ms | 353.12 ms |
-| 该帧归档读取次数 | 60,371 | 12,074 |
-| 启动至第一张登录画面采样 | 23.32 s | 23.82 s |
-| 后台加载总历时（含调度等待） | 29.21 s | 34.63 s |
+| Waits triggered by the channel write | 0 | 0 |
+| Display frame interval when sending the request | 41.69 ms | 16.66 ms |
+| Longest guest frame interval during character selection | 497.24 ms | 353.12 ms |
+| Archive reads in that frame | 60,371 | 12,074 |
+| Launch to first sampled login screen | 23.32 s | 23.82 s |
+| Total background load time including scheduling waits | 29.21 s | 34.63 s |
 
-两次都在任务表尚未完成时发送频道请求，随后记录到 `staging`、`published` 和 `S6_WZ_WARM_DONE`。默认设置成功预读 12 个外观目录，选角阶段仍有约 0.35 秒长帧。首次登录画面采样受截图间隔和机器负载影响，本轮未验证启动耗时无回退。
+Both runs sent the channel request before the quest table finished loading, then logged `staging`, `published` and `S6_WZ_WARM_DONE`. The default configuration prefetched 12 appearance directories. Character selection still had a long frame of about 0.35 seconds. Screenshot frequency and machine load affect the first login sample, so this test cannot rule out a startup regression.
 
-[回归命令和指标定义](../tools/README.md#s6-频道选择耗时) · [检查脚本](../tools/s6/check-channel.py)
+[Replay commands and metric definitions](../tools/README.md#s6-channel-selection-timing) · [Check script](../tools/s6/check-channel.py)

@@ -1,26 +1,26 @@
-# S6 登录与物品悬停回放
+# S6 login and item hover replay
 
-登录画面原先约 100 FPS，但等待消息时轮询到的鼠标输入未及时唤醒客体。修正等待逻辑后，连续移动保留最新位置并累积相对位移，同一帧的重复悬停合并处理。按键等事件前先提交移动，拖动不受悬停节流限制。
+The login screen originally ran at about 100 FPS, but mouse input polled during a message wait did not wake the guest promptly. The revised wait path keeps the latest pointer position, accumulates relative movement and coalesces duplicate hover events in a frame. It flushes movement before key events and other input. Dragging bypasses hover throttling.
 
-切换物品会更新提示框。本次优化了提示框相关编译代码、Canvas 的 ARGB4444 混合和入口跟踪，并缩短后台预加载让出执行权时的等待。混合路径通过 8,192 组与原翻译函数的差分检查。
+Moving between items updates the tooltip. This change optimizes compiled tooltip code, Canvas ARGB4444 blending and entry tracing. It also shortens waits when background preloading yields. The blend path passed 8,192 differential cases against the original translated function.
 
-## Native 实测
+## Native measurements
 
-按[回放步骤](../tools/README.md#s6-登录与物品悬停回放)用 FIFO 注入移动。分发数统计 WM_MOUSEMOVE，帧间隔取相邻 S5_PRESENT_TIME。该测试不测量硬件到屏幕的延迟。基线 native.__tpdqth 额外开启了程序计数器采样，可能有计时开销。优化版 native.r44polm4 正常退出，退出码为 0。回放未点击或使用物品。
+The [replay](../tools/README.md#s6-login-and-item-hover-replay) injected movement through a FIFO. Dispatch counts cover WM_MOUSEMOVE. Frame intervals come from successive S5_PRESENT_TIME records. The test does not measure hardware-to-display latency. The baseline native.__tpdqth also sampled the program counter, which may have added overhead. The optimized run native.r44polm4 exited normally with code 0. The replay neither clicked nor used items.
 
-| 场景 | 版本与轮次 | 分发数 | FPS | P95 毫秒 | 最大间隔毫秒 |
+| Scenario | Build and run | Dispatches | FPS | P95 ms | Maximum interval ms |
 |---|---|---:|---:|---:|---:|
-| 登录，600 次，间隔 8 ms | 基线 | 111 | 100.1 | 16.67 | 16.67 |
-| 登录 | 优化版 | 553 | 99.1 | 16.67 | 16.67 |
-| Use，40 次，间隔 190 ms | 基线 | 40 | 50.4 | 25.00 | 75.00 |
-| Use | 优化版 1 | 40 | 60.2 | 25.00 | 58.33 |
-| Use | 优化版 2 | 40 | 60.9 | 25.00 | 58.33 |
-| 快速跨格，320 次，间隔 16 ms | 基线 | 148 | 39.8 | 41.67 | 83.33 |
-| 快速跨格 | 优化版 1 | 248 | 41.3 | 33.33 | 33.33 |
-| 快速跨格 | 优化版 2 | 169 | 27.5 | 41.67 | 1333.32 |
-| 快速跨格 | 优化版 3 | 249 | 41.6 | 33.33 | 75.00 |
-| 快速跨格 | 优化版 4 | 244 | 41.1 | 33.33 | 41.67 |
-| 快速跨格 | 优化版 5 | 253 | 42.7 | 33.33 | 58.33 |
-| 快速跨格 | 优化版 6 | 239 | 39.9 | 33.33 | 66.67 |
+| Login, 600 moves at 8 ms intervals | Baseline | 111 | 100.1 | 16.67 | 16.67 |
+| Login | Optimized | 553 | 99.1 | 16.67 | 16.67 |
+| Use tab, 40 moves at 190 ms intervals | Baseline | 40 | 50.4 | 25.00 | 75.00 |
+| Use tab | Optimized 1 | 40 | 60.2 | 25.00 | 58.33 |
+| Use tab | Optimized 2 | 40 | 60.9 | 25.00 | 58.33 |
+| Rapid slot changes, 320 moves at 16 ms intervals | Baseline | 148 | 39.8 | 41.67 | 83.33 |
+| Rapid slot changes | Optimized 1 | 248 | 41.3 | 33.33 | 33.33 |
+| Rapid slot changes | Optimized 2 | 169 | 27.5 | 41.67 | 1333.32 |
+| Rapid slot changes | Optimized 3 | 249 | 41.6 | 33.33 | 75.00 |
+| Rapid slot changes | Optimized 4 | 244 | 41.1 | 33.33 | 41.67 |
+| Rapid slot changes | Optimized 5 | 253 | 42.7 | 33.33 | 58.33 |
+| Rapid slot changes | Optimized 6 | 239 | 39.9 | 33.33 | 66.67 |
 
-快速跨格第二轮有一次 1.33 秒显示间隔。附近的 S6_LONG_FRAME 记录为 1058.17 ms、reads=0、ops=10720093。现有记录不足以确定停顿原因，随后四轮未再出现同量级停顿。普通悬停的 P95 仍为 25 ms，平均帧率提升不代表消除了所有长帧。
+The second rapid slot test had a 1.33-second display interval. A nearby S6_LONG_FRAME record showed 1058.17 ms, reads=0 and ops=10720093. The evidence does not establish the cause. The next four runs had no comparable stall. P95 for ordinary hover stayed at 25 ms, so long frames remain despite higher average FPS.

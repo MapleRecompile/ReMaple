@@ -201,15 +201,20 @@ SocketResult NativeTcpBackend::connect(uint32_t handle, TcpEndpoint endpoint)
     // A retry belongs to a new descriptor after a failed POSIX connect.
     if (socket->state == State::failed) return failed(socket->connection_error);
 
+    // The embedded v083 program requests the original login port. Use
+    // the first configured endpoint for login and keep channels exact.
+    if (std::ranges::find(allowed_, endpoint) == allowed_.end()) {
+        if (allowed_.empty() || endpoint.port != 8484) return failed(10051);
+        endpoint = allowed_.front();
+    }
     auto address = socket_address(endpoint);
     char ip[INET_ADDRSTRLEN]{};
     inet_ntop(AF_INET, &address.sin_addr, ip, sizeof(ip));
     std::fprintf(stderr, "S3_CONNECT %s:%u\n", ip, endpoint.port);
-    if (std::ranges::find(allowed_, endpoint) == allowed_.end()) return failed(10051);
     socket->endpoint = endpoint;
     if (loopback_fixture_) {
         address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        const auto port = endpoint.port == 8484 && fixture_login_port_ ? fixture_login_port_ : endpoint.port;
+        const auto port = endpoint == allowed_.front() && fixture_login_port_ ? fixture_login_port_ : endpoint.port;
         address.sin_port = htons(port);
         std::fprintf(stderr, "S6_LOOPBACK_CONNECT 127.0.0.1:%u\n", port);
     }

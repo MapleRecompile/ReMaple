@@ -103,6 +103,7 @@ target_include_directories(v083-wz-probe PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 
 option(S4_NATIVE_MEDIA "Link the macOS Metal, SDL input, and audio adapters" OFF)
 if(S4_NATIVE_MEDIA)
+    include("initial-data.cmake")
     include("scheduler.cmake")
     include("mouse-wait.cmake")
     # Native AOT calls use the host stack. The Ludibrium field load exceeded the
@@ -162,6 +163,9 @@ endif()
 
 if(EMSCRIPTEN)
     include("${CMAKE_CURRENT_SOURCE_DIR}/../platforms/wasm/target.cmake")
+    if(NOT V083_STRICT_AOT)
+        include("initial-data.cmake")
+    endif()
     target_sources(v083-startup PRIVATE ../platforms/wasm/channel-wait.cpp)
     target_link_options(v083-startup PRIVATE -Wl,--wrap=s7_sleep)
 endif()

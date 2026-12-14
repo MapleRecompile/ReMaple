@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,8 @@ import time
 root = Path(__file__).resolve().parents[2]
 bins = root / "tools/bin"
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--client-dir", type=Path, default=bins / "s3/client",
+                    help="Folder with the 17 WZ files. The main program data is embedded in the native binary.")
 parser.add_argument("--session-dir", type=Path, default=bins / "s5",
                     help="Separate local registry, input FIFO, and traces for a second test role")
 parser.add_argument("--local-cosmic", action="store_true", help="Use only the isolated loopback Cosmic fixture")
@@ -27,13 +30,17 @@ paths = args.session_dir.resolve()
 if not paths.is_relative_to(bins):
     parser.error("Choose a session directory under tools/bin")
 profile = json.loads((root / "profiles/retro-img-v083/profile.json").read_text())
-client = bins / "s3/client" / profile["entry"]
+client = args.client_dir.resolve()
 native = bins / "s4/native/bin/v083-startup"
 kit = root / "tools/vendor/recomp-kit"
 reference = json.loads((root / "reports/s4-native-shutdown.json").read_text())
-with client.open("rb") as file:
-    if hashlib.file_digest(file, "sha256").hexdigest() != profile["entry_sha256"]:
-        raise SystemExit("Wrong MapleStory.exe for the locked S5 profile.")
+if not client.is_dir():
+    parser.error(f"Missing client directory: {client}")
+archives = [name for name in json.loads((root / "reports/client-files.json").read_text())["files"]
+            if name.endswith(".wz")]
+missing = [name for name in archives if not (client / name).is_file()]
+if missing:
+    parser.error(f"Missing WZ files in {client}: {', '.join(missing)}")
 if subprocess.check_output(["git", "-C", kit, "rev-parse", "HEAD"], text=True).strip() != reference["recomp_kit"]:
     raise SystemExit("Wrong recomp-kit for the locked S5 profile.")
 
@@ -95,9 +102,26 @@ if args.local_cosmic:
 arguments = [str(value) for endpoint in endpoints for value in (endpoint["host"], endpoint["port"])]
 print(f"S5 Native evidence: {run}", flush=True)
 try:
-    with (run / "startup.log").open("wb") as trace:
+    # NameSpace enumerates the client directory as well as opening the WZ
+    # files. Present only the chosen archives and the staged runtime DLLs.
+    with tempfile.TemporaryDirectory(dir=run) as mount, (run / "startup.log").open("wb") as trace:
+        modules = json.loads((bins / "s3/dll-inputs-media.json").read_text())
+        sources = [client / name for name in archives]
+        for name in modules:
+            if Path(name).name != name or not name.lower().endswith(".dll"):
+                raise SystemExit(f"Invalid runtime module name: {name}")
+            sources.append(bins / "s3/client" / name)
+        # Guest paths must resolve inside the mounted directory. APFS
+        # clones avoid copying gigabytes and keep the originals isolated.
+        for source in sources:
+            target = Path(mount) / source.name
+            if sys.platform == "darwin":
+                if subprocess.run(["/bin/cp", "-c", source.resolve(), target],
+                                  stderr=subprocess.DEVNULL).returncode == 0:
+                    continue
+            shutil.copyfile(source, target)
         (run / "launch-us").write_text(f"{time.time_ns() // 1000}\n")
-        process = subprocess.run([native, "--s4", "--window", client,
+        process = subprocess.run([native, "--s4", "--window", f"--client-dir={mount}",
                                   bins / "s3/xp/kernel32.mapped", *arguments],
                                  cwd=bins / "s3", env=env, stdout=trace, stderr=subprocess.STDOUT)
     (run / "exit-code").write_text(f"{process.returncode}\n")

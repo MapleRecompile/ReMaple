@@ -1,710 +1,712 @@
-# MapleStory v083 静态重编译实施计划
+# MapleStory v083 static recompilation plan
 
-版本：1.1  
-日期：2026-12-10（Asia/Shanghai）  
-项目暂名：MapleStory83Recomp  
-状态：S0 已验收。已在固定 v64/XP 环境连接 VPS、登录、选角、进图并移动，保存实际模块路径和哈希、WZ 读取及执行页记录。详见 [S0 进度](../docs/progress.md)。
+Version 1.1<br>
+Date 2026-12-10 (Asia/Shanghai)<br>
+Working title MapleStory83Recomp<br>
+S0 accepted. On the pinned v64/XP environment, we connected to the VPS, logged in, selected a character, entered a map and moved around. We saved the actual module paths and hashes, WZ reads and executable page records. See [S0 progress](../docs/progress.md).
 
-## 1. 目标、交付边界与完成定义
+## 1. Goals, scope and definition of done
 
-### 1.1 主目标
+### 1.1 Primary goal
 
-对一个**确定哈希的 MapleStory GMS v083 / Cosmic 兼容客户端及其实际依赖模块**实施静态重编译：把 x86 游戏代码转换成可重复生成、可编译的 C++，配套可移植运行时，最终在浏览器中以 Wasm + WebGPU 运行，并连接现有 VPS 上的 Cosmic。
+Statically recompile the **MapleStory GMS v083 client compatible with Cosmic and the modules it loads**, pinning each input by hash. Convert the x86 game code into reproducible, compilable C++ and provide a portable runtime. The goal is to run the client in a browser using Wasm and WebGPU and connect to Cosmic on the existing VPS.
 
-第一版保留客体 32 位地址、对象布局及必要的 CPU 语义。生成代码可以是低层 C++；不要求先恢复所有原始类名、局部变量名或现代 C++ 结构。代码可读性重构作为后续工作，不阻塞运行验证。
+The first version preserves 32-bit guest addresses, object layouts and essential CPU semantics. The generated C++ can be low-level. Runtime validation can proceed before we recover the original class and local variable names or refactor the code into modern C++.
 
-首版使用 `retro-gaming-site/game/maplestory.img` 中的 `maplestory/mapleStory-client/MapleStory.exe`、同目录 WZ 和实际加载的 DLL，连接项目方现有的 VPS Cosmic。以下用 `retro-img-v083` 标识该客户端输入，精确身份由第 2 节的 SHA-256 决定。配对结果以原版实测为准。
+The first version uses `maplestory/mapleStory-client/MapleStory.exe` from `retro-gaming-site/game/maplestory.img`, the WZ files in the same directory and the DLLs loaded at runtime. It connects to the existing Cosmic instance on the project's VPS. We refer to this input as `retro-img-v083`. The SHA-256 hash in Section 2 identifies the exact build. Tests with the original client determine compatibility.
 
-### 1.2 核心交付物
+### 1.2 Core deliverables
 
-- 输入、工具链、服务端和测试资源的锁定清单。
-- x86 → 中间表示/语义表达 → C++ 的可重复生成流程，以及原地址到生成代码的映射。
-- PE 装载、客体内存、调用约定、线程/异常、Win32/Winsock 与模块兼容运行时。
-- 图形、资源、音频、输入、存储和网络的宿主后端。
-- 原生可调试构建与浏览器 Wasm 构建。
-- 与原版参考环境的差分测试、明确的功能范围、静态执行覆盖和性能报告。
-- 可接入 Retro Gaming Site 的加载器、资源导入/缓存和错误报告。
+- List of locked inputs, toolchain, server resources, and test assets.
+- x86 → Intermediate Representation/Semantic Expression → C++ reentrant generation pipeline, along with original address to generated code mapping.
+- PE loading, guest memory, calling conventions, thread/exception handling, Win32/Winsock and module compatibility runtimes.
+- Host backend for graphics, resources, audio, input, storage, and network.
+- Native debuggable build and browser Wasm build.
+- Differential testing against the baseline reference environment, well-defined functional scope, static execution coverage, and performance reporting.
+- Loader, resource import/caching, and error reporting capable of integration with Retro Gaming Site.
 
-### 1.3 必须区分的四种进度
+### 1.3 Four distinct measures of progress
 
-| 结果 | 实际含义 | 不代表什么 |
+| Result | What it means | What remains unproven |
 |---|---|---|
-| 能生成 | 已识别代码可以转成 C++ | 未证明函数发现完整或语义正确 |
-| 能编译 | 工具链接受生成代码和运行时 | 未证明客户端能正常执行 |
-| 能运行指定场景 | 明确的游戏流程可以完成 | 未证明未测试内容完整兼容 |
-| 指定场景纯静态 AOT | 该场景无运行时 x86 取指解释/翻译、无原版 x86 DLL 支架 | 未证明整个游戏所有路径均已穷尽 |
+| Generation succeeds | Identified code translates to C++ | Complete function discovery and correct semantics |
+| Compilation succeeds | The toolchain accepts the generated code and runtime | Correct client execution |
+| A specified scenario runs | A defined gameplay sequence completes | Compatibility of untested content |
+| Pure static AOT for a specified scenario | No runtime x86 instruction decoding/translation, no original x86 DLL infrastructure | Exhaustive coverage of all game paths |
 
-最终客户端的 `strict-aot` 构建要求：游戏逻辑由预生成的 C++/Wasm 执行；未知执行目标立即报错；不调用完整 XP/v64 客户端作为隐藏回退。Wasm 引擎把 Wasm 编译成宿主机器码是正常执行过程，不属于这里禁止的 x86 动态翻译。
+Final client `strict-aot` build requirements: Game logic is executed by pre-generated C++/Wasm. Immediate error if execution target is unknown. No invocation of full XP/v64 client as a hidden fallback. The Wasm engine compiling Wasm into host machine code is part of normal execution and is not considered the prohibited x86 dynamic translation.
 
-S5/S6 可以验收明确记录回退计数的开发构建；S7 可以暂时保留标记清楚的 x86 解释回退，但原版 x86 DLL 和完整 XP/v64 客户端回退必须退出。S8 则必须在至少一个固定浏览器/设备组合的 strict-aot 构建上重跑全部首版场景，包括 S6 的错误路径和浏览器生命周期场景；Native 回归不能代替浏览器验收。
+S5/S6 may accept a development build with explicitly documented rollback counts. S7 may temporarily retain a marked x86 interpretation rollback, but the original x86 DLL and full XP/v64 client rollback must be retired. S8 must re-run all initial scene paths on at least one fixed browser/device combination with strict-AOT build, including S6 error paths and browser lifecycle scenarios. Native regression cannot substitute browser acceptance.
 
-如果运行时解释器是某些内容的必要依赖，应诚实标记为 `hybrid` 构建，并保留独立统计；不得把它标记为纯静态版本。
+If the runtime interpreter is a necessary dependency for certain content, it must be honestly labeled as a `hybrid` build and independent statistics must be retained. It shall not be designated as a pure static version.
 
-### 1.4 第一版功能范围
+### 1.4 Initial feature scope
 
-第一条可玩流程采用固定的普通账号、一个世界、一个频道、少量地图与一种测试怪物，完成冷启动、登录、选角、进图、移动/跳跃、NPC 对话、背包、战斗、拾取、切图、退出重登。
+The first playable flow uses a fixed regular account, one world, one channel, a limited number of maps, and a single test monster to complete cold start, login, character selection, map entry, movement/jumping, NPC dialogue, inventory operations, combat, item pickup, map transition, and exit with re-login.
 
-完整职业、全部地图/技能、商城、组队、副本等逐项写入支持矩阵，只有经过回归的条目才宣布支持。首版不承担原始开发源码逐字恢复、整个 Windows/Wine 移植或其他 MapleStory 版本适配。
+Comprehensive job, all maps/skills, shop, group play, dungeons, and other features are individually documented with support status. Only features that have passed regression testing are officially declared supported. The initial version does not guarantee exact restoration of original source code, full Windows/Wine porting, or compatibility with other MapleStory versions.
 
-## 2. 已核实的输入与必须补齐的资料
+## 2. Verified inputs and missing information
 
-### 2.1 镜像与客户端身份（本地实测）
+### 2.1 Locally verified image and client identity
 
-本地原始镜像为 FAT32，游戏目录是 `maplestory/mapleStory-client/`。下表的哈希分别覆盖整个镜像文件及对应 EXE 的全部文件字节。目录中另有启动器、安装工具和备选 EXE，提取时应按完整路径选定目标。
+The local base image is FAT32, with the game directory at `maplestory/mapleStory-client/`. The hash values in the table cover the entire image file and all bytes of the corresponding EXE files. Additional components in the directory include a launcher, installer tools, and alternate EXEs. When extracting, targets must be specified with full paths.
 
-| 对象 | 字节数 | 本地 SHA-256 |
+| Object | Bytes | Local SHA-256 |
 |---|---:|---|
 | `retro-gaming-site/game/maplestory.img` | 2,202,009,600 | `61bf54c2d52a324c0b11794daa05cc464d4cfe7455472f3c3050baea201d2cc8` |
-| **`MapleStory.exe`（重编译入口）** | 8,503,296 | `e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8` |
+| **`MapleStory.exe` (recompiled entry point)** | 8,503,296 | `e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8` |
 | `GMSv83_4GB.exe` | 8,503,296 | `e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8` |
 | `HeavenMS-localhost-WINDOW.exe` | 9,920,523 | `16ecd815abcdf5a709c0017f8b16d7a4582b309462fc53fdcf25677002560ba6` |
 
-`MapleStory.exe` 与 `GMSv83_4GB.exe` 的内容相同。镜像中的 HeavenMS 是另一份程序，它与旧计划引用的上游同名文件大小相同、哈希也有差异。上游 Cosmic-client 的固定版本用于资源来源比对。[S1][S2]
+`MapleStory.exe` and `GMSv83_4GB.exe` have identical contents. The HeavenMS in the image is a separate program with the same file size as the upstream referenced in the old plan, but with different hashes. A fixed version of the upstream Cosmic-client is used for resource source comparison. [S1][S2]
 
-游戏目录顶层有 **17 个 WZ，共 1,999,931,236 字节**，已逐文件读取并计算 SHA-256，清单见第 11 节。旁边还有资源与媒体 DLL，以及 `HShield/` 等子目录。S0 已按相对路径建立客户端清单，并记录来自游戏目录和 XP 系统目录的实际装载依赖。
+The game directory contains **17 WZ files, totaling 1,999,931,236 bytes**, with each file individually read and SHA-256 computed. The list is presented in Section 11. Adjacent to this are resource and media DLLs, as well as subdirectories such as `HShield/`. S0 has established a client manifest using relative paths and records actual loading dependencies from both the game directory and the XP system directory.
 
-### 2.2 目标 EXE 的静态观察
+### 2.2 Static analysis of the target EXE
 
-从镜像内的 `MapleStory.exe` 读取到 x86 PE32（Machine `0x014c`）、ImageBase `0x00400000`、Entry RVA `0x00663ff3`、SizeOfImage `11,091,968`。六个节依次为 `.text`、`.rdata`、`.data`、`.rsrc`、`.export`、`.import`。
+Read from `MapleStory.exe` inside the image: x86 PE32 (Machine `0x014c`), ImageBase `0x00400000`, Entry RVA `0x00663ff3`, SizeOfImage `11,091,968`. The six sections in sequence are `.text`, `.rdata`, `.data`, `.rsrc`, `.export`, `.import`.
 
-常规导入表有 17 个 DLL 描述符，其中包括 `ws2_32.dll`、`dinput8.dll`、`ijl15.dll`、`mss32.dll` 和 `nmcogame.dll`。动态装载、模块文件哈希和执行页采样已保存在 S0 报告中。生成地址映射和代码切片时绑定本表的主 EXE 哈希。[S0 报告索引](../docs/progress.md)
+The standard import table contains 17 DLL descriptors, including `ws2_32.dll`, `dinput8.dll`, `ijl15.dll`, `mss32.dll`, and `nmcogame.dll`. Dynamic loading, module file hashes, and execution page sampling are preserved in the S0 report. Address mapping and code slicing are performed with the primary EXE hash bound to this table. [S0 report index](../docs/progress.md)
 
-### 2.3 现有站点与 VPS 基线
+### 2.3 Existing site and VPS baseline
 
-| 对象 | S0 验收证据 |
+| Object | S0 acceptance evidence |
 |---|---|
-| 原版参考机 | 使用站点 v64 运行时、本地 4 GiB XP 盘和锁定的游戏盘冷启动。各文件版本与哈希已写入参考环境清单。 |
-| Cosmic 服务端 | 原版实测登录及切换 Scania CH.1。历史端点已匿名化为 `localhost:8484` 和 `localhost:7575`。 |
-| 原版配对 | 指定 EXE 已完成登录、选角、进入 Snail Garden 并移动。基线保留了画面、模块、网络端点和执行采样。 |
+| Original reference machine | Running on site v64 runtime, local 4 GiB XP disk, and locked game disk cold start. File versions and hashes have been recorded in the reference environment checklist. |
+| Cosmic server | Real-world testing of guest login and channel switch for Scania CH.1. Historical endpoints have been anonymized to `localhost:8484` and `localhost:7575`. |
+| Original client and server pairing | The EXE has completed login, character selection, entry into Snail Garden, and movement. The baseline retains frame, module, network endpoints, and execution sampling. |
 
-现有站点为 XP 的 NE2K 虚拟网卡配置了网络 relay，另有独立的 HTTP 账号注册接口。静态版的游戏登录与频道连接走第 6 节的 Native TCP 或浏览器 WSS 桥接路径。其目标地址以 VPS 的实际配置和原版登录记录为准。[站点启动配置](../../retro-gaming-site/app.js) · [站点注册服务说明](../../retro-gaming-site/README.md)
+The existing site employs an NE2K virtual network card running on XP, configured with network relay, and features a separate HTTP account registration interface. Static game login and channel connection follow the native TCP or browser WSS bridging path outlined in Section 6. Target addresses are determined by actual VPS configurations and original login records. [Site startup configuration](../../retro-gaming-site/app.js) · [Site registration service documentation](../../retro-gaming-site/README.md)
 
-## 3. 架构决策
+## 3. Architecture decisions
 
-### 3.1 推荐执行结构
+### 3.1 Recommended execution model
 
 ```mermaid
 flowchart TD
-    I["锁定 EXE / DLL / WZ"] --> A["静态分析与执行轨迹补充"]
-    A --> G["预生成 C++ 与地址映射"]
-    G --> R["客体内存、ABI、Win32 运行时"]
-    R --> W["WZ 与资源模块"]
-    R --> D["D3D 接口与命令缓冲"]
+    I["Pinned EXE / DLL / WZ"] --> A["Static analysis augmented by execution traces"]
+    A --> G["Generated C++ and address maps"]
+    G --> R["Guest memory, ABI and Win32 runtime"]
+    R --> W["WZ and resource modules"]
+    R --> D["D3D interfaces and command buffers"]
     R --> N["SocketBackend"]
-    W --> F["文件与分块缓存"]
-    D --> P["现有 WebGPU 后端适配"]
+    W --> F["File and chunk caches"]
+    D --> P["Existing WebGPU backend adapter"]
     N --> T["Native TCP"]
-    N --> B["浏览器 WSS → TCP 网关"]
-    T --> C["现有 VPS 上的 Cosmic"]
+    N --> B["Browser WSS → TCP gateway"]
+    T --> C["Cosmic on the existing VPS"]
     B --> C
-    O["冻结的原版参考环境"] -. "差分测试" .-> R
+    O["Pinned original reference environment"] -. "Differential tests" .-> R
 ```
 
-这是待实现架构，不表示现有 v64 的前端 DLL/驱动无需修改即可复用。
+This is the proposed architecture, not indicating that the existing v64 frontend DLL/drive can be directly reused without modification.
 
-### 3.2 必须在早期固定的约定
+### 3.2 Contracts to establish early
 
-1. `guest_addr_t` 使用明确的 32 位类型；客体地址与宿主指针分离。
-2. 游戏对象和 vtable 保持客体布局；宿主对象、句柄通过映射表连接。
-3. 客体栈保留客体返回地址；函数入口、回调和异常入口都通过明确的分发表/adapter。
-4. 生成器表达完整的所需机器语义，避免宿主 C++ 有符号溢出、越界移位、未对齐转换等未定义行为。
-5. 区分已生成块、已动态观察块、未解决目标和人工替代函数，分别留证据。
-6. 浏览器工作线程、异步暂停及网络等待在 S1 就验证，不拖到最后移植。
-7. 原生版和 Wasm 版使用同一套生成代码与公共运行时契约。
+1. `guest_addr_t` uses a clearly defined 32-bit type. Guest addresses are separated from host pointers.
+2. Game objects and vtable maintain guest layout. Host objects and handles are connected via a mapping table.
+3. The guest stack retains the guest return address. Function entry, callback, and exception entry all proceed via explicit lookup tables/adapters.
+4. The generator expresses complete required machine semantics to avoid undefined behaviors in the host C++ such as signed integer overflow, buffer overread/overwrite, and misaligned conversions.
+5. Distinguish between generated blocks, dynamically observed blocks, unresolved targets, and manually substituted functions, and retain evidence for each.
+6. Browser worker thread, async suspension, and network latency are verified in S1, not deferred to final porting.
+7. The native version and Wasm version use the same code generation and shared runtime contract.
 
-### 3.3 工具选择
+### 3.3 Tool selection
 
-| 工具/组件 | 初始用途 | 选择条件 |
+| Tool or component | Initial use | Selection criteria |
 |---|---|---|
-| Ghidra Headless 与 DecompInterface | PE 分析、函数/控制流/类型/反编译结果导出 | 固定版本和脚本；输出包含失败项，不把伪 C 直接当正确源码 |
-| recomp-kit | 优先评估的 x86/Windows 静态重编译框架 | S1 用同一组真实切片验证 Native/Wasm、ABI 和所需指令 |
-| cricket07-browser | 参考另一套翻译器、浏览器宿主与 D3D8 接口 | 不能把它对另一游戏的成功当作 v083 支持承诺 |
-| 现有 v64 | 原版运行参考、轨迹、图形命令捕获及语义参考 | 冻结独立基线；同源 CPU helper 需独立向量复核 |
-| Emscripten / Clang / CMake | Native 与 Wasm 构建 | 固定工具链、构建参数和浏览器矩阵 |
-| 现有 VPS Cosmic | 原版与重编译版共用的联调端 | 以已实测的登录与频道端点、角色场景及可观察结果为对照 |
+| Ghidra Headless and DecompInterface | PE analysis, function/control flow/type/decompilation results export | Fixed version and script. Output includes failed items, does not treat pseudo C as correct source code |
+| recomp-kit | Prioritized evaluation of x86/Windows static recompilation framework | S1 Use the same set of real-world slices to validate Native/Wasm, ABI, and required instructions. |
+| cricket07-browser | Reference another translator, browser host, and D3D8 interface | Do not consider another game's success as a basis for v083 support commitment. |
+| Existing v64 | Original run reference, trajectory, graphical command capture, and semantic reference | Freeze independent baseline. source-aligned CPU helper requires independent vector validation |
+| Emscripten / Clang / CMake | Native and Wasm builds | Pin the toolchain, build flags and browser matrix |
+| Existing Cosmic VPS | Shared integration endpoint for both clients | Against the baseline of empirically measured login and channel endpoint behavior, character scene transitions, and observable outcomes. |
 
-XenonRecomp 针对 Xbox 360 的 PowerPC 代码，不能直接用于这个 x86 客户端。可以借鉴项目分层，但翻译器应选 x86 路线。
+The XenonRecomp PowerPC code for Xbox 360 cannot be directly applied to this x86 client. While project layering can be referenced, the translator should follow the x86 path.
 
-S1 结束时用一份 ADR 选择一个主框架。不要同时深度改造两套 IR/运行时，再试图合并它们。类型恢复、其他版本的逆向成果与独立重写客户端只能作为参考，不直接替换原版游戏逻辑并宣称完成静态重编译。[S4][S5][S6]
+At the end of S1, select a main framework using an ADR. Do not simultaneously deeply refactor both IR/runtime versions and then attempt to merge them. Type recovery, reverse engineering results from other versions, and independent client rewrites may only serve as references. They shall not directly replace the original game logic nor claim completion of static recompilation. [S4][S5][S6]
 
-### 3.4 模块处理原则
+### 3.4 Module handling
 
-| 模块类别 | 默认处理 | 最终要求 |
+| Module class | Default handling | Final requirement |
 |---|---|---|
-| EXE 中的游戏、移动、UI 状态和协议逻辑 | 静态重编译 | 指定场景无动态取指回退 |
-| 实际存在的私有资源/图形辅助 DLL | 先评估一同重编译；接口边界可测后再考虑 HLE | 每个模块有退出原版 DLL 的方案与验证 |
-| Win32/Winsock、D3D、输入与音频底层 | 实现实际使用的兼容接口 | 错误码、生命周期、回调、同步行为正确 |
-| 原版 DLL 辅助执行 | 仅允许在独立 Windows 调试支架中使用 | 不得进入 portable 发布构建 |
-| 暂未实现入口 | 明确失败并保存现场 | 不得靠返回假成功推进游戏 |
+| Game, movement, UI state, and protocol logic within the EXE. | Static recompilation | No dynamic instruction fetch fallback in covered scenarios |
+| Private resource or graphics helper DLLs present in the image | First evaluate joint recompilation. Assess interface boundaries for testability before considering HLE. | Each module has a plan and validation scheme for exiting the original DLL. |
+| Win32/Winsock, D3D, low-level input and audio handling | Implement the compatibility interfaces actually used | Correct error codes, lifetimes, callbacks and synchronization |
+| Execution assisted by original DLLs | Allowed only in standalone Windows debug stubs | Exclude from portable releases |
+| Unimplemented entry point | Fail explicitly and capture state | Never return false success to advance gameplay |
 
-镜像游戏目录中已确认有 `PCOM.dll`、`ResMan.dll`、`Canvas.dll`、`Gr2D_DX8.dll`、`Shape2D.dll` 和 `Sound_DX8.dll`。在启动、首次绘图和播放声音时记录装载的模块路径和哈希，据此确定每个场景需要翻译或适配的接口。
+The mirrored game directory confirms the presence of `PCOM.dll`, `ResMan.dll`, `Canvas.dll`, `Gr2D_DX8.dll`, `Shape2D.dll`, and `Sound_DX8.dll`. Module paths and hashes are logged during startup, first frame rendering, and audio playback. These are used to identify interfaces requiring translation or adaptation for each scene.
 
-## 4. 阶段总览
+## 4. Milestones
 
-**S0—S4 已验收，S5 Native 开发构建已验收，S6 正在回归，S7 已验收完成，S8 进行中，S9 待执行。** 已选定 recomp-kit、macOS ARM64/Metal 和浏览器 Wasm/WebGPU。[阶段记录与 S2–S5 工期](../docs/progress.md) · [S6 回归记录](../reports/scenario-results.json)
+**S0–S4 verified, S5 Native build verified, S6 in regression, S7 fully verified, S8 in progress, S9 pending.** Recomp-kit, macOS ARM64/Metal, and browser Wasm/WebGPU selected. [Phase log and S2–S5 timeline](../docs/progress.md) · [S6 regression log](../reports/scenario-results.json)
 
-| 阶段 | 目标 | 核心交付 | 退出条件 |
+| Stage | Goal | Core deliverable | Exit criteria |
 |---|---|---|---|
-| S0 | 输入可复现、代码可分析 | 输入锁、PE/依赖审计、原版基线 | 输入真实完整；原版完成基准场景；代码来源与主要阻碍有证据 |
-| S1 | 验证技术路线 | 小型真实切片、公共 ABI、Native/Wasm 原型 | 同一代码在两个目标运行并通过差分；选定框架 |
-| S2 | 建立静态代码生成流水线 | CFG、C++、分发表、source map、未知目标清单 | 生成可重复；闭合代码切片语义正确 |
-| S3 | 建立可移植运行时 | Loader、内存、线程/异常、Win32 adapters | 真实启动链推进到资源初始化；无假成功 stub |
-| S4 | 打通资源、绘图、输入和音频 | WZ 与模块边界、D3D/WebGPU、实际声音 | 原版登录界面由重编译逻辑产生，交互/音频可验证 |
-| S5 | Native 实际可玩 | Cosmic 联调、登录/频道、基本游戏 | 普通角色完成首条可玩流程 |
-| S6 | 扩展功能回归 | 功能矩阵、确定性记录、长时测试 | 首版声明范围与失败路径全部通过 |
-| S7 | 浏览器端完整运行 | Wasm、网络后端、分块资源、缓存 | 真浏览器完成同一流程；无原版 x86 DLL |
-| S8 | 静态闭包、浏览器加载与性能验收 | strict-aot 覆盖报告、Wasm 优化对照、免 EXE 启动验证 | 指定场景通过纯静态门槛，发布预算和构建选择有实测依据 |
-| S9 | 站点交付与可重现构建 | 加载页、部署包、构建与复测说明 | 从清洁环境可重建，网站冷/热启动及重登通过 |
+| S0 | Reproducible inputs and analyzable code | Input lock, PE and dependency audit, original baseline | Input is authentic and complete. The baseline scenario is fully realized. Code origin and primary impediments are substantiated with evidence. |
+| S1 | Validate the technical approach | Small real-time slice, public ABI, Native/Wasm prototypes | The same code runs on two targets and passes differential testing. Selected framework |
+| S2 | Build a static code generation pipeline | CFG, C++, partitioned table, source map, unknown target list | Reproducible generation and correct semantics for closed code slices |
+| S3 | Build a portable runtime | Loader, memory, threading/exceptions, Win32 adapters | Real startup chain progresses to resource initialization. No false success stub |
+| S4 | Connect resources, rendering, input and audio | WZ and module boundaries, D3D/WebGPU, actual audio | The original login interface is generated by recompiled logic. Interactions and audio are verifiable. |
+| S5 | Playable native build | Cosmic integration, login/channel, basic gameplay | A regular character completes the first playable sequence |
+| S6 | Expand regression coverage | Feature matrix, deterministic traces and endurance tests | Pass all declared first-release scenarios and failure paths |
+| S7 | Full browser execution | Wasm, network backend, chunked resources and cache | True browser completes the same workflow. No original x86 DLL |
+| S8 | Static closure, browser loading and performance acceptance | Strict-AOT coverage report, Wasm optimization comparison, EXE-free startup validation | Scene specification passes through a pure static threshold. Budget and build selection are based on empirical validation. |
+| S9 | Site integration and reproducible builds | Loading page, deployment package, build and retest instructions | Environment can be cleaned and reconstructed. Website cold/warm start and re-login pass. |
 
-S2/S3、资源/图形/网络适配可以在公共契约确定后并行。S7 的设计与小型浏览器验证从 S1 开始，S7 只是完整浏览器流程的最终验收点。
+S2/S3, resource/graphics/network adaptation can proceed in parallel after the public contract is determined. S7's design is validated against a lightweight browser starting from S1, with S7 serving as the final acceptance point for the full browser workflow.
 
-## 5. S0—S3：输入、执行语义与运行时
+## 5. S0–S3 inputs, execution semantics and runtime
 
-### S0：冻结输入、参考环境与静态分析边界
+### S0 — Pin inputs, reference environment and static analysis scope
 
-**目的：** 回答“具体重编译哪个程序、原来如何运行、运行时到底执行哪些代码”。
+**Objective:** Answer "Which specific program needs recompilation, how it originally operated, and exactly which code is executed at runtime."
 
-任务：
+Tasks
 
-- [x] 只读识别 FAT32 游戏目录，核验原始镜像、指定 EXE、备选 EXE 和 17 个 WZ 的大小及 SHA-256（第 2、11 节）。
-- [x] 从该目录导出机器可读的文件清单，保留相对路径、大小和哈希。排除 AppleDouble（`._*`）和 `.DS_Store` 等宿主元数据。系统目录与运行时模块记录单独维护。
-- [x] 在 XP 参考环境中从指定目录显式启动 `MapleStory.exe`。冷启动的进程路径、EXE 哈希、工作目录和参数均已记录。
-- [x] 用原版验证现有 VPS 的登录和频道连接，记录实际端点及进图结果。凭据留在测试环境。
-- [x] 审计 exports、relocations、TLS、异常相关导入及动态加载。将主程序导入表与实测装载事件对照，记录采集时的异常事件。
-- [x] 对参考流程中的线程 EIP 和页内容采样。报告列出与磁盘映像一致的页、与重定位后内容一致的页，以及未能读取的样本。阶段结论限定在本次场景的已观测执行路径。
-- [x] 记录原版的冷启动、登录、选角、进图与移动。已保存画面、登录和频道端点，以及实际 D3D8 和 Gr2D 模块路径。
-- [x] 记录该流程中实际装载的模块路径与哈希、WZ 磁盘读请求及执行页。
-- [x] 冻结 v64/XP 参考版本和配置。本轮按项目方要求使用已跑通的同一 XP 环境。
+- [x] Read-only identification of FAT32 game directory, verify original image, specified EXE, alternate EXE, and 17 WZ files for size and SHA-256 (Section 2, Section 11).
+- [x] Export a machine-readable list of files from this directory, preserving relative paths, sizes, and hashes. Exclude AppleDouble (`._*`) and `.DS_Store` and other host metadata. System directories and runtime modules are maintained separately.
+- [x] Explicitly launch `MapleStory.exe` from a specified directory in the XP reference environment. Process path, EXE hash, working directory, and parameters for cold start have been recorded.
+- [x] Validate existing VPS login and channel connection using the original build, logging actual endpoints and map transition results. Credentials remain in the test environment.
+- [x] Audit exports, relocations, TLS, and exception-related imports and dynamic loading. Compare the main program's import table with actual load events observed, and log anomalous events during data collection.
+- [x] Sample thread EIP and page content from the reference flow. Report lists pages consistent with disk image, pages consistent with relocated content, and samples that failed to read. Stage conclusion is limited to observed execution paths in this scenario.
+- [x] Log original cold start, login, character selection, map entry, and character movement. Saved screen captures, login, and channel entry points, along with actual D3D8 and Gr2D module paths.
+- [x] Log the actual module paths and hashes, WZ disk read requests, and execution pages loaded during the process.
+- [x] Freeze v64/XP reference version and configuration. This round uses the pre-validated XP environment as required by the project team.
 
-交付：`inputs.lock.json`、`profiles/retro-img-v083/profile.json`、`reports/pe-audit.json`、`reports/dependency-matrix.csv`、`tests/baseline/baseline-manifest.json`。
+__Deliverables__  `inputs.lock.json`, `profiles/retro-img-v083/profile.json`, `reports/pe-audit.json`, `reports/dependency-matrix.csv`, `tests/baseline/baseline-manifest.json`.
 
-验收覆盖锁定的客户端输入、实际装载依赖、原版与现有 VPS 的参考场景，以及已观测执行页的来源。Cosmic 以原版的登录、频道连接和进图结果为黑盒基线。遇到需要定位的服务端差异时，再核对相关版本、配置或数据。
+Acceptance coverage locks client input, actual load dependencies, reference scenarios against original and current VPS, and source of observed execution pages. Cosmic uses the original login, channel connection, and map entry results as a black-box baseline. When service-side differences need to be traced, corresponding version, configuration, or data is cross-verified.
 
-**重新评估条件：** 关键代码仍无法可靠获得或解释、参考客户端自身不能复现、必要模块缺失、客户端/服务端资源不匹配。此时不得把 S0 标记完成，也不启动“全 EXE 自动翻译”大任务来掩盖输入问题。
+**Reassessment Criteria:** Critical code remains unreliably accessible or interpretable, reference client cannot reproduce the behavior, essential modules are missing, or client/server resource mismatches exist. In such cases, S0 must not be marked complete, and the "full EXE automatic translation" task must not be initiated to mask input issues.
 
-### S1：用小型真实代码切片验证 Native 与 Wasm
+### S1 — Verify native and Wasm builds with small slices of real code
 
-任务：
+Tasks
 
-- [x] 使用自有 x86 PE 验证导入、间接调用、回调、客体结构体与资源路径，并与锁定客户端的真实切片一起复跑。
-- [x] 真实切片覆盖整数与 flags、`REP MOVSD` 结构体复制、x87 转换及模块释放中的 Win32 边界和间接回调。
-- [x] 固定 guest CPU、内存、栈、句柄、回调、线程与错误报告契约。[运行时契约](../docs/adr/0001-runtime-contract.md)
-- [x] 两个候选在相同输入下通过，选定 recomp-kit 并记录两套探针的可观测范围。[选型记录](../docs/adr/0002-recompiler-selection.md)
-- [x] 同一生成代码编译为带调试符号的 Native 和 Chrome Wasm。验证宿主重入回调、回调内暂停和恢复、宿主线程或主线程事件投递。
-- [x] 用同一组纹理创建、上传和绘制操作验证 Metal 与 WebGPU，读回的 64 字节与独立期望一致。S4 使用真实 D3D8 命令继续对照。
-- [x] Chrome 经回环 WSS → TCP 网关读取现有 Cosmic 登录端的 16 字节 v83 握手并正常关闭。正式网关部署及频道路径由 S7 验收。[S11]
-- [x] 首个 Native 目标为 macOS ARM64，工具链为 Apple Clang。保留 XP 作为原版启动参考。
+- [x] Validate imports, indirect calls, callbacks, guest structure bodies, and resource paths using native x86 PE analysis, and re-run jointly with the locked client's real slice.
+- [x] Real-slice coverage of integers and flags, `REP MOVSD` structure copying, x87 conversion, and Win32 boundaries and indirect callbacks in module release.
+- [x] Fix guest CPU, memory, stack, handle, callback, thread, and error reporting contracts. [Runtime Contract](../docs/adr/0001-runtime-contract.md)
+- [x] Two candidates pass under identical input. Select recomp-kit and record the observable scopes of both probe sets. [Selection record](../docs/adr/0002-recompiler-selection.md)
+- [x] Compile the same generated code into native and Chrome Wasm builds with debug symbols. Verify callbacks that re-enter the host, suspension and resumption inside a callback, and event delivery on a host thread or the main thread.
+- [x] Validate Metal and WebGPU via create, upload, and draw operations using the same texture set. read-back 64-byte data matches expected independent values. S4 proceeds with real D3D8 commands for comparison.
+- [x] Chrome loops back through WSS → TCP gateway, reads the 16-byte v83 handshake from existing Cosmic login and closes normally. Official gateway deployment and channel paths are verified by S7. [S11]
+- [x] First Native target is macOS ARM64 using Apple Clang toolchain. XP is retained as the original startup reference.
 
-交付：`docs/adr/0001-runtime-contract.md`、`docs/adr/0002-recompiler-selection.md`、`tests/corpus/cpu/`、`tests/corpus/abi/`、Native/Wasm 原型及差分报告。
+__Deliverables__  `docs/adr/0001-runtime-contract.md`, `docs/adr/0002-recompiler-selection.md`, `tests/corpus/cpu/`, `tests/corpus/abi/`, Native/Wasm prototypes and diff reports.
 
-实测为每套候选、每个目标各通过 1,985 组整数与异常输入及 44 组扩展输入。原版代码通过独立 x86 参考得到期望。Win32 边界由受控宿主 shim 提供。S3 负责完整启动链和 Windows 运行时。[整数报告](../reports/s1-slice-differential.json) · [S1 验收报告](../reports/s1-validation.json) · [复跑命令](../tools/README.md#复跑-s1)
+Empirically, each candidate and each target passed 1,985 sets of integer and abnormal inputs, plus 44 sets of extended inputs. The original code achieved expected results verified by an independent x86 reference. Win32 boundaries are provided by a controlled host shim. S3 handles the full boot chain and Windows Runtime. [Integer Report](../reports/s1-slice-differential.json) · [S1 Acceptance Report](../reports/s1-validation.json) · [Replay Command](../tools/README.md#rerun-s1)
 
-验收：切片在两个目标的定义行为一致；间接目标、客体指针与回调签名可追踪；浏览器探针覆盖真实事件循环而不只在 Node 中运行；未解决项明示。
+__Acceptance__  Slices exhibit consistent behavior across two target definitions. Indirect targets, object pointers, and callback signatures are traceable. Browser probes cover the real event loop, not just within Node. Unresolved items are explicitly stated.
 
-**不能通过的捷径：** 把测试程序的原 C++ 直接编译成 Wasm，不能证明 x86 二进制翻译路径成立；用宿主指针代替 guest 地址，不能证明可移植 ABI 成立。
+**Failing Shortcuts:** Compiling the test program's original C++ directly into Wasm does not validate the x86 binary translation path. Replacing guest pointers with host pointers does not validate the portable ABI.
 
-### S2：建立可重复的静态分析与代码生成
+### S2 — Make static analysis and code generation reproducible
 
-任务：
+Tasks
 
-- [x] 固定 Ghidra 分析选项与导出脚本，导出 functions、basic blocks、CFG、imports、vtables、globals 与分析失败项。
-- [x] 从 PE 和 S0 记录建立 EXE/DLL 入口与 exports 种子，记录回调、异常处理、跳转表和动态装载的证据及候选。
-- [x] 用锁定 PE 与独立 x86 轨迹验证闭合切片的控制流边，记录静态候选、S0 采样和精确执行边的来源。
-- [x] 从锁定机器指令经 recomp-kit 生成 C++。
-- [x] 生成 guest PC 到预编译函数或块的分发表，验证 8 个函数内部落点、3 处正常调用和 1 处导入尾跳。
-- [x] 将分发表绑定到模块哈希、首选基址、重定位、补丁状态和代码版本。执行时逐指令校验原始字节，改写的指令触发失败。
-- [x] 未知 PC、未知间接目标和未支持指令触发带现场的失败。解释回退次数为 0。
-- [x] 按 guest 地址稳定分片，生成 source map、指令与 ABI 支持矩阵、未解决目标清单。
-- [x] 两次清洁生成的文件哈希一致。Native 和 Wasm 的 `-O0`、`-O2` 各通过 444 组等价性用例和 7 组失败用例。
+- [x] Fix Ghidra analysis options and export script to export functions, basic blocks, CFG, imports, vtables, globals, and failed analysis items.
+- [x] Establish EXE/DLL entry points and exports seeds from PE and S0 records, capture callback, exception handling, jump table, and dynamic loading evidence and candidates.
+- [x] Verify control flow edges of closed slice using locked PE and independent x86 trace, recording sources of static candidates, S0 samples, and precisely executed edges.
+- [x] From locked machine instructions, generate C++ via recomp-kit.
+- [x] Generate a lookup table from guest PC to precompiled functions or blocks, verifying 8 function inner landings, 3 normal calls, and 1 import tail jump.
+- [x] Bind the partition table to module hash, preferred base address, relocations, patch state, and code version. During execution, perform per-instruction verification of original bytes. Modified instructions trigger failure.
+- [x] Unknown PC, unknown indirect target, and unsupported instructions triggering failure with context. Retention count for rollback is 0.
+- [x] Shard by guest address stably, generate source map, instruction, and ABI support matrix, unresolved target list.
+- [x] Two clean builds produced files with identical hashes. Native and Wasm, for both `-O0` and `-O2`, passed 444 equivalence test cases and 7 failure cases.
 
-交付：`analysis/*.json`、`generated/`、`reports/isa-support.csv`、`reports/unresolved-targets.json`、`reports/generation-manifest.json`。
+__Deliverables__  `analysis/*.json`, `generated/`, `reports/isa-support.csv`, `reports/unresolved-targets.json`, `reports/generation-manifest.json`.
 
-已验收六个原版函数，444 组对照输入覆盖其全部 185 条指令。完整客户端仍有 15,194 个静态分析未解析的计算转移点，另有需运行验证的候选。模块映射、真实 DLL 初始化与完整启动链进入 S3。[静态分析](../reports/s2-analysis-manifest.json) · [生成与差分](../reports/generation-manifest.json) · [未解决目标](../reports/unresolved-targets.json)
+Six original functions verified. 444 input pairs cover all 185 instructions. Full client still has 15,194 static analysis-undiscovered control flow points requiring runtime validation. Module mapping, real DLL initialization, and full boot chain enter S3. [Static analysis](../reports/s2-analysis-manifest.json) · [Generation and diffing](../reports/generation-manifest.json) · [Unresolved targets](../reports/unresolved-targets.json)
 
-验收：至少一组闭合到明确运行时边界的真实切片可生成、可编译、可差分验证；指令语义、来源地址和失败现场可定位。全量生成是覆盖工作，不能以“生成了很多函数”代替此验收。
+__Acceptance__  At least one closed, real-world slice that reaches a well-defined runtime boundary must be generatable, compilable, and differentially verifiable. Instruction semantics, source address, and failure site must be traceable. Full-scale generation is a coverage exercise and cannot be substituted by "generating many functions."
 
-### S3：实现 Loader 与可移植 Windows 运行时
+### S3 — Implement the loader and portable Windows runtime
 
-Native 验收已通过。原版 PE 入口经 `WinMain` 到达 `0x009F7159` 并执行资源初始化首条指令，过程无解释回退。验收范围覆盖这条路径上实际调用的 Loader 与 Windows 行为。通用 delay imports、COM 和多线程内存顺序仍按后续场景的实际调用验证。[S3 阶段记录](../docs/progress.md#s3-进度) · [验收报告](../reports/s3-startup-milestones.json)
+Native acceptance has been passed. The original PE entry proceeds through `WinMain` to `0x009F7159` and executes the first resource initialization instruction, with no explanation rollback. The verification scope includes actual calls to the Loader and Windows behavior along this path. General delay imports, COM, and multi-threaded memory ordering are validated against actual calls in subsequent scenarios. [S3 stage record](../docs/progress.md#s3-progress) · [Acceptance report](../reports/s3-startup-milestones.json)
 
-任务：
+Tasks
 
-- [ ] 实现 PE section 映射、zero fill、relocations、imports/delay imports、实际 DLL 初始化及动态模块装载契约。
-- [ ] 实现客体堆、栈、虚拟内存、文件映射、访问权限与故障表示；不要假定一次分配 4 GiB 才能表示 32 位客体地址。
-- [ ] 覆盖实际调用约定、浮点/结构体返回、变参、COM 方法与重入回调。
-- [ ] 实现每线程 TEB/TLS、错误码、guest 栈与上下文，识别实际 SEH/C++ 异常处理和 unwind 方式。
-- [ ] 选择明确的调度与同步策略，处理线程创建、等待对象、消息队列和原子语义；不得将 CreateThread 简单替换成普通函数调用。
-- [ ] 规定客体共享内存的宿主访问与原子策略，避免多个宿主 C++ 线程非原子读写同一内存产生 data race/未定义行为；验证实际需要的 x86 内存顺序。
-- [x] 按真实启动路径实现文件、路径、计时器、窗口/消息、注册表等必要接口，保留错误和取消语义。
-- [x] 将 `ijl15/mss32/nmcogame` 等实际依赖加入模块处置表；未知功能不得统一 stub 成成功。
-- [ ] 如使用 Windows 原版 DLL 支架，保持独立 build target，并为每个模块记录退出方案。32 位 DLL 不能直接装入 64 位宿主进程。[S10]
+- [ ] Implement PE section mapping, zero fill, relocations, imports/delay imports, actual DLL initialization, and dynamic module loading contract.
+- [ ] Implement guest heap, stack, virtual memory, file mapping, access permissions, and fault representation. Do not assume a single allocation of 4 GiB is required to represent 32-bit guest addresses.
+- [ ] Cover actual calling conventions, floating-point/structure return values, variadic functions, COM method calls, and reentrant callback functions.
+- [ ] Implement per-thread TEB/TLS, error codes, guest stack, and context. Detect actual SEH/C++ exception handling and unwind mechanisms.
+- [ ] Adopt clear scheduling and synchronization strategies for thread creation, wait objects, message queues, and atomic semantics. Do not replace CreateThread with a simple function call.
+- [ ] Specify host access to guest shared memory with atomic semantics to prevent data races and undefined behavior from non-atomic read/write by multiple host C++ threads on the same memory. Validate the actual required x86 memory ordering.
+- [x] Implement necessary interfaces for files, paths, timers, windows/messages, and the registry along the real startup path, preserving error and cancellation semantics.
+- [x] Add actual dependencies such as `ijl15/mss32/nmcogame` to the module handling table. Unknown features must not be uniformly stubbed as successful.
+- [ ] If using the Windows original DLL scaffold, maintain a separate build target and record exit strategies for each module. 32-bit DLLs cannot be directly loaded into 64-bit host processes. [S10]
 
-交付：`runtime/`、`reports/api-coverage.json`、`reports/module-exit-matrix.csv`、启动链里程碑日志。
+__Deliverables__  `runtime/`, `reports/api-coverage.json`, `reports/module-exit-matrix.csv`, startup chain milestone logs.
 
-验收：重编译代码沿真实初始化链推进到约定资源入口；所经过的 API 都有实现或明确受控替代；未解释的异常、死锁、未知回调和假成功 stub 为零。
+Verification: Recompile code to advance along the real initialization chain to the specified resource entry point. Every API traversed has an implementation or a clearly controlled alternative. Zero unexplained exceptions, deadlocks, unknown callbacks, and false-success stubs.
 
-开启 Emscripten 的 C++ exceptions 并不会自动实现原 Windows 二进制的 SEH、对象析构和线程上下文语义；这些行为必须按实际程序验证。[S7][S9]
+Enabling C++ exceptions in Emscripten does not automatically replicate the original Windows binary's SEH, object destruction, or thread context semantics. These behaviors must be validated against the actual program. [S7][S9]
 
-## 6. S4—S9：真实游戏流程、浏览器与发布
+## 6. S4–S9 gameplay, browser integration and release
 
-### S4：资源、绘图、输入和音频的完整路径
+### S4 — Complete resource, rendering, input and audio paths
 
-任务：
+Tasks
 
-- [x] 将镜像内游戏目录按原相对路径映射到虚拟文件系统。用 `Map.wz` 的跨块 seek、`Sound.wz` 片段读取和缺失文件用例核对 Win32 大小写、路径及错误语义。[文件对照](../reports/s4-wz-file-abi.json)
-- [x] 对实际资源 DLL 决定“静态翻译”或“可验证的接口替代”。优先保留原有资源使用、动画和分层逻辑，不一开始就把整个渲染引擎改写成新客户端。[模块处置](../reports/s4-module-exit-matrix.csv)
-- [ ] 若自行实现 WZ 读取，按实际输入验证节点、链接、字符串、图片、解压、声音和缓存行为；对固定样本记录解析值与解码结果。
-- [x] 保留登录流程使用的对象/COM ABI，覆盖 vtable、QueryInterface、引用计数、HRESULT、VARIANT/BSTR 与回调。[模块处置](../reports/s4-module-exit-matrix.csv)
-- [x] 从站点现有 D3D8 → D9WG 转换和 v64 的 WebGPU executor 选取已测的绘制命令。用静态版适配器提供命令、资源字节、回读与完成通知，在同一帧样本上验证与 XP 代理输出一致。[像素对照](../reports/s4-d3d8-fixture.json) · [D3D8 协议](../../retro-gaming-site/glbridge/d3d8proxy/d3d8_protocol.h) · [WebGPU executor](../../v86/src/browser/glbridge/d3d9-webgpu/d3d9_executor.js)
-- [x] 实现实际使用的 D3D 接口与必要 GDI 路径，验证透明边缘、绘制顺序、裁剪、字体、纹理 pitch、更新与销毁。[登录画面验收](../reports/s4-native-startup.json) · [像素对照](../reports/s4-d3d8-fixture.json)
-- [x] 输入经兼容层进入原游戏消息路径。验证鼠标按下与抬起、文本、Tab、失焦和恢复焦点。[登录交互](../reports/s4-native-startup.json)
-- [x] 依据真实音频链实现后端。原版 Sound_DX8 已播放 `Sound.wz` 中的 PCM，原版 MSS32 已通过 AIL 播放回归。[启动音频](../reports/s4-native-startup.json) · [MSS32 PCM 对照](../reports/s4-miles-audio.json)
-- [x] 在 Chromium 中以真实鼠标事件激活 Wasm 音频，核对原版 BGM、循环、并发音效、音量和场景换轨。[浏览器音频组件](../reports/s4-browser-audio.json)
-- [x] 关闭 Native 登录窗口后，原版处理退出消息、释放资源并调用 `ExitProcess(0)`，宿主完成媒体清理并返回 0。[Native 退出](../reports/s4-native-shutdown.json)
-- [x] 恢复与锁定 XP 参考一致的 Wizet 片头。[片头对照](../reports/s4-intro-comparison.json)
+- [x] Map the game directory within the image to the virtual file system using original relative paths. Utilize `Map.wz` cross-block seek, `Sound.wz` segment reading, and missing file case validation to verify Win32 case, path, and error semantics. [File comparison](../reports/s4-wz-file-abi.json)
+- [x] Decide for actual resource DLLs whether to use "static translation" or "verifiable interface substitution". Prioritize retaining existing resource usage, animation, and layering logic. Do not immediately rewrite the entire rendering engine for the new client. [Module Handling](../reports/s4-module-exit-matrix.csv)
+- [ ] If implementing WZ parsing in-house, validate input nodes, links, strings, images, decompression, audio, and caching behavior against actual inputs. Record and compare parsed values and decoded results for fixed test samples.
+- [x] Retain the guest login flow object/COM ABI, overriding vtable, QueryInterface, reference counting, HRESULT, VARIANT/BSTR, and callback mechanisms. [Module disposal](../reports/s4-module-exit-matrix.csv)
+- [x] Select verified draw commands from the existing D3D8 → D9WG conversion and v64 WebGPU executor. Use a static adapter to provide commands, resource bytes, readback, and completion notifications. Validate against XP proxy output on the same frame sample. [Pixel comparison](../reports/s4-d3d8-fixture.json) · [D3D8 protocol](../../retro-gaming-site/glbridge/d3d8proxy/d3d8_protocol.h) · [WebGPU executor](../../v86/src/browser/glbridge/d3d9-webgpu/d3d9_executor.js)
+- [x] Implement the actual-used D3D interface and required GDI paths, validate transparent edges, draw ordering, clipping, font rendering, texture pitch, update, and destruction. [Login screen acceptance](../reports/s4-native-startup.json) · [Pixel comparison](../reports/s4-d3d8-fixture.json)
+- [x] Input passes through the compatibility layer into the original game message flow. Validate mouse press and release, text input, Tab, blur, and focus restoration. [Login interaction](../reports/s4-native-startup.json)
+- [x] Implement the backend using the actual audio pipeline. The original Sound_DX8 played PCM from `Sound.wz` and the original MSS32 passed the AIL playback regression tests. [Startup audio](../reports/s4-native-startup.json) · [MSS32 PCM comparison](../reports/s4-miles-audio.json)
+- [x] Activate Wasm audio with real mouse events in Chromium. Verify original BGM, looping, concurrent sound effects, volume, and scene track switching. [Browser audio component](../reports/s4-browser-audio.json)
+- [x] After closing the Native login window, the original version handles exit messages, releases resources, and calls `ExitProcess(0)`. The host performs media cleanup and returns 0. [Native exit](../reports/s4-native-shutdown.json)
+- [x] Restore and lock the Wizet intro consistent with the XP reference. [Intro comparison](../reports/s4-intro-comparison.json)
 
-交付：`backends/graphics/`、`backends/audio/`、`backends/input/`、`runtime/resources/`、资源/命令流 fixtures、图像与音频回归报告。
+__Deliverables__  `backends/graphics/`, `backends/audio/`, `backends/input/`, `runtime/resources/`, resource/command stream fixtures, graphics and audio regression reports.
 
-验收：登录界面由重编译原客户端的控制流产生；文字、控件、角色/背景动画按基线显示；真实输入可操作；真实音频可播放；资源模块处置表明确记录仍存在的支架依赖。
+__Acceptance__  The login interface is generated from the control flow of the recompiled original client. Text, controls, character/background animations are displayed according to baseline. Real user input is operable. Real audio can be played. The resource module handling table explicitly documents remaining stub dependencies.
 
-**不可替代的检查：** 一张预绘制截图、一段单独写的 sprite 演示或静音模式不能代替本阶段验收。与现有 proxy 输出相同还不足以证明原生 D3D 保真，需要少量独立参考。
+**Non-replaceable verification:** A pre-rendered screenshot, a standalone sprite demo, or silent-mode playback does not suffice for this phase acceptance. Matching existing proxy output is insufficient to validate native D3D fidelity and requires a small set of independent references.
 
-### S5：原生构建连接 Cosmic，完成第一条可玩流程
+### S5 — Connect the native build to Cosmic and complete a playable sequence
 
-任务：
+Tasks
 
-- [x] 建立 `NativeTcpBackend`。锁定客户端在 Native 构建中连接 VPS 的登录端口，原版代码执行协议、加解密和封包。[联机证据](../reports/native-playable.json)
-- [x] 实现 Winsock 错误、部分收发、would-block、事件/窗口通知、断开与重连，并通过本地 TCP 对照。[回环结果](../reports/native-playable.json)
-- [x] 对照 S0 的原版会话，检验登录握手和选角后新建的频道连接。原版连接 `8484`、跟随通告切换至 `7575`，并进入地图。[频道和地图证据](../reports/native-playable.json)
-- [x] 使用普通角色 `PlayerOne`，记录初始等级、能力值和装备，以及实测地图、怪物和 NPC 对话。[场景与证据](../reports/native-playable.json)
-- [x] 完成登录、选角、进图、行走、跳跃和爬梯。使用现有普通角色 `PlayerOne`。[地图与操作证据](../reports/native-playable.json)
-- [x] 实测 NPC 对话、背包、装备与卸装、聊天、攻击、受伤、拾取和相邻地图切换。[场景证据](../reports/native-playable.json)
-- [x] 退出并重新登录，核对 Dangerous Forest、经验值、金币和材料栏，复测原版 `ExitProcess(0)` 与宿主清理。[重登记录](../reports/native-playable.json)
-- [x] 完成逐场景的未知目标、解释与 JIT、原版 DLL 调用、未实现 stub 和人工行为补丁计数汇总。两轮共记录 17 个场景区间，保留联机、退出和重登证据。[运行记录](../reports/native-playable.json)
+- [x] Create a `NativeTcpBackend`. Lock the client to the login port in a Native build connecting to a VPS. The original code handles the protocol, encryption/decryption, and packet formatting. [Online evidence](../reports/native-playable.json)
+- [x] Implement Winsock errors, partial send/receive, would-block, event/window notifications, disconnection and reconnection, and validate against local TCP for comparison. [loopback results](../reports/native-playable.json)
+- [x] Compare the login handshake and the new channel connection after character selection with the original S0 session. The original client connected to `8484`, switched to the advertised port `7575` and entered the map. [Channel and map evidence](../reports/native-playable.json)
+- [x] Using a regular character `PlayerOne`, record initial level, stats, and gear, as well as observed map, monster, and NPC dialogue. [Scene and Evidence](../reports/native-playable.json)
+- [x] Complete login, character selection, map entry, walking, jumping, and climbing. Use the existing standard character `PlayerOne`. [Map and operation evidence](../reports/native-playable.json)
+- [x] Real-world testing of NPC dialogue, inventory, equipment and unequipping, chat, attack, take damage, pick-up, and adjacent map transitions. [scene evidence](../reports/native-playable.json)
+- [x] Logout and re-login, verify Dangerous Forest, experience, gold, and material inventory, retest original `ExitProcess(0)` and host cleanup. [relogin record](../reports/native-playable.json)
+- [x] Complete per-scene unknown objectives, explanations, JIT, original DLL calls, unimplemented stubs, and manual behavior patch counts. 17 scene transitions recorded across two rounds, preserving online, exit, and re-login evidence. [run log](../reports/native-playable.json)
 
-交付：`backends/network/`、`tests/scenarios/playable-slice.yaml`、`reports/native-playable.json`、服务端/数据库验证记录。
+__Deliverables__  `backends/network/`, `tests/scenarios/playable-slice.yaml`, `reports/native-playable.json`, server/database validation logs.
 
-验收：从冷启动到重登的流程可重复完成，游戏逻辑与服务端产生真实交互。开发阶段若有明确计数的执行回退，只能标记为开发构建，不能宣布 pure AOT。
+Verification: The flow from cold start to re-login can be repeatedly completed, with genuine interaction between game logic and the server. During development, if execution rollback is explicitly counted, it may only be marked as a development build and cannot be declared pure AOT.
 
-注意：参考账号不要默认使用 GM。Cosmic 文档说明 GM 隐藏状态可能改变单人在图时的怪物表现，会干扰差分测试。[S3]
+Note: Do not default to using GM for reference accounts. Cosmic documentation indicates that GM's hidden state may alter monster behavior during solo map play, interfering with differential testing. [S3]
 
-### S6：扩大功能矩阵并建立稳定回归
+### S6 — Expand feature coverage and establish reliable regression tests
 
-任务：
+Tasks
 
-- [x] 补齐所有已验证的缺失编译入口，包括 `mss32.dll` 的 23 个音频候选和 4 处有界跳转表的 38 个分支。核对全局分发表、DLL 索引、返回地址和历史停止记录。[入口验收记录](../reports/s6-entry-coverage.md)
-- [x] 自动分析虚函数表候选、跳转表和回调函数，区分指针线索、已验证分支与运行时证据。
-- [x] 每次 Native 媒体客户端链接后自动执行入口审计。索引不一致、已验证入口缺失、历史停止目标未覆盖或返回地址缺失均使构建失败。
-- [x] 通过 Native 启动器捕获运行时新入口，自动记录、验证并补编译，复审通过后加入[永久编译清单](../runtime/v083/media-seeds.json)。失败保留现场，禁止跳过原指令或自动重发操作。
+- [x] Complete all verified missing compilation entry points, including 23 audio candidates for `mss32.dll` and 38 branches across 4 bounded jump tables. Verify global dispatch table, DLL index, return addresses, and historical stop records. [Entry Acceptance Record](../reports/s6-entry-coverage.md)
+- [x] Automatically analyze candidate virtual function tables, jump tables, and callback functions, distinguishing pointer traces, validated branches, and runtime evidence.
+- [x] Audit entry points automatically after each link of the native media client. Fail the build on inconsistent indexes, missing verified entry points, uncovered targets from previous stops or missing return addresses.
+- [x] Use the native launcher to capture new runtime entry points, automatically record, verify and compile them, then add them to the [permanent compilation list](../runtime/v083/media-seeds.json) once they pass review. Preserve the failure state. Never skip original instructions or automatically retry player actions.
 
-- [ ] Native 选角到进图 ≤ 3 秒，冷启动到登录界面耗时不增加。开场动画渐进加载技能和任务表，后续启动复用[结构化 WZ 属性缓存](../tools/README.md#s6-结构化-wz-缓存)。按[同构建开关对照](../tools/README.md#s6-进图耗时)核对登录画面和首个地图帧。
+- [ ] On native builds, reach the map within 3 seconds of character selection without increasing cold start time to the login screen. Load skill and quest tables progressively during the opening animation. Reuse the [structured WZ property cache](../tools/README.md#s6-structured-wz-cache) on subsequent launches. Compare the login screen and first map frame with the [feature enabled and disabled on the same build](../tools/README.md#s6-map-entry-timing).
 
-- [x] 按玩法、UI、资源、系统行为登记首版回归范围和覆盖状态。[支持矩阵](../docs/support-matrix.md)
-- [x] （用户手测）增加代表性的技能类型、怪物动作、地图机关、不同 UI、NPC/任务流程和物品操作。
-- [x] （用户手测）从锁定 `UI.wz` 和游戏入口盘点 v083 界面。逐项验证商城、Trade、Menu、ShortCut、键位与快捷栏设置，以及账号、社交、交易、任务、活动和系统界面。区分客户端表现与服务器配置导致的入口受限。
-- [x] （用户手测）使用专用 GM 测试角色，逐转验证下表 13 条职业路线的技能。按技能记录结果和证据。
-- [x] 用现网 Scania CH.1 和 CH.2 验证换频道与返回，核对旧连接关闭和回到 Terrace Hall。[联机与场景记录](../reports/scenario-results.json)
-- [x] 测试错误密码、连接拒绝/中断、资源缺失、版本不匹配与退出过程。服务器重启用例在隔离的同版本测试实例中执行。[异常路径记录](../reports/scenario-results.json)
-- [ ] 对时间、随机输入、网络和线程调度做记录或明确的规范化；比较同步边界与可观察结果。
-- [ ] 逐项核对坐标/状态变化、服务端结果、资源输出、画面与音频；浮点/像素差异采用有理由的阈值，不通过不断放宽阈值消除失败。
-- [x] S6 稳定性基线已通过两轮 60 分钟重复玩法和切图回放。每轮核对 120 个地图采样帧及 RSS、纹理、音频对象和 socket。[稳定性记录](../reports/scenario-results.json)
-- [ ] 最新 Native 构建的 60 分钟回放待核实。最近一次完整通过的构建为 `7f361de111d4`，后续构建 `20b5af714da2` 仅采集 87/120 帧。
+- [x] Record initial regression scope and coverage by gameplay, UI, assets and system behavior. [Support matrix](../docs/support-matrix.md)
+- [x] (Manually tested by the user) Cover representative skill types, monster animations, map mechanisms, UI screens, NPC interactions, quest flows and item operations.
+- [x] (Manually tested by the user) Inventory the v083 screens using the pinned `UI.wz` and in-game entry points. Check Cash Shop, Trade, Menu, ShortCut, key bindings, quick slots and the account, social, trading, quest, event and system screens. Distinguish client behavior from access restrictions imposed by server configuration.
+- [x] (Manually tested by the user) Use a dedicated GM test character to verify skills at each advancement along the 13 job paths below. Record results and evidence for each skill.
+- [x] Validate channel switch and return using live Scania CH.1 and CH.2, verify old connection closure and return to Terrace Hall. [Online and Scene Recording](../reports/scenario-results.json)
+- [x] Test incorrect passwords, refused and interrupted connections, missing assets, version mismatches and shutdown. Run server restart cases on an isolated instance of the same version. [Failure scenarios](../reports/scenario-results.json)
+- [ ] Log or explicitly normalize timing, random input, network, and thread scheduling. Compare synchronization boundaries with observable outcomes.
+- [ ] Verify coordinate/state changes, server results, resource outputs, visual, and audio output. Use justified threshold values for floating-point/pixel discrepancies, and do not pass failures by continuously relaxing thresholds.
+- [x] S6 stability baseline passed two rounds of 60-minute repeated gameplay and map transition replay. Each round verified 120 map sample frames along with RSS, texture, audio objects, and socket data. [stability record](../reports/scenario-results.json)
+- [ ] Latest Native build 60-minute replay pending verification. The most recent fully passed build is `7f361de111d4`. The subsequent build `20b5af714da2` captured only 87/120 frames.
 
-#### GM 职业技能回归
+#### Job skill regression tests with a GM character
 
-以锁定的 `MapleStory.exe` 和 WZ 为准，在相同 Cosmic 部署、地图和目标上对照 XP 原版与 Native 构建。先确认专用 GM 测试角色的命令权限。每条路线从一转依次切换到四转，一转共用的技能集可在相同装备和条件下复用结果。骑士团等职业另列覆盖。[Cosmic 职业定义](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/Job.java#L21-L56)
+Use the pinned `MapleStory.exe` and WZ files. Compare the original XP client with the native build on the same Cosmic deployment, map and target. First confirm command permissions on the dedicated GM test character. Follow each job path from first to fourth advancement in order. Reuse results for shared first-job skills only under the same equipment and conditions. Track Cygnus Knights and other jobs separately. [Cosmic job definitions](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/Job.java#L21-L56)
 
-| 路线 | 一转 → 二转 → 三转 → 四转 | 预备装备与消耗品 |
+| Job path | First → second → third → fourth job | Equipment and consumables |
 |---|---|---|
-| 英雄 | `100` → `110` → `111` → `112` | 剑、斧 |
-| 圣骑士 | `100` → `120` → `121` → `122` | 剑、钝器，盾牌用于需持盾的用例 |
-| 黑骑士 | `100` → `130` → `131` → `132` | 枪、矛 |
-| 火毒魔导师 | `200` → `210` → `211` → `212` | 短杖或长杖 |
-| 冰雷魔导师 | `200` → `220` → `221` → `222` | 短杖或长杖 |
-| 主教 | `200` → `230` → `231` → `232` | 短杖或长杖 |
-| 神射手 | `300` → `310` → `311` → `312` | 弓、弓箭 |
-| 箭神 | `300` → `320` → `321` → `322` | 弩、弩箭 |
-| 隐士 | `400` → `410` → `411` → `412` | 拳套、飞镖，影分身所需材料 |
-| 侠盗 | `400` → `420` → `421` → `422` | 短刀、盾牌，用于金钱炸弹的金币 |
-| 冲锋队长 | `500` → `510` → `511` → `512` | 指虎 |
-| 船长 | `500` → `520` → `521` → `522` | 火枪、子弹 |
-| 战神 | `2100` → `2110` → `2111` → `2112` | 矛 |
+| Hero | `100` → `110` → `111` → `112` | Sword, axe |
+| Paladin | `100` → `120` → `121` → `122` | Sword, blunt weapon and a shield for shield tests |
+| Dark Knight | `100` → `130` → `131` → `132` | Spear, polearm |
+| Arch Mage (Fire/Poison) | `200` → `210` → `211` → `212` | Wand or staff |
+| Arch Mage (Ice/Lightning) | `200` → `220` → `221` → `222` | Wand or staff |
+| Bishop | `200` → `230` → `231` → `232` | Wand or staff |
+| Bowmaster | `300` → `310` → `311` → `312` | Bow and arrows |
+| Marksman | `300` → `320` → `321` → `322` | Crossbow and bolts |
+| Night Lord | `400` → `410` → `411` → `412` | Claw, throwing stars and Shadow Partner materials |
+| Shadower | `400` → `420` → `421` → `422` | Dagger, shield and mesos for Meso Explosion |
+| Buccaneer | `500` → `510` → `511` → `512` | Knuckle |
+| Corsair | `500` → `520` → `521` → `522` | Gun and bullets |
+| Aran | `2100` → `2110` → `2111` → `2112` | Polearm |
 
-1. **准备。** 从锁定 WZ 和部署中的数据核对武器、弹药与技能材料的物品 ID，提前用 `!item <物品ID> <数量>` 发放。每条路线开始时恢复干净的角色初始状态，确认技能、装备、增益、召唤物、冷却和连击计数。攻击用例保留 GM 角色 的 Hide 状态，主动索敌和受伤以普通角色验证。记录地图、怪物和技能所需的队友目标。[物品命令](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/ItemCommand.java)
-2. **快速验证。** 用 `!job <职业ID>` 切换自己的职业。以四转主教为例，依次执行 `!job 232`、`!maxstat`、`!maxskill`、`!heal`，检查技能页、施放、动画、音效和命中。上游的 `!maxskill` 会遍历所有职业的技能表，`!maxstat` 会设置 255 级和极高属性。这组结果用于快速发现异常。[转职命令](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/JobCommand.java#L33-L59) · [满技能命令](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/MaxSkillCommand.java#L38-L58) · [满属性命令](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/MaxStatCommand.java#L34-L48)
-3. **逐技能验收。** 固定等级、属性、武器和技能等级。可用 `!sp <点数>` 设置剩余技能点，再从技能页分配当前路线已到达各转的技能及必要前置。按职业 ID 和技能 ID 对照客户端与服务端数据，为每个技能记录至少一项可观察结果。主动技能检查画面、音效、命中或状态变化、消耗与冷却。被动技能比较触发前后；战神连击、冲锋队长蓄能和船长战舰等还需验证条件不满足时的表现。测量消耗结束后再用 `!heal` 恢复。[技能点命令](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/SpCommand.java) · [恢复命令](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/HealCommand.java)
+1. **Prepare.** Cross-verify weapon, ammunition, and skill material item IDs against locked WZ and deployed data. Pre-distribute items using `!item <item-id> <count>`. At the start of each route, restore guest character to a clean initial state, confirming skills, gear, buffs, summons, cooldowns, and combo counters. Retain GM character's Hide state for attack use cases. Use regular character for active target acquisition and damage validation. Log teammate targets required for maps, monsters, and skills. [item command](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/ItemCommand.java)
+2. **Quick validation.** Use `!job <job-id>` to switch your character's job. For example, with a four-tiered priest, execute `!job 232`, `!maxstat`, `!maxskill`, and `!heal` in sequence. Verify the skill page, casting, animation, sound effects, and hit detection. The upstream `!maxskill` iterates through all jobs' skill tables, while `!maxstat` sets level 255 and extreme stats. These results are used for rapid anomaly detection. [Job command](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/JobCommand.java#L33-L59) · [Max skill command](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/MaxSkillCommand.java#L38-L58) · [Max stat command](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/MaxStatCommand.java#L34-L48)
+3. **Per-skill verification.** Fix character level, attributes, weapon, and skill levels. Use `!sp <points>` to set remaining skill points, then allocate skills for each job transition reached in the current route, including required prerequisites. Cross-reference client and server data by job ID and skill ID to record at least one observable outcome per skill. For active skills, verify UI, audio, hit effects, status changes, consumption, and cooldown. For passive skills, compare trigger behavior before and after. For abilities like Divine Strike, Charge Captain's charge, and Captain's Ship, verify behavior when conditions are unmet. After consumption, use `!heal` to restore. [Skill point command](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/SpCommand.java) · [Heal command](https://github.com/P0nk/Cosmic/blob/master/src/main/java/client/command/commands/gm2/HealCommand.java)
 
-场景记录包含客户端构建、地图与目标、职业和技能 ID、技能等级、武器和弹药 ID、初始状态、输入、XP 与 Native 结果，以及运行时计数增量（未知目标、解释与 JIT、原版 DLL 调用、未实现 stub、人工行为补丁）。结果标记为通过、失败或受阻，附截图或日志。重跑 S5 普通角色用例，确认新增回归覆盖与既有联机玩法均可重复通过。
+Scene recordings include client builds, maps and targets, job and skill IDs, skill levels, weapon and ammo IDs, initial state, inputs, XP and Native results, and runtime counter increments (unknown target, interpretation and JIT, original DLL calls, unimplemented stubs, manual behavior patches). Results are marked as pass, fail, or blocked, with screenshots or logs provided. Retest S5 standard character use case to confirm new regression coverage and existing online gameplay can be reliably re-run and pass.
 
-界面场景记录入口、打开与退出、键鼠输入、操作结果和可见状态。商城覆盖目录、搜索、预览、库存和回图，Trade 分别验证底栏 MTS 和玩家间交易。Menu 与 ShortCut 逐一验证子入口，键位和快捷栏检查保存、取消、重登及按键生效。活动、转移和购买等依赖条件的界面在适用的测试环境验证。[界面场景清单](../tests/scenarios/s6-ui.json)
+For each UI scenario, record the entry point, opening and closing, keyboard and mouse input, outcome and visible state. Cover the Cash Shop catalog, search, preview, inventory and return to the map. Test bottom-bar MTS and player trades separately. Check every Menu and ShortCut entry. For key bindings and quick slots, check save, cancel, login persistence and actual key behavior. Test conditional interfaces such as events, transfers and purchases in an environment that supports them. [UI scenario list](../tests/scenarios/s6-ui.json)
 
-固定版本的 Cosmic 缺少 MTS 求购和拍卖的交易处理，记为服务端限制。求购、拍卖界面的打开与返回，以及定价搜索、上架、取消、购买和领取仍纳入 S6 验收。[Cosmic MTS 处理器](https://github.com/P0nk/Cosmic/blob/fec53bc7714dc0f1ae3f50b2986cdf2727e0912a/src/main/java/net/server/channel/handlers/MTSHandler.java#L194-L398)
+The fixed version of Cosmic lacks MTS bidding and auction transaction processing, noted as a server-side limitation. Opening and returning from bidding and auction interfaces, pricing search, listing, cancellation, purchase, and pickup remain within S6 acceptance criteria. [Cosmic MTS Processor](https://github.com/P0nk/Cosmic/blob/fec53bc7714dc0f1ae3f50b2986cdf2727e0912a/src/main/java/net/server/channel/handlers/MTSHandler.java#L194-L398)
 
-交付：`docs/support-matrix.md`、`tests/scenarios/`、`tests/corpus/replay/`、`reports/scenario-results.json`、失败案例与最小复现。
+__Deliverables__  `docs/support-matrix.md`, `tests/scenarios/`, `tests/corpus/replay/`, `reports/scenario-results.json`, failure cases and minimal reproduction.
 
-验收：冻结的首版功能范围和错误路径全部通过；新增覆盖不破坏旧场景；未支持内容明确可见；每次失败可追溯到输入、工具链、代码和运行时版本。
+__Acceptance__  All features and error paths in the frozen initial version have passed. New coverage does not break existing scenes. Unsupported content is explicitly visible. Each failure can be traced to input, toolchain, code, and runtime versions.
 
-入口验收以当次构建的审计和回归日志为准。基线扫描发现 30,813 处间接调用或跳转，部分目标取决于运行时数据。静态检查无法证明目标全部覆盖，后续每次回归都要复查新增停止记录。[检查与修复命令](../tools/README.md#s6-编译入口审计与修复)
+Entry acceptance is governed by audit and regression logs from the current build. Baseline scanning identified 30,813 indirect calls or jumps, some of which depend on runtime data. Static analysis cannot prove full target coverage. Every subsequent regression must reverify newly added stop records. [inspection and repair command](../tools/README.md#s6-entry-point-audit-and-repair)
 
-### S7：完整浏览器 Wasm 集成（已完成）
+### S7 — Full browser Wasm integration (complete)
 
-2026-12-12 按项目负责人确认完成 S7 验收。下列后续工作独立跟踪，不阻塞本阶段收尾。
+2026-12-12 Completion of S7 acceptance confirmed by project lead. Following tasks are independently tracked and do not block current phase closure.
 
-此阶段的地址/线程/异步设计已在 S1 小规模验证，这里扩大到完整客户端流程。[构建与运行](../platforms/wasm/README.md) · [浏览器验收记录](../reports/browser-matrix.json)
+Address/thread/asynchronous design from this phase has been validated on a small scale in S1 and is now extended to the full client workflow. [Build and Run](../platforms/wasm/README.md) · [Browser Acceptance Records](../reports/browser-matrix.json)
 
-任务：
+Tasks
 
-- [x] 使用相同生成 C++ 与 portable runtime 构建 Wasm，禁止混入原版 x86 DLL、宿主专属指针或 XP 驱动路径。
-- [x] 按 S1 的决定实现工作线程/显式调度器，以及需要的 Asyncify、JSPI 或其他受控暂停方案；不能用阻塞浏览器 UI 线程维持游戏同步调用。[S7][S8]
-- [x] 如果使用 Emscripten pthreads，验证部署的共享内存与跨源隔离条件；记录浏览器和功能要求。
-- [x] 接入 WebGPU 命令缓冲，批量提交绘图操作；明确纹理/缓冲所有权、内存增长后视图更新、GPU 完成前数据有效期与资源回读。[批量提交与回读](../platforms/wasm/README.md) 符合条件的 RGB565 精灵由 WebGPU 分块光栅化，其余绘制保留 CPU 路径。
-- [x] 建立本地文件导入、OPFS/适用存储、WZ 随机读取与有上限的缓存；避免把所有 WZ 同时复制进 JS ArrayBuffer、MEMFS、Wasm 堆和 GPU。
-- [x] 以镜像提取的文件建立资源索引。若用 HTTP 分块分发，记录文件偏移、分块大小、长度与哈希，测试边界读取、取消、缺块重试及缓存失效。若复用站点的压缩分块盘，先验证 FAT 文件偏移到磁盘块的映射和逐块解压结果。
-- [x] 实现 `WebSocketBackend` 并接入 WSS → TCP 网关。先复核 S1 的握手用例，将目标限制在已登记的 VPS 登录与频道服务。按有序字节流处理拆包/合包、背压、关闭和重连，在浏览器验证登录、进图与换频道。[S11]
-- [x] 在真实浏览器测试冷缓存、热缓存、后台/前台切换、重新打开页面、网络失败、音频用户激活与焦点恢复。
-- [x] 支持自定义 WZ 导入、持久化属性缓存、分片建立索引与宠物模板按需初始化。完整诊断仍校验参考文件。[分轮加载记录](../reports/browser-loading.json)
-- [x] 回归频道选择窗口覆盖 NPC 时的双击，确认频道往返没有误触并能主动开启对话。[复现和结果](../reports/browser-stress.json)
+- [x] Build Wasm using the same C++ and portable runtime, without incorporating the original x86 DLL, host-specific pointers, or XP driver paths.
+- [x] Implement work threads/explicit scheduler as per S1 decision, along with required Asyncify, JSPI, or other controlled pause mechanisms. Do not use blocking browser UI thread to maintain game sync calls. [S7][S8]
+- [x] If using Emscripten pthreads, verify the deployment of shared memory under cross-origin isolation conditions. Log browser and feature requirements.
+- [x] Integrate WebGPU command buffers to batch-submit rendering operations. Clearly define texture/buffer ownership, memory growth post-view updates, data validity period before GPU completion, and resource readback. [Batch submission and readback](../platforms/wasm/README.md) RGB565 sprites meeting criteria are segmented rasterized by WebGPU. All other rendering operations remain on the CPU path.
+- [x] Implement local file import, OPFS/compatible storage, WZ random read with bounded caching. Avoid copying all WZ files into JS ArrayBuffer, MEMFS, Wasm heap, or GPU.
+- [x] Build a resource index from mirrored file extracts. If using HTTP chunked distribution, record file offsets, chunk size, length, and hash. Test boundary reads, cancellation, missing chunk retries, and cache invalidation. If reusing the site's compressed chunked disk, first validate FAT file offset to disk block mapping and per-block decompression results.
+- [x] Implement `WebSocketBackend` and integrate with WSS → TCP gateway. First validate S1 handshake use case, limiting the scope to registered VPS logins and channel services. Process data as an ordered byte stream, handling packet splitting/merging, backpressure, connection closure, and reconnection. Support browser-side authentication, map entry, and channel switching. [S11]
+- [x] Perform real-browser testing for cold cache, warm cache, background/foreground switching, page reload, network failure, audio user activation, and focus restoration.
+- [x] Supports custom WZ import, persistent attribute caching, sharded index construction, and on-demand pet template initialization. Full diagnostics still reference the reference document. [Round-by-round loading log](../reports/browser-loading.json)
+- [x] Retest double-clicking when the channel selection window covers an NPC. Verify that switching channels and back does not trigger a dialog and that the player can still open one deliberately. [Reproduction and results](../reports/browser-stress.json)
 
-Chrome 158 / macOS arm64 已分轮完成普通角色 S5 玩法与重登，最后一轮完成传送往返、拾取、重登、换频道往返与正常退出。上一构建 Robin 附近约 71–73 FPS。双首领压力测试构建（frame_build）登录页采样 247.30 FPS，玩具城召唤前约 133–143 FPS。频道 2 中 Zakum 与 Horntail 同屏连续采样 12 个约 10 秒的窗口，含移动及击退。平均页面提交帧率从此前的 88.28 提升至 123.65 FPS，范围 119.08–129.73 FPS，10 个窗口达到 120 FPS。14,845 个帧间隔中有 336 个超过 16.67 ms，4,672 个超过 8.33 ms。各窗口 P95 为 13.49–15.57 ms，最长一帧 82.41 ms。平均达到 120 FPS，逐帧预算仍有超时。数据来自无头 Chrome，不代表显示器实际刷新率。首次加载、换频道、召唤及清场时段单列。
+Chrome 158 / macOS arm64 has completed round-robin testing for standard character S5 gameplay and re-login. The final round included teleportation round-trip, pickup, re-login, channel switching round-trip, and normal logout. The prior build near Robin achieved approximately 71–73 FPS. The dual-boss stress test build (frame_build) recorded 247.30 FPS on the login page, dropping to approximately 133–143 FPS prior to the Ludibrium summon. In channel 2, 12 consecutive 10-second windows of Zakum and Horntail co-screened gameplay including movement and knockback were sampled. Average page submission frame rate increased from 88.28 to 123.65 FPS, ranging from 119.08–129.73 FPS, with 10 windows reaching 120 FPS. Out of 14,845 frame intervals, 336 exceeded 16.67 ms, and 4,672 exceeded 8.33 ms. Per-window P95 values ranged from 13.49–15.57 ms, with a maximum frame duration of 82.41 ms. Average performance reached 120 FPS, though per-frame budget overruns remain. Data collected from headless Chrome and does not represent actual monitor refresh rate. First load, channel switch, summon, and clear phases were individually logged.
 
-交付：`platforms/wasm/`、`web/`、浏览器资源与网络后端、部署 header 说明、`reports/browser-matrix.json`。
+__Deliverables__  `platforms/wasm/`, `web/`, browser resources and network backend, deployment header documentation, `reports/browser-matrix.json`.
 
-验收：至少一个固定桌面浏览器/设备组合完成 S5 的完整流程；其他浏览器逐项报告。原版 x86 DLL 调用为零，没有通过另起 XP 客户端模拟器“帮助完成”游戏逻辑。
+__Acceptance__  At least one fixed desktop browser/device combination must complete the full S5 flow. All other browsers to report individually. Zero original x86 DLL calls were observed. The game logic could not be simulated via an external XP client emulator to "help complete" the process.
 
-登录服务器迁移地址要通过端点配置和 backend 正确解析，不为通过测试而在传输层任意改写客户端游戏协议。
+The login server migration address must be resolved via endpoint configuration and backend routing. It must not arbitrarily rewrite the client game protocol at the transport layer for untested scenarios.
 
-#### S7 后续优化与待核实事项（暂缓）
+#### S7 follow-up optimizations and open questions (deferred)
 
-[第五轮加载实测](../reports/browser-loading.json)使用同一浏览器配置和来源。两次热启动从打开页面到动画淡入首帧平均 11.88 秒，到可辨认的 Nexon 图案平均 13.36 秒。双击角色到玩具城首帧分别为 13.96 秒和 15.00 秒，平均 14.48 秒。技能、怪物图鉴和任务同步初始化合计约 8 秒。
+[ Fifth-round load test ](../reports/browser-loading.json) conducted using identical browser configuration and origin. Two warm starts from page open to animation fade-in first frame averaged 11.88 seconds, to recognizable Nexon pattern averaged 13.36 seconds. Double-clicking character to Ludibrium first frame times were 13.96 seconds and 15.00 seconds, averaging 14.48 seconds. Skill, monster encyclopedia, and quest sync initialization collectively took approximately 8 seconds.
 
-- [ ] 争取将打开页面到 Nexon 动画首帧、双击角色到首次地图帧分别缩短到 10 秒以内。单独记录淡入和图案可辨认的时间，分开比较冷启动与热启动，复测同一角色、频道和地图。
-- [ ] 在 Nexon 动画、登录和选择频道期间，利用帧间空闲时间分批初始化技能、怪物图鉴和任务。先测量各步骤耗时与依赖，再拆为可暂停、可继续的小批次。优先处理输入和绘制，首次访问时补齐未完成的工作，避免重复初始化。
-- [ ] 对比预加载开关下的鼠标响应、帧间隔 P95、最长帧和进图耗时，验证快速登录、切换频道、退出重登及任务和技能界面。确认没有把进图等待转移到动画首帧或登录操作。
-- [ ] 对 Native 和 WSS 路径分别记录服务端看到的来源、下发的频道地址/端口、映射后的目标及结果，验证实际部署的 HOST/LANHOST/LOCALHOST 选择。网关地址和映射规则随环境配置。Native 与浏览器的连接目标已核对，服务端来源与配置选择缺少服务器侧证据。
-- [ ] 全场景以 120 FPS 为目标，至少稳定达到 60 FPS。分别记录登录、普通地图、玩具城主城和双首领同屏的帧间隔分布及切换尖峰，核对 8.33 ms 与 16.67 ms 两档预算。[压力测试](../reports/browser-stress.json)
+- [ ] Aim to reduce the time from page load to Nexon animation first frame, and from double-clicking a character to the first map frame, both below 10 seconds. Record and separately analyze fade-in and character recognizability times. Compare cold start versus warm start performance. Retest with the same character, channel, and map.
+- [ ] During Nexon animation, login, and channel selection, leverage inter-frame idle time to batch-initialize skills, monster reference guides, and quests. Measure step durations and dependencies, then decompose into small, pausable, and resume-capable batches. Prioritize input and rendering. On first visit, complete pending work to avoid redundant initialization.
+- [ ] Compare mouse response, P95 frame interval, maximum frame time, and map entry duration under pre-load toggle scenarios to validate fast login, channel switching, logout-and-relogin, and quest/skill interface performance. Confirm that map entry wait time is not shifted to the first animation frame or login operation.
+- [ ] Log service-side origin, dispatched channel address/port, mapped destination, and result for both Native and WSS paths. Validate actual deployed HOST/LANHOST/LOCALHOST selection. Gateway address and mapping rules are environment-dependent. Native-to-browser connection target has been verified. service-side origin and configuration selection lack server-side evidence.
+- [ ] Target 120 FPS in all scenarios and sustain at least 60 FPS. Record frame interval distributions and transition spikes separately at login, on a regular map, in central Ludibrium and with both bosses on screen. Check both the 8.33 ms and 16.67 ms budgets. [Stress test](../reports/browser-stress.json)
 
-### S8：静态执行闭包、性能与发布门槛
+### S8 — Static execution closure, performance and release criteria
 
-S7 已跑通浏览器流程。S8 要在关闭开发回退后证明指定场景可运行，测清启动和进图的耗时，并确定交给 S9 的构建方案。先建立可重复的基线，再逐项对照优化，最后用候选构建复跑完整场景。站点接入、R2 布局和正式部署留给 S9。
+S7 has successfully passed the browser workflow. S8 must demonstrate that a specified scenario can run after disabling development rollback, measure startup and map entry latency, and determine the build strategy to be passed to S9. First, establish a repeatable baseline, then iteratively optimize against it, and finally replay the full scenario using a candidate build. Site integration, R2 layout, and production deployment are assigned to S9.
 
-#### 2026-12-13 本地验证进度
+#### Local verification progress on 2026-12-13
 
-- [x] 建立 strict-aot 独立构建、启动阶段计时、代码区检查与停机诊断。常规 S7 构建保留兼容输入模式。
-- [x] 生成 Wasm 分节与函数统计、Brotli 副本、分模块原型和本机初始化数据包，分别执行 Chrome 启动检查。
-- [x] 复现并修复离线错误对话框关闭后 Wasm 异常。异常恢复点跨翻译分片时保留原调用帧。
-- [x] 在隔离服分批执行 13 条职业路线、52 个阶段的按键输入，按技能区分服务端观察到请求、未观察到请求和需另外触发的用例。
-- [x] 修复音频通道耗尽时的异常分派并复用空闲通道。同一浏览器游戏进程连续跑完 52 个阶段，另测相邻传送、拾取、双首领与断服退出。
-- [x] 核对候选主模块导入和分派符号，检查链接器移除记录。ARM64 与 Wasm 的旋转、通道复用测试均通过 -O1、-O3、-Oz。
-- [x] 在同一候选构建完成冷启动三轮及同源热启动两轮，动画首帧中位数为 21.26 / 10.97 秒，进图为 14.18 / 10.39 秒。尚未达到 10 秒目标。
-- [x] 对连续回放的 113 个未匹配项执行[单技能复测](../reports/s8-probes.json)，88 项补回请求，其中 40 项记录到新增增益。带前置条件的组合复测另补回 4 项。
-- [ ] 核对各项实际效果。早期构建连续回放共 391 项，原始 162 项匹配请求。跨轮次匹配 254/275 个按键用例，21 项未匹配，另 116 项需要额外触发证据。保留复测前的失败记录，按构建哈希分别统计。以下完整验收条件仍按各自要求核对。
+- [x] Establish strict-AOT isolated builds, startup phase timing, code segment validation, and shutdown diagnostics. Retain conventional S7 builds with compatibility for input mode.
+- [x] Generate Wasm section and function statistics, Brotli copies, module-level prototypes, and native initialization data packages, and perform Chrome startup validation for each.
+- [x] Reproduce and fix Wasm anomalies after the offline error dialog is closed. Preserve the original call frame at the recovery point when crossing translation shards.
+- [x] Execute 13 job paths and 52 stages in batches within isolation suits, capturing keyboard inputs by skill. On the server side, observed requests, unobserved requests, and use cases requiring additional triggers were identified.
+- [x] Fixes abnormal dispatch when audio channels are exhausted and reuses idle channels. Successfully runs 52 consecutive stages within the same browser game process. Additional testing includes adjacent teleportation, item pickup, both bosses, and disconnection.
+- [x] Verify candidate main module import and dispatch symbol assignments. Inspect linker removal records. ARM64 and Wasm rotation, channel reuse tests pass with -O1, -O3, -Oz.
+- [x] After three cold starts and two warm starts on the same candidate build, the median frame time for animation loading is 21.26 / 10.97 seconds, and for map transition is 14.18 / 10.39 seconds. The 10-second target has not been achieved.
+- [x] Performed [single-skill retesting](../reports/s8-probes.json) on 113 unpaired replay cases, resulting in 88 request fixes, of which 40 recorded new buffs. Additional 4 fixes were submitted for conditional-combined retesting.
+- [ ] Verify actual behavior. The pinned build has 391 replay cases, with 162 original matching requests. Across rounds, 254/275 key press use cases matched, 21 failed to match, and 116 require additional triggering evidence. Retain pre-retest failure records, grouped by build hash. The following complete acceptance criteria are still verified according to individual requirements.
 
-详见[发布验收记录](../docs/release-criteria.md)、[逐场景执行记录](../reports/aot-coverage.json)、[模块和替代接口](../reports/module-closure.json)、[性能数据](../reports/performance.json)和[技能证据](../reports/s8-skills.json)。
+See [Release Acceptance Record](../docs/release-criteria.md), [Scene-by-Scene Execution Record](../reports/aot-coverage.json), [Module and Alternative Interfaces](../reports/module-closure.json), [Performance Data](../reports/performance.json), and [Skill Evidence](../reports/s8-skills.json).
 
-#### 新候选构建 cff1fb83800f
+#### New candidate build cff1fb83800f
 
-- [x] 从构建图排除 interp.cpp 与 thunks.cpp，核对链接符号、宿主导入列表、退出接口分项及总数。未取得计数的门槛保留待验。
-- [x] 完成本机参考输入锁定和同地图 v64 对照。XP 首图在 7.765 至 8.621 秒之间出现，浏览器对应轮次为 16.918 秒。
-- [x] 冷启动三轮、热启动两轮，动画中位数 22.35 / 10.58 秒，首图 15.04 / 10.56 秒。双首领三个窗口为 138.49、141.17、139.54 FPS，仍有 29 帧超过 16.67 毫秒。
-- [x] 按两份分派记录选择 3 个延迟区，实测动画预取、按需安装、进图和退出。用独立测试验证提前调用、失败重试与错版拒绝。
-- [x] 按新构建分三次完成 52 个阶段，205 项匹配、70 项未匹配、116 项需要另外触发。未沿用旧构建的单项补测结论。
-- [x] 在独立角色副本完成 70 项单独复测和 14 次前置条件补测。按技能编号修正同名技能装备，隔离后续职业技能替换。前两轮共 260/275 项匹配请求，15 项未匹配，116 项仍需独立触发。[补测记录](../reports/s8-release-probes.json)
-- [x] 在同一候选 Wasm 和独立测试服副本补测 15 项，275/275 个按键用例均收到同编号请求。另 116 项和技能实际效果继续待验。[补测条件及观测](../docs/release-criteria.md#当前候选的技能补测)
-- [x] 校验 Wasm 宿主函数签名、线程代理和浏览器脚本身份。host-offline 通过宿主检查，早期会话未追认。
-- [x] 进图后后台恢复，七次 GM 传送，停服后观察三次 10061，重启服务同源重开并重登。[恢复回放](../docs/release-criteria.md#t09-与-t11-服务恢复及重复切图)只覆盖重开场景。
-- [x] 完成 T10 缺文件、错版、损坏与自定义 WZ 覆盖缓存的 14 项 Chrome 检查，恢复后两阶段均命中 17 份参考 WZ。[资源恢复](../docs/release-criteria.md#t10-资源恢复)
-- [x] 双路径空缓存实测，原始 EXE 和初始化包均完成进图、双向换频道、重登与退出。对照结果见 performance.json 的 image_comparison。
-- [x] ARM64 与 Wasm 各五档优化级别通过十六组语义用例，共 160 次执行。343 个已观察接口均定位到源码注册候选和链接函数族，44 个有多个注册候选。
-- [x] 对照参考 PE32 映像和重定位，核对 2,974,682 处生成检查。在独立诊断构建上完成 15 个执行区的版本核对和 Wasm 写前检查，验证离线连接失败、登录、进图、双向换频道、物品悬停和后台恢复。[诊断记录](../docs/release-criteria.md#执行区版本与写入监测)
-- [x] 修复 Web 输入环形队列满时松键与失焦丢失。Chrome 独立画布通过连续 1,000 次移动、总位移和焦点事件验证。持续过载时会释放按键并丢弃积压操作。新版脚本已在游戏内复测连续移动、背包悬停、双向换频道、重登和后台恢复，未测量游戏内队列峰值。[记录与限制](../docs/release-criteria.md#新版输入在游戏内的复测)[复测脚本](../tools/s8/input-chrome.mjs)
-- [x] 解析 343 个已观察接口的退出时函数表绑定，覆盖 44 个多候选接口。修正 DirectSound 构建替换的归属。切图输入补齐 IsDBCSLeadByte 与 GetKeyState 的实际绑定。属性与文本操作补齐 CharNextA 和 CharPrevA。343 个接口都有分支测试，共涉及 319 个处理函数，旧版 AddDirtyRect 为失败对照。各组的输入、退出结果与构建身份见 module-closure.json 的 semantics，分组见 observed.contract_coverage。
-- [x] 盘点项目内 138 条直接注册与 51 个启动别名，对照退出绑定，分别列出 38 条和 21 条回放未命中项。补测 38 条直接注册对应的处理函数，使用模拟目标验证 51 个别名的注册过程。补充矩阵两端五档共 10 次通过。
-- [x] 在诊断构建采集 24 组被动技能属性面板对照和 5 组清除其他技能后的复测，核对 58 张截图和对应服务端状态。[面板对照](../docs/release-criteria.md#诊断版被动技能面板对照)不计入候选构建效果通过数。
-- [x] 核对诊断版 94 个 JS 标量写入点和 12 个间接写入入口，完成离线和本地在线回放。记录未命中的路径和线程范围。[写前检查](../docs/release-criteria.md#javascript-写入检查)
-- [x] 检查全部静态分派入口、返回点和 DLL 注册，独立重编译并复现已测 Wasm 哈希。保留光栅化对象的另一种输出，构建确定性待查。[对象与地址对照](../docs/release-criteria.md#静态地址与独立重编译)
-- [x] 完成音频、网络、WORKERFS、属性缓存和图形回读五项共享内存视图边界测试。模拟外部设备，未覆盖并发交错。
-- [x] 按独立诊断版链接记录和实际脚本身份核对六轮回放，记录解释器、解码、JIT 和原版 DLL 调用的结构证据。其余四项计数继续待验。
-- [x] 修复纹理 AddDirtyRect 占位实现，并将 13 次旧构建启动中已确认的 972,857 次占位调用列为失败。[纹理审计](../docs/release-criteria.md#纹理脏矩形与旧构建失败)
-- [x] 纹理修复版在隔离服完成 Chrome 进图、物品提示切换、频道 1→2→1 和正常退出。保留另两轮未完整通过的记录。[回放](../docs/release-criteria.md#修复版-chrome-回放)
-- [x] 修复 DirectSound 从写游标锁定时误用零偏移的问题，离线逐帧核对跨环写入、循环与单次播放、通知和停止。[声音记录](../docs/release-criteria.md#directsound-写游标)
-- [x] 合并修复版在 Chrome 上复测登录、首次进图、物品悬停、双向换频道及完整退出。12 个已报告音频窗口未记录削波或断流。[回放及限制](../docs/release-criteria.md#合并修复版-chrome-回放)
-- [x] 在同源冷、热两轮进图中核对 15 个执行区版本和退出接口签名。热读命中 17 份 WZ，执行 492 次属性缓存写入范围检查。两轮均命中旧纹理占位实现，严格验收仍失败。[同源对照](../docs/release-criteria.md#同源属性缓存与写入检查)
-- [x] 合并纹理和声音修复后，独立复现诊断版 1,024 个对象对应的链接与写入检查结果。同源两轮均正常退出，核对 15 个执行区、退出接口签名及 444 个显式占位处理函数。四项全量计数仍待验。[新版诊断](../docs/release-criteria.md#合并修复后的写入诊断)
-- [x] [DLL 恢复时保持执行区只读](../docs/release-criteria.md#dll-恢复时保持执行区只读)在独立写入诊断构建封存保护表，离线与联机核对 15 个初始执行区，13 个 DLL 联机挂载时仅恢复非执行字节。独立反汇编核对四类写入。
-- [x] [DirectSound 设备生命周期](../docs/release-criteria.md#directsound-设备生命周期)区分 COM 与直接创建路径，覆盖未初始化调用、重试和重复初始化。Chrome 进图及背包回放正常退出，已采样的 12 个音频窗口未报告削波或断流。
-- [x] [环境变量快照的分配与释放](../docs/release-criteria.md#环境变量快照的分配与释放)核对旧版 15 次空操作。新构建 Chrome 离线回放中，5 次获取与 5 次释放逐一匹配，退出时无未释放的公开快照。
-- [x] 对 444 个显式占位定义及另外 7 个回退点做入口计数。独立 Chrome 冷、热两轮进图均未命中，5 个纹理和声音对照计数与分派记录一致。记录快照和 NetBIOS 受限请求。[入口计数](../docs/release-criteria.md#处理函数入口计数)
-- [x] 用 Wasm 音频线程和网页音频处理器交叉读写共享缓冲区，核对指针回绕、欠载与恢复后的 67,584 帧双声道数据。[并发测试](../docs/release-criteria.md#音频共享缓冲区并发测试)
-- [x] 用 LLVM 独立核对处理函数诊断版 12,940,964 处 Wasm 写入的检查序列，并完成 2,592 组范围边界测试。[静态核对](../docs/release-criteria.md#独立核对-wasm-写入)
-- [x] [手动页面预取](../docs/release-criteria.md#手动页面的延迟模块预取)在本机 Chrome 空缓存验证正常加载、首次请求失败后重试、两次收到等长错误模块后拒绝。三轮均止于动画图案。
-- [x] [语法树核对](../docs/release-criteria.md#诊断脚本的语法树核对)处理函数诊断版 155 处 HEAP 引用，独立检查 94 处标量写入及 12 类批量或间接检查，核对 10 个视图的类型与来源，拒绝 13 项错误变体。
-- [x] [Canvas 对照](../docs/release-criteria.md#canvas-手工替代与翻译函数对照)在双平台五档逐项比较原翻译函数与优化路径，覆盖 65,536 组像素、63 组行操作和拒绝快捷路径的边界。
-- [x] 将已识别的 18 条手工替代与平台限制关联到场景和分支测试。补充注册、Canvas、兼容分支、异常、WZ、频道释放六组双平台五档共 60 次执行。[测试范围](../docs/release-criteria.md#手工替代的测试范围)
-- [x] 核对 99 个候选版技能补测窗口。18 个新增增益均匹配一级同编号请求和 HP/MP 净消耗，另核对 4121006 的飞镖消耗。未据此通过完整效果验收。
-- [x] [重新扫描 S8 转移位置](../docs/release-criteria.md#静态转移位置与运行记录)，对照 S6 的 29,089 个去重来源、100,644 个直接目标和 12 个历史停止目标。按场景列出关联启动的失败与缺测项。
-- [x] [处理函数诊断版连续玩法](../docs/release-criteria.md#处理函数诊断版连续玩法)记录独立测试服的物品提示、管理员对话、GM 切图、频道往返和退出重登，校验客户端端口、服务端频道与退出计数。未逐场景通过 T01–T08。
-- [x] 离线核对基线 EXE 和 17 个 WZ 与锁定清单，重算历史候选的三次冷启动、两次同源重开、双首领三窗和 XP 静止提交速率。[预算校验](../tools/s8/performance_gate.py)
-- [x] [修正 UTF-8 长度低估](../docs/release-criteria.md#utf-8-写入长度修正)，核对 1,313 组字符串和容量组合、无限容量及拒绝写入边界。新版 Chrome 离线预检与预期连接失败路径均通过，新版独立复测物品提示、NPC 对话、频道往返和重登。旧在线数据不计入新版。
-- [x] [延迟模块并发安装](../docs/release-criteria.md#延迟模块的首次调用和并发安装)使用实际门函数和延迟模块核对两个 Worker 各 542 个表项、等长错误版本拒绝及重试，另用合成子模块验证回调、共享内存和带标签异常。
-- [x] [选角时延迟模块尚未就绪](../docs/release-criteria.md#选角时延迟模块尚未就绪)实测首次调用等待 2.43 秒，进图 15.91 秒，正常退出。预取未完成时仍会阻塞游戏线程。
-- [x] [普通修复版三组冷启动和同源重开](../docs/release-criteria.md#合并修复版三组冷启动和同源重开)共六次进图并正常退出。首帧和进图中位数在首次导入时分别为 20.33、14.26 秒，重开时为 8.82、9.92 秒。仅一组重开同时低于 10 秒。
-- [x] [普通修复版玩法与焦点恢复](../docs/release-criteria.md#普通修复版的移动拾取和前台恢复)补测跳跃、爬梯、Maya 对话、两组双向传送门、受击与拾取，核对卡片存档和重登。修复后台返回后键盘焦点丢失，并在新版页面实测 I 和 Escape。
-- [x] [前台恢复版职业回放](../docs/release-criteria.md#前台恢复版职业回放)完成 52 个阶段，196 项匹配请求，换钝器后额外 3 项新增对应增益且各消耗 25 MP。其余按键用例见下项。
-- [x] [前台恢复版技能补测](../docs/release-criteria.md#前台恢复版的技能补测)新增 76 个独立窗口和 37 个条件窗口，累计 275/275 项匹配请求，20 项新增对应增益。116 个被动或条件用例与逐项完整效果仍待验。
-- [x] [修正后的 UTF-8 检查](../docs/release-criteria.md#修正后的-utf-8-检查与内存引用)核对实际脚本和 15 个错误变体。[链接映射](../docs/release-criteria.md#链接映射与重复函数)核对 135,987 个函数、305 组重复函数体及 48 个导出。
-- [x] [分组指令版本核对](../docs/release-criteria.md#分组指令的版本核对)覆盖 18,846 个分组位置和 49,948 条组内指令，对照普通翻译、映像与压栈参数。
-- [x] [跨线程写入检查](../docs/release-criteria.md#主游戏-worker-和-pthread-的写入核对)实测离线启动、在线背包与频道往返，汇总 8 个 pthread 和主游戏 Worker 的检查次数，保留被捕获的范围错误。
-- [x] [诊断版退出时的线程同步](../docs/release-criteria.md#诊断版退出时的线程同步)在频道往返后回收音频线程，等待 8 个 pthread 全部停驻，再汇总宿主写入检查。
-- [x] [调用时的接口绑定](../docs/release-criteria.md#调用时的接口绑定)在同一诊断构建上核对离线、在线及前台恢复三轮，共 343 个接口、182,110,773 次调用。逐项对照函数表、参数约定与退出计数。
-- [x] [前台恢复版被动技能面板对照](../docs/release-criteria.md#前台恢复版被动技能面板对照)完成 24 组关闭与满级对照，核对 48 张截图和服务端技能等级、武器、属性参数。其余 92 项仍需触发证据。实际伤害和逐项完整效果继续待验。
-- [x] [前台恢复版特殊输入回放](../docs/release-criteria.md#前台恢复版特殊输入回放)完成 23 个窗口，17 项冲刺、组合输入和联动动作均收到请求。另 75 个被动或条件用例继续待验。
-- [x] [属性点与自然恢复对照](../docs/release-criteria.md#属性点与自然恢复对照)完成 7 组加点和 8 组恢复对照。战士满级 HP 恢复约 5 秒一次，技能说明为 10 秒，待原版复测。
-- [x] [高转技能替换与触发条件](../docs/release-criteria.md#高转技能替换与触发条件)核对 3 个海盗升级技能、2 个战神连击关联序列和 1 个预置连击后的增益。按阶段与技能编号生成 391 项证据索引。已观察项目继续逐项核对完整效果。
-- [x] [盾牌精通的装备条件](../docs/release-criteria.md#盾牌精通的装备条件)核对勇士、骑士、独行客共 12 个窗口，无盾未学、无盾满级、有盾未学、有盾满级的面板防御均为 0、0、10、20。当时 51 项尚无触发或关联证据。
-- [x] 三版 JS 胶水脚本各验证 25 处非索引堆访问的完整语句，六类同一行变异均被拒绝。
-- [x] [跨模块 C++ 异常回归](../docs/release-criteria.md#跨模块-c-异常回归)使用真实 C++ 父模块和小型 Wasm 子模块，O0、O2、Oz 下均验证首次安装及后续调用的异常载荷、析构和恢复。
-- [x] [属性强化和药剂精通](../docs/release-criteria.md#属性强化和药剂精通)核对两条法师路线的施法 MP 消耗和隐士用药 HP 恢复，保留八个窗口并排除两次自然恢复干扰。当前 391 项中 48 项仍缺少触发或关联证据，伤害及持续时间另验。
-- [x] [音频修复版的连接拒绝与自定义 WZ](../docs/release-criteria.md#音频修复版的连接拒绝与自定义-wz)在 `516cc0fcb533` 分开复测参考文件、自定义文件、8484 拒绝和联网登录页。已确认仅改动 Base.wz 注释的缓存副本能被映射，四轮均正常退出。T09 中断恢复及完整场景计数仍待验。
-- [x] [合并诊断构建](../docs/release-criteria.md#同一次运行的接口共享内存与代码版本核验)核对接口行为、JS 共享内存别名、执行区和翻译目标文件。两次完整回放均未命中显式占位分支。未分类的隐含占位逻辑不按零处理。
-- [ ] 在同一发布候选复跑 T01–T11，保留每项的完整计数与失败证据。当前结果不能作为 S9 发布许可。
+- [x] Exclude interp.cpp and thunks.cpp from the build graph. Verify link symbols, host imports, exit interface items and totals. Retain uncounted thresholds for further validation.
+- [x] Complete local reference input locking and v64 map-level correlation. XP first map frame appears between 7.765 and 8.621 seconds. Browser corresponds at 16.918 seconds.
+- [x] Cold start: three rounds, warm start: two rounds. Animation median: 22.35 / 10.58 seconds, first map frame: 15.04 / 10.56 seconds. Both bosses at three windows: 138.49, 141.17, 139.54 FPS, with 29 frames exceeding 16.67 milliseconds.
+- [x] Select 3 latency zones from two distribution logs. Perform empirical testing of animation prefetching, on-demand installation, map entry, and map exit. Independently validate early dispatch, failure retry, and version rejection.
+- [x] Complete 52 stages, 205 matches, 70 unmatched items, and 116 items requiring additional triggers in three phases based on the new build. Do not carry over individual test conclusions from the previous build.
+- [x] Completed 70 independent regression tests and 14 preconditions retests for character-specific dungeons. Corrected equipment assignments for homonymous skills by skill ID, isolating subsequent job skill replacements. First two rounds processed 260/275 matching requests, with 15 mismatches and 116 requiring independent triggering. [retest record](../reports/s8-release-probes.json)
+- [x] In the same candidate Wasm and standalone test server replica, 15 items were retested, with all 275/275 key event cases receiving identical request IDs. An additional 116 items and skill actual behavior effects remain under verification. [Retest conditions and observations](../docs/release-criteria.md#additional-skill-tests-on-the-current-candidate)
+- [x] Verify Wasm host function signature, thread proxy, and browser script identity. host-offline passes host verification. Early sessions are not acknowledged.
+- [x] After entering the map, the backend recovers. Seven GM teleportations are performed, followed by a service shutdown and observation of three 10061 incidents. After service restart with source re-opening and re-login, the [replay](../docs/release-criteria.md#t09-and-t11-service-recovery-and-repeated-map-transitions) only covers the re-open scenario.
+- [x] Completed 14 Chrome checks for T10 missing, incorrect, corrupted, and custom WZ coverage caching, with both stages of recovery hitting 17 reference WZ entries. [Resource Recovery](../docs/release-criteria.md#t10-resource-recovery)
+- [x] Dual-path empty cache validation test: original EXE and initialization package successfully completed character selection, bidirectional channel switching, re-login, and logout. Results comparison is shown in performance.json's image_comparison.
+- [x] ARM64 and Wasm each passed sixteen semantic test cases at five optimization levels, for 160 executions. All 343 observed interfaces mapped to candidate registrations in the source and families of linked functions. Of these, 44 had multiple candidate registrations.
+- [x] Cross-reference against PE32 image and relocations, verifying 2,974,682 generated checks. Completed version validation across 15 executable regions and Wasm write-before checks on the standalone diagnostic build, validating offline connection failure, login, map entry, bidirectional channel switching, item hover, and background recovery. [Diagnosis record](../docs/release-criteria.md#executable-memory-versions-and-write-monitoring)
+- [x] Fixes web input ring buffer overflow causing key release and focus loss. Chrome isolated canvas validated through 1,000 consecutive moves, total displacement, and focus events. Under sustained overload, keys are released and accumulated operations are dropped. Updated script retested in-game for continuous movement, bag hover, bidirectional channel switching, re-login, and background resume. In-game buffer peak measurements not taken. [Record and Limitations](../docs/release-criteria.md#in-game-retest-of-the-updated-input-path)[Retest Script](../tools/s8/input-chrome.mjs)
+- [x] Analyzed 343 observed interface exit function tables, covering 44 multi-candidate interfaces. Corrected ownership of DirectSound build replacement. Patched missing bindings for IsDBCSLeadByte and GetKeyState in input slicing. Added missing bindings for CharNextA and CharPrevA in property and text manipulation. All 343 interfaces include branch testing, involving 319 handling functions. The old AddDirtyRect serves as a failed control. Input, exit results, and build identities per group are detailed in module-closure.json under semantics. Groupings are defined in observed.contract_coverage.
+- [x] Audited 138 direct registrations and 51 startup aliases within the project, cross-referencing exit bindings to identify 38 and 21 replay-missed cases respectively. Retested 38 direct registration handling functions using simulated targets. Validated 51 alias registration flows via simulation. Expanded matrix endpoints with five-tier coverage, achieving 10 additional passes.
+- [x] Diagnosed 24 sets of passive skill attribute panels and 5 sets of post-clearance skill retests, cross-validated against 58 screenshots and corresponding server states. [Panel comparison](../docs/release-criteria.md#passive-skill-panel-comparison-in-the-diagnostic-build) does not count toward the total number of candidate build effect passes.
+- [x] Verify diagnostic version with 94 JS scalar write points and 12 indirect write entry points, complete offline and local online replay. Log unmapped paths and thread ranges. [Write-before-check](../docs/release-criteria.md#javascript-write-checks)
+- [x] Check all statically dispatched entry points, return points, and DLL registrations. Independently recompile and reproduce the tested Wasm hash. Retain an alternative output of the rasterization objects. Verify determinism of the build. [Object and address mapping](../docs/release-criteria.md#static-addresses-and-independent-recompilation)
+- [x] Completed boundary testing for five shared memory views: audio, network, WORKERFS, attribute caching, and graphics readback. Simulated external devices. Concurrent interleaving not covered.
+- [x] Link and verify six-cycle replay against independent diagnostic version and actual script identity. Record structural evidence of interpreter, decoding, JIT, and original DLL calls. Remaining four counters pending validation.
+- [x] Fix the placeholder implementation of the texture AddDirtyRect and mark 972,857 placeholder calls across 13 previous builds as failures. [Texture Audit](../docs/release-criteria.md#texture-dirty-rectangles-and-failures-in-the-previous-build)
+- [x] The texture-repaired version completed Chrome ingress, item hint switching, channel 1→2→1, and normal exit within the isolation suit. Records from two additional rounds that did not fully pass are retained. [replay](../docs/release-criteria.md#chrome-replay-of-the-patched-build)
+- [x] Fix issue where DirectSound incorrectly uses zero offset when writing cursor during lock acquisition. Offline frame-by-frame validation performed for cross-ring writes, loops, single-play, notifications, and stop operations. [sound recording](../docs/release-criteria.md#directsound-write-cursor)
+- [x] Retested login, first map entry, item hover, bidirectional channel switching, and full logout on Chrome using the merged fix version. 12 reported audio window issues showed no clipping or dropouts recorded. [replay and limitations](../docs/release-criteria.md#chrome-replay-with-the-combined-fixes)
+- [x] Validate 15 executable region versions and exit interface signatures across shared cold and warm entry rounds. Warm read hits 17 WZ files, executing 492 property cache write range checks. Both rounds hit legacy texture placeholder implementations. Strict acceptance criteria still fail. [same-origin comparison](../docs/release-criteria.md#same-origin-property-cache-and-write-checks)
+- [x] After merging texture and audio fixes, independently reproduced link and write verification results for 1,024 objects in the diagnostic build. Both identical runs exited normally. Verified 15 executable regions, exit interface signatures, and 444 explicit placeholder handling functions. Full-count metrics remain under validation. [New diagnostic](../docs/release-criteria.md#write-diagnostics-after-integrating-the-fixes)
+- [x] [Keep executable regions read-only during DLL restoration](../docs/release-criteria.md#keeping-executable-memory-read-only-during-dll-restoration). The dedicated write diagnostics build seals the protection table. Offline and online checks covered 15 initial executable regions. Loading 13 DLLs online restored only non-executable bytes. Independent disassembly confirmed four types of writes.
+- [x] [DirectSound device lifecycle](../docs/release-criteria.md#directsound-device-lifecycle) differentiates between COM and direct creation paths, covering uninitialization calls, retries, and repeated initialization. Chrome progress and inventory replay exit normally. Among the 12 sampled audio windows, no clipping or dropouts were reported.
+- [x] The [environment snapshot allocation and release audit](../docs/release-criteria.md#environment-snapshot-allocation-and-release) reviewed 15 no-ops in the previous build. In the new build's offline Chrome replay, 5 acquisitions matched 5 releases one to one. No public snapshots remained allocated at exit.
+- [x] Counted 444 explicit placeholder definitions and an additional 7 fallback points at entry. Independent Chrome cold and warm start entry rounds both missed. 5 texture and sound count comparisons aligned with dispatch records. Recorded snapshots and NetBIOS restricted requests. [entry count](../docs/release-criteria.md#handler-entry-counts)
+- [x] Read and write a shared buffer using a Wasm audio thread and a web audio processor, verifying pointer wrap-around, underload, and recovery for 67,584 frames of stereo data. [concurrency test](../docs/release-criteria.md#shared-audio-buffer-concurrency-tests)
+- [x] Perform static verification using LLVM on the diagnostic version of the handling function, checking 12,940,964 Wasm write operations, and complete 2,592 range boundary test cases. [Static Verification](../docs/release-criteria.md#independent-verification-of-wasm-writes)
+- [x] [Manual page prefetch tests](../docs/release-criteria.md#deferred-module-prefetch-on-the-manual-launch-page) in local Chrome with an empty cache covered normal loading, retry after the first request failed and rejection after two incorrect modules of the expected size. All three runs stopped at the opening animation logo.
+- [x] [Syntax tree validation](../docs/release-criteria.md#syntax-tree-checks-for-diagnostic-scripts) handles 155 HEAP references, independently checks 94 scalar writes plus 12 batch or indirect cases, validates type and origin for 10 views, rejects 13 erroneous variants.
+- [x] [Canvas comparison](../docs/release-criteria.md#canvas-replacements-and-translated-functions) performs item-by-item five-tier analysis across dual platforms, comparing the original translation function with the optimized path, covering 65,536 pixel groups, 63 row operations, and boundary cases where the fast path is rejected.
+- [x] Associate 18 manually identified hand-offs with platform limitations by scene and branch testing. Supplement registration, Canvas, compatible branch, exception, WZ, and channel release with dual-platform, five-level execution across 60 test cases. [Test Scope](../docs/release-criteria.md#test-coverage-for-manual-replacements)
+- [x] Verified 99 candidate build skill regression test windows. 18 new buffs matched primary same-numbered requests and net HP/MP consumption. Additionally, validated dart consumption for patch 4121006. Full effect acceptance criteria not met based on these validations.
+- [x] [Rescan S8 transfer location](../docs/release-criteria.md#static-control-transfer-sites-and-runtime-traces), against S6's 29,089 deduplicated sources, 100,644 direct targets, and 12 historical stop targets. List associated startup failures and missing test cases by scene.
+- [x] [Handling Function Diagnostics for Continuous Play](../docs/release-criteria.md#continuous-gameplay-with-handler-diagnostics) logs item hints, admin chat, GM cutscene, channel roundtrips, and logout/relogin events in isolated test environments, verifying client ports, server channel alignment, and logout count. Not fully passed per scene for T01–T08.
+- [x] Offline baseline verification of EXE and 17 WZ files against the locked list. Recalculate historical candidate cold start (three instances), warm start (two instances), dual-boss three-window, and XP static submission rates. [Budget validation](../tools/s8/performance_gate.py)
+- [x] [Correct the UTF-8 length underestimate](../docs/release-criteria.md#utf-8-write-length-correction) and verify 1,313 string and capacity combinations, unlimited capacity and boundaries where writes must be rejected. The new Chrome offline preflight and expected connection failure tests passed. Separate retests on the new build covered item tooltips, NPC dialogue, channel round trips and logging in again. Earlier online results do not count toward the new build.
+- [x] The [delay module concurrent installation](../docs/release-criteria.md#first-calls-and-concurrent-installation-of-deferred-modules) uses actual gate functions and delay module kernels to verify 542 entries per Worker, rejects and retries equivalent-length faulty versions, and validates callback, shared memory, and labeled exception handling via synthetic submodules.
+- [x] When the [deferred module was still loading at character selection](../docs/release-criteria.md#character-selection-before-the-deferred-module-is-ready), the first call waited 2.43 seconds. Map entry took 15.91 seconds and the client exited normally. Incomplete prefetching still blocks the game thread.
+- [x] The [standard patch version trio cold start and same-origin reopen](../docs/release-criteria.md#three-cold-starts-and-same-origin-restarts-with-the-combined-fixes) conducted six map entries and normal exits. First-frame and mid-entry times were 20.33 s and 14.26 s respectively on first import, dropping to 8.82 s and 9.92 s on reopen. Only one reopen achieved under-10 s performance.
+- [x] [Normal Patch Version Gameplay & Focus Recovery](../docs/release-criteria.md#movement-looting-and-foreground-recovery-in-the-standard-patched-build) Patch test: jump, climb ladders, Maya dialogue, two-way teleportation pairs, hit and pickup mechanics. Verify card save and re-login functionality. Fix lost keyboard focus after background return. Test I and Escape key behavior on the new page.
+- [x] The [job replay on the foreground recovery build](../docs/release-criteria.md#job-replay-with-the-foreground-recovery-fix) completed 52 stages and matched requests in 196 cases. After switching to a blunt weapon, 3 additional cases each applied the expected buff and consumed 25 MP. The next item covers the remaining keyboard tests.
+- [x] [Front-end Recovery Build Skill Retest](../docs/release-criteria.md#additional-skill-tests-with-the-foreground-recovery-fix) adds 76 independent windows and 37 conditional windows, totaling 275/275 matching requests, 20 new corresponding buffs. 116 passive or conditional use cases with individual effect validation still pending.
+- [x] [Verified UTF-8 check](../docs/release-criteria.md#corrected-utf-8-checks-and-memory-references) validated the actual script against 15 erroneous variants. [Link mapping](../docs/release-criteria.md#link-map-and-duplicate-functions) cross-referenced 135,987 functions, 305 duplicate function bodies, and 48 exports.
+- [x] [Group instruction version validation](../docs/release-criteria.md#version-checks-for-grouped-instructions) covers 18,846 group positions and 49,948 intra-group instructions, cross-referenced against standard translation, image, and stack parameter mappings.
+- [x] [Thread-cross write check](../docs/release-criteria.md#write-checks-on-the-main-game-worker-and-pthreads) measured offline startup, online inventory, and channel round-trip scenarios. Aggregated 8 pthreads and main game Worker check counts. Retained captured range error instances.
+- [x] The [diagnostic build synchronizes threads on exit](../docs/release-criteria.md#thread-synchronization-at-diagnostic-build-exit). After switching channels and back, it joins the audio thread and waits for all 8 pthreads to park before aggregating the host write checks.
+- [x] [Interface bindings at call time](../docs/release-criteria.md#interface-binding-at-call-time) were checked across offline, online and foreground recovery runs of the same diagnostic build, covering 343 interfaces and 182,110,773 calls. Checks covered the function table, calling conventions and exit counts for each interface.
+- [x] [Front-end Recovery Version Passive Skill Panel Comparison](../docs/release-criteria.md#passive-skill-panel-comparison-after-foreground-recovery) completed 24 sets of closed vs. max-level checks, verified 48 screenshots and server-side skill levels, weapon, and attribute parameters. Remaining 92 items require evidence triggering. Actual damage and individual effect completeness remain unverified.
+- [x] The [special input replay on the foreground recovery build](../docs/release-criteria.md#special-input-replay-after-foreground-recovery) covered 23 windows. All 17 Dash, combo input and linked action cases produced requests. Another 75 passive or conditional cases await verification.
+- [x] [Attribute Points vs. Natural Recovery](../docs/release-criteria.md#ability-points-and-natural-recovery) Completed 7 sets of point allocation and 8 sets of natural recovery comparisons. Warrior max-level HP recovery occurs approximately every 5 seconds, while skill documentation states 10 seconds. Pending original version retesting.
+- [x] Verify [high-level skill replacement and trigger conditions](../docs/release-criteria.md#higher-level-skill-substitutions-and-triggers) for 3 pirate upgrade skills, 2 Aran combo sequences, and 1 pre-set combo follow-up buff. Generate 391 evidence indexes by phase and skill ID. Observe each project individually to confirm full effect.
+- [x] [Shield Mastery Equipment Requirements](../docs/release-criteria.md#equipment-requirements-for-shield-mastery) verifies the panels for Warriors, Knights, and Rogues across 12 windows: no shield, unlearned. No shield, max level, with shield, unlearned, with shield, max level. Panel defense values are 0, 0, 10, 20 respectively. At the time, 51 items had no triggering or associated evidence.
+- [x] Verified 25 complete statements with non-indexed heap accesses in each of three versions of the JS glue script. All six types of same-line mutations were rejected.
+- [x] [Cross-module C++ exception regression](../docs/release-criteria.md#cross-module-c-exception-regression) uses a real C++ parent module and a small Wasm child module, validated under O0, O2, and Oz builds for both first installation and subsequent calls, including exception payloads, destructors, and recovery.
+- [x] [Element Amplification and Alchemist](../docs/release-criteria.md#elemental-amplification-and-alchemist) checks covered MP costs for two mage paths and HP restored by potions for a Night Lord. The analysis retained eight observation windows and excluded two cases of natural regeneration. Of 391 cases, 48 still lack evidence of activation or a link to the skill. Damage and duration require separate checks.
+- [x] [Connection refusal and custom WZ tests after the audio fix](../docs/release-criteria.md#connection-refusal-and-custom-wz-files-after-the-audio-fix) covered reference files, custom files, refusal on port 8484 and the online login screen separately on `516cc0fcb533`. A cached Base.wz copy with only the comment changed mapped successfully. All four runs exited normally. T09 interruption recovery and full scenario counts remain open.
+- [x] [Merge diagnosis build](../docs/release-criteria.md#interface-shared-memory-and-code-version-checks-in-one-run) validates interface behavior, JS shared memory aliasing, executable regions, and translation target files. Both full replay passes fail to hit explicit placeholder branches. Unclassified implicit placeholder logic does not default to zero.
+- [ ] Run the same release candidate retest T01–T11, retaining complete counts and failure evidence for each. Current results do not constitute approval for S9 release.
 
-**2026-12-13 范围调整**  用户确认当前技能表现正常，停止 T12 新增回放及逐技能效果补测。保留已采集的 391 项索引、历史缺口和原始失败记录。梯子试验中止，未计入通过数。T03 的基础移动、攀爬和按键释放仍属于当前范围。
+**2026-12-13 Scope Adjustment** Users confirm current skill performance is stable. T12 replay and per-skill effect validation testing is discontinued. Existing 391 indexed entries, historical gaps, and raw failure records are retained. Ladder testing is terminated and not counted toward pass rate. T03 base movement, climbing, and key release remain within current scope.
 
-#### 1. 固定验收范围与基线
+#### 1. Define acceptance scope and baseline
 
-- [ ] 固定参考 profile、EXE/WZ 身份、编译器参数、构建哈希、浏览器、设备和服务端状态。以第 8.2 节 T01–T11 为当前浏览器回归清单，覆盖错误恢复和生命周期。另测双首领压力场景。单独记录自定义资源兼容性。
-- [ ] 从 [S6 入口审计](../reports/s6-entry-coverage.md) 开始，区分静态候选、尚未执行的路径和运行时实际命中的未知目标。逐场景保存计数、失败位置和重现步骤。缺测或缺少计数的场景标记待验。
-- [x] 复用 [S7 加载计时](../reports/browser-loading.json) 和 [双首领记录](../reports/browser-stress.json) 的口径，在当前构建重测。区分首次导入、同源热缓存和网络下载，分别记录导航至动画首帧、可辨认 Nexon 图案、双击角色至首个地图帧。冷、热各重复测量，保留原始样本、样本数和中位数。沿用首帧和进图各低于 10 秒的优化目标，首发预算依据实测确定。
+- [ ] Fix reference profile, EXE/WZ identity, compiler flags, build hash, browser, device, and server state. Use the browser regression checklist from Section 8.2, T01–T11, to cover error recovery and lifecycle. Additionally test the dual-boss stress test. Log custom resource compatibility separately.
+- [ ] Starting from the [S6 entry audit](../reports/s6-entry-coverage.md), distinguish static candidates, unexecuted paths, and runtime-actualized unknown targets. Record count, failure points, and reproduction steps per scenario. Mark scenarios with missing or uncounted entries as pending verification.
+- [x] Reuse the metrics from [S7 load timing](../reports/browser-loading.json) and [dual-boss tracking](../reports/browser-stress.json) for current build retesting. Differentiate between first import, in-source warm caching, and network download, and separately record time to animation first frame, recognizable Nexon pattern, and double-click character to first map frame. Perform repeated measurements for cold and warm cases, retaining original samples, sample count, and median values. Maintain the optimization targets of under 10 seconds for first frame and map transition, with initial budget determined by real-world measurements.
 
-#### 2. 建立 strict-aot 执行闭包
+#### 2. Establish strict-aot execution closure
 
 
-- [ ] 为每次回归生成 AOT 计数与覆盖报告；把开发回退真正关闭，使用 `strict-aot` 构建重跑所有首版场景。
-- [ ] 解决所有实际命中的未知目标、未支持指令、动态生成代码和原版 DLL 依赖；不能只把计数器关闭。
-- [x] 在合并诊断构建上验证实际执行字节与所选预生成代码版本一致。即使执行页写入原因已知，若没有对应的正确静态版本，strict-aot 仍然失败。
-- [x] 审计首版已观察的 343 个 HLE 接口、项目的 138 个注册、51 个别名和 18 项手工替代，关联原接口、适用输入、行为说明与测试。未进入游戏的分支单列隔离测试。
-- [x] 将行为补丁与纯平台适配分开记录，保留修改前后输入身份；不把跳过登录、校验或实际游戏逻辑当作兼容性完成。
-- [x] 对支持的优化等级和至少一个非 x86 宿主/浏览器进行语义回归，发现对宿主 ABI、对齐和浮点的隐性依赖。
-#### 3. Wasm 体积、加载与运行时输入
+- [ ] Generate AOT counts and a coverage report for each regression run. Disable the development fallback and rerun all initial release scenarios with a `strict-aot` build.
+- [ ] Resolve all unknown target hits, unsupported instructions, dynamically generated code, and original DLL dependencies. Do not simply disable counters.
+- [x] Verify that the actual executed bytecode matches the selected pre-generated code version on merged diagnostic builds. Even when the reason for execution page writes is known, strict-aot still fails if a corresponding correct static version is not available.
+- [x] Audited the first version's 343 observed HLE interfaces, 138 registered entries, 51 aliases, and 18 manual overrides, linking original interfaces, applicable inputs, behavioral descriptions, and test cases. Branches not entering the game were isolated for separate testing.
+- [x] Separate behavior patches from pure platform adaptation, retaining the input identity before and after modification. Do not consider bypassing login, validation, or actual game logic as compatibility completion.
+- [x] Optimized for supported grade levels and at least one non-x86 host/browser, semantic regression reveals implicit dependencies on host ABI, alignment, and floating-point handling.
+#### 3. Wasm size, loading and runtime inputs
 
-2026-12-12 本机 `v083-startup.wasm` 为 451,030,864 字节，代码段载荷 443,008,457 字节（约 98.2%）。`.js.symbols` 独立存放。这个比例只描述文件构成。当前 Worker 并行准备 Wasm 和用户资源，现有阶段计时无法单独归因于下载、编译或实例化。
+2026-12-12 The local `v083-startup.wasm` is 451,030,864 bytes, with code segment payload of 443,008,457 bytes (approximately 98.2%). The `.js.symbols` are stored separately. This ratio describes only the file composition. The current Worker parallelizes Wasm and user resource preparation. Existing phase timing cannot be individually attributed to download, compilation, or instantiation.
 
-- [x] **优化 Wasm 编译与实例化。** 先在 `web/worker.js` 和 Emscripten 加载流程记录请求、编译、实例化、线程池就绪、资源挂载和进入游戏的时间。标明并行区间，流式编译与下载重叠时单列合并耗时。对照现有加载方式、流式编译和可用的编译缓存，核对主线程响应、峰值内存及两项端到端时间。[阶段对照](../docs/release-criteria.md#加载阶段对照)包括同源浏览器缓存实测，未推断机器码缓存命中。
-- [x] **分析 Wasm 体积并消除无用代码。** 按节、生成模块和函数统计字节，结合链接映射定位重复翻译与无用导出。比较体积优化和链接期消除前后的大小、构建耗时、启动及帧时间。保留间接调用、回调、异常处理和函数表所需入口，不能仅凭场景未命中删除代码。
-- [x] **验证 Brotli 压缩传输。** 为 Wasm 和 JS 生成预压缩副本。按请求协商 `Content-Encoding: br`，保留 `application/wasm`、`Vary: Accept-Encoding` 和未压缩回退。在同一网络条件下核对解压后哈希、实际传输字节、首帧耗时和热缓存行为。分开报告传输体积与运行时内存。
-- [x] **拆分启动模块与游戏模块。** 根据 T01、T02 和后续场景的调用记录划分首屏必需代码与可延迟模块。先验证共享内存、函数表、跨模块回调和异常处理。仅加载预编译模块，在动画或登录空闲期分批预取，验证快速选角、加载失败重试和版本不匹配。比较首屏字节、首次进图、输入延迟和长帧，防止等待转移到选角后。
-- [x] **提取 EXE 初始化数据，解除运行时 EXE 依赖。** 从锁定的构建输入提取映像布局、静态数据、导入与重定位信息、指令校验依据和实际自读取所需内容。生成与 Wasm 版本绑定的数据包及清单，保留原加载路径作对照。清空站点数据后，仅导入 17 个 WZ，确认无 EXE 请求或缓存依赖。比较初始化状态、登录、换频道、进图及重登，并验证缺包、损坏、版本错配能明确报错。记录新增字节与分发权限，未确认可分发前仅作本地验证。
+- [x] **Optimize Wasm compilation and instantiation.** Log requests, compilation, instantiation, thread pool readiness, resource mounting, and entry into gameplay in `web/worker.js` and the Emscripten loading pipeline. Identify parallel intervals. When streaming compilation and download overlap, combine and report the total duration. Compare against existing loading methods, streaming compilation, and available compilation caching, evaluating main thread responsiveness, peak memory usage, and end-to-end times for both approaches. [Phase comparison](../docs/release-criteria.md#loading-phases) includes real-world measurements with same-origin browser caching, with no inference of machine code cache hits.
+- [x] **Analyze Wasm size and eliminate dead code.** Statistically count bytes by section, module, and function. Combine with link map to identify duplicate translations and unused exports. Compare size before and after optimization, build time, startup latency, and frame time. Retain entry points for indirect calls, callbacks, exception handling, and function tables. Do not remove code solely based on scene miss.
+- [x] **Validate Brotli compression transmission.** Generate pre-compressed copies for Wasm and JS. Negotiate `Content-Encoding: br` on request, retain `application/wasm`, `Vary: Accept-Encoding`, and uncompressed fallback. Under identical network conditions, verify decompressed hash, actual transmitted bytes, first map frame latency, and warm cache behavior. Report separately transmission volume and runtime memory usage.
+- [x] **Split the startup module from the game module.** Partition essential code for the first screen from delayable modules based on call records from T01, T02, and subsequent scenes. First validate shared memory, function tables, cross-module callbacks, and exception handling. Load only precompiled modules, prefetch in batches during animation or login idle periods, and verify rapid character selection, load failure retries, and version mismatches. Compare first-screen bytes, first-map entry, input latency, and long-frame duration to prevent waiting after character selection.
+- [x] **Extract EXE initialization data and eliminate runtime EXE dependencies.** Extract image layout, static data, import and relocation information, instruction validation references, and actual on-demand content from the pinned build input. Generate a Wasm-version-bound data package and manifest, retaining the original load path for reference. After clearing site data, import only 17 WZ files, confirming no EXE requests or cache dependencies. Compare initialization, login, channel change, map entry, and re-login states, and validate clear error reporting for missing, corrupted, or version-mismatched packages. Log newly added bytes and distribution permissions. Distribution is restricted to local validation until confirmed.
 
-[快速选角与拆分最终对照](../docs/release-criteria.md#快速选角与拆分最终对照)保留单体 Wasm、链接时无用节消除与 Brotli。三片 `-Oz` 和延迟模块继续作为可选试验。快速选角、输入出队、长帧和真实游戏异常均有独立记录。加载期输入积压仍需优化。
+The [standard browser build](../platforms/wasm/README.md#exe-and-wz-compatibility) now loads an 8,409,552-byte `remaple.data` payload embedded in Wasm into guest memory. A fresh Chrome profile imported 17 WZ files and reached the first map through a local Cosmic instance. The inventory opened after entry. A separate test rejected a one-byte change to the payload. The older S8 `--image-pack` comparison still reconstructs the reference file. Its channel switch and re-login results do not cover the new loader.
 
-每项先独立对照，再测组合构建。记录采用、暂缓或回退的理由及未解决风险。拆分与免 EXE 方案仍须满足相同的指令校验和纯静态门槛。构建时仍需锁定的参考输入。
+[Quick character selection and final mapping split](../docs/release-criteria.md#final-comparison-of-rapid-character-selection-and-module-splitting) retains standalone Wasm, section elimination at link time, and Brotli. The three `-Oz` optimizations and delayed modules remain optional experiments. Quick character selection, input queue processing, long frame times, and real-game exceptions are individually logged. Input accumulation during load phase still requires optimization.
 
-#### 4. 性能预算与发布验收
+Evaluate each component independently first, then test combinations. Document rationale for adoption, deferral, or rollback, along with unresolved risks. The split-and-exe strategy must still satisfy the same instruction checksum and pure static threshold requirements. Reference inputs must remain locked during build.
 
-- [x] 测量冷启动、Wasm 编译、资源加载、帧时间分布、CPU/图形提交时间、峰值内存、缓存与下载量。
-- [ ] 与同设备、同场景、同分辨率、同资源和同服务端状态的现有 v64 基线对比。
-- [x] 在真实数据基础上确定首发性能预算；记录 60 FPS 的适用条件或未达到的原因，不预先承诺性能倍率。
+#### 4. Performance budgets and release acceptance
 
-- [ ] 在最终候选构建上复跑 T01–T11，逐项核对下表。将尚未达到的性能目标、受限场景及复测方法写入发布说明。
+- [x] Measure cold start, Wasm compilation, resource loading, frame time distribution, CPU/gpu submission time, peak memory, caching and download volume.
+- [ ] Compared to the existing v64 baseline under identical device, scene, resolution, resource, and server state conditions.
+- [x] Determine initial performance budget based on real-world data. Document conditions under which 60 FPS is achieved or fails to be achieved, without pre-committing to performance scaling factors.
 
-**交付物**包括 `reports/aot-coverage.json`（逐场景计数）、`reports/module-closure.json`（模块与静态入口）、`reports/performance.json`（五项对照、原始样本和性能预算）及 `docs/release-criteria.md`（发布条件、方案选择与限制）。
+- [ ] Rerun T01–T11 on the final candidate build, verifying each item against the table. Document unmet performance goals, constrained scenarios, and retest methodology in the release notes.
 
-纯静态场景门槛：
+**Deliverables** include `reports/aot-coverage.json` (scene-by-scene counting), `reports/module-closure.json` (module to static entry mapping), `reports/performance.json` (five-point comparison, raw samples, and performance budget), and `docs/release-criteria.md` (release criteria, selection strategy, and constraints).
 
-| 指标 | strict-aot 要求 |
+Pure static scenario criteria
+
+| Metric | strict-aot requirements |
 |---|---:|
 | `unknown_pc_count` | 0 |
 | `unknown_indirect_target_count` | 0 |
 | `runtime_x86_decode_instruction_count` | 0 |
 | `x86_interpreter_instruction_count` | 0 |
-| `jit_compiled_block_count`（x86→执行代码） | 0 |
+| `jit_compiled_block_count` (x86 → executed code) | 0 |
 | `native_original_x86_dll_call_count` | 0 |
 | `unimplemented_stub_hit_count` | 0 |
-| 未解释的执行页写入/新代码执行 | 0 |
+| Unexplained executable page writes or execution of new code | 0 |
 | `stale_precompiled_block_count` | 0 |
 | `unmapped_code_version_count` | 0 |
 
-guest PC 分发表和预编译的整数/x87 helper 可以保留，它们本身不等于动态取指。浏览器的 Wasm 编译、GPU shader/pipeline 编译也不计入上述 x86 JIT 指标。
+The guest PC may retain the precompiled integer/x87 helper routines and is not considered dynamic dispatch. Wasm compilation in the browser, as well as GPU shader/pipeline compilation, are excluded from the aforementioned x86 JIT metrics.
 
-这里的解释执行计数专指 x86 机器码解释，不包含游戏本身可能存在的脚本/数据解释、WZ 解析或浏览器 JavaScript 执行。
+The execution count herein specifically refers to x86 machine code interpretation and does not include interpretation of scripts/data within the game, WZ parsing, or browser JavaScript execution.
 
-验收范围必须写为“给定 profile 与场景集合通过 strict-aot”，而不是“整个程序已形式化证明完全覆盖”。
+The acceptance criteria must be stated as "given profile and scene set passes strict-aot", not "the entire program has been formally proven to be fully covered".
 
-#### S8.5：首次进图与初始化性能专项优化（专项试验完成）
+#### S8.5 — First map entry and initialization performance (experiments complete)
 
-[快速选角对照](../docs/release-criteria.md#快速选角与拆分最终对照)中，单体 Wasm 从双击角色到连接频道用时 126 ms，到首个地图画面用时 13.60 s。加载中的一次 I 键等待 9.86 s 才出队，进图后十次按键的中位数为 2.73 ms。加载阶段的采样时机会显著影响结果。先定位连续占用游戏线程的工作，再决定拆分顺序。
+In the [Quick Character Selection Comparison](../docs/release-criteria.md#final-comparison-of-rapid-character-selection-and-module-splitting), a single Wasm instance takes 126 ms from character double-click to channel connection, and 13.60 s to reach the first map frame. A single I-key input waits 9.86 s before being dequeued during loading. Post-map, the median latency for ten input events is 2.73 ms. Sampling timing during loading significantly impacts results. First, identify continuous game thread occupancy, then determine splitting order.
 
-| 指标 | 现有参考值 | 第一阶段目标 | 最终目标 |
+| Metric | Reference value | First-stage target | Final target |
 |---|---:|---:|---:|
-| 冷启动选角到首图 | 13.60 s | < 8 s | < 5 s |
-| 同源热启动选角到首图 | 约 10 s（历史样本） | < 5 s | < 3 s |
-| 加载期间输入排队 | 9.86 s（单次） | < 200 ms | < 50 ms |
-| 进图后输入排队中位数 | 2.73 ms | < 5 ms | < 5 ms |
+| Cold selection to first map frame | 13.60 s | < 8 s | < 5 s |
+| Same-origin warm selection to first map frame | About 10 s (historical sample) | < 5 s | < 3 s |
+| Input queue time during loading | 9.86 s (one sample) | < 200 ms | < 50 ms |
+| Median input queue time after map entry | 2.73 ms | < 5 ms | < 5 ms |
 
-[分轮记录](../docs/release-criteria.md#登录阶段的协作预加载)中，同一候选 Wasm 的普通选角冷、热首图分别为 5.082 s 和 3.063 s。缩短登录停留 4.5 s 后为 7.599 s 和 3.078 s。这四次首图均在第一阶段预算内。分文件缓存快速选角复测为 7.229 s 和 3.185 s，冷启动进图后按键出队中位 5.34 ms，仍有超过 100 ms 的指针排队。预加载需显式开启。分文件缓存已接入默认网页，[同尺寸替换回放](../docs/release-criteria.md#分文件缓存与自定义-wz-替换)保留了 214348 条索引。加载期间屏蔽所有游戏按键，屏蔽计数与延迟分开记录。
+In the [round-robin logging](../docs/release-criteria.md#cooperative-preloading-during-login), the character selection cold and warm first-map frame times for the same candidate Wasm are 5.082 s and 3.063 s, respectively. After reducing login dwell time by 4.5 s, the times become 7.599 s and 3.078 s. All four first-map frame times fall within the first-phase budget. Fast character selection retesting with per-file caching yields 7.229 s and 3.185 s. After cold start entry, the median input queue delay during keypress dequeue is 5.34 ms, with over 100 ms of pointer queuing remaining. Preloading must be explicitly enabled. Per-file caching has been integrated into the default web page, and the [same-size replacement replay](../docs/release-criteria.md#per-file-caching-and-custom-wz-replacement) retains 214348 index entries. All game input keys are disabled during loading, with screen and delay counts recorded separately.
 
-[最终试验回放](../docs/release-criteria.md#已接任务状态与首次进图验收)冷、热首图 3.823 / 2.524 秒，加载指针最长排队 42.49 / 4.37 ms，进图静止背包键中位 1.708 / 1.043 ms。四项目标在该试验构建达成。黑屏期间到下一帧仍可等待 2.895 秒。组合优化保持显式开启，默认发布构建继续执行 S8.4 预算和纯静态门槛。
+[Final Trial Replay](../docs/release-criteria.md#active-quest-state-and-first-map-acceptance) cold and warm first map frame: 3.823 / 2.524 seconds. Longest input queue pointer load: 42.49 / 4.37 ms. Median idle inventory key response during map entry: 1.708 / 1.043 ms. All four objectives achieved in this build. During black screen, up to 2.895 seconds of frame wait remains possible. Combined optimization remains explicitly enabled. Default published build continues execution under S8.4 budget and pure static threshold.
 
-- [x] **首图后的首次操作。** [快速选角回放](../docs/release-criteria.md#协作调度与首次可操作时间)中在首图后约 20 ms 按 I，冷、热分别在首图后 378 和 536 ms 看到背包。用独立截图核对开关状态，作为该操作首次可用时间的上界。
-- [x] **首图 Wasm 编译定位与预热对照。** [CPU 与 V8 记录](../docs/release-criteria.md#首图期间的-wasm-延迟编译)确认五个入口冷启动首次编译合计约 364 ms，试验构建已提前触发。热启动未见收益，保留显式开关。
-- [x] **定位阻塞。** [对象构建和等待计时](../docs/release-criteria.md#管理器与对象构建的等待)覆盖技能书和任务，结合已有首次可操作回放。两次任务初始化均在选角前结束。 从选角、频道连接、淡出到首图和首次可操作分别打点。分项记录 WZ 读取、解压、解析、对象构建、纹理上传、音频准备和网络等待。优先核对 Skill、Quest 的耗时和依赖，区分并行区间与连续阻塞。
-- [x] **职业技能书按需构建试验。** [原构建入口与技能书预取对照](../docs/release-criteria.md#按需构建职业技能书)覆盖同一角色的两次独立冷启动、普通重开和同尺寸替换 Quest.wz 后重开。采用首图前实际读取的 10 本作为预取提示。试验保持默认关闭。
-- [x] **盘点首图资源并试验公共预取。** [资源首次请求记录](../docs/release-criteria.md#首图依赖与公共资源预取)中，四次前台回放均为选角前 15 项、首图加载 38 项、首图后 45 项。登录期试验预取 4 项，首图冷、热为 4.221 / 2.562 秒。角色、地图和已接任务仍需独立验证，暂不默认开启。
-- [x] **按需初始化。** [已接任务状态与首次进图验收](../docs/release-criteria.md#已接任务状态与首次进图验收)中核对 7 条已接任务与 2 条附加进度的对象身份和顺序。角色状态按需解码，保留全局任务定义索引。 先准备当前角色、公共技能、已接任务和当前地图依赖的怪物、NPC、资源。对其余内容保留首次访问时的正确初始化路径，验证对象身份、依赖顺序和重入安全。
-- [x] **持久化解析缓存。** 在 OPFS 中按资源身份和解析格式版本保存可重建的索引及结构化数据，不保存运行时指针。支持自定义 WZ，文件替换后仅失效受影响的数据和依赖。缓存损坏、写入中断或空间不足时从源文件重建。
-- [x] **分文件缓存迁移。** 使用独立 Worker 分片校验和筛选。实测约 16 MB 数据分 25 片，最长 3.38 ms。已验证传输后失败时回退，记录[实际耗时](../docs/release-criteria.md#文件替换时的独立-worker)。
-- [x] **分文件迁移复测。** [独立 Worker 分片与回城记录](../docs/release-criteria.md#分文件迁移与未通过的回城样本)包含一次首帧仍有 3 条记录的失败样本。保留首帧零积压门槛。
-- [x] **独立线程解析属性索引。** [普通与同尺寸替换回放](../docs/release-criteria.md#后台建立属性索引)中，游戏线程最长复制 1.735 ms，独立线程最长解析 2.100 ms。两次冷启动 4.723 / 4.665 秒，原样与替换后重开 3.289 / 3.140 秒。四次首图与八次切图通过按键核对。保持试验开关。
-- [x] **握手等待与异常恢复对照。** [握手就绪回放](../docs/release-criteria.md#握手数据到达后提前重试)中核对原有收包路径和队列。快速选角冷、热首图 4.069 / 2.768 秒，频道等待 34.230 / 9.175 ms。覆盖三次连接拒绝及重登。仅试验构建启用，仍需验证其他网络环境。
-- [x] **分片调度与并行解析。** [分片与内存实测](../docs/release-criteria.md#双角色切换与调度预算)中独立解析最长 2.185 ms，复制最长 1.650 ms。协作加载器使用 3 ms 预算，仍有超时分片。 先以 2–4 ms 为每片后台工作的预算，在安全边界处理输入、网络与渲染。将无共享状态的解析工作交给独立 Worker，游戏线程有序提交结果。记录最长任务、复制开销与内存峰值。
-- [x] **角色与地图预取试验。** [选角依赖与过期预取](../docs/release-criteria.md#选角依赖与过期预取)根据角色槽位选择地图、外观，按地图编号匹配已有采样。快速双击冷、热首图 4.137 / 2.410 秒，取消 16 项未执行任务。单击预览复测五项依赖提前约 0.8 秒，热启动未发生频道休眠，作为预取诊断保留。后续已完成[双角色切换回放](../docs/release-criteria.md#双角色切换与调度预算)。
-- [x] **在登录空闲期预加载。** [双角色冷、热回放](../docs/release-criteria.md#双角色切换与调度预算)均在切走后丢弃 8 项，重选时复用已完成查询。断线和换图由取消逻辑及单测覆盖，已进入的资源调用自然返回。 动画期间准备公共索引，选服和选角期间按已知依赖预取。快速选角时优先处理首图必需项，换角色、断线或换图时取消过期任务，避免等待无关预取。
-- [x] **加载键盘策略。** 从连接频道到黑屏后首个地图画面，以及后续地图黑屏期间，屏蔽所有游戏键。释放加载前按住的按键，跨阶段长按需松开后重新按下，保留鼠标与焦点事件。
-- [x] **登录阶段的全局表预加载试验。** 以独立 guest 栈执行技能和任务，保证渲染回读、文件写入由持有句柄的线程处理。保留默认构建和同步回退。
-- [x] **首图输入回放。** 采集页面积压、首图共享队列快照和输入出队时间，逐次比对地图上十次背包开合。严格静态构建已覆盖单次合并的小批次，跨图实测见下文。
-- [x] **分阶段输入采样与调度恢复。** [首图复测](../docs/release-criteria.md#调度恢复与选角全程采样)覆盖从双击松开至连接、淡出、首图三个阶段。冷、热首图 5.906 和 3.236 秒，指针出队最长 34.05 和 13.95 ms，首图后背包分别在 415 和 448 ms 可见。保留未通过队列核对的首次样本。
-- [x] **处理积压输入。** 合并过时的指针移动，核对场景切换前后的按下、释放、焦点和一次性操作。防止进图后误触或卡键，单列丢弃、合并和未消费事件，不能通过清空队列改善统计。[玩具城往返实测](../docs/release-criteria.md#玩具城往返的加载输入)覆盖八次切图，页面与游戏计数相符，首帧均无积压。两张截图亮度判定不确定，另以标题栏采样核对。
-- [x] **异常恢复和重登回放。** [返回登录服时的异常恢复](../docs/release-criteria.md#返回登录服时的异常恢复)复现了未编译的异常清理入口。补齐 24 个入口后，两次回放均确认错误提示、退出、同源重登和正常返回登录服。首次有一次音频断流，前台复测无断流。自动应答只验证对话框事件。
-- [x] **短轮询和混音对照。** [轮询与分片对照](../docs/release-criteria.md#前台轮询与后台分片对照)保留原始削波证据。修复版前台复测首图 4.841 / 3.156 秒，背包键出队中位 2.30 / 1.31 ms。后台预加载分片最长 57.60 ms，静置最长帧 99.23 ms。短轮询和峰值压缩仍需显式开启。
-- [x] **回归与记录。** [分轮汇总与限制](../docs/release-criteria.md#后台建立属性索引)覆盖以下场景。各轮保留独立构建标识和失败样本，试验开关合入默认构建前仍须在同一发布候选上复跑。 在同设备、地图、角色和服务端状态下分别重复冷启动、同源重开、快速选角和自定义 WZ 场景。加载全程分时采样，报告出队延迟的中位数、P95、最大值以及下一帧和实际可见响应。核对切图、重登、异常恢复、音频与稳定帧时间。把逐轮数据和方案取舍写入 [性能报告](../reports/performance.json) 和 [验收记录](../docs/release-criteria.md)。
+- [x] **First input after map entry.** In the [fast character selection replay](../docs/release-criteria.md#cooperative-scheduling-and-time-to-first-action), the tester pressed I about 20 ms after the first map frame. The inventory appeared 378 ms after that frame on a cold start and 536 ms on a warm start. Separate screenshots confirmed when the inventory was open and closed, giving an upper bound on when the action first became available.
+- [x] **First map Wasm compilation localization and preheating comparison.** [CPU and V8 logs](../docs/release-criteria.md#lazy-wasm-compilation-during-first-map-entry) confirm five entry-point cold starts collectively take approximately 364 ms, with experimental builds already triggered preemptively. No performance gain observed in warm starts. Explicit toggle retained.
+- [x] **Pin down blocking.** [Object construction and wait timing](../docs/release-criteria.md#waits-during-manager-and-object-construction) covers skill book and quest operations, combined with existing first actionable replay. Both quest initializations complete before character selection. Timing markers are placed at character selection, channel connection, fade-out, first map frame, and first actionable state. Individual phases are logged: WZ loading, decompression, parsing, object construction, texture upload, audio preparation, and network wait. Prioritize verifying skill and quest durations and dependencies, differentiating parallel intervals from sequential blocking.
+- [x] **On-demand skill book build experiment.** [Original build entry versus skill book preloading comparison](../docs/release-criteria.md#on-demand-job-skill-books) covers two independent cold starts, a regular restart, and a restart after replacing Quest.wz with the same size. The preloading hints are the 10 skill books actually read in the first map frame. The experiment runs with default settings disabled.
+- [x] **Audit initial map resources and experiment with public preloading.** In the [first resource request log](../docs/release-criteria.md#first-map-dependencies-and-shared-resource-prefetch), four frontend replays showed the character selection phase with 15 items, initial map load with 38 items, and post-map with 45 items. During login phase preloading experiments, 4 items were preloaded, with cold and warm start times of 4.221 / 2.562 seconds. Character, map, and pending quests still require individual validation. Preloading is not enabled by default.
+- [x] **On-demand initialization.** [Active quest state and first map acceptance](../docs/release-criteria.md#active-quest-state-and-first-map-acceptance) verifies the identity and ordering of 7 active quests and 2 additional progress entries. Decode character state on demand and retain the global quest definition index. Prioritize the current character, shared skills, active quests and the monsters, NPCs and resources needed by the current map. Preserve first-access initialization for everything else. Verify object identity, dependency order and safe reentry.
+- [x] **Persistent parsing cache.** In OPFS, store recoverable indexes and structured data by resource identity and parsing format version, without preserving runtime pointers. Support custom WZ. Upon file replacement, only affected data and dependencies are invalidated. Reconstruct from source files on cache corruption, write interruption, or space exhaustion.
+- [x] **File-based cache migration.** Uses a dedicated Worker to shard and validate. Real-world test: 16 MB data split into 25 shards, maximum 3.38 ms. Verified rollback on transmission failure. Records [actual duration](../docs/release-criteria.md#dedicated-worker-for-file-replacement).
+- [x] **Retest after migrating individual files.** The [independent Worker sharding and return-to-town report](../docs/release-criteria.md#per-file-migration-and-a-failed-town-return) includes a failed sample with 3 records still pending at the first map frame. Keep the requirement for zero backlog at that frame.
+- [x] **Parses property index in a separate thread.** In [normal and same-size replay](../docs/release-criteria.md#background-property-indexing), the game thread spends a maximum of 1.735 ms for copying, and the separate thread spends a maximum of 2.100 ms for parsing. Two cold starts take 4.723 / 4.665 seconds, while full restarts with original and replaced content take 3.289 / 3.140 seconds. Four first-map and eight map-transition frames pass key validation. Retain the experiment toggle.
+- [x] **Handshake waiting and exception recovery comparison.** In [handshake readiness replay](../docs/release-criteria.md#early-retries-when-handshake-data-arrives), verify original receive path and queue. Quick character selection cold and warm first map frame: 4.069 / 2.768 seconds. Channel wait: 34.230 / 9.175 ms. Covers three connection rejections and re-login scenarios. Only experimental builds enabled. Further validation required under other network conditions.
+- [x] **Shard scheduling and parallel parsing.** [Shard and memory profiling](../docs/release-criteria.md#two-character-switching-and-scheduling-budget) shows independent parsing takes up to 2.185 ms, copying up to 1.650 ms. The cooperative loader uses a 3 ms budget, still experiencing timeout shards. Allocate 2–4 ms per shard for background work, handling input, network, and rendering within safe boundaries. Offload parsing of stateless work to a dedicated Worker, with the game thread sequentially receiving results. Log maximum task duration, copy overhead, and peak memory usage.
+- [x] **Character and map prefetch trial.** [Selection dependencies and stale prefetches](../docs/release-criteria.md#character-selection-dependencies-and-stale-prefetches) uses the chosen character slot to identify the map and appearance and matches existing samples by map ID. Rapid double-clicks produced first map times of 4.137 / 2.410 s cold and warm and canceled 16 pending tasks. In the single-click preview retest, five dependencies were ready about 0.8 s early. The warm run skipped the channel sleep and remains a prefetch diagnostic. The [two-character switching replay](../docs/release-criteria.md#two-character-switching-and-scheduling-budget) is also complete.
+- [x] **Preload during idle time at login.** Both [cold and warm two-character replays](../docs/release-criteria.md#two-character-switching-and-scheduling-budget) discarded 8 items when switching away and reused completed queries on reselection. Cancellation logic and unit tests cover disconnects and map changes. Resource calls already in progress run to completion. Prepare shared indexes during the intro and prefetch known dependencies during world and character selection. Prioritize first map requirements for rapid selection. Cancel obsolete tasks on character changes, disconnection or map changes to avoid waiting for unrelated work.
+- [x] **Load keyboard strategy.** From channel connection to the first map frame after black screen, and during subsequent map black screen periods, suppress all game keys. Release any keys held prior to loading. For cross-phase long presses, release and repress after the transition. Retain mouse and focus events.
+- [x] **Global table preloading experiment during login phase.** Execute skills and quests independently within a guest stack to ensure rendering readback and file I/O are handled by the thread holding the handle. Retain the default build and sync fallback.
+- [x] **First-map input replay.** Capture page backlog, first-map shared queue snapshot, and input enqueue/dequeue times. Compare ten inventory open/close actions frame by frame on the map. Static build coverage for single-merge small batches is fully validated. Cross-map empirical testing is detailed below.
+- [x] **Input sampling by phase and scheduler resumption.** The [first map retest](../docs/release-criteria.md#resuming-the-scheduler-and-sampling-character-selection) covers the intervals from double-click release to connection, from connection to fade and from fade to first map frame. Cold and warm map entry took 5.906 and 3.236 s. Maximum pointer dequeue times were 34.05 and 13.95 ms. The inventory appeared 415 and 448 ms after the first map frame. The first sample that failed the queue check remains on record.
+- [x] **Handle accumulated input.** Merge outdated pointer movements and verify press/release, focus, and one-time operations before and after scene transitions. Prevent post-map accidental touches or keyholding. Isolate, merge, and drop unprocessed events. Clearing the queue does not improve statistical accuracy. [Ludibrium round-trip testing](../docs/release-criteria.md#loading-input-on-a-round-trip-through-ludibrium) covers eight map transitions, with page and game counts matching. All first-frame transitions show zero backlog. Brightness judgment from two screenshots remains uncertain. Additional validation is performed via title bar sampling.
+- [x] **Exception recovery and re-login replay.** [Recovery upon returning to login server](../docs/release-criteria.md#exception-recovery-on-return-to-the-login-server) reproduces the uncompiled exception cleanup entry point. After completing 24 entry points, both replays confirm error prompts, exits, same-origin re-login, and normal return to login server. The first replay experienced one audio dropout. front-end retesting showed no dropout. Automatic response verifies only dialog box events.
+- [x] **Short polling vs. mixing comparison.** [Polling vs. sharding comparison](../docs/release-criteria.md#foreground-polling-and-background-time-slices) retains original clipping evidence. Fixed frontend regression test first map frame: 4.841 / 3.156 seconds, inventory key dequeue median: 2.30 / 1.31 ms. Background pre-load shard max: 57.60 ms, idle max frame: 99.23 ms. Short polling and peak compression still require explicit enablement.
+- [x] **Regression and reporting.** The [round-by-round summary and limitations](../docs/release-criteria.md#background-property-indexing) cover the scenarios below. Keep separate build IDs and failed samples for each round. Rerun all scenarios on one release candidate before enabling experimental features by default. Repeat cold starts, same-origin restarts, rapid character selection and custom WZ scenarios with the same device, map, character and server state. Sample throughout loading. Report median, P95 and maximum dequeue latency, time to the next frame and actual visible response. Check map changes, repeat login, exception recovery, audio and steady-state frame times. Record results and trade-offs for each round in the [performance report](../reports/performance.json) and [acceptance record](../docs/release-criteria.md).
 
-### S9：Retro Gaming Site 集成与可重现交付
+### S9 — Retro Gaming Site integration and reproducible delivery
 
-任务：
+Tasks
 
-- [ ] 提供一条可重复执行的输入校验、分析/生成、编译和启动流程；从清洁 checkout 验证，不依赖开发机残留文件。
-- [ ] 网站加载器明确区分文件准备、代码编译/加载、资源挂载、服务端连接和游戏启动阶段。
-- [ ] 根据锁定 manifest 导入用户资源或使用项目实际可分发的资源方案，拒绝不匹配文件；保留可恢复的缺失文件提示。
-- [ ] 本地设置与缓存按 profile/资源版本区分；人物进度由 Cosmic 数据库保存，不能把浏览器图片/资源缓存称为角色存档。
-- [ ] 给站点维护者提供版本、浏览器要求、已支持内容、失败收集与重现说明。
-- [ ] 以第 11 节的 17 个 WZ 为资源体积基线，分别测量首屏和首图下载字节、完整分发体积及热缓存命中量，再确定 R2 布局。
-- [ ] 保留现有 v64 原版路径供对照，新的静态版以独立构建与页面入口验收；实际上线策略按部署任务执行。
+- [ ] Provide a repeatable input validation, analysis/generation, compilation, and startup workflow. Validate from a clean checkout, without dependency on residual files from development machines.
+- [ ] The website loader explicitly separates file preparation, code compilation/loading, resource mounting, server connection, and game startup phases.
+- [ ] Import user resources based on locked manifest or use the actual distributable resource scheme of the project. Reject mismatched files. Retain recoverable missing file warnings.
+- [ ] Local settings and caching are distinguished by profile/resource version. Character progress is stored in the Cosmic database and browser images/resource caching should not be referred to as character archives.
+- [ ] Provides site maintainers with version information, browser requirements, supported content, failure reporting and reproduction guidance.
+- [ ] Using the 17 WZ resources from Section 11 as the baseline for resource volume, measure bytes downloaded for first screen and first map, total distribution volume, and hot cache hit rate, then determine the R2 layout.
+- [ ] Retain the original v64 path for reference. The new static version will be validated through independent builds and page entry point acceptance criteria. Actual deployment strategy will follow deployment task execution.
 
-交付：网站集成包、可复现构建说明、支持矩阵、发布验收记录、版本与资源 manifest。
+__Deliverables__  website integration package, reproducible build instructions, support matrix, release acceptance record, version and resource manifest.
 
-验收：清洁环境可生成一致的代码和受记录的构建；真实页面冷/热启动均可进入游戏；退出重登后人物状态正确；资源错误与服务端不可用能被明确诊断。
+__Acceptance__  A clean environment produces consistent code and recorded builds. Real page cold/start and warm/start can successfully enter the game. Character state is correctly preserved upon exit and re-login. Resource errors and service unavailability are clearly diagnosed.
 
-## 7. 两项扩展工作
+## 7. Extensions
 
-### E1：完全本地的 Cosmic 服务端
+### E1 — Fully local Cosmic server
 
-首版从原版基线到浏览器验收均使用现有 VPS。若后续需要离线运行，再评估由浏览器内的 Linux guest 承载 Cosmic 与数据库。
+The initial version from the baseline to browser acceptance used existing VPS. If offline operation is later required, it will be evaluated to run Cosmic and the database within a Linux guest inside the browser.
 
-统一 `SocketBackend` 保留三种实现：
+Unify `SocketBackend` to retain three implementations:
 
-| 后端 | 使用阶段 | 连接路径 |
+| Backend | Stage of use | Connection path |
 |---|---|---|
-| `NativeTcpBackend` | Native 调试与验证 | Native → VPS Cosmic TCP |
-| `WebSocketBackend` | 首版浏览器集成 | 浏览器 WSS → TCP 网关 → VPS Cosmic |
-| `V86GuestBackend` | 完全本地扩展 | 浏览器内连接 Linux guest 的 TCP listener |
+| `NativeTcpBackend` | Native debugging and validation | Native → VPS Cosmic TCP |
+| `WebSocketBackend` | Initial browser integration | Browser WSS → TCP Gateway → VPS Cosmic |
+| `V86GuestBackend` | Fully local extension | TCP listener inside browser connecting to Linux guest |
 
-当前上游 v86 的 `tcp_terminal.html` 示例展示了通过网络 adapter 从 JS 访问 guest TCP listener 的方式，可作为第三个后端的调查起点。需核对用户 v64 分支、adapter 类型、多连接/流控及频道迁移，不能直接假设已支持。[S12]
+The upstream v86 `tcp_terminal.html` example demonstrates accessing a guest TCP listener from JS via a network adapter, serving as a starting point for investigating a third backend. Verification of user v64 branch, adapter type, multi-connection/stream control, and channel migration is required—direct assumptions of support are not valid. [S12]
 
-本地服务端验收还要覆盖数据库持久化、服务就绪检测、浏览器关闭后的恢复和资源占用。若 Linux guest 内部仍使用 v64 动态翻译，那属于服务端执行环境，不影响客户端 AOT 指标；两者性能与计数必须分开。
+Local server acceptance must cover database persistence, service readiness detection, recovery after browser closure, and resource consumption. If the Linux guest still uses v64 dynamic translation, it falls within the server execution environment and does not impact client AOT metrics. Performance and counter data for both must be separated.
 
-### E2：逐步恢复可读 C++
+### E2 — Incremental recovery of readable C++
 
-从已经验证的低层生成代码中，优先恢复字符串/容器、资源索引、网络数据结构等边界清晰的部分。类名与字段名区分“有证据”和“推测”；统一写入类型数据库，再同步给分析器。
+From verified low-level code, prioritize reconstruction of boundary-clear components such as strings/containers, resource indices, and network data structures. Distinguish class and field names as "evidenced" versus "inferred". Unify entry into the type database and sync with the analyzer.
 
-每次替换保留原地址、布局、调用契约与差分样本。不得直接把客体对象换成宿主 C++ 对象而破坏仍未恢复的代码。该工作不会自动带来逐字匹配原始源码，也不作为 S9 的必要条件。
+Each replacement preserves the original address, layout, calling contract, and differential samples. It is not permissible to directly substitute the guest object with the host C++ object, as this would corrupt unrecovered code. This work does not automatically yield byte-for-byte matching of the original source code and is not a prerequisite for S9.
 
-## 8. 验证策略与覆盖报告
+## 8. Verification strategy and coverage reports
 
-### 8.1 三层参考
+### 8.1 Three reference layers
 
-1. **CPU/ABI 层：** 架构边界案例、定义行为、实际提取状态，以及可用的独立硬件或另一独立实现。若代码生成 helper 来自 v64，不能只与同源 helper 互相比。
-2. **程序层：** 冻结的原版 EXE/DLL/WZ 在参考 Windows/v64 环境中的行为。重编译器不能为了通过测试而改写参考基线。
-3. **外部层：** Cosmic/数据库状态、文件与资源结果、画面、音频和用户可观察流程。
+1. **CPU/ABI Layer:** Architecture boundary cases, definition of behavior, actual extraction of state, and availability of independent hardware or alternative implementations. If helper code generation originates from v64, comparisons must not be limited to helpers from the same source.
+2. **Program Layer:** Behavior of frozen original EXE/DLL/WZ in the reference Windows/v64 environment. The recompiler cannot modify the reference baseline to pass tests.
+3. **External Layer:** Cosmic/database state, file and resource outcomes, visuals, audio, and user-observable workflows.
 
-随机输入是补充，不是等价证明。比较 CPU 状态时只比较有定义的 flags；浮点需要明确舍入、精度与异常规则。测试失败要保存最小化输入与运行现场。
+Random input is supplementary, not an equivalence proof. When comparing CPU states, only compare defined flags. Floating-point operations require explicit rounding, precision, and exception handling rules. On test failure, preserve the minimized input and runtime context.
 
-### 8.2 首版场景清单
+### 8.2 Initial test scenarios
 
-| ID | 场景 | 验证重点 |
+| ID | Scenario | Verification focus |
 |---|---|---|
-| T01 | 冷启动到登录界面 | 真实入口链、文件/DLL、资源、字体与输入 |
-| T02 | 账号登录、选角、进图 | 握手、状态、端点迁移、原协议 |
-| T03 | 行走、跳跃、梯子/绳 | 移动物理、计时、动画、输入释放 |
-| T04 | 背包、装备、NPC、聊天 | UI 回调、对象生命周期、文本与包处理 |
-| T05 | 攻击、受伤、拾取 | 角色/怪物状态、音效、服务器结果 |
-| T06 | 相邻地图切换 | WZ 随机读取、资源释放/缓存、BGM |
-| T07 | 换频道 | 新连接、地址/端口映射、旧连接关闭 |
-| T08 | 退出重登 | 数据库进度、资源清理、会话状态 |
-| T09 | 无网、连接拒绝/中断 | 错误码、超时、重试和正常恢复 |
-| T10 | 缺文件、错版本、冷/热缓存 | 可诊断失败与资源身份 |
-| T11 | 后台/前台与重复切图 | 浏览器生命周期、音频恢复、内存稳定 |
-| T12 | 13 条职业路线逐转技能回归（已暂缓） | 职业与武器条件、施放和被动生效、画面/音效、状态与资源消耗 |
+| T01 | Cold start to login screen | Real entry chain, files/DLLs, resources, fonts, and input |
+| T02 | Account login, character selection and map entry | Handshake, state, endpoint migration and original protocol |
+| T03 | Walking, jumping, ladders and ropes | Movement physics, timing, animation and input release |
+| T04 | Inventory, equipment, NPCs and chat | UI callbacks, object lifecycle, text and packet handling |
+| T05 | Attacking, taking damage and looting | Character and monster state, sound effects and server results |
+| T06 | Adjacent map transitions | WZ random read, resource release/caching, BGM |
+| T07 | Channel change | New connection, address and port mapping, previous connection closure |
+| T08 | Exit and log in again | Persisted progress, resource cleanup and session state |
+| T09 | Offline, connection refused or interrupted | Error codes, timeouts, retries and normal recovery |
+| T10 | Missing files, wrong version, cold and warm caches | Diagnosable failures and resource identity |
+| T11 | Background and foreground transitions, repeated map changes | Browser lifecycle, audio recovery and memory stability |
+| T12 | Skill regression tests at each advancement across 13 job paths (deferred) | Job and weapon requirements, casting and passive effects, visuals, sound, status and resource consumption |
 
-地图、角色、时间源、装备和输入序列以 S0/S5 基线或 S6 技能场景的固定条件为准。比较指令前先校准输入。
+Maps, characters, time sources, equipment, and input sequences are evaluated under fixed conditions of the S0/S5 baseline or S6 skill scenario. Input is calibrated prior to instruction comparison.
 
-### 8.3 覆盖指标
+### 8.3 Coverage metrics
 
-每次报告分别列出：静态发现的函数/块、动态观察到的块、已生成块、测试过的块、未解决目标、未执行的已知路径、替代模块与行为补丁。
+List per report: statically discovered functions/blocks, dynamically observed blocks, generated blocks, tested blocks, unresolved targets, unexecuted known paths, replacement modules and behavior patches.
 
-函数总数随着分析可能变化；EXE 大小和 `.text` 字节数不能当作完整代码覆盖率分母。某场景动态路径覆盖达到 100%，也不能等同于全游戏覆盖 100%。
+The total number of functions may vary depending on the analysis. EXE size and `.text` byte count cannot be used as denominators for complete code coverage. Achieving 100% dynamic path coverage in a specific scenario does not imply 100% coverage across the entire game.
 
-性能报告至少记录设备、浏览器、构建哈希、profile、分辨率、冷/热缓存和样本数。以帧时间、加载时间和内存为主要指标，不能只报告平均 FPS 或 MIPS。
+Performance reports must record at least: device, browser, build hash, profile, resolution, cold/warm cache, and sample count. Key metrics include frame time, load time, and memory usage. Reporting average FPS or MIPS alone is insufficient.
 
-## 9. 仓库布局与并行实施
+## 9. Repository layout and parallel development
 
-下面路径是**拟创建的项目交付物**，不是声明这些文件和脚本已经实现。
+The following path represents the **intended project deliverables**, not a declaration that these files and scripts have been implemented.
 
-| 路径 | 责任 |
+| Path | Responsibility |
 |---|---|
-| `profiles/`、`inputs.lock.json` | 版本身份、模块/资源清单、端点和运行参数 |
-| `tools/ghidra/`、`tools/recompiler/` | 分析导出、代码生成、可重复构建 |
-| `analysis/` | 函数、CFG、目标来源、类型与未解决项 |
-| `generated/` | 机器生成 C++、分发表、source map |
-| `runtime/cpu/`、`runtime/memory/` | 指令语义、客体状态、地址/代码版本 |
-| `runtime/loader/`、`runtime/win32/` | PE、模块、ABI、线程/异常和系统接口 |
-| `runtime/resources/` | WZ 与实际资源模块的兼容边界 |
-| `backends/` | 图形、音频、输入、文件、网络的宿主实现 |
-| `platforms/`、`web/` | Native/Wasm 平台配置、浏览器加载器 |
-| `tests/`、`reports/` | 原版基线、fixtures、场景、覆盖与性能证据 |
-| `patches/manifest.json` | 每个行为修改、原地址/字节条件、理由、测试 |
-| `docs/adr/`、`docs/progress.md` | 架构决定、阶段状态、阻碍与交付记录 |
+| `profiles/`, `inputs.lock.json` | Version Identity, Module/Resource Inventory, Endpoints, and Runtime Parameters |
+| `tools/ghidra/`, `tools/recompiler/` | Analysis exports, code generation and reproducible builds |
+| `analysis/` | Functions, Control Flow Graphs (CFG), source origins, types, and unresolved items |
+| `generated/` | C++ generation, table generation, source map output |
+| `runtime/cpu/`, `runtime/memory/` | Instruction semantics, guest state, addresses and code versions |
+| `runtime/loader/`, `runtime/win32/` | PE, modules, ABI, threading/exceptions, and system interfaces |
+| `runtime/resources/` | WZ and resource module compatibility boundaries |
+| `backends/` | Host implementation for graphics, audio, input, file, and network operations |
+| `platforms/`, `web/` | Native/Wasm platform configuration, browser loader |
+| `tests/`, `reports/` | Baseline, fixtures, scenes, coverage, and performance evidence |
+| `patches/manifest.json` | Each behavior change, original address/byte condition, rationale, and test. |
+| `docs/adr/`, `docs/progress.md` | Architecture decisions, milestone status, blockers and delivery records |
 
-游戏 EXE/DLL/WZ、安装目录和数据库快照放在独立输入/缓存目录，避免作为普通源码提交。任何依赖导入时保留出处与许可证信息；计划本身不代替对后续发布内容范围的确认。
+The game EXE/DLL/WZ, installation directory, and database snapshots are stored in a separate input/cache directory to prevent being included as regular source code submissions. All dependencies must retain origin and license information upon import. The plan itself does not supersede confirmation of the scope of subsequent release content.
 
-### 9.1 四条并行工作线
+### 9.1 Four parallel workstreams
 
-| 工作线 | 可并行任务 | 与其他线共享的契约 |
+| Workstream | Parallel tasks | Contracts shared across workstreams |
 |---|---|---|
-| A：分析/代码生成 | PE/CFG、指令支持、间接目标、生成与优化 | CPU、memory、call/return、代码版本 |
-| B：运行时/网络 | Loader、ABI、SEH/TLS、Win32、SocketBackend | callback、thread、handle、错误与等待 |
-| C：资源/图形/音频 | WZ、实际 DLL、D3D、WebGPU、声音 | guest 对象、命令协议、数据所有权 |
-| D：验证/集成 | 原版基线、差分、浏览器、场景、性能 | 输入锁、fixtures、计数器、验收矩阵 |
+| A. Analysis and code generation | PE/CFG, instruction support, indirect targets, generation and optimization | CPU, memory, call/return, code version |
+| B. Runtime and networking | Loader, ABI, SEH/TLS, Win32, SocketBackend | callback, thread, handle, errors and waiting |
+| C. Resources, graphics and audio | WZ, actual DLL, D3D, WebGPU, audio | Guest object, command protocol, data ownership |
+| D. Validation and integration | Original baseline, differential tests, browser, scenarios and performance | Input lock, fixtures, counter, acceptance matrix |
 
-CPU/对象布局、ABI 和命令协议由统一维护者管理；接口变动先更新契约与关联测试，再合并各线实现。AI 可以辅助读代码、推断类型和生成候选实现，最终以来源证据、差分与场景验收决定是否采用。
+CPU/object layout, ABI, and command protocol are uniformly managed by a single maintainer. Interface changes are first updated with contracts and associated tests, then merged across lines of implementation. AI can assist in reading code, inferring types, and generating candidate implementations, with final adoption determined by source evidence, diff analysis, and scenario-based acceptance criteria.
 
-### 9.2 阶段记录规则
+### 9.2 Milestone reporting rules
 
-- 每完成一个阶段，提交阶段报告，列出输入版本、改动、运行命令、结果、未覆盖范围及阻碍；完成可回溯的 commit。
-- 未执行的测试写“未执行”，不能写“预计通过”后计为完成。
-- 未知路径记录模块、guest PC、代码版本、调用栈、相关状态和复现步骤；不以扩大 stub 集合制造完成率。
-- 可以继续推进不依赖阻碍的并行任务，但不能降低 gate 定义后把当前阶段标为通过。
-- S0/S1 后依据实际代码稳定性、DLL 范围、指令/ABI 缺口和场景推进速度估算工期；本计划不预先给出未经测量的完成天数。
+- Upon completion of each phase, submit a phase report detailing input version, changes, execution commands, results, uncovered areas, and blockers. Ensure reversible commits are made.
+- Unexecuted tests shall be recorded as "not executed". Do not record "expected pass" as completed.
+- Module for recording unknown path traces, guest PC, code version, call stack, related states, and reproduction steps. Do not increase completion rate by expanding the stub set.
+- Parallel tasks can be progressed without being blocked, but the gate definition must not reduce the current stage to passed.
+- Estimate the timeline after S0/S1 based on observed code stability, DLL scope, instruction and ABI gaps, and the rate of progress through scenarios. This plan gives no estimate in days before measurements are available.
 
-## 10. 首批可直接拆分的任务
+## 10. First tasks for independent implementation
 
-| ID | 任务 | 完成标志 |
+| ID | Quest | Completion criteria |
 |---|---|---|
-| P01 | 创建项目与阶段进度表 | 本计划、输入策略、目录和构建占位均已记录 |
-| P02 | 将镜像核验结果写入输入锁 | 镜像、目标 EXE、17 个 WZ 和目录清单可由本地源重复核对 |
-| P03 | 建立实际装载的模块清单 | 静态导入、运行时加载的路径/哈希和执行页行为有报告 |
-| P04 | 用指定原版验证 VPS 配对 | 已记录冷启动、登录、实际频道连接、进图和移动 |
-| P05 | 导出 Ghidra 元数据 | 至少一个模块的函数/CFG/imports/失败项可重复导出 |
-| P06 | 建立公共 guest CPU/memory/ABI | 地址、栈、回调、句柄、线程和错误的契约已固化 |
-| P07 | 完成小程序与真实切片翻译 | 同一生成代码在 Native/Wasm 中通过规定测试 |
-| P08 | 决定主框架与 DLL 处置路线 | ADR 和逐模块退出清单已提交 |
-| P09 | 将真实入口推进到资源初始化 | 每次失败均有现场；无假成功接口 |
-| P10 | 用重编译逻辑显示原登录界面 | WZ、窗口、图形、输入和音频路径有证据 |
+| P01 | Create the project and milestone tracker | This plan, input strategy, directory, and build placeholder have been recorded. |
+| P02 | Record image verification results in the input lock | Mirrors, target EXE, 17 WZ files, and directory listings can be verified against local source code. |
+| P03 | Inventory the modules actually loaded | Reports on static import paths/hashes and execution page behavior for runtime loading. |
+| P04 | Verify the VPS pairing with the specified original client | Logged cold start, login, actual channel connection, map entry, and movement |
+| P05 | Export Ghidra metadata | At least one module's function/CFG/imports/failure item can be repeatedly exported. |
+| P06 | Establish a public guest CPU/memory/ABI | Addresses, stacks, callbacks, handles, threads, and error contracts are now frozen. |
+| P07 | Translate the small test program and real code slices | The same code generation passes specified tests in Native/Wasm environments. |
+| P08 | Choose the primary framework and DLL strategy | Commit the ADR and per-module exit checklist |
+| P09 | Advance the real entry point to resource initialization | Capture every failure and avoid false success returns |
+| P10 | Display the original login screen with recompiled logic | WZ, window, graphics, input, and audio paths have evidence |
 
-P01 完成不代表 S0 完成。P02/P03/P04 与 P05 的部分通用工作可以并行，但 P07 的真实切片必须来自经过确认的输入。
+P01 Completion does not imply S0 completion. Partial overlapping work between P02/P03/P04 and P05 can be parallelized, but P07's actual slice must originate from verified input.
 
-### 10.1 从镜像复核输入
+### 10.1 Verify inputs against the image
 
-在 macOS 上用 Bash 和 7-Zip 的 `7zz` 运行。命令对本地原始镜像只读。前两项哈希检查均应输出 `OK`，最后一条命令列出游戏目录中的 WZ。
+On macOS, run using Bash and 7-Zip's `7zz`. Command operates in read-only mode on the local raw image. The first two hash checks should both output `OK`. The final command lists the WZ files within the game directory.
 
 ```bash
 set -euo pipefail
@@ -721,17 +723,17 @@ printf '%s\n' 'MapleStory.exe: OK'
 7zz l -ba "$image" "$client/*.wz" '-xr!._*'
 ```
 
-制作机器可读清单时，枚举游戏目录下的文件，从每个成员的完整内容计算哈希，按相对路径排序。镜像哈希变化时先比较逐文件清单，区分 FAT 元数据改动和游戏输入改动。第 11 节可用于核对资源清单是否漏项。
+When generating a machine-readable inventory, enumerate files under the game directory, compute hashes from the full content of each file, and sort by relative path. Upon detecting hash changes in the image, first compare the per-file manifests to distinguish FAT metadata modifications from game input changes. Section 11 may be used to verify completeness of the resource inventory.
 
-### 10.2 实际输入锁
+### 10.2 Input lock file
 
-输入锁由 `python3 tools/audit-s0.py` 生成，关联游戏镜像、主 EXE、逐文件清单、v64/XP 参考环境、原版运行证据及实测的 Cosmic 登录和频道端点。[输入锁](../inputs.lock.json)
+The input lock is generated by `python3 tools/audit-s0.py` and associates the game image, main EXE, file-by-file list, v64/XP reference environment, original runtime evidence, and empirically measured Cosmic login and channel endpoint behavior. [Input lock](../inputs.lock.json)
 
-## 11. 镜像内的 WZ 清单
+## 11. WZ inventory in the image
 
-以下均为 `maplestory/mapleStory-client/` 顶层文件，从镜像逐一流式读取并计算 SHA-256。原计划所列的 12 个 Cosmic-client 覆盖文件与这次实测的同名文件大小和哈希一致。另外 5 个文件也参与同一 profile 的资源校验。[S2]
+The following are top-level files under `maplestory/mapleStory-client/`, streamed and read sequentially from image, with SHA-256 computed. The 12 Cosmic-client coverage files listed in the original plan exhibit identical file sizes and hashes to their corresponding files in this test. Additionally, 5 other files are included in the same profile's resource validation. [S2]
 
-| 文件 | 字节数 | 镜像文件内容的 SHA-256 |
+| File | Bytes | SHA-256 of file contents in the image |
 |---|---:|---|
 | `Base.wz` | 6,540 | `83fa0a8c2e11f8cbc4e92f46b5f9e8137fb1d0f7dd4b6cdc7ea337087c854cf4` |
 | `Character.wz` | 206,267,331 | `ed787285951c1388f3cf2a515999ab1c45307265ba9b9d01f2ba3f75f81c371c` |
@@ -751,21 +753,21 @@ printf '%s\n' 'MapleStory.exe: OK'
 | `TamingMob.wz` | 797 | `d23604f70c25cabd83e5c30a2ed9390ba1078c0966fd7d76a4adfc03cb2cae0d` |
 | `UI.wz` | 28,315,281 | `bebd65f77f167cd5484423842e3000e5ba26ccb51c6463f355cad404041d4053` |
 
-17 个文件合计 **1,999,931,236 字节（约 1.86 GiB）**。首屏下载量、进图读取量与运行时内存峰值分别在 S7/S8 测量。
+17 files total **1,999,931,236 bytes (approximately 1.86 GiB)**. First-screen download volume, map entry read count, and runtime memory peak usage were measured on S7/S8.
 
-## 12. 资料与证据来源
+## 12. References and evidence
 
-- **[S1] Cosmic-client README：** [固定 commit 文档](https://github.com/P0nk/Cosmic-client/blob/6b7328b1593d34a4b134fe6b8a6d20119e526030/README.md)。用于输入组合、修改客户端、WZ 覆盖、LFS 和 release 配对说明。
-- **[S2] Cosmic-client 元数据**用于比对旧计划中记录的上游 LFS 大小和 OID。镜像内 EXE、PE 和 WZ 的本次核验见第 2、10、11 节。[LFS 属性](https://github.com/P0nk/Cosmic-client/blob/6b7328b1593d34a4b134fe6b8a6d20119e526030/.gitattributes) · [固定文件树 API](https://api.github.com/repos/P0nk/Cosmic-client/git/trees/6b7328b1593d34a4b134fe6b8a6d20119e526030?recursive=1)
-- **[S3] Cosmic：** [README](https://github.com/P0nk/Cosmic/blob/fec53bc7714dc0f1ae3f50b2986cdf2727e0912a/README.md)、[服务端地址选择](https://github.com/P0nk/Cosmic/blob/fec53bc7714dc0f1ae3f50b2986cdf2727e0912a/src/main/java/net/server/Server.java)。用于服务端、WZ XML、就绪状态和联调边界。
-- **[S4] recomp-kit：** [项目仓库](https://github.com/veritr1x/recomp-kit)。用于 x86 静态重编译、guest runtime 与宿主分层的工具评估。
-- **[S5] cricket07-browser：** [项目仓库](https://github.com/Dhaiwat10/cricket07-browser)。用于 x86→C→Wasm 与浏览器 D3D8 后端的实施参考；不是 MapleStory 兼容性证据。
-- **[S6] Ghidra：** [DecompInterface API](https://ghidra.re/ghidra_docs/api/ghidra/app/decompiler/DecompInterface.html)、[官方仓库](https://github.com/NationalSecurityAgency/ghidra)。用于批量分析、反编译信息与自动化接口。
-- **[S7] Emscripten：** [线程](https://emscripten.org/docs/porting/pthreads.html)、[异常](https://emscripten.org/docs/porting/exceptions.html)、[函数指针问题](https://emscripten.org/docs/porting/guidelines/function_pointer_issues.html)。用于宿主线程、异常和 ABI 约束。
-- **[S8] Emscripten 异步执行：** [Asyncify / JSPI](https://emscripten.org/docs/porting/asyncify.html)。用于同步客体调用与浏览器异步接口的设计评估。
-- **[S9] Microsoft：** [PE 格式](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)、[SEH](https://learn.microsoft.com/en-us/windows/win32/debug/about-structured-exception-handling)。用于装载、异常与 ABI 审计。
-- **[S10] Microsoft 进程互操作：** [Process Interoperability](https://learn.microsoft.com/en-us/windows/win32/winprog64/process-interoperability)。用于原版 32 位 DLL 支架的位数边界。
-- **[S11] Emscripten 网络：** [Networking](https://emscripten.org/docs/porting/networking.html)。用于浏览器网络与 TCP 桥接的实现约束。
-- **[S12] v86：** [TCP terminal 示例](https://github.com/copy/v86/blob/master/examples/tcp_terminal.html)、[网络文档](https://github.com/copy/v86/blob/master/docs/networking.md)。用于本地 Linux guest 网络后端的后续调查。
+- **[S1] Cosmic-client README:** [fixed commit documentation](https://github.com/P0nk/Cosmic-client/blob/6b7328b1593d34a4b134fe6b8a6d20119e526030/README.md). Used for input combinations, client modifications, WZ coverage, LFS and release pairing instructions.
+- **[S2] Cosmic-client metadata** is used to compare the upstream LFS size and OID recorded in the previous plan. The current verification of EXE, PE, and WZ files within the image is detailed in Sections 2, 10, and 11. [LFS attributes](https://github.com/P0nk/Cosmic-client/blob/6b7328b1593d34a4b134fe6b8a6d20119e526030/.gitattributes) · [Fixed file tree API](https://api.github.com/repos/P0nk/Cosmic-client/git/trees/6b7328b1593d34a4b134fe6b8a6d20119e526030?recursive=1)
+- **[S3] Cosmic:** [README](https://github.com/P0nk/Cosmic/blob/fec53bc7714dc0f1ae3f50b2986cdf2727e0912a/README.md), [service endpoint selection](https://github.com/P0nk/Cosmic/blob/fec53bc7714dc0f1ae3f50b2986cdf2727e0912a/src/main/java/net/server/Server.java). Used for server-side, WZ XML, readiness state, and integration boundary.
+- **[S4] recomp-kit:** [project repository](https://github.com/veritr1x/recomp-kit). Used for x86 static recompilation, guest runtime, and host layer tool evaluation.
+- **[S5] cricket07-browser: ** [project repository](https://github.com/Dhaiwat10/cricket07-browser). Serves as a reference implementation for x86→C→Wasm and the browser D3D8 backend. Not evidence of MapleStory compatibility.
+- **[S6] Ghidra:** [DecompInterface API](https://ghidra.re/ghidra_docs/api/ghidra/app/decompiler/DecompInterface.html), [official repository](https://github.com/NationalSecurityAgency/ghidra). Used for batch analysis, decompilation information, and automated interface.
+- **[S7] Emscripten** documentation on [threads](https://emscripten.org/docs/porting/pthreads.html), [exceptions](https://emscripten.org/docs/porting/exceptions.html) and [function pointer issues](https://emscripten.org/docs/porting/guidelines/function_pointer_issues.html) describes host threading, exception handling and ABI constraints.
+- **[S8] Emscripten Asynchronous Execution: [Asyncify / JSPI](https://emscripten.org/docs/porting/asyncify.html). Evaluation of design for synchronizing guest object calls with browser asynchronous APIs.**
+- **[S9] Microsoft** documentation on the [PE format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format) and [SEH](https://learn.microsoft.com/en-us/windows/win32/debug/about-structured-exception-handling) supports the loader, exception handling and ABI audits.
+- **[S10] Microsoft Process Interoperability:** [Process Interoperability](https://learn.microsoft.com/en-us/windows/win32/winprog64/process-interoperability). Defines bit boundary for the original 32-bit DLL scaffold.
+- **[S11] Emscripten Networking:** [Networking](https://emscripten.org/docs/porting/networking.html). Implementation constraints for browser networking and TCP bridging.
+- **[S12] v86:** [TCP terminal example](https://github.com/copy/v86/blob/master/examples/tcp_terminal.html), [network documentation](https://github.com/copy/v86/blob/master/docs/networking.md). Further investigation into the local Linux guest network backend.
 
-S0 的本地输入核验和原版配对结果见基线清单。重编译实现及后续阶段结果随各阶段验收登记。[原版基线](../tests/baseline/baseline-manifest.json)
+S0's local input validation and original version pairing results are listed in the baseline sheet. Recompilation implementation and subsequent stage results are recorded upon stage acceptance. [Original baseline](../tests/baseline/baseline-manifest.json)

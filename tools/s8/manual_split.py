@@ -16,16 +16,16 @@ GLUE='tools/bin/s8/late/v083-startup.js'
 
 def verify(data,meta,local=False):
     if set(data)!=set(MODES): raise ValueError('partial manual split matrix')
-    from host_boundary import LOCK
+    from host_boundary import LOCK, reference_script
     current=dict((path,sha) for sha,path in (line.split() for line in LOCK.read_text().splitlines()))
-    if digest(ROOT/'web/resources.mjs')!=current['web/resources.mjs']:
+    if digest(reference_script('web/resources.mjs'))!=current['web/resources.mjs']:
         raise ValueError('unreviewed resource host')
     archived={'web/page.js':PRE_FOCUS,'tools/s7/serve.mjs':PRE_THREAD_RUNNER,'web/resources.mjs':PRE_ROWS}
     for mode in MODES:
         record=data[mode]
         sources=record['sources']
         if (set(sources)!=set((*PUBLIC,GLUE)) or sources!=data['normal']['sources']
-                or any(archived.get(p,digest(ROOT/p))!=sources[p] for p in PUBLIC)
+                or any(archived.get(p,digest(reference_script(p)))!=sources[p] for p in PUBLIC)
                 or (local and digest(ROOT/GLUE)!=sources[GLUE])):
             raise ValueError('manual split sources')
         tries=1 if mode=='normal' else 2

@@ -181,3 +181,30 @@ test('custom EXE wins over cache, strict verification still rejects it',
         }
         assert.throws(()=>checkImage(original.subarray(0,-1)),/不完整/)
     })
+
+test('standard launch reads only WZ files from OPFS without fetching any program image',async t=>{
+    const {prepare}=await import('../../web/resources.mjs')
+    const wz=archive('Base.wz')
+    const contents=new Uint8Array(await wz.arrayBuffer())
+    const sha256=createHash('sha256').update(contents).digest('hex')
+    // A stale S7 manifest or an old OPFS directory must never re-enable EXE loading.
+    const files={'MapleStory.exe':{},'Base.wz':{bytes:wz.size,chunks:[{offset:0,length:wz.size,sha256}]}}
+    const root={getDirectoryHandle:async()=>root,getFileHandle:async name=>{
+        assert.equal(name,wz.name)
+        return {getFile:async()=>wz}
+    }}
+    const previous=Object.getOwnPropertyDescriptor(navigator,'storage')
+    Object.defineProperty(navigator,'storage',{configurable:true,value:{getDirectory:async()=>root}})
+    t.after(()=>{if(previous) Object.defineProperty(navigator,'storage',previous); else delete navigator.storage})
+    t.mock.method(globalThis,'fetch',async url=>{
+        if(url==='/index.json') return Response.json({files})
+        assert.fail('Unexpected request '+url)
+    })
+    for(const diagnose of [false,true]){
+        const {blobs,stats}=await prepare({files:[],diagnose})
+        assert.deepEqual(blobs.map(b=>b.name),[wz.name])
+        assert.equal(stats.hits,1)
+        assert.equal(stats.exe,'static-sections')
+    }
+    await assert.rejects(prepare({files:[new File([],'MapleStory.exe')]}),/WZ/)
+})

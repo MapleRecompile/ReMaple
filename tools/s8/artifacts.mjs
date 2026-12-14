@@ -1,6 +1,6 @@
 import {brotliDecompressSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
-import {readFileSync,createReadStream} from 'node:fs'
+import {existsSync,readFileSync,createReadStream} from 'node:fs'
 import path from 'node:path'
 
 export function acceptsBrotli(value=''){
@@ -57,7 +57,15 @@ export function reviewedHost(root,dir,hash,brotli=false){
     for(const [name,expected] of Object.entries(audit.browser_host.files)){
         if(!/^(?:web\/[\w-]+\.m?js|v083-startup\.js)$/.test(name)) throw Error('Unexpected host path')
         const file=name==='v083-startup.js'?path.join(dir,name):name
-        const bytes=readFileSync(path.join(root,file))
+        // Keep logical routes stable for instrumentation and check the
+        // original JS against the hash recorded by the strict build.
+        const source=name==='web/resources.mjs'
+            ? path.join('tools/s8/reference',path.basename(name)) : file
+        // Older captures may carry the exact pre-S8.5 host in their own
+        // output directory. Never substitute a different revision.
+        const snapshot=name.startsWith('web/') && /^[a-f0-9]{64}$/.test(expected)
+            ? path.join(root,dir,'reviewed-host',expected) : null
+        const bytes=readFileSync(snapshot && existsSync(snapshot) ? snapshot : path.join(root,source))
         if(createHash('sha256').update(bytes).digest('hex')!==expected) throw Error('Stale S8 host '+name)
         scripts.set(file,bytes)
         if(brotli && name==='v083-startup.js'){

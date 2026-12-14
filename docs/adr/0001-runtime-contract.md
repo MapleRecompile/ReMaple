@@ -1,15 +1,15 @@
-# 0001 Guest 运行时契约
+# 0001 Guest runtime contract
 
-状态为 S1 已采纳。首个 Native 目标为 macOS ARM64，使用 Apple Clang 并生成调试符号。浏览器目标为 Emscripten Wasm。S0 的 XP 继续作为原版进程参考，切片差分使用 Unicorn 运行同一份原始 x86 指令。
+Accepted in S1. The first native target is macOS ARM64, built with Apple Clang and debug symbols. The browser target uses Emscripten to generate Wasm. The S0 Windows XP environment remains the reference for the original process. Differential tests run the same original x86 instructions in Unicorn.
 
-| 范围 | 契约 |
+| Area | Contract |
 |---|---|
-| CPU | 每个 guest 线程有独立上下文，包含 EIP、通用寄存器、EFLAGS、段状态和 x87/SIMD 状态。只比较指令定义的标志。当前两个候选的 x87 均用 binary64 表示内部值，遇到 80 位精度敏感路径需单独验证。 |
-| 内存 | guest 地址是 32 位小端虚拟地址。模块、栈、堆、TEB 和导入跳板有明确范围；宿主适配层在解引用前检查范围和权限。锁定的 EXE 以 PE 首选基址 `0x00400000` 为启动目标。每个 DLL 的基址和重定位由 S3 Loader 管理。 |
-| 调用和栈 | 客体返回地址与参数存于 guest 内存。签名明确栈清理由 caller 或 callee 完成，区分 `cdecl`、`stdcall`、`thiscall`。寄存器和参数位置随边界声明，回调入栈后按其签名回收。 |
-| 句柄与导入 | 导入表写入 guest 跳板地址。对象句柄使用带类型与生命周期的 32 位表项，适配层将其解析为宿主对象。导出缺失按 API 契约返回 0，模块最后一次释放使句柄失效。测试使用可控表项和虚拟路径。 |
-| 分发与回调 | 分发表以 guest 目标地址和签名定位生成函数或已注册的导入。回调登记 guest 目标、签名和拥有线程。宿主可在拥有线程上重入客体，返回恢复正确的 ESP 与 continuation。旁路线程仅投递信号。 |
-| 暂停与线程 | Native 可由宿主线程唤醒。浏览器的 guest 运行在专用 Worker 内，Asyncify 跨生成帧保存等待中的调用栈，通过消息令牌恢复。S1 在宿主进入客体回调之后挂起资源查询，并验证两次恢复。XP 线程调度、TLS 和跨线程回调属于 S3。 |
-| 错误 | CPU fault 和未解析目标必须带模块、guest PC、错误码或目标地址及调用上下文。调试构建遇到未知目标立即失败，Win32 失败按签名返回并维护每 guest 线程的 LastError。S1 验证了 #DE 的 fault PC、资源不存在及导出不存在。完整 SEH 分发属于 S3。 |
+| CPU | Each guest thread has its own EIP, general-purpose registers, EFLAGS, segment state and x87/SIMD state. Compare only flags defined by the instruction. Both candidates represent x87 internal values as binary64. Verify paths sensitive to 80-bit precision separately. |
+| Memory | Guest virtual addresses are 32-bit and little-endian. Modules, stacks, heaps, TEBs and import trampolines have explicit ranges. The host adapter checks ranges and permissions before dereferencing. The pinned EXE starts at its preferred PE base of `0x00400000`. The S3 loader manages each DLL's base and relocations. |
+| Calls and stacks | Guest memory holds return addresses and arguments. Signatures distinguish `cdecl`, `stdcall` and `thiscall` and specify whether the caller or callee cleans the stack. Each boundary declares register and argument locations. Callback stack cleanup follows its signature. |
+| Handles and imports | The import table contains guest trampoline addresses. The adapter resolves typed 32-bit handle entries with explicit lifetimes to host objects. Missing exports return 0 as specified by the API. Releasing the last module reference invalidates its handle. Tests use controlled entries and virtual paths. |
+| Dispatch and callbacks | The dispatch table maps a guest target and signature to a generated function or registered import. Callback registration records the guest target, signature and owning thread. The host can reenter the guest on that thread and restore the correct ESP and continuation on return. Other threads only signal the owner. |
+| Suspension and threads | A host thread can wake native execution. In browsers the guest runs in a dedicated Worker. Asyncify saves the waiting call stack across generated frames and resumes it with a message token. S1 suspends a resource query after the host enters a guest callback and verifies two resumptions. S3 covers XP scheduling, TLS and cross-thread callbacks. |
+| Errors | CPU faults and unresolved targets must report the module, guest PC, error code or target address, and call context. Debug builds fail immediately on unknown targets. Win32 failures return according to the signature and maintain LastError per guest thread. S1 checks the fault PC for #DE, missing resources and missing exports. S3 covers full SEH dispatch. |
 
-S1 的导入 shim 只服务于受控输入。回调和等待已穿过真实生成的 C 帧。宿主桥接没有加载原版 Windows DLL，也未执行完整客户端的启动链。[差分报告](../../reports/s1-validation.json)
+The S1 import shims support controlled inputs only. Callbacks and waits cross actual generated C frames. The host bridge has yet to load the original Windows DLLs or execute the full client startup sequence. [Differential report](../../reports/s1-validation.json)

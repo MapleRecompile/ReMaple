@@ -23,11 +23,18 @@ PROJECT={
 }
 
 
+def reference_script(name):
+    # The strict host retains the original audited PE resource importer.
+    if name == 'web/resources.mjs':
+        return ROOT/'tools/s8/reference'/Path(name).name
+    return ROOT/name
+
+
 def review(out,imports):
     files={}
     for line in LOCK.read_text().splitlines():
         digest,name=line.split()
-        path=out/name if name=='v083-startup.js' else ROOT/name
+        path=out/name if name=='v083-startup.js' else reference_script(name)
         actual=hashlib.sha256(path.read_bytes()).hexdigest()
         if name=='v083-startup.js' and (out/'commands.txt').is_file() and '-DV083_LOGIN_WARMUP=1' in (out/'commands.txt').read_text():
             glue=path.read_bytes()

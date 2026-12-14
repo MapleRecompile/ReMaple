@@ -1,121 +1,121 @@
-# S0 进度
+# S0 progress
 
-**S0 已验收。** 客户端输入与 v64/XP 参考环境已锁定，原版通过现有 VPS 完成登录、选角、进图和移动。
+**S0 Verified.** Client input is locked against the v64/XP reference environment. The original build passes login, character selection, map entry, and movement via existing VPS.
 
-| 项目 | 结果 |
+| Item | Result |
 |---|---|
-| 输入锁 | 从指定 FAT32 镜像校验 53 个游戏目录文件，包含 17 个 WZ。镜像、主程序、逐文件清单及参考环境的 SHA-256 已记录。 |
-| 静态 PE 审计 | 33 个 PE 文件解析成功，共记录 213 条静态或延迟导入关系。主程序有 17 个常规导入描述符及 3 个导出符号。PE 目录中无 TLS、基址重定位或延迟导入表。已记录动态装载和异常相关导入，仍需跟踪实际调用。 |
-| v64 参考环境 | 用站点已有运行时、本地 4 GiB XP 系统盘和锁定游戏盘冷启动。证据清单记录运行时文件与客体磁盘版本。 |
-| 原版进程 | 在 XP 中从 `D:\maplestory\mapleStory-client` 启动指定 EXE。WMIC 确认了实际进程路径及无参数命令行。离线试验进入连接错误界面，`tasklist` 已采集当时的模块名。 |
-| Cosmic | 原版经本机转接登录，选角后关闭登录连接并连接 Scania CH.1。公开记录将两个端点分别写为 `localhost:8484` 和 `localhost:7575`。已用已有角色进入地图并向右移动。 |
-| D3D8 代理 | 按此前部署方式，把代理放在 XP 客体的 `System32\dllcache` 和 `System32`，逐字节校验两处副本。实际游戏进程加载了 `C:\WINDOWS\system32\D3D8.DLL` 和游戏目录的 `Gr2D_DX8.dll`。WebGPU 运行统计已保存。两处试装均在一次性磁盘覆盖层。 |
-| 动态装载 | 同一 XP 配置下复跑至 Snail Garden 并移动。记录 **69 次映像装载，涉及 68 条不同路径**，全部取得实际文件 SHA-256。游戏目录的 15 个已装载映像与镜像清单逐一匹配，系统目录 D3D8 与站点代理匹配。主程序的 17 个导入描述符均有同名装载事件。 |
-| WZ 读取 | **4,861 段**游戏盘读请求命中全部 **17 个 WZ**，交集累计 **150,720,225 字节**。启动阶段约 129.8 MiB，进图阶段约 11.8 MiB。区间以逐文件 SHA-256 核验过的 FAT32 链确定，计入重复请求和 XP 预读。XP 缓存命中不出现在这份磁盘记录中。 |
-| 执行页 | 约 188.6 秒内记录 **18,510 次 EIP 采样、67 个页版本**。63 页内容与映像文件一致，包括主 EXE 的全部 20 个采样页。另 3 页与应用 x86 HIGHLOW 重定位后的内容一致，分别来自 `ZLZ.dll` 和 `l3codeca.acm`。启动时有 1 页未能读取，另有 1 次线程采样失败。 |
+| Input lock | Validate 53 game directory files from a specified FAT32 image, including 17 WZ files. SHA-256 hashes for the image, main executable, per-file list, and reference environment have been recorded. |
+| Static PE audit | 33 PE files parsed successfully, recording 213 static or delayed import relationships. The main executable has 17 regular import descriptors and 3 export symbols. No TLS, base relocations, or delayed import tables found in the PE directory. Dynamic loading and exception-related imports were logged. Actual call traces remain to be tracked. |
+| v64 reference environment | Use existing runtime, a local 4 GiB XP system disk, and a locked game disk for cold start. Evidence list records runtime files and guest disk versions. |
+| Original process | Launch the specified EXE from `D:\maplestory\mapleStory-client` on XP. WMIC verifies the actual process path and command line with no parameters. Offline testing enters the connection error interface. `tasklist` captures the module names at that time. |
+| Cosmic | The original client logged in through a local relay. After character selection, it closed the login connection and connected to Scania CH.1. The public record lists the endpoints as `localhost:8484` and `localhost:7575` respectively. An existing character entered the map and moved to the right. |
+| D3D8 proxy | Following the previous deployment method, place the proxy in the `System32\dllcache` and `System32` directories of the XP guest. Perform byte-level verification against both copies. The actual game process loads `C:\WINDOWS\system32\D3D8.DLL` and `Gr2D_DX8.dll` from the game directory. WebGPU runtime statistics have been preserved. Both installations occur within a single-pass disk overwrite layer. |
+| Dynamic loading | A replay on the same XP configuration reached Snail Garden and moved the character. The trace recorded **69 image loads across 68 distinct paths**, each with the actual file's SHA-256. All 15 loaded images from the game directory matched the disk manifest. The system D3D8 matched the site proxy. All 17 import descriptors in the main program had a matching load event by name. |
+| WZ reads | **4,861 game disk read segments** overlapped all **17 WZ files** for a total of **150,720,225 bytes**. Startup accounted for about 129.8 MiB and map entry for about 11.8 MiB. The ranges come from FAT32 chains verified against each file's SHA-256 and include repeated requests and XP read-ahead. XP cache hits do not appear in the disk trace. |
+| Executable pages | The trace collected **18,510 EIP samples and 67 page versions** in about 188.6 seconds. Contents of 63 pages matched the image files, including all 20 sampled pages of the main EXE. Another 3 pages from `ZLZ.dll` and `l3codeca.acm` matched after x86 HIGHLOW relocation. At startup, 1 page could not be read and 1 thread sample failed. |
 
-运行证据见 [基线记录](../tests/baseline/baseline-manifest.json)。机器可读报告为 [实际映像路径与哈希](../reports/runtime-modules.json)、[导入对照](../reports/runtime-import-check.json)、[WZ 读取偏移](../reports/wz-read-trace.json) 和 [执行页及字节来源](../reports/execution-pages.json)。复测和导出命令见 [S0 工具](../tools/README.md)。
+Evidence of execution is available in [baseline record](../tests/baseline/baseline-manifest.json). Machine-readable reports include [actual image path and hash](../reports/runtime-modules.json), [import comparison](../reports/runtime-import-check.json), [WZ read offset](../reports/wz-read-trace.json), and [execution page and byte source](../reports/execution-pages.json). Retest and export commands are available in [S0 tool](../tools/README.md).
 
-前两次登录前失败保留在基线记录里，供对照。镜像内的 `MapleStory.exe` 与 `GMSv83_4GB.exe` 大小和 SHA-256 相同，本次成功流程由 `MapleStory.exe` 启动。
+The first two failed login attempts are retained in the baseline records for comparison. The `MapleStory.exe` and `GMSv83_4GB.exe` within the image have identical sizes and SHA-256 hashes. The successful flow in this instance is initiated by `MapleStory.exe`.
 
-两份基础镜像在运行后重新通过 SHA-256 核验。调试器页记录是线程 EIP 与页内容的离散采样。本轮没有观察到同一地址的不同页哈希。一次退出前的 first-chance `0xC0000005` 事件只有地址和异常码，原因未确定，进程的退出码为 0。当前页来源结论适用于已观测路径及读取成功的样本。
+Two base images were validated post-execution using SHA-256 checksums. The debugger page records consist of discrete samples of thread EIP and page content. No instances were observed of different page hashes at the same address during this round. A pre-termination first-chance `0xC0000005` event was recorded, with only address and exception code provided. The cause remains undetermined, and the process exit code was 0. The current page origin conclusions apply to observed execution paths and samples with successful reads.
 
-S0 以客户端实际连接的登录端点、频道端点和可观察行为作为 Cosmic 基线。后续遇到具体服务端差异时，再核对对应的部署版本、配置或数据。
+S0 uses the client's actual connected login endpoint, channel endpoint, and observable behaviors as the Cosmic baseline. When specific service-side differences are encountered, verify the corresponding deployment version, configuration, or data.
 
-# S1 进度
+# S1 progress
 
-**S1 已验收。** 以锁定的 `MapleStory.exe` 为输入，完成四段真实 x86 代码及自有 PE 小程序的双目标差分。采用 recomp-kit、macOS ARM64/Metal 和 Chrome Wasm/WebGPU。[运行时契约](adr/0001-runtime-contract.md) · [选型记录](adr/0002-recompiler-selection.md)
+**S1 Verified.** Using the pinned `MapleStory.exe` as input, completed a dual-target differential analysis against four real x86 code segments and a custom PE microprogram. Leveraged recomp-kit, macOS ARM64/Metal, and Chrome Wasm/WebGPU. [Runtime Contract](adr/0001-runtime-contract.md) · [Selection Records](adr/0002-recompiler-selection.md)
 
-| 检查 | 实测结果 |
+| Check | Measured results |
 |---|---|
-| 整数与异常 | `0x00A62D20` 的无符号 64 位余数例程共 117 字节。1,985 组输入覆盖全部 44 条指令，含 15 次除零。两套翻译器在 Native 和 Chrome Wasm 均通过。 |
-| 浮点、内存和 ABI | 原版的 x87 转整数、`REP MOVSD` 结构体复制、模块释放及其三处 Win32 导入与间接回调，加上自有 PE 的资源路径测试，共 44 组。两套候选在两个目标均通过。 |
-| 浏览器调度 | 两套候选均在专用 Worker 中从宿主回调进入生成的客体代码，在异步资源查询中暂停并恢复两次。Native 使用 pthread 信号对照。 |
-| 渲染 | Metal 和 WebGPU 创建、上传并绘制同一纹理。读回 4×4 RGBA8 的 64 字节全部匹配。 |
-| WSS | Chrome 经回环 WSS 网关从既有 Cosmic 登录端读取 16 字节 v83 握手，以 RFC 6455 关闭码 1000 退出，网关的 TCP 连接关闭。客户端发送 0 字节游戏数据。 |
+| Integer operations and exceptions | The unsigned 64-bit remainder routine at `0x00A62D20` consists of 117 bytes. 1,985 input test cases cover all 44 instructions, including 15 division-by-zero occurrences. Both translators pass native and Chrome Wasm execution. |
+| Floating point, memory and ABI | The original x87 to integer conversion, `REP MOVSD` structure copy, module release, and three Win32 imports with indirect callbacks, along with custom PE resource path validation, total 44 test cases. Both candidate builds passed on both targets. |
+| Browser scheduling | Both candidates enter the generated guest code via a dedicated Worker from the host callback, pausing and resuming twice during asynchronous resource queries. Native uses pthread signal synchronization. |
+| Rendering | Metal and WebGPU create, upload, and render the same texture. Readback of a 4×4 RGBA8 returns 64 bytes with full matches. |
+| WSS | Chrome loops back through the WSS gateway, reads a 16-byte v83 handshake from the existing Cosmic login endpoint, exits with RFC 6455 close code 1000, and closes the TCP connection. The client sends 0 bytes of game data. |
 
-完整计数、哈希、编译器版本与未覆盖字段见 [整数差分](../reports/s1-slice-differential.json) 和 [S1 验收](../reports/s1-validation.json)。工具和复测命令见 [S1 工具](../tools/README.md#复跑-s1)。测试范围为孤立切片和受控宿主边界，整客户端启动与正式网关部署分别由 S3、S7 验收。
+Complete counting, hashing, compiler version, and uncovered fields referenced in [Integer Differential](../reports/s1-slice-differential.json) and [S1 Acceptance](../reports/s1-validation.json). Tools and regression commands available in [S1 Tools](../tools/README.md#rerun-s1). Test scope covers isolated slices and controlled host boundaries. Full client startup and production gateway deployment validated by S3 and S7 respectively.
 
-## S2–S5 工期更新
+## S2–S5 schedule update
 
-按 1 名全职开发者、阶段串行估算，共 **18–30 周**，基于 S0 的 XP 基线、现有 VPS 和本次 S1 探针。
+Estimated at 1 full-time developer, sequential by phase, totaling **18–30 weeks**, based on S0 XP baseline, existing VPS, and the current S1 probe.
 
-| 阶段 | 工期 | 仍待验证的工作 |
+| Stage | Duration | Remaining verification |
 |---|---|---|
-| S2 | 4–7 周 | Ghidra 导出、全映像 CFG、间接目标、分发表与可复现构建。 |
-| S3 | 6–10 周 | PE/DLL Loader、指针与 ABI、SEH/TLS、线程及实际启动到资源初始化。 |
-| S4 | 5–8 周 | 用真实 D3D8 命令扩展 Metal 比对，打通 WZ、输入和 MSS32 音频。 |
-| S5 | 3–5 周 | Native TCP、登录、频道切换、选角、进图和基本游戏。 |
+| S2 | 4–7 weeks | Ghidra export, full image CFG, indirect targets, symbol tables, and reproducible builds. |
+| S3 | 6–10 weeks | PE/DLL Loader, Pointers and ABI, SEH/TLS, Thread and Actual Startup to Resource Initialization. |
+| S4 | 5–8 weeks | Extend Metal comparison with real D3D8 commands, integrate WZ, input, and MSS32 audio. |
+| S5 | 3–5 weeks | Native TCP, login, channel switching, character selection, map entry, and basic gameplay. |
 
-S1 降低了选型、跨目标编译和渲染入口的风险。S3 的真实启动链仍是最大的估算变量。
+S1 reduces risk associated with selection, cross-target compilation, and rendering entry points. The actual startup chain of S3 remains the largest estimation variable.
 
-# S2 进度
+# S2 progress
 
-**S2 已验收。** 继续使用锁定的 `MapleStory.exe` 与 S1 选定的 recomp-kit。
+**S2 is verified.** Continue using the pinned `MapleStory.exe` with the recomp-kit selected in S1.
 
-| 检查 | 实测结果 |
+| Check | Measured results |
 |---|---|
-| 静态分析 | Ghidra 12.0.4 导出 98,088 个函数、293,908 个基本块、585,027 条 CFG 边、238 个导入槽、42,006 个数据条目、855 个 vtable 候选及 8 条分析错误。 |
-| 入口与来源 | 索引 33 个锁定 PE 和 69 次 XP 实际模块装载。记录 2 个静态 Win32 回调候选、48 个 SEH 注册位置及 24 个动态装载调用点。XP 的 EIP 仍作为采样位置。闭合切片的 12 个控制流边有精确 x86 轨迹。 |
-| 生成与分派 | 无符号格式化及除法调用链、跳转表和 Win32 导入尾跳共 6 个原版函数、185 条指令。可从分发表进入 8 个内部块。两次清洁生成逐文件哈希一致，并输出 guest PC 到 C++ 行号的映射。 |
-| 语义与失败回归 | Native 和 Node.js Wasm 分别以 `-O0` 和 `-O2` 通过 444 组等价用例和 7 组失败用例。覆盖了 185 条指令。未知 PC、未知间接目标、未知指令、代码变化及模块版本不符均保留现场并失败，解释器回退为 0。 |
+| Static analysis | Ghidra 12.0.4 exported 98,088 functions, 293,908 basic blocks, 585,027 CFG edges, 238 import slots, 42,006 data entries, 855 vtable candidates, and 8 analysis errors. |
+| Entry points and provenance | Index: 33 pinned PE and 69 actual XP module loads. Recorded 2 static Win32 callback candidates, 48 SEH registration sites, and 24 dynamic load call sites. XP EIP remains as a sampling point. 12 control flow edges in closed slices have precise x86 traces. |
+| Generation and dispatch | The 6 original functions contain 185 instructions covering unsigned formatting and division call chains, jump tables and tail jumps to Win32 imports. The dispatch table exposes 8 internal blocks. Two clean runs produced identical hashes for each file and mapped guest PCs to C++ line numbers. |
+| Semantics and failure regression tests | Native and Node.js Wasm respectively compiled with `-O0` and `-O2` passed 444 equivalent use cases and 7 failed use cases. 185 instructions were covered. Unknown PC, unknown indirect target, unknown instruction, code changes, and module version mismatch all preserve context and fail. The interpreter falls back to 0. |
 
-闭合范围为上述切片和受控的 `FreeLibrary` 尾跳。整映像仍有 15,194 个未解析计算转移点，真实 Loader 和 Windows 启动链属于 S3。完整分析 JSON 和生成的 C++ 留在本地，Git 保存分析和生成工具、元数据及验收报告。[分析清单](../reports/s2-analysis-manifest.json) · [差分和复现清单](../reports/generation-manifest.json) · [复跑命令](../tools/README.md#复跑-s2)
+Closed scope covers the above slice and the controlled `FreeLibrary` tail jump. The entire image still has 15,194 unresolved computed transfer points, with the real Loader and Windows boot chain residing in S3. Complete analysis JSON and generated C++ remain local. Git stores the analysis and generation tools, metadata, and acceptance report. [Analysis checklist](../reports/s2-analysis-manifest.json) · [Differential and replay checklist](../reports/generation-manifest.json) · [Replay command](../tools/README.md#rerun-s2)
 
-# S3 进度
+# S3 progress
 
-**S3 已验收。** macOS ARM64 Native 构建从锁定的 `MapleStory.exe` PE 入口经 `WinMain` 到达资源初始化 `0x009F7159`，执行首条指令后按约退出。复测执行 9,735,459 条客体指令，解释回退为零，八套 recomp-kit 运行时测试通过。Loader 以重编译代码执行原版 `ijl15.dll`、`mss32.dll`、`nmcogame.dll`、`nmconew.dll` 和 `PCOM.dll` 的真实 `DllMain`，五者均正常返回。
+**S3 passed acceptance.** The native macOS ARM64 build started at the pinned `MapleStory.exe` PE entry point, passed through `WinMain`, reached resource initialization at `0x009F7159` and exited as specified after executing the first instruction there. The retest executed 9,735,459 guest instructions with zero interpreter fallbacks. All eight recomp-kit runtime suites passed. The loader ran the original `DllMain` functions of `ijl15.dll`, `mss32.dll`, `nmcogame.dll`, `nmconew.dll` and `PCOM.dll` as recompiled code. All five returned normally.
 
-同一次启动连接现有 Cosmic 的 `8484` 端口并收到 16 字节登录握手。一次原版 `ZException` 经 VC6 C++ 异常帧处理后，启动继续。XP 字符转换与动态导出查询使用 S0 对照数据。验收止于资源入口首条指令，实际 WZ 读取和处理在 S4 验证。原版文件、构建产物和完整启动日志保存在项目内 `tools/bin/s3`。
+On a single startup, connect to Cosmic's `8484` port and receive a 16-byte login handshake. After a native `ZException` is caught and processed via VC6 C++ exception handling, execution continues. XP character conversion and dynamic export queries use S0 reference data. Acceptance criteria halt at the first instruction of the resource entry point. Actual WZ reading and processing occur at S4 validation. Original files, build artifacts, and full startup logs are stored within the project at `tools/bin/s3`.
 
-[启动链验收](../reports/s3-startup-milestones.json) · [API 覆盖](../reports/api-coverage.json) · [模块处置](../reports/module-exit-matrix.csv) · [复跑命令](../tools/README.md#复跑-s3-启动探针)
+[Startup chain validation](../reports/s3-startup-milestones.json) · [API coverage](../reports/api-coverage.json) · [Module handling](../reports/module-exit-matrix.csv) · [Retest command](../tools/README.md#rerun-the-s3-startup-probe)
 
-# S4 进度
+# S4 progress
 
-**S4 Native 登录流程已验收。** 锁定原版 `MapleStory.exe` 的资源初始化完整返回。重编译后的 `NameSpace.dll` 映射了启动阶段请求的 16 个原版 WZ 档案。独立文件探针核对了 `Map.wz` 跨块偏移、`Sound.wz` 原始字节、混合大小写路径和缺失文件错误。[WZ 文件对照](../reports/s4-wz-file-abi.json)
+**S4 Native login flow has been verified.** The resource initialization completion of the original `MapleStory.exe` has been locked. The recompiled `NameSpace.dll` maps the 16 original WZ archives requested during the startup phase. Independent file probes validated the cross-block offsets in `Map.wz`, the raw bytes in `Sound.wz`, mixed-case path matching, and missing file errors. [WZ file comparison](../reports/s4-wz-file-abi.json)
 
-原版 `Gr2D_DX8.dll` 已创建 800×600 RGB565 Metal 设备，实际窗口显示了 Nexon 开场动画和原版登录画面。与 XP 登录截图对照，静止书页样本逐像素一致，两张 Native 登录帧有 52,483 个变化像素。D3D8 探针的像素与 XP 代理一致，独立 XP D3D8 设备实验只读回黑色帧。[Native 启动记录](../reports/s4-native-startup.json) · [D3D8 像素对照](../reports/s4-d3d8-fixture.json)
+The original `Gr2D_DX8.dll` has been created with an 800×600 RGB565 Metal device. The actual window displays the Nexon opening animation and the original login screen. Compared to the XP login screenshot, the static page sample matches pixel-by-pixel, with 52,483 differing pixels between the two native login frames. D3D8 probe pixels align with the XP proxy, while independent XP D3D8 device experiments only read back black frames. [Native startup log](../reports/s4-native-startup.json) · [D3D8 pixel comparison](../reports/s4-d3d8-fixture.json)
 
-原版 `Sound_DX8.dll` 从 `Sound.wz` 解码并播放 PCM，交互验收的 CoreAudio 采集记录了 102.685 秒非静音输出。独立回归核对了原版 MSS32 AIL 播放的测试音时长和频率。[MSS32 PCM 对照](../reports/s4-miles-audio.json)
+The original `Sound_DX8.dll` decodes and plays PCM from `Sound.wz`. CoreAudio capture records 102.685 seconds of non-quiet output during interactive acceptance testing. An independent regression verification compared the test audio duration and frequency from the original MSS32 AIL playback. [MSS32 PCM Reference](../reports/s4-miles-audio.json)
 
-通过 SDL 点击 `Login ID` 后，原版控件显示了七个测试字符。Tab 切换到密码框，第二组测试字符显示为七个掩码。失焦和恢复焦点均走原版 Win32 消息路径。验收未提交登录。截图、PCM、生成的 C++ 和完整日志保存在项目的 `tools/bin`。[启动和交互验收](../reports/s4-native-startup.json) · [模块处置](../reports/s4-module-exit-matrix.csv) · [复跑命令](../tools/README.md#复跑-s4)
+Upon SDL click on `Login ID`, the original control displays seven test characters. Tabbing to the password field shows the second set of test characters as seven masked characters. Both blur and focus restoration follow the original Win32 message path. Login is not submitted for acceptance. Screenshots, PCM, generated C++ code, and full logs are saved in the project's `tools/bin`. [Startup and interaction acceptance](../reports/s4-native-startup.json) · [Module teardown](../reports/s4-module-exit-matrix.csv) · [Retest command](../tools/README.md#rerun-the-s4-native-client)
 
-Native 关闭窗口已验收。原版收到 `WM_CLOSE` 后发出 `PostQuitMessage`，关闭登录连接和 MSS32，注销窗口类，解除 16 个 WZ 映射并卸载 PCOM。CRT 完成析构后调用 `ExitProcess(0)`，宿主关闭音频、Metal 和 SDL 后返回 0。[Native 退出](../reports/s4-native-shutdown.json)
+Native closes window with acceptance criteria met. The original version posts `PostQuitMessage` upon receiving `WM_CLOSE`, closing the login connection and MSS32, unregistering the window class, removing 16 WZ mappings, and unloading PCOM. After CRT completes destruction, it calls `ExitProcess(0)`. The host closes audio, Metal, and SDL before returning 0. [Native exit](../reports/s4-native-shutdown.json)
 
-浏览器音频组件已在 Chromium 复测。真实鼠标事件解锁 AudioContext，AudioWorklet 输出中测得原版标题音乐循环、两路并发短测试音、音量下降和场景换轨。原版音乐取自锁定 EXE 的 Native PCM 验收记录。[浏览器音频](../reports/s4-browser-audio.json)
+Browser audio component has been retested on Chromium. Real mouse events unlock AudioContext. AudioWorklet tests confirmed original title music looping, dual concurrent short test tones, volume decay, and scene track switching. Original music derived from Native PCM verification records in locked EXE. [browser audio](../reports/s4-browser-audio.json)
 
-同一原版 EXE 在 XP 和 Native 均已捕获 Nexon 和 Wizet 片头。采用原生 zlib 解压后，实际 Metal 呈现记录中，从首帧到登录画面的最长停帧由 6.13 秒降至 0.70 秒。剩余最长停顿出现在切入登录画面时。[片头对照](../reports/s4-intro-comparison.json)
+The same original EXE has captured the Nexon and Wizet opening sequences on both XP and Native platforms. After native zlib decompression, the longest frame drop from the first frame to the login screen decreased from 6.13 seconds to 0.70 seconds in actual Metal rendering logs. The remaining longest drop occurs during transition into the login screen. [Opening sequence comparison](../reports/s4-intro-comparison.json)
 
-Native 启动时一次性索引已转译入口、返回地址和可执行节，并优化资源读取阶段的 AOT 编译。相同机器和锁定输入的新进程复测中，实际 Metal 首帧从 90.5 秒降至 45.2 秒，Nexon 截图从约 95 秒提前到约 47 秒，登录界面从约 107 秒提前到约 60 秒。WZ 预加载仍占据首帧前的大部分时间。逐指令字节验证保留，登录窗口正常退出且解释器回退为零。[启动计时](../reports/s4-intro-comparison.json)
+Native startup now indexes translated entry points, return addresses and executable sections in a single pass. The build also optimizes AOT compilation for resource reading. Fresh processes on the same machine with the same pinned inputs reduced time to the first Metal frame from 90.5 to 45.2 seconds. The Nexon screenshot moved from about 95 to about 47 seconds and the login screen from about 107 to about 60 seconds. WZ preloading still accounts for most of the time before the first frame. Per-instruction byte verification remained enabled. The login window exited normally with zero interpreter fallbacks. [Startup timings](../reports/s4-intro-comparison.json)
 
-录屏反馈后的同机对照把首帧从 46.4 秒提前到 33.5 秒，登录画面从 61.4 秒提前到 45.6 秒。原版 PCOM 的 AES 块输出和标志经实测对照后使用 ARM 指令，重复密钥扩展复用校验过的结果。资源加载的热路径继续校验逐条指令字节，并将常见情况移入优化编译。首帧前仍有 WZ 预加载。[Native 复测](../reports/s4-intro-comparison.json)
+Screen recording feedback with on-machine comparison reduced the first map frame from 46.4 seconds to 33.5 seconds, and the login screen from 61.4 seconds to 45.6 seconds. The original PCOM AES block output and flags were verified against ARM instruction implementations, with repeated key expansion reuse validation passed. The hot path for resource loading continues to validate each instruction byte, with common cases migrated into optimized compilation. WZ preloading still exists prior to the first frame. [Native retest](../reports/s4-intro-comparison.json)
 
-# S5 联机进度
+# S5 online progress
 
-Native TCP 回环已通过异步连接和拒绝、部分收发、would-block、读事件重置、排空后关闭、地址查询和重连检查。原版通过 VPS 登录并选中 Scania 频道 1 的第三个角色 `PlayerOne`，随后关闭登录连接并连上 Cosmic 通告的 `7575`。已收到频道握手和后续数据。[Native 联机证据](../reports/native-playable.json)
+Native TCP loopback has passed asynchronous connection and rejection, partial send/receive, would-block, read event reset, emptying-and-close, address lookup, and reconnection verification. The original version passed VPS login and character selection of the third character `PlayerOne` in Scania Channel 1, then terminated the login connection and connected to Cosmic-announced `7575`. Channel handshake and subsequent data have been received. [Native online evidence](../reports/native-playable.json)
 
-原版已进入 Snail Garden。实测走路、跳跃、爬梯、与 Nina 对话、卸下并重新装备鞋子、聊天回显，以及通过传送门往返 Mushroom Town Townstreet。在 Dangerous Forest 已验证战斗、受伤、拾取素材和金币。重登后地图、经验值、材料和金币一致，原版退出和宿主清理均返回 0。[地图与交互证据](../reports/native-playable.json)
+The original build has entered Snail Garden. Tested actions include walking, jumping, climbing ladders, speaking to Nina, equipping and re-equipping shoes, chat echo, and teleporting between Mushroom Town Townstreet. In Dangerous Forest, combat, damage taken, item and gold pickup have been verified. Upon re-entry, map state, experience, materials, and gold remain consistent. Both original exit and host cleanup return 0. [map and interaction evidence](../reports/native-playable.json)
 
-Native 窗口现在按需初始化任务、技能、怪物图鉴和制作表。同一构建的对照中，首帧由 40.1 秒缩短至 20.3 秒，登录页由 52.9 秒缩短至 32.7 秒。最终构建再跑测得首帧 18.3 秒、登录页 30.7 秒，Nexon 和 Wizet 均完整呈现，切入登录页时最长停帧约 0.9 秒。Cosmic 复测通过登录、选角、进图、打开图鉴和退出。技能及任务表在进图时首次访问，分别耗时约 3.8 秒和 7.7 秒，图鉴在打开时耗时约 2.6 秒。制作表在本次复测中一直处于待加载状态。首帧前仍有物品、地图名称和宠物模板加载。[对照数据与联机证据](../reports/s4-intro-comparison.json)
+Native windows now initialize quests, skills, monster encyclopedias, and crafting tables on-demand. In the same build comparison, the first frame time decreased from 40.1 seconds to 20.3 seconds, and the login page time dropped from 52.9 seconds to 32.7 seconds. In the final build, measured results show a first frame of 18.3 seconds and login page of 30.7 seconds, with both Nexon and Wizet fully rendered. Frame drops during login page transition are at most 0.9 seconds. Cosmic retest passed character selection, map entry, map transition, encyclopedia opening, and exit. Skills and quest tables were first accessed upon map entry, taking approximately 3.8 seconds and 7.7 seconds respectively. The encyclopedia took approximately 2.6 seconds to load upon opening. The crafting table remained in a pending load state throughout the retest. Items, map names, and pet templates were still loading prior to the first frame. [comparison data and online evidence](../reports/s4-intro-comparison.json)
 
-修复了 WZ 短整数转换导致的角色眼睛缺失，以及借用 BSTR 转换失败导致的怪物编号读为 0。已在选角和地图复测脸部。冷启动到首张采样帧从约 118 秒降至约 90 秒。[渲染记录](../reports/native-playable.json)
+Fixed character eye missing due to WZ short integer conversion, and monster ID reading as 0 caused by BSTR conversion failure. Facial checks completed during character selection and map retesting. Cold start to first map frame reduced from approximately 118 seconds to approximately 90 seconds. [render log](../reports/native-playable.json)
 
-早期测量中，`PlayerTwo` 在 Snail Garden 的指示牌下平均 16.38 FPS，同地图空地为 45.11 FPS。主线程采样定位到警告气泡的 Canvas 合成，以及合成时 D3D8 表面的临时内存分配和整块复制。[帧时间与 CPU 采样](../reports/native-playable.json)
+In early measurements, `PlayerTwo` averaged 16.38 FPS under the sign in Snail Garden, compared to 45.11 FPS on open map terrain. The main thread sampling identified canvas compositing for the warning bubble UI, along with temporary memory allocation and full-block copies of the D3D8 surface during synthesis. [Frame time and CPU sampling](../reports/native-playable.json)
 
-锁定客户端的同机 40 秒对照中，气泡持续显示时的平均帧率从 55.52 提升到 112.55 FPS，最慢的一秒从 32 提升到 88 帧，P99 帧间隔从 250 降到 16.67 毫秒。Native 保留常用表面的锁定缓冲区，并延长仍在显示的相同气泡的到期时间。离开后气泡按时消失，返回时重新显示。这次返回测得一次 125 毫秒帧间隔，最慢的一秒有 100 帧。ARGB8888、RGB565 和八组运行时测试通过，游戏正常退出。[复测数据](../reports/native-playable.json) · [Cosmic 提示包定义](https://github.com/P0nk/Cosmic/blob/master/src/main/java/net/opcodes/SendOpcode.java)
+In a 40-second comparison on the same machine and pinned client, mean frame rate with the bubble visible rose from 55.52 to 112.55 FPS. The slowest second improved from 32 to 88 frames and the P99 frame interval fell from 250 to 16.67 ms. The native client retains lock buffers for frequently used surfaces and extends the expiry of an identical bubble while it remains visible. The bubble expired on schedule after the character left and reappeared on return. The return recorded one 125 ms frame interval and 100 frames in the slowest second. ARGB8888, RGB565 and all eight runtime suites passed. The game exited normally. [Retest data](../reports/native-playable.json) · [Cosmic hint packet definition](https://github.com/P0nk/Cosmic/blob/master/src/main/java/net/opcodes/SendOpcode.java)
 
-返回指示牌时，Native 先用原版 Canvas 在两个位置核对底图条带的像素与坐标，再直接复制重复条带。一次底图绘制中有 5,346 次复制通过这条路径，底图合成约耗时 7 毫秒。用锁定客户端走近、原地停留并完成三轮离开和返回，所有滑动一秒窗口都有至少 89 帧。三次返回的最长帧间隔为 66.67 毫秒，此次修复前的同位置对照为 141.67 毫秒。首次走近有一次 133.33 毫秒帧间隔，首轮原地有一次 191.67 毫秒帧间隔。原地再测 30 秒，最长帧间隔为 58.33 毫秒。气泡显示、过期和重新显示均已核对。[路线、截图和帧时间](../reports/native-playable.json#L568)
+When returning the indicator, Native first verifies the pixel and coordinate alignment of the base map stripe at two locations using the original Canvas, then directly copies and repeats the stripe. This path is traversed 5,346 times per base map draw, with base map composition taking approximately 7 milliseconds. With the locked client approaching, staying in place, and completing three enter-leave-return cycles, every one-second sliding window achieves at least 89 frames. The longest frame interval across three returns is 66.67 milliseconds, compared to 141.67 milliseconds prior to this fix. The first approach had a 133.33-millisecond frame interval. The first in-place cycle had 191.67 milliseconds. After another 30 seconds of in-place testing, the longest frame interval drops to 58.33 milliseconds. Bubble display, expiration, and re-display have all been verified. [Route, screenshots, and frame times](../reports/native-playable.json#L568)
 
-Native 在首次进图时预热指示牌气泡的四个 WZ 条目，限制宿主等待线程交接的时间片，并将取得 Metal 显示缓冲区和写入截图移出游戏线程。使用锁定客户端冷启动三次，每轮完成首次走近、原地停留和三次离开后返回。气泡正常显示、消失和重现。每个滑动一秒窗口至少呈现 95 帧。首次走近、原地和返回的最长帧间隔分别为 50.00、58.33 和 41.67 毫秒，全程最长为 91.67 毫秒，出现在关闭回归轮的第二次离开途中。复用已核验的相同导入名后，选角到地图首帧从约 16.7 秒缩短至 13.7–14.0 秒。技能和任务 WZ 初始化仍占约 9.6–9.7 秒。修复关闭时的工作线程清理顺序后，宿主退出码为 0。[帧时间、截图和关闭记录](../reports/native-playable.json#L797)
+On first map entry, the native client warms up four WZ entries for the sign's speech bubble and limits the time the host waits for a thread handoff. It acquires Metal drawables and writes screenshots off the game thread. Three cold starts with the pinned client each covered the first approach, standing still and three departures and returns. The bubble appeared, disappeared and reappeared correctly. Every rolling one-second window presented at least 95 frames. Maximum frame intervals during approach, standing still and returning were 50.00, 58.33 and 41.67 ms respectively. The maximum overall was 91.67 ms during the second departure of the shutdown regression run. Reusing identical verified import names cut character selection to first map frame from about 16.7 seconds to 13.7–14.0 seconds. Skill and quest WZ initialization still took about 9.6–9.7 seconds. The host exited with code 0 after the worker shutdown order was fixed. [Frame times, screenshots and shutdown records](../reports/native-playable.json#L797)
 
-同机冷启动复测中，第一张可辨认的 Nexon 采样帧从 18.88 秒提前至 14.00–14.51 秒，登录页从 29.53 秒提前至 24.47–25.20 秒。选角到地图首帧由 14.33 秒缩短至 12.51–13.18 秒。Native 延迟加载宠物模板，并加快 WZ 标量读取、堆分配和常用 Win32 导入分发。两轮均进入原版地图，复测了指示牌气泡并正常退出。[加载测量与运行记录](../reports/native-playable.json#L1454)
+During co-located cold start retesting, the first identifiable Nexon sample frame was reduced from 18.88 seconds to 14.00–14.51 seconds, and the login page was shortened from 29.53 seconds to 24.47–25.20 seconds. Character selection to the first map frame decreased from 14.33 seconds to 12.51–13.18 seconds. Native lazy-loaded pet templates, and accelerated WZ scalar reads, heap allocation, and common Win32 import dispatching. Both runs entered the original map, retested signage bubbles, and exited normally. [Loading measurement and runtime logs](../reports/native-playable.json#L1454)
 
-S5 验收复测使用锁定客户端和普通角色 `PlayerOne`。两轮均连接 Scania 频道 1，覆盖移动、跳跃爬绳、NPC、背包装卸、聊天、战斗拾取和相邻地图往返。重登后仍在 Dangerous Forest，保留 257 经验、140 金币和 3 个蜗牛壳。补译 `0x008AC380` 后打开过任务窗再退出通过，客体和宿主两轮均返回 0。
+S5 acceptance retest uses a locked client and a regular player character `PlayerOne`. Both runs connect to Scania channel 1, covering movement, jumping, rope climbing, NPC interaction, inventory loading/unloading, chat, combat item pickup, and map transitions between adjacent maps. After relogging, the player remains in Dangerous Forest, retaining 257 experience, 140 gold, and 3 snail shells. After translating `0x008AC380`, the quest window is opened and then exited. Both guest and host returns 0.
 
-两轮的 17 个场景区间中，未知目标、解释与 JIT、原生执行 x86 DLL 和人工玩法补丁调用均为 0。由锁定 DLL 生成的 AOT 调用单独计数。每轮各触发 170 次 `Netbios` 和 1 次 `CreateToolhelp32Snapshot` 平台占位实现。S5 以 Native 开发构建完成验收。[场景计数和复测证据](../reports/native-playable.json)
+Across the 17 scenario intervals in the two runs, counts were 0 for unknown targets, interpretation and JIT, native x86 DLL execution and manual gameplay patches. AOT calls generated from pinned DLLs have separate counts. Each run hit the platform stubs for `Netbios` 170 times and `CreateToolhelp32Snapshot` 1 time. The native development build passed S5 acceptance. [Scenario counts and retest evidence](../reports/native-playable.json)
 
-GM 角色 进入 Ludibrium 时，资源初始化触及 macOS 默认主线程的栈保护页。将 Native 主线程栈设为 32 MiB 后，复测定位到 `WzFlashRenderer.dll` 在尚未加载媒体时的空对象调用。锁定 DLL 的 `RenderFlash` 现沿用原版异常路径的返回值 `1`。实测 GM 角色 进图、移动、打开背包和正常退出。[GM 角色 进图记录](../reports/native-playable.json)
+When a GM character enters Ludibrium, resource initialization triggers macOS's default main thread stack protection page. After increasing the native main thread stack to 32 MiB, root cause analysis identified a null object call in `WzFlashRenderer.dll` prior to media loading. The `RenderFlash` function in the DLL now returns the original exception path value of `1`. Real-world testing confirmed GM character entry, movement, inventory interaction, and normal exit. [GM character entry log](../reports/native-playable.json)
 
-补齐了罗杰苹果相关的 VC6 音效异常路径，以及计时结束后命中的原版数组析构入口。两处均待游戏内复测。[故障和修复记录](../reports/native-playable.json)
+Completed the VC6 audio anomaly path related to Roger Apple, as well as the original array destructor entry point invoked after timer expiration. Both paths are pending in-game revalidation. [Fault and Fix Record](../reports/native-playable.json)
 
-Cosmic 在登录连接上校验角色归属并发送频道目标。参考客户端的选角页从所选角色生成选角请求。Native 复测由锁定的原版客户端执行。[Cosmic 选角处理](https://github.com/P0nk/Cosmic/blob/master/src/main/java/net/server/handlers/login/CharSelectedHandler.java) · [参考客户端选角页](https://github.com/ryantpayton/MapleStory-Client/blob/master/IO/UITypes/UICharSelect.cpp)
+Cosmic verifies character ownership during login and sends the channel target. Refer to the client's character selection page to generate a character selection request from the selected character. Native regression testing is performed using the locked original client. [Cosmic character selection handling](https://github.com/P0nk/Cosmic/blob/master/src/main/java/net/server/handlers/login/CharSelectedHandler.java) · [Reference client character selection page](https://github.com/ryantpayton/MapleStory-Client/blob/master/IO/UITypes/UICharSelect.cpp)

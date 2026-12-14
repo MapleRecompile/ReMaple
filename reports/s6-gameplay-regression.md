@@ -1,23 +1,23 @@
-# S6 消耗品、机关与投射物回归
+# S6 consumables, map mechanisms and projectiles
 
-2026-12-12，Native 增量构建 SHA-256 为 `ced49f1ba1144598a0ce660829cb5084dc6e2a3481dc7a4a5d3bc829e164635a`。构建与离线检查通过。游戏服连接及本机 TCP 监听均返回 EPERM，未完成联机复测。
+On 2026-12-12 the incremental native build had SHA-256 `ced49f1ba1144598a0ce660829cb5084dc6e2a3481dc7a4a5d3bc829e164635a`. The build and offline checks passed. Both connecting to the game server and listening on a local TCP socket returned EPERM, leaving the online retest incomplete.
 
-| 旧运行目录（tools/bin/s5 下） | 最后采样画面与日志 | 首个停止位置 |
+| Previous run under tools/bin/s5 | Last sampled frame and log | First stop |
 |---|---|---|
-| native.wl5nshap | Green Apple 提示框，收到双击消息 | VC6 捕获后返回 0043feda |
-| native.ubz4ih_q | Amherst 木箱旁，抛出 COM 异常 | 同为 0043feda |
-| native.hkha4901 | 一转法师技能页、Energy Bolt 快捷键 | 00a695f1 间接跳到 00a69935 |
-| native.cetbaa89 | Bowmaster 持弓攻击 | 同为 00a69935 |
-| native.ax55n05g | 主教技能页，不能仅凭截图确定施放技能 | 004105ae 分支到 004105b9 |
+| native.wl5nshap | Green Apple tooltip, double-click message received | Return to 0043feda after a VC6 catch |
+| native.ubz4ih_q | COM exception near a wooden crate in Amherst | Also 0043feda |
+| native.hkha4901 | First-job Magician skill panel, Energy Bolt hotkey | Indirect jump from 00a695f1 to 00a69935 |
+| native.cetbaa89 | Bowmaster attacking with a bow | Also 00a69935 |
+| native.ax55n05g | Bishop skill panel, skill cast unclear from the screenshot alone | Branch from 004105ae to 004105b9 |
 
-旧记录均为 untranslated_pc。截图仅用于关联场景。新增入口不改变 COM 异常的发生条件，仍由原版捕获处理。在当前构建上执行 `--s6-check-dispatch`，通过原版捕获函数和两个栈恢复入口。atan2 的 16 个表项均有编译目标，正负零、正负一组成的 16 组输入通过数值比较。未验证 NaN、无穷或零的输出符号。
+All previous runs recorded untranslated_pc. Screenshots identify the scenario only. The additional entry points preserve the original conditions for COM exceptions and the original catch path. Running `--s6-check-dispatch` on the current build verified the original catch function and two stack restoration entries. All 16 atan2 table entries have compiled targets. Numerical comparisons passed for all 16 combinations of positive and negative zero and one. NaN, infinity and the sign of a zero result remain unverified.
 
-半透明颜色 0xa0000040、129×64、各行内容相同的离线样例中，ARGB4444 执行的客体指令由 867776 降至 13622，ARGB8888 由 611696 降至 9605。未测得游戏内帧时间。8 组相关 CTest 中 7 组通过，d3d8_tests 的第 48 行和第 89 行断言与 S6 前的对照日志一致。
+For an offline 129×64 sample with identical rows and translucent color 0xa0000040, the guest instruction count fell from 867776 to 13622 for ARGB4444 and from 611696 to 9605 for ARGB8888. In-game frame times were unavailable. Seven of eight related CTest groups passed. Assertions at lines 48 and 89 of d3d8_tests matched the pre-S6 control log.
 
-按 13 条路线生成 52 个阶段、45 个不同职业 ID、346 个不同技能的清单。共 387 个技能用例（含重复一转）及 4 个普通远程攻击用例，275 对输入脚本。锁定 WZ 与 Cosmic 的 29885 个等级整数字段比较无差异。逐项游戏结果均为未运行，包括飞镖普攻。复跑方法见 [工具说明](../tools/README.md)。
+The inventory spans 13 job paths, 52 stages, 45 distinct job IDs and 346 distinct skills. It includes 387 skill cases (including repeated first-job cases), 4 basic ranged attacks and 275 pairs of input scripts. All 29885 integer fields for skill levels matched between the pinned WZ files and Cosmic. All individual in-game cases, including basic throwing-star attacks, remain untested in this run. See the [tool guide](../tools/README.md) for replay instructions.
 
-## Split Road of Destiny 同图传送
+## Teleporting within Split Road of Destiny
 
-运行记录 `native.grs_cca0` 的最后采样帧位于 Maple Road 1020000 下层门。原版函数 `00712b24` 在 `00712b48` 调用 lstrcmpiA 时触发 unsupported_import_arguments。返回点 `00712b4e` 只检查相等性。已将该调用点加入受检比较路径。
+The last sampled frame of `native.grs_cca0` shows the lower portal on Maple Road 1020000. The original function `00712b24` triggered unsupported_import_arguments when calling lstrcmpiA at `00712b48`. The return site `00712b4e` checks only equality. The checked comparison path now includes this call site.
 
-修复构建 SHA-256 为 `4a135752825725397431a842678dc8be56855d1560ac0d364f55cf7026b90a9b`。离线检查以该图五个传送点名称构造数组，通过原版查找函数和运行时导入验证五个名称、两组大小写变体、两个未命中及空数组，检查返回指针与栈平衡。此前的异常返回、atan2 和 Canvas 用例也通过。联机往返 bottom00 → top00 → bottom00 待复测。
+The patched build has SHA-256 `4a135752825725397431a842678dc8be56855d1560ac0d364f55cf7026b90a9b`. The offline test built an array of the map's five portal names. It exercised the original lookup function and runtime import with all five names, two case variants, two misses and an empty array, checking returned pointers and stack balance. Earlier exception return, atan2 and Canvas cases also passed. The online round trip bottom00 → top00 → bottom00 still needs a retest.

@@ -423,7 +423,9 @@ def main():
     parser.add_argument("--limit", type=int, default=450)
     parser.add_argument("--dll-limit", type=int, default=240)
     parser.add_argument("--passes", type=int, default=8)
-    parser.add_argument("--generate-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--generate-only", action="store_true")
+    mode.add_argument("--build-only", action="store_true", help="Compile and audit without launching the client")
     profiles = parser.add_mutually_exclusive_group()
     profiles.add_argument("--static-dlls", action="store_true")
     profiles.add_argument("--resources", action="store_true")
@@ -561,6 +563,8 @@ def main():
         with (output / "build.log").open("wb") as log:
             run("cmake", "--build", BUILD, "--target", "v083-startup", "-j", "8", stdout=log,
                 stderr=subprocess.STDOUT)
+        if args.build_only:
+            return
         log_path = output / f"startup{suffix}.log"
         with log_path.open("wb") as log, TemporaryDirectory(dir=output) as state:
             env = {key: value for key, value in os.environ.items() if not key.startswith("RECOMP_")}
@@ -571,7 +575,7 @@ def main():
                 if args.window:
                     command.append("--window")
                 env["V083_AUDIO_CAPTURE"] = str(output / "native-audio.wav")
-            command.append(exe)
+            command.append(f"--client-dir={exe.parent}" if args.media else exe)
             if xp_profile:
                 command.append(OUT / "xp/kernel32.mapped")
             if endpoint:

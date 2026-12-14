@@ -160,14 +160,13 @@ export async function prepare({files,auto,diagnose=false,packed=false,strict=fal
     const index = await (await fetch('/index.json')).json()
     const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('v083',{create:true})
     const blobs = [], stats = {hits:0, imports:0, bytes:0}
-    const entries=Object.entries(index.files)
-    const local=diagnose ? null : await selectWz(entries,files,root,auto)
     const exe='MapleStory.exe'
-    if(local && !packed && !strict){
-        const handle=await root.getFileHandle(exe,{create:true})
-        local.choices.set(exe,await selectImage(files,handle,auto))
-    }
-    stats.exe=packed?'initialization-data':diagnose||strict?'reference':'gms-v083-layout'
+    const standard=!strict && !packed
+    const entries=Object.entries(index.files).filter(([name])=>!standard || name.endsWith('.wz'))
+    if(standard && files.some(f=>!f.name.toLowerCase().endsWith('.wz')))
+        throw Error('请选择 WZ 文件')
+    const local=diagnose ? null : await selectWz(entries,files,root,auto)
+    stats.exe=standard?'static-sections':packed?'initialization-data':'reference'
     stats.wz=diagnose?'reference':'custom-compatible'
     async function load([name,meta]) {
         if(packed && name===exe){
@@ -192,8 +191,7 @@ export async function prepare({files,auto,diagnose=false,packed=false,strict=fal
         } else {
             const input=source || (auto ? await (await fetch('/fixture/'+name)).blob() : null)
             if(!input) throw Error('缺少或版本不符 '+name)
-            if(choice && !source && name===exe) checkImage(new Uint8Array(await input.arrayBuffer()))
-            else if(choice && !source){
+            if(choice && !source){
                 local.capacity+=await checkWz(name,input)
                 if(local.capacity>viewBytes) throw Error('WZ 文件超出浏览器映射空间')
             }
