@@ -1,0 +1,122 @@
+[game]
+id = "maple-v083-s3"
+name = "v083 startup probe"
+app_name = "V083Startup"
+bundle_id = "local.v083.startup"
+executable = "MapleStory.exe"
+sha256 = "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8"
+image_base = 0x00400000
+entry_point = 0x00a63ff3
+heap_base = 0x01000000
+guest_size = 0xc0000000
+guest_root = 'D:\maplestory\mapleStory-client'
+developer_exe = "../client/MapleStory.exe"
+windows_version = "5.1.2600"
+
+[translate]
+function_alignment = 1
+intrinsics = {}
+
+[hooks]
+# This startup probe does not replace the guest's frame-clock routines.
+frame_clock_begin = 0
+frame_clock_wait = 0
+frame_clock_wait_clamp = 0
+frame_clock_clamp_deadline = 0
+frame_clock_wait_deadline = 0
+cursor_surface_ptrs = [0, 0]
+mouse_vtable = 0
+mouse_device_ptr = 0
+mouse_device_right = 0
+camera = 0
+
+[modules.aux.ijl15]
+name = "ijl15.dll"
+path = "../client/ijl15.dll"
+sha256 = "41d37bfb0a39017497e0aa373dc01f71ac9c5046c75f7cd269bee52112a5f3a1"
+base = 0xea0000
+size = 0x60000
+
+[modules.aux.mss32]
+name = "mss32.dll"
+path = "../client/mss32.dll"
+sha256 = "b6cff7051614201aa0714b95e703568ebf2ba667b47986352d630a1147df1416"
+base = 0xf00000
+size = 0xa0000
+
+[modules.aux.nmcogame]
+name = "nmcogame.dll"
+path = "../client/nmcogame.dll"
+sha256 = "24a3b61afed1fa928d1795a6e2e4d6fe8551089f4344401f442e93d4600854ad"
+base = 0xfa0000
+size = 0x50000
+
+[modules.aux.PCOM]
+name = "PCOM.dll"
+path = "../client/PCOM.dll"
+sha256 = "917181e24f3b152302f9f93adf4ac3e13baf086a68224d258f47df5bb3862cf1"
+base = 0x10000000
+size = 0x30000
+
+[modules.aux.ResMan]
+name = "ResMan.dll"
+path = "../client/ResMan.dll"
+sha256 = "5e31263f9dbab4b6f161aa85485162d01038bddc859821cafe88ab805530189e"
+base = 0x10040000
+size = 0x10000
+
+[modules.aux.NameSpace]
+name = "NameSpace.dll"
+path = "../client/NameSpace.dll"
+sha256 = "7eed6c13a60a99bd3f7c2e22ae4b9f0cdb492361260a81172703f260ab661251"
+base = 0x10050000
+size = 0x30000
+
+[modules.aux.Shape2D]
+name = "Shape2D.dll"
+path = "../client/Shape2D.dll"
+sha256 = "5e9b27d392b4a373fcb21d8b188c8b6864c1fd60fc33563ae24c782b26d97e43"
+base = 0x10080000
+size = 0x20000
+
+[modules.aux.Canvas]
+name = "Canvas.dll"
+path = "../client/Canvas.dll"
+sha256 = "9a14ea054cbde05ac42838047bf5057ccf6847ef78a8551da2d0f31cfe1fbb73"
+base = 0x10100000
+size = 0x90000
+
+[modules.aux.ZLZ]
+name = "ZLZ.dll"
+path = "../client/ZLZ.dll"
+sha256 = "ce65505fc65b3c03c22db309c66443e9b81fc1aa8e246c3bb4757bdd66a98ce9"
+base = 0x10200000
+size = 0x20000
+
+[modules.aux.nmconew]
+name = "nmconew.dll"
+path = "../client/nmconew.dll"
+sha256 = "8bc0709be19b25a2e0a22ad41d6c2a336f8459464eadec79c8041911458b0472"
+base = 0x10400000
+size = 0x350000
+
+[modules.aux.Gr2D_DX8]
+name = "Gr2D_DX8.dll"
+path = "../client/Gr2D_DX8.dll"
+sha256 = "ab1c942229af33da04d913ed1157ab322bff0812f7368bcf745d64b98698d34d"
+base = 0x10800000
+size = 0x40000
+
+[modules.aux.Sound_DX8]
+name = "Sound_DX8.dll"
+path = "../client/Sound_DX8.dll"
+sha256 = "607a0c5840a2ed7d45236c9446b8b87df35b0c3c5a8f9161c12b80b4442662c9"
+base = 0x10850000
+size = 0x30000
+
+[modules.aux.WzFlashRenderer]
+name = "WzFlashRenderer.dll"
+path = "../client/WzFlashRenderer.dll"
+sha256 = "f71d8b5b0806f0c0fd037247442811f05ce996f93ed21b3774f79b785d21af0e"
+base = 0x10900000
+size = 0x90000

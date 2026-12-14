@@ -14,3 +14,9 @@ Bootstrap fetches recomp-kit at the pinned revision. For Wasm it extracts only t
 ## Maintainers
 
 Use a separate checkout with the [reference prerequisites](../README.md) through S3 for binary analysis. Only maintainers changing the reference translation need the disk images. Run `tools/s9/translate.sh` to produce the base translation in an empty staging area. The base alone lacks later incremental entries. Preserve those entries and run the S6 audits before replacing a reviewed source snapshot. Ordinary builds must fail on missing source and must never stage, translate or repair guest instructions.
+
+## Translation snapshot
+
+`python3 tools/s9/snapshot.py` verifies the source inventory and per-file hashes without using the original files. In the reviewed maintainer tree, add `--compare-staged` to repeat the export in memory and compare it with the committed revision. Use `--export NEW_DIRECTORY` for a candidate snapshot. The importer copies the complete staging tree including later repair and skill entries. The manifest measures the exported source, not reproducibility of a fresh disassembly.
+
+The reference profile uses recomp-kit 4a7da07447e59f02491484c17e4b35543f50f3dd and the flags in `translate.sh`. The profile TOMLs record EXE and DLL identities. Paths in those TOMLs are guest metadata for the source builds. Do not publish derived sources without reviewing redistribution rights.

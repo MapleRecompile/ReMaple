@@ -6,6 +6,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(POP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../tools/vendor/recomp-kit")
 set(SEED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../tools/bin/s3/gen" CACHE PATH "Local startup translation")
 set(S3_GAME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/v083" CACHE PATH "Local runtime profile")
+option(REMAPLE_SOURCE_BUILD "Build from the versioned v083 C++ translation" OFF)
+if(REMAPLE_SOURCE_BUILD)
+    set(guest_headers "${CMAKE_CURRENT_SOURCE_DIR}/../generated/v083/include")
+else()
+    set(guest_headers "${CMAKE_CURRENT_SOURCE_DIR}/../tools/bin/s3/gen")
+endif()
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${S3_GAME_DIR}/game.toml")
@@ -106,7 +112,7 @@ set_source_files_properties(../backends/network/winsock.cpp ../backends/network/
     PROPERTIES INCLUDE_DIRECTORIES "${POP_ROOT}")
 target_link_libraries(v083-startup PRIVATE recomp_platform recomp_runtime recomp_dx)
 target_include_directories(v083-startup PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${SEED_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../tools/bin/s3/gen")
+    "${guest_headers}")
 # Startup validation checks semantics, so favor fast AOT rebuilds.
 target_compile_options(v083-startup PRIVATE -O0 -g0)
 

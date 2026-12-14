@@ -589,8 +589,8 @@ The proposed build interface is shown below. These commands are S9 deliverables.
 
 #### S9.2 — Persist the complete C++ source tree
 
-- [ ] Version the translated main program and module C++ sources, headers, dispatch tables, entry lists, NLS tables and target configuration. Replace dependencies on ignored S3/S4 output directories with source-relative paths.
-- [ ] Verify deterministic regeneration against a manifest. Changes to the runtime, backends or translated C++ must compile without regenerating or overwriting the source tree.
+- [x] Version the translated main program and module C++ sources, headers, dispatch tables, entry lists, NLS tables and target configuration. Replace dependencies on ignored S3/S4 output directories with source-relative paths.
+- [x] Verify deterministic regeneration against a manifest. Changes to the runtime, backends or translated C++ must compile without regenerating or overwriting the source tree.
 
 #### S9.3 — Represent initialization data in source
 
