@@ -28,3 +28,5 @@ __pycache__/
 /tests/baseline/xp/system32-character-select.png
 /tests/baseline/xp/system32-enter-map.png
 /tests/baseline/xp/system32-map-move.png
+
+/build/

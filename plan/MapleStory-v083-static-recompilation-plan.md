@@ -1,7 +1,7 @@
 # MapleStory v083 static recompilation plan
 
-Version 1.1<br>
-Date 2026-12-10 (Asia/Shanghai)<br>
+Version 1.2<br>
+Date 2026-12-14 (Asia/Shanghai)<br>
 Working title MapleStory83Recomp<br>
 S0 accepted. On the pinned v64/XP environment, we connected to the VPS, logged in, selected a character, entered a map and moved around. We saved the actual module paths and hashes, WZ reads and executable page records. See [S0 progress](../docs/progress.md).
 
@@ -141,7 +141,7 @@ The mirrored game directory confirms the presence of `PCOM.dll`, `ResMan.dll`, `
 
 ## 4. Milestones
 
-**S0–S4 verified, S5 Native build verified, S6 in regression, S7 fully verified, S8 in progress, S9 pending.** Recomp-kit, macOS ARM64/Metal, and browser Wasm/WebGPU selected. [Phase log and S2–S5 timeline](../docs/progress.md) · [S6 regression log](../reports/scenario-results.json)
+**S0–S4 verified, S5 Native build verified, S6 in regression, S7 fully verified, S8 in progress, S9 and S10 pending.** Recomp-kit, macOS ARM64/Metal, and browser Wasm/WebGPU selected. [Phase log and S2–S5 timeline](../docs/progress.md) · [S6 regression log](../reports/scenario-results.json)
 
 | Stage | Goal | Core deliverable | Exit criteria |
 |---|---|---|---|
@@ -154,7 +154,8 @@ The mirrored game directory confirms the presence of `PCOM.dll`, `ResMan.dll`, `
 | S6 | Expand regression coverage | Feature matrix, deterministic traces and endurance tests | Pass all declared first-release scenarios and failure paths |
 | S7 | Full browser execution | Wasm, network backend, chunked resources and cache | True browser completes the same workflow. No original x86 DLL |
 | S8 | Static closure, browser loading and performance acceptance | Strict-AOT coverage report, Wasm optimization comparison, EXE-free startup validation | Scene specification passes through a pure static threshold. Budget and build selection are based on empirical validation. |
-| S9 | Site integration and reproducible builds | Loading page, deployment package, build and retest instructions | Environment can be cleaned and reconstructed. Website cold/warm start and re-login pass. |
+| S9 | Build Independence | One versioned C++ source tree for macOS arm64 and Wasm | Both targets build from a clean checkout without original game files, XP images or prior build outputs. |
+| S10 | Site integration and reproducible delivery | Loading page, deployment package, build and retest instructions | Environment can be cleaned and reconstructed. Website cold/warm start and re-login pass. |
 
 S2/S3, resource/graphics/network adaptation can proceed in parallel after the public contract is determined. S7's design is validated against a lightweight browser starting from S1, with S7 serving as the final acceptance point for the full browser workflow.
 
@@ -245,7 +246,7 @@ Verification: Recompile code to advance along the real initialization chain to t
 
 Enabling C++ exceptions in Emscripten does not automatically replicate the original Windows binary's SEH, object destruction, or thread context semantics. These behaviors must be validated against the actual program. [S7][S9]
 
-## 6. S4–S9 gameplay, browser integration and release
+## 6. S4–S10 gameplay, build independence, browser integration and release
 
 ### S4 — Complete resource, rendering, input and audio paths
 
@@ -385,7 +386,7 @@ The login server migration address must be resolved via endpoint configuration a
 
 ### S8 — Static execution closure, performance and release criteria
 
-S7 has successfully passed the browser workflow. S8 must demonstrate that a specified scenario can run after disabling development rollback, measure startup and map entry latency, and determine the build strategy to be passed to S9. First, establish a repeatable baseline, then iteratively optimize against it, and finally replay the full scenario using a candidate build. Site integration, R2 layout, and production deployment are assigned to S9.
+S7 has successfully passed the browser workflow. S8 must demonstrate that a specified scenario can run after disabling development rollback, measure startup and map entry latency, and determine the build strategy to be passed to S9. First, establish a repeatable baseline, then iteratively optimize against it, and finally replay the full scenario using a candidate build. Site integration, R2 layout, and production deployment are assigned to S10.
 
 #### Local verification progress on 2026-12-13
 
@@ -466,7 +467,7 @@ See [Release Acceptance Record](../docs/release-criteria.md), [Scene-by-Scene Ex
 - [x] [Element Amplification and Alchemist](../docs/release-criteria.md#elemental-amplification-and-alchemist) checks covered MP costs for two mage paths and HP restored by potions for a Night Lord. The analysis retained eight observation windows and excluded two cases of natural regeneration. Of 391 cases, 48 still lack evidence of activation or a link to the skill. Damage and duration require separate checks.
 - [x] [Connection refusal and custom WZ tests after the audio fix](../docs/release-criteria.md#connection-refusal-and-custom-wz-files-after-the-audio-fix) covered reference files, custom files, refusal on port 8484 and the online login screen separately on `516cc0fcb533`. A cached Base.wz copy with only the comment changed mapped successfully. All four runs exited normally. T09 interruption recovery and full scenario counts remain open.
 - [x] [Merge diagnosis build](../docs/release-criteria.md#interface-shared-memory-and-code-version-checks-in-one-run) validates interface behavior, JS shared memory aliasing, executable regions, and translation target files. Both full replay passes fail to hit explicit placeholder branches. Unclassified implicit placeholder logic does not default to zero.
-- [ ] Run the same release candidate retest T01–T11, retaining complete counts and failure evidence for each. Current results do not constitute approval for S9 release.
+- [ ] Run the same release candidate retest T01–T11, retaining complete counts and failure evidence for each. Current results do not constitute approval for the S10 release.
 
 **2026-12-13 Scope Adjustment** Users confirm current skill performance is stable. T12 replay and per-skill effect validation testing is discontinued. Existing 391 indexed entries, historical gaps, and raw failure records are retained. Ladder testing is terminated and not counted toward pass rate. T03 base movement, climbing, and key release remain within current scope.
 
@@ -570,11 +571,56 @@ In the [round-robin logging](../docs/release-criteria.md#cooperative-preloading-
 - [x] **Short polling vs. mixing comparison.** [Polling vs. sharding comparison](../docs/release-criteria.md#foreground-polling-and-background-time-slices) retains original clipping evidence. Fixed frontend regression test first map frame: 4.841 / 3.156 seconds, inventory key dequeue median: 2.30 / 1.31 ms. Background pre-load shard max: 57.60 ms, idle max frame: 99.23 ms. The default Wasm build now enables short foreground polling and peak compression.
 - [x] **Regression and reporting.** The [round-by-round summary and limitations](../docs/release-criteria.md#background-property-indexing) cover the scenarios below. Keep separate build IDs and failed samples for each round. Rerun all scenarios on one release candidate before release. Repeat cold starts, same-origin restarts, rapid character selection and custom WZ scenarios with the same device, map, character and server state. Sample throughout loading. Report median, P95 and maximum dequeue latency, time to the next frame and actual visible response. Check map changes, repeat login, exception recovery, audio and steady-state frame times. Record results and trade-offs for each round in the [performance report](../reports/performance.json) and [acceptance record](../docs/release-criteria.md).
 
-### S9 — Retro Gaming Site integration and reproducible delivery
+### S9 — Build Independence
+
+**Goal** — A clean checkout of one C++ source revision builds both a macOS arm64 executable and a browser Wasm module. Developers need only the documented toolchains and pinned source dependencies. Players supply the 17 WZ files at runtime. No original game or Windows files are required to compile either target.
+
+The proposed build interface is shown below. These commands are S9 deliverables.
+
+```sh
+./build.sh macos-arm64
+./build.sh wasm
+```
+
+#### S9.1 — Separate translation from ordinary builds
+
+- [x] Move input staging, PE analysis, x86 translation and regeneration into an explicit maintainer workflow. Record the input identities, translator revision and generation options. Ordinary builds must never invoke this workflow, including on a cache miss.
+- [x] Provide two build entry points with separate output directories. Document the macOS SDK, Apple Clang, Emscripten, CMake, Ninja and supporting tools. Pin and bootstrap source dependencies including recomp-kit and zlib.
+
+#### S9.2 — Persist the complete C++ source tree
+
+- [ ] Version the translated main program and module C++ sources, headers, dispatch tables, entry lists, NLS tables and target configuration. Replace dependencies on ignored S3/S4 output directories with source-relative paths.
+- [ ] Verify deterministic regeneration against a manifest. Changes to the runtime, backends or translated C++ must compile without regenerating or overwriting the source tree.
+
+#### S9.3 — Represent initialization data in source
+
+- [ ] Generate portable C++ definitions for required EXE and DLL initializers, guest memory layout, imports, exports, TLS, resource tables and instruction references. Verify initialized memory and zero-filled regions against the pinned reference in the maintainer workflow.
+- [ ] Replace the build-time PE readers in [initial-data.cmake](../runtime/initial-data.cmake) and [modules.py](../tools/s7/modules.py) with shared source inputs. A missing EXE must never trigger a download. Do not require a prebuilt `remaple.data`, binary snapshot, original file encoded as an array, or previously compiled objects.
+- [ ] Review provenance and redistribution permissions for generated code and data before publication. Keep original files and private reference fixtures outside the repository.
+
+#### S9.4 — Remove remaining file dependencies
+
+- [ ] Replace native DLL staging and the XP `kernel32.mapped` dependency with source-built runtime support. Remove assumptions about local disk images, sibling repositories and developer-specific paths.
+- [ ] Separate WZ import metadata from [index.py](../tools/s7/index.py) archive scanning. Build both clients without reading WZ files. Preserve custom WZ support, missing-file diagnostics and same-origin cache reuse at runtime.
+
+#### S9.5 — Prove both targets build from scratch
+
+- [ ] Build each target in a separate fresh checkout with empty caches and no original inputs, pre-generated local directories or binary downloads. After dependency setup, disable network access during compilation and linking. Record the source revision, tool versions, commands and output hashes.
+- [ ] On Apple silicon, verify the Mach-O arm64 architecture and launch the native client. Validate the Wasm module and load it with the matching JavaScript and WebGPU host in Chrome. Supply WZ files only after both builds have passed.
+
+#### S9.6 — Verify gameplay and performance
+
+- [ ] Compare both builds with their pre-S9 baselines on the same hardware, server, character, map and WZ set. Exercise login, character selection, first map, movement, inventory, NPC dialogs, channel changes, map changes, audio, logout and re-login.
+- [ ] Repeat cold and warm browser runs. Record first animation time, first map time, pointer and key queue latency, frame times, memory and audio gaps. Preserve the [S8.5 baseline](../docs/release-criteria.md#default-wasm-build-with-first-map-optimizations) and report the existing warm-start miss separately from any new regression.
+- [ ] Check the first-map targets of under 5 s cold and 3 s warm, maximum loading pointer queue under 50 ms and median stationary key queue under 5 ms. Retain failed runs and compare native performance with its own baseline.
+
+**Acceptance** — Both targets compile and link from the same versioned source tree without original binaries, WZ archives, disk images or a separate generated-data download. Attach clean-build logs and matched gameplay and performance results. Investigate and resolve any new regressions before closing S9.
+
+### S10 — Retro Gaming Site integration and reproducible delivery
 
 Tasks
 
-- [ ] Provide a repeatable input validation, analysis/generation, compilation, and startup workflow. Validate from a clean checkout, without dependency on residual files from development machines.
+- [ ] Package the S9 builds and document resource validation, installation and startup. Validate from a clean checkout, without dependency on residual files from development machines.
 - [ ] The website loader explicitly separates file preparation, code compilation/loading, resource mounting, server connection, and game startup phases.
 - [ ] Import user resources based on locked manifest or use the actual distributable resource scheme of the project. Reject mismatched files. Retain recoverable missing file warnings.
 - [ ] Local settings and caching are distinguished by profile/resource version. Character progress is stored in the Cosmic database and browser images/resource caching should not be referred to as character archives.
@@ -608,7 +654,7 @@ Local server acceptance must cover database persistence, service readiness detec
 
 From verified low-level code, prioritize reconstruction of boundary-clear components such as strings/containers, resource indices, and network data structures. Distinguish class and field names as "evidenced" versus "inferred". Unify entry into the type database and sync with the analyzer.
 
-Each replacement preserves the original address, layout, calling contract, and differential samples. It is not permissible to directly substitute the guest object with the host C++ object, as this would corrupt unrecovered code. This work does not automatically yield byte-for-byte matching of the original source code and is not a prerequisite for S9.
+Each replacement preserves the original address, layout, calling contract, and differential samples. It is not permissible to directly substitute the guest object with the host C++ object, as this would corrupt unrecovered code. This work does not automatically yield byte-for-byte matching of the original source code and is not a prerequisite for S9 or S10.
 
 ## 8. Verification strategy and coverage reports
 
