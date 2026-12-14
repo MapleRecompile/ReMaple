@@ -1,0 +1,879 @@
+{
+  "wnew": {
+    "cold": {
+      "times_ms": {
+        "navigation_to_intro": 22369.3,
+        "navigation_to_art": 23873.4,
+        "fade": 856.6,
+        "field": 5085.0
+      },
+      "wz_hits": 0,
+      "wz_imports": 17,
+      "probes": 42,
+      "pointer_max_us": 24030,
+      "stationary_median_us": 2105.0,
+      "frame_windows_median_p95_max_ms": [
+        [
+          5.29,
+          10.8,
+          2301.74
+        ],
+        [
+          5.49,
+          12.89,
+          572.5
+        ],
+        [
+          5.18,
+          9.67,
+          321.75
+        ]
+      ],
+      "audio": {
+        "windows": 12,
+        "frames": 576000,
+        "peak": 0.5770663022994995,
+        "clipped": 0,
+        "gaps": 0
+      },
+      "ports": [
+        8484,
+        7576,
+        8484
+      ],
+      "peak_sampled_rss_kib": 2022288,
+      "clean_exit": true,
+      "missed_targets": [
+        "first_map"
+      ]
+    },
+    "warm": {
+      "times_ms": {
+        "navigation_to_intro": 10927.4,
+        "navigation_to_art": 12441.1,
+        "fade": 762.0,
+        "field": 3498.1
+      },
+      "wz_hits": 17,
+      "wz_imports": 0,
+      "probes": 29,
+      "pointer_max_us": 26925,
+      "stationary_median_us": 2387.5,
+      "frame_windows_median_p95_max_ms": [
+        [
+          5.34,
+          11.07,
+          2100.65
+        ],
+        [
+          5.26,
+          11.1,
+          578.93
+        ],
+        [
+          5.43,
+          10.46,
+          52.16
+        ],
+        [
+          5.25,
+          10.78,
+          45.75
+        ],
+        [
+          5.5,
+          11.59,
+          240.37
+        ],
+        [
+          5.28,
+          11.24,
+          499.11
+        ],
+        [
+          5.25,
+          11.53,
+          38.64
+        ],
+        [
+          5.19,
+          11.54,
+          29.72
+        ],
+        [
+          4.78,
+          13.22,
+          338.75
+        ]
+      ],
+      "audio": {
+        "windows": 12,
+        "frames": 576000,
+        "peak": 0.5770383477210999,
+        "clipped": 0,
+        "gaps": 0
+      },
+      "ports": [
+        8484,
+        7576,
+        7575,
+        8484
+      ],
+      "peak_sampled_rss_kib": 2072064,
+      "clean_exit": true,
+      "missed_targets": [
+        "first_map"
+      ]
+    }
+  },
+  "wref": {
+    "cold": {
+      "times_ms": {
+        "navigation_to_intro": 20973.1,
+        "navigation_to_art": 22467.7,
+        "fade": 861.9,
+        "field": 3664.2
+      },
+      "wz_hits": 0,
+      "wz_imports": 17,
+      "probes": 30,
+      "pointer_max_us": 22080,
+      "stationary_median_us": 1215.0,
+      "frame_windows_median_p95_max_ms": [
+        [
+          5.22,
+          9.93,
+          2082.61
+        ],
+        [
+          5.53,
+          10.78,
+          517.79
+        ],
+        [
+          4.94,
+          8.95,
+          302.36
+        ]
+      ],
+      "audio": {
+        "windows": 12,
+        "frames": 576000,
+        "peak": 0.5769895315170288,
+        "clipped": 0,
+        "gaps": 0
+      },
+      "ports": [
+        8484,
+        7576,
+        8484
+      ],
+      "peak_sampled_rss_kib": 2454224,
+      "clean_exit": true,
+      "missed_targets": []
+    },
+    "warm": {
+      "times_ms": {
+        "navigation_to_intro": 10897.7,
+        "navigation_to_art": 12410.9,
+        "fade": 723.1,
+        "field": 3376.6
+      },
+      "wz_hits": 17,
+      "wz_imports": 0,
+      "probes": 28,
+      "pointer_max_us": 45690,
+      "stationary_median_us": 1495.0,
+      "frame_windows_median_p95_max_ms": [
+        [
+          5.5,
+          11.05,
+          1922.38
+        ],
+        [
+          5.53,
+          11.03,
+          502.0
+        ],
+        [
+          5.28,
+          10.05,
+          48.57
+        ],
+        [
+          5.81,
+          12.45,
+          238.56
+        ],
+        [
+          5.73,
+          11.09,
+          49.43
+        ],
+        [
+          5.78,
+          11.52,
+          38.09
+        ],
+        [
+          5.41,
+          12.0,
+          38.53
+        ],
+        [
+          6.14,
+          12.39,
+          45.05
+        ],
+        [
+          5.73,
+          13.67,
+          42.83
+        ],
+        [
+          5.43,
+          14.09,
+          80.69
+        ]
+      ],
+      "audio": {
+        "windows": 12,
+        "frames": 576000,
+        "peak": 0.5769895315170288,
+        "clipped": 0,
+        "gaps": 0
+      },
+      "ports": [
+        8484,
+        7576
+      ],
+      "peak_sampled_rss_kib": 2333456,
+      "clean_exit": false,
+      "missed_targets": [
+        "first_map"
+      ]
+    }
+  },
+  "wref2": {
+    "cold": {
+      "times_ms": {
+        "navigation_to_intro": 23911.2,
+        "navigation_to_art": 25402.3,
+        "fade": 960.0,
+        "field": 4278.5
+      },
+      "wz_hits": 0,
+      "wz_imports": 17,
+      "probes": 35,
+      "pointer_max_us": 22225,
+      "stationary_median_us": 1575.0,
+      "frame_windows_median_p95_max_ms": [
+        [
+          5.59,
+          11.02,
+          2482.12
+        ],
+        [
+          5.42,
+          11.35,
+          544.81
+        ],
+        [
+          4.91,
+          9.19,
+          289.09
+        ]
+      ],
+      "audio": {
+        "windows": 12,
+        "frames": 576000,
+        "peak": 0.5771368741989136,
+        "clipped": 0,
+        "gaps": 0
+      },
+      "ports": [
+        8484,
+        7576,
+        8484
+      ],
+      "peak_sampled_rss_kib": 2324672,
+      "clean_exit": true,
+      "missed_targets": []
+    },
+    "warm": {
+      "times_ms": {
+        "navigation_to_intro": 10710.5,
+        "navigation_to_art": 12208.0,
+        "fade": 712.3,
+        "field": 3393.4
+      },
+      "wz_hits": 17,
+      "wz_imports": 0,
+      "probes": 29,
+      "pointer_max_us": 10040,
+      "stationary_median_us": 1580.0,
+      "frame_windows_median_p95_max_ms": [
+        [
+          5.31,
+          10.82,
+          2010.84
+        ],
+        [
+          5.34,
+          10.72,
+          527.63
+        ],
+        [
+          5.23,
+          9.78,
+          42.31
+        ],
+        [
+          5.39,
+          11.88,
+          3785.47
+        ],
+        [
+          5.74,
+          12.94,
+          1013.7
+        ],
+        [
+          5.5,
+          12.54,
+          312.8
+        ],
+        [
+          3.9,
+          9.71,
+          62.0
+        ]
+      ],
+      "audio": {
+        "windows": 12,
+        "frames": 576000,
+        "peak": 0.5770663022994995,
+        "clipped": 0,
+        "gaps": 0
+      },
+      "ports": [
+        8484,
+        7576,
+        7575,
+        8484
+      ],
+      "peak_sampled_rss_kib": 2390608,
+      "clean_exit": true,
+      "missed_targets": [
+        "first_map"
+      ]
+    }
+  },
+  "wnew2": {
+    "cold": {
+      "times_ms": {
+        "navigation_to_intro": 21182.2,
+        "navigation_to_art": 22672.0,
+        "fade": 804.3,
+        "field": 3650.8
+      },
+      "wz_hits": 0,
+      "wz_imports": 17,
+      "probes": 30,
+      "pointer_max_us": 32565,
+      "stationary_median_us": 1262.5,
+      "frame_windows_median_p95_max_ms": [
+        [
+          5.17,
+          9.6,
+          2051.15
+        ],
+        [
+          5.22,
+          10.05,
+          489.6
+        ],
+        [
+          4.73,
+          8.44,
+          292.4
+        ]
+      ],
+      "audio": {
+        "windows": 12,
+        "frames": 576000,
+        "peak": 0.3945513367652893,
+        "clipped": 0,
+        "gaps": 0
+      },
+      "ports": [
+        8484,
+        7576,
+        8484
+      ],
+      "peak_sampled_rss_kib": 2352704,
+      "clean_exit": true,
+      "missed_targets": []
+    },
+    "warm": {
+      "times_ms": {
+        "navigation_to_intro": 10425.4,
+        "navigation_to_art": 11950.3,
+        "fade": 737.7,
+        "field": 3261.5
+      },
+      "wz_hits": 17,
+      "wz_imports": 0,
+      "probes": 27,
+      "pointer_max_us": 40580,
+      "stationary_median_us": 2210.0,
+      "frame_windows_median_p95_max_ms": [
+        [
+          5.22,
+          9.62,
+          2113.9
+        ],
+        [
+          5.55,
+          14.11,
+          593.56
+        ],
+        [
+          5.34,
+          10.28,
+          55.05
+        ],
+        [
+          5.76,
+          12.64,
+          4054.32
+        ],
+        [
+          5.78,
+          13.63,
+          1068.02
+        ],
+        [
+          5.57,
+          13.53,
+          321.63
+        ],
+        [
+          4.43,
+          9.34,
+          17.1
+        ]
+      ],
+      "audio": {
+        "windows": 12,
+        "frames": 576000,
+        "peak": 0.5769895315170288,
+        "clipped": 0,
+        "gaps": 0
+      },
+      "ports": [
+        8484,
+        7576,
+        7575,
+        8484
+      ],
+      "peak_sampled_rss_kib": 2668816,
+      "clean_exit": true,
+      "missed_targets": [
+        "first_map"
+      ]
+    }
+  },
+  "nnew": {
+    "cold": {
+      "first_present_s": 24.120787,
+      "login_capture_s": 26.329434,
+      "warm_s": 26.471517,
+      "join_s": 2.384778,
+      "tables_s": {
+        "skills": 11.802071,
+        "quest": 13.62021
+      },
+      "select_to_field_s": 6.467411,
+      "peak_rss_bytes": 505872384,
+      "page_faults": 17811,
+      "sound": "rate=48000 seconds=56.917 sounding=53.855 peak=0.899396",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.354,
+        "p95": 16.731,
+        "maximum": 1858.254
+      }
+    },
+    "warm": {
+      "first_present_s": 12.960774,
+      "login_capture_s": 21.731453,
+      "warm_s": 23.987459,
+      "join_s": 0.914193,
+      "tables_s": {
+        "skills": 8.187937,
+        "quest": 15.063973
+      },
+      "select_to_field_s": 4.233988,
+      "peak_rss_bytes": 691585024,
+      "page_faults": 18993,
+      "sound": "rate=48000 seconds=195.648 sounding=192.795 peak=0.758639",
+      "ports": [
+        8484,
+        7576,
+        7575
+      ],
+      "frame_ms": {
+        "median": 8.347,
+        "p95": 16.717,
+        "maximum": 1791.753
+      }
+    }
+  },
+  "nref": {
+    "cold": {
+      "first_present_s": 11.337541,
+      "login_capture_s": 23.547526,
+      "warm_s": 26.075418,
+      "join_s": 2.569821,
+      "tables_s": {
+        "skills": 11.448519,
+        "quest": 13.802053
+      },
+      "select_to_field_s": 6.497515,
+      "peak_rss_bytes": 670351360,
+      "page_faults": 11278,
+      "sound": "rate=48000 seconds=56.405 sounding=53.580 peak=0.880695",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.354,
+        "p95": 16.713,
+        "maximum": 1941.705
+      }
+    },
+    "warm": {
+      "first_present_s": 9.157584,
+      "login_capture_s": 21.374461,
+      "warm_s": 23.429226,
+      "join_s": 0.505568,
+      "tables_s": {
+        "skills": 7.888795,
+        "quest": 14.797781
+      },
+      "select_to_field_s": 3.587811,
+      "peak_rss_bytes": 793067520,
+      "page_faults": 7859,
+      "sound": "rate=48000 seconds=73.045 sounding=70.350 peak=0.778497",
+      "ports": [
+        8484,
+        7576,
+        7575
+      ],
+      "frame_ms": {
+        "median": 8.36,
+        "p95": 16.759,
+        "maximum": 1866.629
+      }
+    }
+  },
+  "nnew2": {
+    "cold": {
+      "first_present_s": 9.582119,
+      "login_capture_s": 21.761523,
+      "warm_s": 25.578907,
+      "join_s": 2.086153,
+      "tables_s": {
+        "skills": 10.930894,
+        "quest": 13.772448
+      },
+      "select_to_field_s": 5.886339,
+      "peak_rss_bytes": 785268736,
+      "page_faults": 7934,
+      "sound": "rate=48000 seconds=55.957 sounding=53.110 peak=0.838697",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.35,
+        "p95": 16.715,
+        "maximum": 1891.687
+      }
+    },
+    "warm": {
+      "first_present_s": 9.554449,
+      "login_capture_s": 21.939412,
+      "warm_s": 24.901434,
+      "join_s": 1.252904,
+      "tables_s": {
+        "skills": 8.348596,
+        "quest": 15.809821
+      },
+      "select_to_field_s": 4.905879,
+      "peak_rss_bytes": 671907840,
+      "page_faults": 8095,
+      "sound": "rate=48000 seconds=89.621 sounding=86.815 peak=0.764503",
+      "ports": [
+        8484,
+        7576,
+        7575,
+        8484
+      ],
+      "frame_ms": {
+        "median": 8.347,
+        "p95": 16.706,
+        "maximum": 1991.632
+      }
+    }
+  },
+  "nref2": {
+    "cold": {
+      "first_present_s": 9.393951,
+      "login_capture_s": 21.671848,
+      "warm_s": 25.493322,
+      "join_s": 1.852196,
+      "tables_s": {
+        "skills": 10.409243,
+        "quest": 14.271741
+      },
+      "select_to_field_s": 5.832971,
+      "peak_rss_bytes": 768180224,
+      "page_faults": 7679,
+      "sound": "rate=48000 seconds=55.488 sounding=52.745 peak=0.794810",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.365,
+        "p95": 16.719,
+        "maximum": 1908.274
+      }
+    },
+    "warm": {
+      "first_present_s": 9.172457,
+      "login_capture_s": 21.340771,
+      "warm_s": 23.458848,
+      "join_s": 0.62584,
+      "tables_s": {
+        "skills": 7.958634,
+        "quest": 14.751969
+      },
+      "select_to_field_s": 3.835486,
+      "peak_rss_bytes": 854540288,
+      "page_faults": 7710,
+      "sound": "rate=48000 seconds=235.947 sounding=233.545 peak=0.762561",
+      "ports": [
+        8484,
+        7576,
+        7575,
+        8484
+      ],
+      "frame_ms": {
+        "median": 8.352,
+        "p95": 16.71,
+        "maximum": 1866.564
+      }
+    }
+  },
+  "nopt": {
+    "cold": {
+      "first_present_s": 9.764946,
+      "login_capture_s": 21.942034,
+      "warm_s": 25.743208,
+      "join_s": 2.265357,
+      "tables_s": {
+        "skills": 11.539005,
+        "quest": 13.360969
+      },
+      "select_to_field_s": 6.061508,
+      "peak_rss_bytes": 716619776,
+      "page_faults": 13945,
+      "sound": "rate=48000 seconds=55.744 sounding=52.905 peak=0.900704",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.352,
+        "p95": 16.716,
+        "maximum": 1933.349
+      }
+    },
+    "warm": {
+      "first_present_s": 8.683821,
+      "login_capture_s": 20.951218,
+      "warm_s": 23.912373,
+      "join_s": 0.716783,
+      "tables_s": {
+        "skills": 7.795605,
+        "quest": 15.274269
+      },
+      "select_to_field_s": 4.081009,
+      "peak_rss_bytes": 655327232,
+      "page_faults": 7863,
+      "sound": "rate=48000 seconds=52.821 sounding=49.995 peak=0.772889",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.356,
+        "p95": 16.743,
+        "maximum": 1899.219
+      }
+    }
+  },
+  "nyield": {
+    "cold": {
+      "first_present_s": 9.677048,
+      "login_capture_s": 22.143596,
+      "warm_s": 26.30775,
+      "join_s": 2.336988,
+      "tables_s": {
+        "skills": 10.928023,
+        "quest": 14.557272
+      },
+      "select_to_field_s": 6.508015,
+      "peak_rss_bytes": 631816192,
+      "page_faults": 16564,
+      "sound": "rate=48000 seconds=56.747 sounding=53.725 peak=0.905081",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.358,
+        "p95": 16.736,
+        "maximum": 2008.189
+      }
+    },
+    "warm": {
+      "first_present_s": 9.435982,
+      "login_capture_s": 21.645309,
+      "warm_s": 23.962715,
+      "join_s": 0.826397,
+      "tables_s": {
+        "skills": 8.028623,
+        "quest": 15.121928
+      },
+      "select_to_field_s": 4.15331,
+      "peak_rss_bytes": 676691968,
+      "page_faults": 14472,
+      "sound": "rate=48000 seconds=51.691 sounding=48.800 peak=0.739055",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.353,
+        "p95": 16.713,
+        "maximum": 1933.298
+      }
+    }
+  },
+  "nfinal": {
+    "cold": {
+      "first_present_s": 9.775737,
+      "login_capture_s": 22.30732,
+      "warm_s": 28.277535,
+      "join_s": 3.83486,
+      "tables_s": {
+        "skills": 13.164476,
+        "quest": 14.28589
+      },
+      "select_to_field_s": 8.372808,
+      "peak_rss_bytes": 482017280,
+      "page_faults": 16200,
+      "sound": "rate=48000 seconds=58.731 sounding=55.540 peak=0.839802",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.358,
+        "p95": 17.547,
+        "maximum": 2450.055
+      }
+    },
+    "warm": {
+      "first_present_s": 9.987059,
+      "login_capture_s": 22.347398,
+      "warm_s": 24.770239,
+      "join_s": 1.449361,
+      "tables_s": {
+        "skills": 9.279568,
+        "quest": 14.673452
+      },
+      "select_to_field_s": 4.877119,
+      "peak_rss_bytes": 661094400,
+      "page_faults": 15950,
+      "sound": "rate=48000 seconds=49.920 sounding=47.050 peak=0.803620",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.354,
+        "p95": 16.72,
+        "maximum": 1916.672
+      }
+    }
+  },
+  "nlocal": {
+    "cold": {
+      "first_present_s": 10.611704,
+      "login_capture_s": 22.631573,
+      "warm_s": 25.398667,
+      "join_s": 1.940133,
+      "tables_s": {
+        "skills": 10.373262,
+        "quest": 14.075838
+      },
+      "select_to_field_s": 5.674941,
+      "peak_rss_bytes": 782319616,
+      "page_faults": 7834,
+      "sound": "rate=48000 seconds=55.531 sounding=52.765 peak=0.807742",
+      "ports": [
+        8484,
+        7576
+      ],
+      "frame_ms": {
+        "median": 8.349,
+        "p95": 16.708,
+        "maximum": 1883.332
+      }
+    },
+    "warm": {
+      "first_present_s": 9.141318,
+      "login_capture_s": 21.266973,
+      "warm_s": 23.44439,
+      "join_s": 0.705259,
+      "tables_s": {
+        "skills": 8.29616,
+        "quest": 14.362425
+      },
+      "select_to_field_s": 3.865859,
+      "peak_rss_bytes": 822542336,
+      "page_faults": 7729,
+      "sound": "rate=48000 seconds=88.341 sounding=85.640 peak=0.744965",
+      "ports": [
+        8484,
+        7576,
+        7575,
+        8484
+      ],
+      "frame_ms": {
+        "median": 8.352,
+        "p95": 16.735,
+        "maximum": 1783.305
+      }
+    }
+  }
+}

@@ -10,3 +10,5 @@ Each local clone had separate empty build and module directories. Recomp-kit and
 | Wasm | 1,039 commands, WebAssembly.validate passed | Chrome loaded the paired JS and Wasm through the WebGPU timing host. The first session imported the same 17 WZ files, displayed the intro and entered the same field. |
 
 The browser timing host instruments the page and supplies local fixture inputs. No game files or test credentials are part of these logs. Keep the build artifacts and derived sources private pending the rights review described in the build instructions.
+
+The logs describe the pre-publication test artifacts. Publication normalized three embedded login addresses to loopback. The updated source and payload digests were verified separately. Rebuilding will produce different artifact hashes.

@@ -23,7 +23,7 @@ The reference profile uses recomp-kit 4a7da07447e59f02491484c17e4b35543f50f3dd a
 
 ## Initializer provenance and distribution
 
-`python3 tools/s9/initializers.py` runs only on the reference machine. It compares the reviewed sources against the mapped EXE and all auxiliary images including relocation, section zero fill and the registered module identities. Use `--export` only when creating a new memory directory. The build verifies the generated file digests and uses the section definitions in both loaders. The runtime checks the initialized main payload before binding imports.
+`python3 tools/s9/initializers.py` runs only on the reference machine. It compares the reviewed sources against the mapped EXE and all auxiliary images including relocation, section zero fill and the registered module identities. The exporter replaces the three login IPv4 slots at RVA `0x6fe084` with loopback addresses before calculating the payload digest. Use `--export` only when creating a new memory directory. The build verifies the generated file digests and uses the section definitions in both loaders. The runtime checks the initialized main payload before binding imports.
 
 The translated functions, tables and section data derive from the locked GMS client and its installed modules. Executable sections still contain embedded data and instruction references. The XP export and character tables derive from the S0 reference. The input manifests document identity, not permission to redistribute these materials. No redistribution grant was established in this review. Keep these commits and builds private pending a rights review. The snapshot contains no game installation packages, WZ archives or XP disk images.
 

@@ -141,7 +141,7 @@ The mirrored game directory confirms the presence of `PCOM.dll`, `ResMan.dll`, `
 
 ## 4. Milestones
 
-**S0–S4 verified, S5 Native build verified, S6 in regression, S7 fully verified, S8 in progress, S9 and S10 pending.** Recomp-kit, macOS ARM64/Metal, and browser Wasm/WebGPU selected. [Phase log and S2–S5 timeline](../docs/progress.md) · [S6 regression log](../reports/scenario-results.json)
+**S0–S4 verified, S5 Native build verified, S6 in regression, S7 fully verified, S8 in progress, S9 build independence verified, S10 pending.** Recomp-kit, macOS ARM64/Metal, and browser Wasm/WebGPU selected. [Phase log and S2–S5 timeline](../docs/progress.md) · [S6 regression log](../reports/scenario-results.json)
 
 | Stage | Goal | Core deliverable | Exit criteria |
 |---|---|---|---|
@@ -612,9 +612,13 @@ Run either command at the repository root after [toolchain setup](../tools/s9/RE
 
 #### S9.6 — Verify gameplay and performance
 
-- [ ] Compare both builds with their pre-S9 baselines on the same hardware, server, character, map and WZ set. Exercise login, character selection, first map, movement, inventory, NPC dialogs, channel changes, map changes, audio, logout and re-login.
-- [ ] Repeat cold and warm browser runs. Record first animation time, first map time, pointer and key queue latency, frame times, memory and audio gaps. Preserve the [S8.5 baseline](../docs/release-criteria.md#default-wasm-build-with-first-map-optimizations) and report the existing warm-start miss separately from any new regression.
-- [ ] Check the first-map targets of under 5 s cold and 3 s warm, maximum loading pointer queue under 50 ms and median stationary key queue under 5 ms. Retain failed runs and compare native performance with its own baseline.
+- [x] Compare both builds with their pre-S9 baselines on the same hardware, server, character, map and WZ set. Exercise login, character selection, first map, movement, inventory, NPC dialogs, channel changes, map changes, audio, logout and re-login.
+- [x] Repeat cold and warm browser runs. Record first animation time, first map time, pointer and key queue latency, frame times, memory and audio gaps. Preserve the [S8.5 baseline](../docs/release-criteria.md#default-wasm-build-with-first-map-optimizations) and report the existing warm-start miss separately from any new regression.
+- [x] Check the first-map targets of under 5 s cold and 3 s warm, maximum loading pointer queue under 50 ms and median stationary key queue under 5 ms. Retain failed runs and compare native performance with its own baseline.
+
+[Gameplay and performance comparison](../reports/s9/gameplay.md) · [Measurements including misses](../reports/s9/measurements.json)
+
+The first-map checks are complete. S9 Chrome took 5.085 and 3.651 s cold, 3.498 and 3.262 s warm. The warm goal remains open, and one cold run missed. Both input limits passed. Native warm timing varied across runs. The experimental native flags and scheduler changes were discarded.
 
 **Acceptance** — Both targets compile and link from the same versioned source tree without original binaries, WZ archives, disk images or a separate generated-data download. Attach clean-build logs and matched gameplay and performance results. Investigate and resolve any new regressions before closing S9.
 
