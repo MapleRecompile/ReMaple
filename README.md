@@ -1,4 +1,4 @@
-![Character selection in the ReMaple web client](docs/images/character-select.png)
+![ReMaple running in Chrome with the inventory, skills, equipment and quest windows open](docs/images/web-client.png)
 
 # ReMaple
 
