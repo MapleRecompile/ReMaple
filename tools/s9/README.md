@@ -20,3 +20,9 @@ Use a separate checkout with the [reference prerequisites](../README.md) through
 `python3 tools/s9/snapshot.py` verifies the source inventory and per-file hashes without using the original files. In the reviewed maintainer tree, add `--compare-staged` to repeat the export in memory and compare it with the committed revision. Use `--export NEW_DIRECTORY` for a candidate snapshot. The importer copies the complete staging tree including later repair and skill entries. The manifest measures the exported source, not reproducibility of a fresh disassembly.
 
 The reference profile uses recomp-kit 4a7da07447e59f02491484c17e4b35543f50f3dd and the flags in `translate.sh`. The profile TOMLs record EXE and DLL identities. Paths in those TOMLs are guest metadata for the source builds. Do not publish derived sources without reviewing redistribution rights.
+
+## Initializer provenance and distribution
+
+`python3 tools/s9/initializers.py` runs only on the reference machine. It compares the reviewed sources against the mapped EXE and all auxiliary images including relocation, section zero fill and the registered module identities. Use `--export` only when creating a new memory directory. The build verifies the generated file digests and uses the section definitions in both loaders. The runtime checks the initialized main payload before binding imports.
+
+The translated functions, tables and section data derive from the locked GMS client and its installed modules. Executable sections still contain embedded data and instruction references. The XP export and character tables derive from the S0 reference. The input manifests document identity, not permission to redistribute these materials. No redistribution grant was established in this review. Keep these commits and builds private pending a rights review. The snapshot contains no game installation packages, WZ archives or XP disk images.

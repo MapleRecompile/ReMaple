@@ -6,7 +6,11 @@
     // Explicit PE arguments are reserved for the reference probes.
     constexpr char option[] = "--client-dir=";
     if (!exe_path || strncmp(exe_path, option, sizeof(option)-1))
+#ifdef REMAPLE_SOURCE_BUILD
+        return false;
+#else
         return load_reference_pe(exe_path);
+#endif
     std::string directory(exe_path + sizeof(option)-1);
     if (directory.empty()) {
         g_error = "missing client directory";
@@ -20,7 +24,10 @@
     static_assert(image_base + initial::entry == LOADER_EXPECTED_ENTRY);
     {
         std::vector<uint8_t> payload;
-#ifdef __EMSCRIPTEN__
+#ifdef REMAPLE_SOURCE_BUILD
+        payload.resize(initial::bytes);
+#include "main-sections.inc"
+#elif defined(__EMSCRIPTEN__)
         if (!read_file("/remaple.data", payload)) {
             g_error = "missing ReMaple initialization data";
             return false;

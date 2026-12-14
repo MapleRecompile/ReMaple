@@ -9,11 +9,12 @@ root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "tools/vendor"))
 import pefile
 
-out = root / "tools/bin/s7/profile"
+standalone = len(sys.argv) == 3 and sys.argv[1] == '--source-output'
+out = Path(sys.argv[2]) if standalone else root / "tools/bin/s7/profile"
 out.mkdir(parents=True, exist_ok=True)
 source = root / "tools/bin/s3/dll-profile-media"
 profile = (source / "game.toml").read_text().replace("guest_size = 0xc0000000", "guest_size = 0x11000000")
-profile = profile.replace("../client/", "../../s3/client/")
+if not standalone: profile = profile.replace("../client/", "../../s3/client/")
 manifest = json.loads((root / "reports/client-files.json").read_text())["files"]
 
 def write(name, data):
@@ -56,6 +57,8 @@ for mod in tomllib.loads(profile)["modules"]["aux"].values():
         m.export_size = {exports.Size};
         const uint32_t imports[] = {{{imports.VirtualAddress}, {imports.Size}}};
         memcpy(dirs.data() + 104, imports, sizeof(imports));''')
+    if standalone:
+        lines.append(f'        if (std::string_view(spec.sha256) != "{mod["sha256"]}") return false;')
     for sec in pe.sections:
         label = json.dumps(sec.Name.rstrip(b'\x00').decode('ascii'))
         rva, vsize = sec.VirtualAddress, sec.Misc_VirtualSize
@@ -77,4 +80,6 @@ for mod in tomllib.loads(profile)["modules"]["aux"].values():
         return true;
     }''')
 lines.append('    g_error = "unregistered static module"; return false;\n}')
-write("static-modules.inc", "\n".join(lines))
+if standalone:
+    lines[0] = lines[0].replace('"/client/" + m.name', 'dirname_of(g_exe_path) + "/" + m.name')
+write("static-modules.inc", "\n".join(lines)+"\n" if standalone else "\n".join(lines))

@@ -594,9 +594,9 @@ The proposed build interface is shown below. These commands are S9 deliverables.
 
 #### S9.3 — Represent initialization data in source
 
-- [ ] Generate portable C++ definitions for required EXE and DLL initializers, guest memory layout, imports, exports, TLS, resource tables and instruction references. Verify initialized memory and zero-filled regions against the pinned reference in the maintainer workflow.
-- [ ] Replace the build-time PE readers in [initial-data.cmake](../runtime/initial-data.cmake) and [modules.py](../tools/s7/modules.py) with shared source inputs. A missing EXE must never trigger a download. Do not require a prebuilt `remaple.data`, binary snapshot, original file encoded as an array, or previously compiled objects.
-- [ ] Review provenance and redistribution permissions for generated code and data before publication. Keep original files and private reference fixtures outside the repository.
+- [x] Generate portable C++ definitions for required EXE and DLL initializers, guest memory layout, imports, exports, TLS, resource tables and instruction references. Verify initialized memory and zero-filled regions against the pinned reference in the maintainer workflow.
+- [x] Replace the build-time PE readers in [initial-data.cmake](../runtime/initial-data.cmake) and [modules.py](../tools/s7/modules.py) with shared source inputs. A missing EXE must never trigger a download. Do not require a prebuilt `remaple.data`, binary snapshot, original file encoded as an array, or previously compiled objects.
+- [x] Review provenance and redistribution permissions for generated code and data before publication. Keep original files and private reference fixtures outside the repository.
 
 #### S9.4 — Remove remaining file dependencies
 
