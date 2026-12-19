@@ -58,3 +58,5 @@ Standalone Native and Node/Wasm fixtures round-tripped the eight supported recor
 ## Native cache file replay
 
 Run `python3 -B tools/e2/native_cache.py` on macOS. The real file adapter, CommonCrypto provider, mapping lifecycle and numeric decode route passed eight sessions against a synthetic 128-byte stream. Four misses called the synthetic original and saved the result. Each subsequent remapping at a different base hit the file cache. Changing source bytes, truncating the file or corrupting its header forced a miss. The fixture checks cursor, result, stack, row disposal and archive removal. A private temporary directory owns all test files. This does not exercise full archive loading or PCOM ownership.
+
+The Native replay also persists a two-node skill index alongside the numeric row. Each of the four warm passes relocates both nodes, rejects a changed first key before clearing the table, restores the collision chain in reverse order, advances EDI and preserves the old allocation for the original release path.

@@ -26,6 +26,55 @@ static void original(X86 *cpu) {
     ++original_calls;
 }
 
+static void clear_table(X86* cpu) {
+    assert(cpu->eip == 0xa61040);
+    const auto sp = cpu->r[R_ESP];
+    std::memset(gm_ptr(rd32(sp+4)),0,rd32(sp+12));
+    cpu->eip = rd32(sp);
+    cpu->r[R_ESP] += 4;
+}
+
+static void rehash(bool warm, uint32_t delta) {
+    constexpr uint32_t bp=6000, map=320, sp=5600;
+    const auto old=6200+delta, table=6400+delta, first=6600+delta, second=first+16;
+    wr32(map+4,table);
+    wr32(map+8,4);
+    wr32(map+12,2);
+    wr32(old,first);
+    wr32(first+4,second);
+    wr32(first+8,32);
+    wr32(second+8,160);
+    wr32(bp-8,old);
+    wr32(bp-4,old+8);
+    wr32(bp+8,4);
+    wr32(sp,0x76a14b);
+    wr32(sp+4,table);
+    wr32(sp+12,16);
+    std::memset(gm_ptr(table),0xcd,16);
+    X86 cpu{};
+    cpu.r[R_ESP]=sp;
+    cpu.r[R_EBP]=bp;
+    cpu.r[R_ESI]=map;
+    cpu.r[R_EDI]=old;
+    cpu.r[R_EBX]=table;
+    if (warm) {
+        wr32(first+8,33);
+        assert(!wz_cache_rehash(&cpu,clear_table));
+        assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_ESP]==sp);
+        wr32(first+8,32);
+    }
+    assert(wz_cache_rehash(&cpu,clear_table)==warm);
+    assert(rd32(bp-8)==old);
+    if (warm) {
+        assert(cpu.r[R_EDI]==old+8 && cpu.r[R_ESP]==sp+4 && cpu.eip==0x76a14b);
+        assert(rd32(table+4)==second && rd32(second+4)==first && !rd32(first+4));
+        assert(restored_indexes==1 && restored_nodes==2);
+    } else {
+        assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_EDI]==old);
+        assert(stored_indexes==1 && rd32(first+4)==second);
+    }
+}
+
 static void run(uint32_t base, uint32_t value, bool warm) {
     std::memset(arena, 0, sizeof arena);
     wr32(stack, 0x1000da40);
@@ -53,6 +102,7 @@ static void run(uint32_t base, uint32_t value, bool warm) {
     assert(cpu.eip == rd32(stack) && cpu.r[R_ESP] == stack+4 && cpu.r[R_EAX] == entry+16);
     assert(rd16(entry+16)==3 && rd32(entry+24)==value && rd32(archive+64)==base+22);
     assert(original_calls==before+!warm && hits==warm && misses==!warm);
+    rehash(warm,warm ? 256 : 0);
     wz_cache_end("skills");
     assert(archives.at(base).rows.empty() && !archives.at(base).opened);
     wz_cache_unmap(base);
