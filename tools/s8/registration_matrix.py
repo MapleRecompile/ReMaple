@@ -20,7 +20,7 @@ TRANSLATION='tools/bin/s4/gen/boot_1010.cpp'
 FILES=[CHANNEL,'backends/input/channel-release.hpp','tools/s8/throw.test.cpp','tools/s8/wz.test.cpp','tools/s8/wz_sources.py','platforms/wasm/pet-select.hpp',
        'platforms/wasm/property-cache.cpp','runtime/resources/lazy-wz.cpp','runtime/legacy-msvc-eh.hpp','runtime/player-hint.cpp','runtime/player-hint.hpp',
        'runtime/resources/zlz-inflate.cpp','runtime/resources/zlz-inflate.hpp','tools/s8/substitution.test.cpp',
-       'tools/s8/canvas.test.cpp','tools/s8/registration.test.cpp','runtime/canvas-blend.hpp',
+       'tools/s8/canvas.test.cpp','tools/s8/registration.test.cpp','runtime/canvas-blend.hpp','src/graphics/argb4444.hpp',
        'runtime/canvas-fill.hpp','runtime/resources/checked-opcodes.hpp','runtime/startup.hpp','runtime/byte-match.hpp','tools/s8/registration_matrix.py','tools/s8/registration_sources.py',
        'tools/s8/contract_sources.py','runtime/import-policy.cpp','runtime/guest-dialog.cpp','runtime/startup.cpp','platforms/wasm/load-profile.hpp',
        'backends/audio/acm.cpp','backends/audio/miles.cpp','backends/graphics/gdi-text.cpp']

@@ -2,6 +2,7 @@
 
 #include "resources/checked-opcodes.hpp"
 #include "guest.h"
+#include "../src/graphics/argb4444.hpp"
 #include "byte-match.hpp"
 #include <array>
 #include <cstring>
@@ -20,21 +21,10 @@ inline void capture() {
     std::memcpy(loop.data(), gm_ptr(blit), loop.size());
 }
 
-struct Mixed { uint32_t result, blue, index; };
-inline Mixed mix(uint32_t d, uint32_t s, uint32_t opacity)
+inline e2::graphics::Argb4444 tables()
 {
-    const auto a = rd8(alpha + ((d & 0xf000) | ((d & 0x8000) >> 4) |
-                                ((s & 0xf000) >> 5) | ((s & 0x8000) >> 9) |
-                                ((opacity >> 2) & 63)));
-    auto index = [&](unsigned shift) {
-        const auto src = (s >> shift) & 15, dst = (d >> shift) & 15;
-        return (dst << 12) | ((dst & 12) << 8) | (src << 6) | ((src & 12) << 2) | (a & 15u);
-    };
-    const auto red = rd8(colors + index(8)) & 0xf0u;
-    const auto green = rd8(colors + index(4)) & 0xf0u;
-    const auto blue = rd8(colors + index(0)) >> 4;
-    const auto result = ((a & 0xf0u) << 8) | (red << 4) | green | blue;
-    return {result, uint32_t(blue), index(0)};
+    using Table = e2::graphics::Argb4444::Table;
+    return {Table(gm_ptr(colors), 65536), Table(gm_ptr(alpha), 65536)};
 }
 
 // Canvas.dll ARGB4444 blit. Only contiguous pixels in separate heap ranges.
@@ -61,7 +51,7 @@ inline bool rows(X86 *c, void (*original)(X86 *))
             const uint32_t s = rd16(src + y*stride + x);
             if (opacity == 255 && !(s & 0xf000)) continue;
             const auto at = dst + y*dp + x;
-            wr16(at, opacity == 255 && s >= 0xf000 ? s : mix(rd16(at), s, opacity).result);
+            wr16(at, opacity == 255 && s >= 0xf000 ? s : tables().mix(rd16(at), s, opacity).result);
         }
     }
     batched_pixels += w*(h-1);
@@ -87,7 +77,7 @@ inline bool pixel(X86 *c)
     wr32(sp - 12, c->r[R_ESI]);
     wr32(sp - 16, c->r[R_EDI]);
     const auto d = c->r[R_ECX], s = c->r[R_EDX];
-    const auto [result, blue, index] = mix(d, s, rd32(sp + 4));
+    const auto [result, blue, index] = tables().mix(d, s, rd32(sp + 4));
     c->r[R_EAX] = result;
     c->r[R_ECX] = blue;
     c->r[R_EDX] = index;
