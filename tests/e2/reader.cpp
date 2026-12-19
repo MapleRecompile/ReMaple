@@ -58,6 +58,7 @@ static unsigned parity8(unsigned v) { return !__builtin_parity(v & 255); }
 #include "packet.hpp"
 #include "strings.hpp"
 #include "output.hpp"
+#include "archive-view.hpp"
 #include "../../src/wz/archive-route.hpp"
 
 int main() {
@@ -66,6 +67,7 @@ int main() {
     packets::check();
     strings::check();
     output::check();
+    check_archive_view();
     setenv("V083_E2", "original", 1);
     unsetenv("V083_E2_NAMESPACE");
     unsetenv("V083_E2_1005BB9C");

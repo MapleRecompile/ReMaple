@@ -21,3 +21,7 @@ The S8 synthetic archive fixture passed in Node/Wasm with NODERAWFS, including a
 Use `node tools/e2/linked-reader.mjs` after the Wasm build or `build/macos-arm64/bin/v083-startup --e2-check-reader --client-dir=.` after the Native build. This separate process runs before guest threads and does not load any WZ files. It dispatches directly to the linked function, restores 192 bytes of fixture storage, then compares the recovered CPU state, stack, result bytes and instruction count. The browser runner serves only the built JavaScript and Wasm on an ephemeral loopback port and removes its temporary profile on exit.
 
 The full Wasm build passed all 192 samples under headless Chrome. These results are separate from the synthetic standalone tests and from actual gameplay.
+
+## Archive objects
+
+The Native WZ cache now borrows a checked NameSpace archive and stream view. The existing vtable tags, archive +28 stream pointer, +64 cursor and +72 limit, and stream +16 base and +20 size are preserved. The view also checks that the whole contiguous stream fits guest memory. Paged offsets stay on the Wasm file adapter. The synthetic checks cover both layouts, invalid bounds, EOF and zero, exact or excessive deferred object lengths. Both targets passed. The view never retains ownership or changes the cursor.

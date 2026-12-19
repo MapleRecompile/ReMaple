@@ -2,6 +2,7 @@
 
 #include "guest.h"
 #include "../../src/core/guest-views.hpp"
+#include "../../src/wz/archive-view.hpp"
 #include "memory.h"
 #include "win32.h"
 
@@ -273,22 +274,17 @@ bool wz_cache_decode(X86 *cpu, uint32_t target, void (*original)(X86 *))
         kind = 0;
     } else return false;
 
-    // NameSpace.dll CWzArchive over a whole, read-only, memory-mapped file.
-    if (!gm_valid(archive, 80) || rd32(archive) != 0x100689e8) return false;
-    const auto stream = rd32(archive+28);
-    if (!gm_valid(stream, 24) || rd32(stream) != 0x100689d0) return false;
-    const auto base = rd32(stream+16);
-    auto it = archives.find(base);
-    if (it == archives.end()) return false;
+    const auto view = e2::wz::ArchiveView::read(archive);
+    if (!view) return false;
+    const auto [base, size_bytes, pos, cursor, limit] = *view;
+    const auto it = archives.find(base);
+    if (it == archives.end() || it->second.size != size_bytes) return false;
     auto &a = it->second;
-    const auto pos = archive+64, cursor = rd32(pos), limit = rd32(archive+72);
-    if (rd32(stream+20) != a.size || cursor < base || cursor >= limit || limit-base > a.size) return false;
     if (!kind) {
         kind = rd8(cursor);
         if (kind == lazy_object) {
             // Only deferred subarchives. Eager variants own a different COM lifetime.
-            if (rd32(out+32) != archive || limit-cursor <= 5 || !rd32(cursor+1) ||
-                rd32(cursor+1) > limit-cursor-5) return false;
+            if (rd32(out+32) != archive || !view->has_lazy_payload()) return false;
         } else if (!width(kind)) return false;
     }
     if (!a.opened) {
@@ -298,7 +294,7 @@ bool wz_cache_decode(X86 *cpu, uint32_t target, void (*original)(X86 *))
         std::fprintf(stderr, "S6_WZ_CACHE_%s %s rows=%zu\n", ok ? "LOAD" : "MISS",
                      a.path.c_str(), a.rows.size());
     }
-    const auto offset = cursor-base;
+    const auto offset = view->offset();
     auto row = a.rows.find(offset);
     if (row != a.rows.end() && row->second.kind == kind && row->second.end <= limit-base) {
         const auto &value = row->second.value;
