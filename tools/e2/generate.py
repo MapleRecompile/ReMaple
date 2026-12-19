@@ -1,6 +1,8 @@
 """Specialize the reviewed NameSpace scalar CFG. Other entries stay on AOT."""
 from pathlib import Path
 import sys
+import tempfile
+import layouts
 import database as db
 import packet
 
@@ -8,6 +10,7 @@ sys.path.insert(0, str(db.ROOT / 'tools/vendor'))
 import capstone
 
 OUT = db.ROOT / 'build/e2'
+HEADERS = ('candidate.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp', 'layouts.hpp')
 READER = 'dac87b3f7d82718b81cb71e34be0a37108f980e129936f1b92b3ee055a67eabd'
 
 
@@ -49,7 +52,7 @@ def specialize(graph, pc, width, written):
     raise ValueError(f'unresolved loop at {pc:#x}')
 
 
-def generate(out):
+def stage(out):
     entry = db.validate(db.load(db.REVIEW))
     cfg = graph(entry)
     paths, cases = {}, []
@@ -71,6 +74,7 @@ def generate(out):
     source = source.replace('@RET@', hex(max(cfg)))
     db.publish(db.load(db.REVIEW), out)
     packet.export(out)
+    layouts.export(out)
     import growth
     growth.export(out)
     (out / 'candidate.hpp').write_text(source)
@@ -82,10 +86,29 @@ def generate(out):
     (out / 'original.inc').write_text(body[start:body.index('\n}', start)+2] + '\n')
 
 
+def generate(out):
+    # Validate every source before changing any previously exported file.
+    out.parent.mkdir(exist_ok=True, parents=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as temp:
+        workspace = Path(temp)
+        stage(workspace)
+        out.mkdir(exist_ok=True)
+        for item in sorted(workspace.iterdir()):
+            item.replace(out / item.name)
+
+
 if __name__ == '__main__':
-    generate(OUT)
     if sys.argv[1:] == ['--publish']:
         destination = db.ROOT / 'generated/e2'
         destination.mkdir(exist_ok=True)
-        for name in ('candidate.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp'):
-            (destination / name).write_bytes((OUT / name).read_bytes())
+        with tempfile.TemporaryDirectory(dir=destination) as temp:
+            workspace = Path(temp)
+            stage(workspace)
+            for name in HEADERS:
+                if (workspace/name).read_bytes() != ((destination/name).read_bytes()
+                                                      if (destination/name).exists() else None):
+                    (workspace/name).replace(destination/name)
+    elif len(sys.argv)==1:
+        generate(OUT)
+    else:
+        raise SystemExit('usage: generate.py [--publish]')

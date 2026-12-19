@@ -8,7 +8,7 @@ import inventory
 import layouts
 import ssa
 import regions
-from generate import capstone as cs
+import capstone as cs
 
 ALIASES = {part: full for full, parts in {
     'eax': 'ah al ax', 'ebx': 'bh bl bx', 'ecx': 'ch cl cx', 'edx': 'dh dl dx',

@@ -79,3 +79,20 @@ class Layouts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 layouts.validate_fields('example', dict(
                     extent=8, fields=[['a', 0, 4], field], witnesses=['00961d15']))
+
+
+class CombinedPublication(unittest.TestCase):
+    def test_late_failure_keeps_prior_export(self):
+        from unittest.mock import patch
+        import generate
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / 'export'
+            generate.generate(out)
+            before = {p.name:p.read_bytes() for p in out.iterdir()}
+            for name in generate.HEADERS:
+                self.assertEqual(before[name], (db.ROOT/'generated/e2'/name).read_bytes())
+            with patch('growth.export', side_effect=ValueError('changed loop')):
+                with self.assertRaisesRegex(ValueError, 'changed loop'):
+                    generate.generate(out)
+            self.assertEqual(before, {p.name:p.read_bytes() for p in out.iterdir()})
+            self.assertEqual(list(Path(directory).iterdir()), [out])

@@ -25,3 +25,7 @@ The code digest covers the ordered concatenation of half-open RVA ranges at the 
 ## Field and reference expansion
 
 The latest export contains 11 EXE layout prefixes and 30 EXE names. Both Ghidra passes verified those 30 plus the single DLL name. `layouts.py` publishes a dispatch inventory preserving existing routes, C++ offsets and widths, symbol TSV and per-claim analyzer JSON. The field models consume the committed layouts.hpp and the publication test checks it against fresh output. Witnesses are grouped by type. Offsets and widths are evidenced, names and ownership interpretations inferred. Complete size, alignment, inheritance and vtable slots remain unknown.
+
+## Combined publication
+
+`python3 -B tools/e2/generate.py --publish` stages the reviewed DLL and EXE metadata, packet, scalar reader, layouts and growth helper together. Only changed headers are replaced after all validators pass. Without the flag it retains the full exports under build/e2. `check.py` verifies repeat generation against all five committed headers. The late-failure unit test interrupts growth generation and verifies byte-identical prior files and removal of staging data. File replacement is atomic per file only.

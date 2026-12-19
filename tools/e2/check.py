@@ -67,6 +67,11 @@ def extract_references(out):
         (out / f'{group}-original.inc').write_text('\n'.join(parts))
 
 
+STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh')
+ADAPTERS = ('hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
+            'player', 'rehash', 'skill', 'quest')
+
+
 def check(reader_case=None):
     with tempfile.TemporaryDirectory() as temp:
         out = Path(temp)
@@ -75,18 +80,18 @@ def check(reader_case=None):
         generate.generate(out)
         if first != {p.name: p.read_bytes() for p in out.iterdir()}:
             raise ValueError('non-deterministic generation')
-        for name in ('candidate.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp'):
+        for name in generate.HEADERS:
             if first[name] != (db.ROOT / 'generated/e2' / name).read_bytes():
                 raise ValueError(f'stale generated file {name}')
         extract_references(out)
         for compiler, suffix, runner in [('c++', '', []), ('em++', '.js', ['node'])]:
-            for test in ('reader', 'cache', 'graphics', 'hint-refresh', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference', 'player', 'rehash', 'skill', 'quest'):
+            for test in STANDALONE + ADAPTERS:
                 if reader_case and test != 'reader':
                     continue
                 program = str(out / (test + suffix))
                 source = db.ROOT / 'tests/e2' / (test + '.cpp')
                 flags = ['-std=c++20', '-iquote', temp]
-                if test in ('hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference', 'player', 'rehash', 'skill', 'quest'):
+                if test in ADAPTERS:
                     flags.extend(['-I', str(db.ROOT / 'tools/vendor/recomp-kit/runtime')])
                 if runner:
                     flags.append('-fwasm-exceptions')
