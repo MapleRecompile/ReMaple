@@ -1,0 +1,9 @@
+# E2.0 reader review
+
+Run `python3 tools/e2/database.py --analysis analysis` from the repository root with Python 3.11+. Omit the option on a clean checkout without local EXE exports. The output in build/e2 includes the analyzer and dispatch record, stack offsets for C++ and a Ghidra symbol table. Run ImportRecovery.java on the matching DLL and select symbols.tsv. The script checks the executable hash before applying an imported name.
+
+Two local imports produced 1,022,908 observations each with identical JSONL hashes. Each proposal carries EXE hash, RVA, source table, group and original row. The analysis directory must come from the locked EXE. Its JSON files alone cannot prove provenance. Proposals never overwrite reviewed records.
+
+The DLL record uses a module hash plus RVA. Stack rows contain ESP offset, width, suggested name, status and supporting instruction RVAs. Other claims contain value, status and source. Git retains review history. The first slot remains opaque. No class ownership, base layout or virtual slot is asserted for this free entry. Object types will need separate layout records.
+
+`python3 -m unittest discover -s tests/e2` passed repeat publication, rename, evidence, overlap and stale identity tests. The importer compiled with JDK 21 and Ghidra 12.0.4. Interactive application to a Ghidra project was not executed.

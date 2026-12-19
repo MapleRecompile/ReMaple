@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "module": "NameSpace.dll",
+  "sha256": "7eed6c13a60a99bd3f7c2e22ae4b9f0cdb492361260a81172703f260ab661251",
+  "code_sha256": "dac87b3f7d82718b81cb71e34be0a37108f980e129936f1b92b3ee055a67eabd",
+  "rva": 48028,
+  "size": 123,
+  "alternate_rvas": [],
+  "samples": "archive-scalar-v1",
+  "claims": {
+    "name": ["ArchiveRead", "inferred", "runtime/resources/archive-read.cpp"],
+    "abi": ["stdcall", "inferred", "RET 0x18 at RVA bc14"],
+    "cleanup": [24, "evidenced", "bc14"],
+    "result": ["EAX=0", "evidenced", "bc10"],
+    "effects": ["ECX, arithmetic flags, ESP, saved stack slots, destination, written?, cursor", "evidenced", "bb9c..bc16, scalar paths"],
+    "owner": [null, "unknown", "first argument unused"]
+  },
+  "stack": [
+    [4, 4, null, "unknown", "unused"],
+    [8, 4, "cursor_slot", "inferred", "bba3,bba6,bc0d"],
+    [12, 4, "end", "inferred", "bb9f,bbac"],
+    [16, 4, "destination", "inferred", "bbff,bc02"],
+    [20, 4, "requested", "inferred", "bba9,bbae"],
+    [24, 4, "written", "inferred", "bc04,bc07,bc0b"]
+  ],
+  "history": ["Initial review against generated/v083/src/boot_1005.cpp fn_1005bb9c"]
+}
