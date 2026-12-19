@@ -5,3 +5,9 @@
 00957c45 calls 00712b24. The latter walks owner +4 backwards using an eight-byte stride and a count at data minus four. Each slot +4 points to a portal with name at +4. The equality import returns to 00712b4e. The model borrows portal identity and delegates comparison. Invalid input declines. A successful miss returns guest null.
 
 Native and Node/Wasm passed 306 cases each in `python3 -B tools/e2/check.py`. The oracle uses the real translated loop with a synthetic case-insensitive equality callback using the project CP1252 table. Fixtures compare return identity and callback order including duplicate names, mixed case, empty storage and unsuccessful searches. Invalid array and portal pointers are tested only on the model. This covers name resolution, leaving actual portal traversal and transition lifetime checks for T06. Live entry routing stays on AOT.
+
+## Player names and temporary ownership
+
+006fb106, 00a23ee5 and 00a2642a call 009727ab. Owner +0x30 points at a payload whose header starts 16 bytes earlier. Header +4 identifies the next header. Payload +4 identifies a counted node. The lookup holds that node while comparing the name at player +0x11ac. The player pointer at node +16 is borrowed. The model assumes stable membership, valid counts and nonthrowing callbacks. Its caller supplies a traversal bound.
+
+Native and Node/Wasm each passed 90 cases comparing returned identity, retained counts and the exact order of retain, compare and release. The oracle executes the original frame setup and release routine with modeled interlocked and CP1252 equality imports. It checks normal stack cleanup and FS restoration. Additional model tests stop on a cycle and balance the temporary reference for an invalid player address. Exceptional unwinding and live field routing remain on AOT.

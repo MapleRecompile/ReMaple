@@ -8,6 +8,10 @@ import database as db
 
 
 REFERENCES = {
+    'player': {
+        'boot_00a6.cpp': ('00a60b98',),
+        'augment_0045a645_boot_0097.cpp': ('009727ab',),
+    },
     'reference': {'boot_0053.cpp': ('0053f907',)},
     'portal': {'augment_0045a645_boot_0071.cpp': ('00712b24',)},
     'hint': {
@@ -61,13 +65,13 @@ def check(reader_case=None):
                 raise ValueError(f'stale generated file {name}')
         extract_references(out)
         for compiler, suffix, runner in [('c++', '', []), ('em++', '.js', ['node'])]:
-            for test in ('reader', 'graphics', 'hint-refresh', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference'):
+            for test in ('reader', 'graphics', 'hint-refresh', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference', 'player'):
                 if reader_case and test != 'reader':
                     continue
                 program = str(out / (test + suffix))
                 source = db.ROOT / 'tests/e2' / (test + '.cpp')
                 flags = ['-std=c++20', '-I', temp]
-                if test in ('hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference'):
+                if test in ('hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference', 'player'):
                     flags.extend(['-I', str(db.ROOT / 'tools/vendor/recomp-kit/runtime')])
                 if runner:
                     flags.append('-fwasm-exceptions')
