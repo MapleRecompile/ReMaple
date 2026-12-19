@@ -48,3 +48,9 @@ Native and Wasm passed 88 allocation and release pairs per target. These include
 The isolated model reproduces unsigned subtraction even for synthetic undersized allocations. It does not authorize indexing or claim those inputs are valid objects. Tests compare EAX against the translated getters and check the original return, stack and path length. CPU flag preservation is outside this offline value model.
 
 Both targets passed 8,832 comparisons across 92 linked getters. Each getter saw four alignments, 12 metadata words and null and non-null payloads.
+
+## Player reference release
+
+0053f907 loads the counted node from the second word of a reference. Its caller at 0097281c borrows a node during a name lookup. Release decrements node +4 through 00af0188. At zero it calls 00af01fc to increment before 00402d2e destroys the node. This restores the observed count of one on entry to destruction. No clearing of the reference slot occurs in this entry.
+
+Native and Node/Wasm each passed 15 comparisons with instrumented interlocked and destruction callbacks. The model covers valid retained nodes in serialized replay. The test checks release order, count and translated stack cleanup. A generic ZRef layout, concurrent execution, real destruction and exceptional exits remain unverified.
