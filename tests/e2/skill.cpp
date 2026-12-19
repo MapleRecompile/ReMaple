@@ -1,0 +1,61 @@
+#include "reference-fixture.hpp"
+#include "../../src/gameplay/skill-lookup.hpp"
+#define rd32 read_import
+#include "skill-original.inc"
+#undef rd32
+
+void recomp_div_error(X86*, uint32_t) { std::abort(); }
+void recomp_call(X86* c, uint32_t target) {
+    if (reference_call(c,target)) return;
+    switch (target) {
+    case 0xa60b98: return fn_00a60b98(c);
+    case 0xa61004: return fn_00a61004(c);
+    case 0xa61014: return fn_00a61014(c);
+    case 0x76716a: return fn_0076716a(c);
+    case 0x766b42: return fn_00766b42(c);
+    case 0x766ba4: return fn_00766ba4(c);
+    case 0x766d3c: return fn_00766d3c(c);
+    default: std::abort();
+    }
+}
+
+int main() {
+    constexpr uint32_t owner=256, table=1024, head=2048, node=4096, skill=8192, sp=32000;
+    unsigned samples=0;
+    for (int32_t id : {INT32_MIN,-1,0,1001004,20009999,20010000,20019999,20020000,
+                       21999999,22000000,22110003,22999999,23000000,INT32_MAX}) {
+        for (unsigned mode=0; mode<5; ++mode) {
+            std::memset(arena,0,sizeof arena);
+            wr32(owner+8, mode ? table : 0);
+            wr32(owner+12, 7);
+            wr32(owner+16, 2);
+            const auto slot=table+4*(std::rotr(uint32_t(id),5)%7);
+            wr32(slot,head);
+            wr32(head+8,uint32_t(id)^1);
+            wr32(head+4,node);
+            wr32(node+8,mode==1 ? uint32_t(id)^2 : uint32_t(id));
+            wr32(node+16,mode==2 ? 0 : skill);
+            wr32(skill-12,mode==4 ? 7 : 1);
+            const auto count=rd32(skill-12);
+            X86 cpu{};
+            cpu.fs_base=128;
+            wr32(128,0x8888);
+            cpu.r[R_ECX]=owner;
+            cpu.r[R_ESP]=sp;
+            wr32(sp,0x12345678);
+            wr32(sp+4,uint32_t(id));
+            backend.events.clear();
+            fn_0075c755(&cpu);
+            const auto expected=backend.events;
+            assert(cpu.eip==0x12345678 && cpu.r[R_ESP]==sp+8 && rd32(128)==0x8888);
+            assert(rd32(skill-12)==count);
+            backend.events.clear();
+            auto result=e2::gameplay::find_skill(owner,id,backend);
+            assert(result && *result==cpu.r[R_EAX] && expected==backend.events);
+            assert(rd32(skill-12)==count);
+            assert(backend.events.size()==(*result ? 2 : 0));
+            ++samples;
+        }
+    }
+    std::printf("skill lookup comparisons: %u\n", samples);
+}

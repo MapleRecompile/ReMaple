@@ -8,6 +8,11 @@ import database as db
 
 
 REFERENCES = {
+    'skill': {
+        'boot_0075.cpp': ('0075c755',),
+        'boot_0076.cpp': ('0076716a','00766b42','00766ba4','00766d3c'),
+        'boot_00a6.cpp': ('00a60b98','00a61004','00a61014'),
+    },
     'rehash': {
         'boot_0076.cpp': ('0076a137','0076716a'),
         'boot_0072.cpp': ('00728f5e','0072615f'),
@@ -70,13 +75,13 @@ def check(reader_case=None):
                 raise ValueError(f'stale generated file {name}')
         extract_references(out)
         for compiler, suffix, runner in [('c++', '', []), ('em++', '.js', ['node'])]:
-            for test in ('reader', 'cache', 'graphics', 'hint-refresh', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference', 'player', 'rehash'):
+            for test in ('reader', 'cache', 'graphics', 'hint-refresh', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference', 'player', 'rehash', 'skill'):
                 if reader_case and test != 'reader':
                     continue
                 program = str(out / (test + suffix))
                 source = db.ROOT / 'tests/e2' / (test + '.cpp')
                 flags = ['-std=c++20', '-iquote', temp]
-                if test in ('hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference', 'player', 'rehash'):
+                if test in ('hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference', 'player', 'rehash', 'skill'):
                     flags.extend(['-I', str(db.ROOT / 'tools/vendor/recomp-kit/runtime')])
                 if runner:
                     flags.append('-fwasm-exceptions')

@@ -11,3 +11,9 @@ Native and Node/Wasm passed 306 cases each in `python3 -B tools/e2/check.py`. Th
 006fb106, 00a23ee5 and 00a2642a call 009727ab. Owner +0x30 points at a payload whose header starts 16 bytes earlier. Header +4 identifies the next header. Payload +4 identifies a counted node. The lookup holds that node while comparing the name at player +0x11ac. The player pointer at node +16 is borrowed. The model assumes stable membership, valid counts and nonthrowing callbacks. Its caller supplies a traversal bound.
 
 Native and Node/Wasm each passed 90 cases comparing returned identity, retained counts and the exact order of retain, compare and release. The oracle executes the original frame setup and release routine with modeled interlocked and CP1252 equality imports. It checks normal stack cleanup and FS restoration. Additional model tests stop on a cycle and balance the temporary reference for an invalid player address. Exceptional unwinding and live field routing remain on AOT.
+
+## Skill index lookup
+
+0075c755 divides the signed ID by 10,000. Group 2001 and groups whose quotient by 100 is 22 skip this particular lookup. This says nothing about other skill paths. Otherwise the map at owner +4 yields a payload. 00766b42 and 00766ba4 acquire the pointer at payload +4 and increment its reference count at pointer minus 12. 00766d3c releases the temporary before the borrowed pointer is returned.
+
+Native and Node/Wasm each passed 70 cases spanning group boundaries, negative inputs, empty maps, misses, a colliding predecessor, a null value and two initial counts. Original frame setup, lookup, rotate, assignment and release routines ran with instrumented interlocked imports. Both routes agreed on return identity and the order of count changes. The original restored FS and the stack. This assumes stable membership and valid live counts. Skill use, consumption and T12 remain separate.
