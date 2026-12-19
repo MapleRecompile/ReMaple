@@ -70,7 +70,7 @@ def check(reader_case=None):
         generate.generate(out)
         if first != {p.name: p.read_bytes() for p in out.iterdir()}:
             raise ValueError('non-deterministic generation')
-        for name in ('candidate.hpp', 'reader.hpp', 'packet.hpp'):
+        for name in ('candidate.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp'):
             if first[name] != (db.ROOT / 'generated/e2' / name).read_bytes():
                 raise ValueError(f'stale generated file {name}')
         extract_references(out)

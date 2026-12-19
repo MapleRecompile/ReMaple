@@ -39,6 +39,9 @@ static void call(X86 *c, uint32_t pc) {
 #undef s3_verify_return
 
 static void check() {
+    assert(!e2::packet::grow(0,1));
+    assert(!e2::packet::grow(0x80000000u,UINT32_MAX));
+    assert(e2::packet::grow(1,0x80000000u)==0x80000000u);
     unsigned samples = 0;
     for (unsigned capacity : {1, 3, 16}) for (unsigned cursor=0; cursor<=capacity; ++cursor)
     for (unsigned n : {1, 2, 4, 13, 32}) for (bool error : {false, true}) {

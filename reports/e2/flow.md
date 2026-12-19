@@ -13,3 +13,7 @@ After adding the field and reference entries, the same scan covers 30 symbols, 9
 ## Natural loops
 
 Dominance on normal-flow edges identifies four natural loops among the ten backward branches. The headers are 0040658f (packet capacity), 00712b3a (portal search), 00961e70 (hint cleanup) and 009727be (player search). The last three carry unresolved effects. The report records members, latches, exits and unresolved sites. It omits a two-entry cycle without a dominating header and a backward jump to an earlier return in the synthetic tests.
+
+## Output packet growth
+
+The maintainer generator checks the 00406567 entry digest, locates its natural loop and verifies the loop-carried register, doubling instruction, unsigned comparison, flags dependency and backedge. It emits a checked C++ do-while helper and a source map. The output packet view invokes the generated helper only for positive capacity below the request. Non-progress and unsigned wrap decline. Native and Wasm passed the 230 packet cases plus zero and overflow guards. Unit tests reject a different add operand, signed condition and changed backward destination.

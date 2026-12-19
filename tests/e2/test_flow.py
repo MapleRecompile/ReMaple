@@ -76,3 +76,11 @@ class Graph(unittest.TestCase):
         # JMP over a RET to a backward JMP to that RET. No cycle.
         row = decode('eb 01 c3 eb fd')
         self.assertEqual(flow.regions.loops(row, flow.ssa.build(row)), [])
+
+    def test_growth_recurrence(self):
+        import growth
+        row = decode('01 c0 39 c6 77 fa c3')
+        self.assertEqual(growth.recognize(row)['factor'], 2)
+        for code in ('01 c8 39 c6 77 fa c3', '01 c0 39 c6 7f fa c3', '01 c0 39 c6 77 fc c3'):
+            with self.assertRaises(ValueError):
+                growth.recognize(decode(code))

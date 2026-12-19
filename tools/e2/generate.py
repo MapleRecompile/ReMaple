@@ -71,6 +71,8 @@ def generate(out):
     source = source.replace('@RET@', hex(max(cfg)))
     db.publish(db.load(db.REVIEW), out)
     packet.export(out)
+    import growth
+    growth.export(out)
     (out / 'candidate.hpp').write_text(source)
     (out / 'paths.json').write_text(db.encode(dict(cfg=cfg, paths=paths,
         unresolved=['other sizes', 'short reads', 'aliasing', 'paged addresses'])))
@@ -85,5 +87,5 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['--publish']:
         destination = db.ROOT / 'generated/e2'
         destination.mkdir(exist_ok=True)
-        for name in ('candidate.hpp', 'reader.hpp', 'packet.hpp'):
+        for name in ('candidate.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp'):
             (destination / name).write_bytes((OUT / name).read_bytes())

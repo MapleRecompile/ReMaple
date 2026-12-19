@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <type_traits>
+#include "../../generated/e2/growth.hpp"
 
 namespace e2 {
 // Observed byte-array specialization. Storage belongs to the guest. Resizing
@@ -18,11 +19,9 @@ public:
         auto capacity = rd32(data - 4);
         if (!capacity || !gm_valid(data, capacity)) return false;
         if (required <= capacity) return true;
-        while (capacity < required) {
-            if (capacity > UINT32_MAX / 2) return false;
-            capacity *= 2;
-        }
-        resize(slot, capacity);
+        const auto expanded = packet::grow(capacity, required);
+        if (!expanded) return false;
+        resize(slot, *expanded);
         return true;
     }
 };
