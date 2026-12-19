@@ -32,10 +32,15 @@ def check():
                 raise ValueError(f'stale generated file {name}')
         extract_hints(out)
         for compiler, target, runner in [('c++', 'reader', []), ('em++', 'reader.js', ['node'])]:
-            program = str(out / target)
-            subprocess.run([compiler, '-std=c++20', '-I', temp, str(db.ROOT / 'tests/e2/reader.cpp'),
-                            '-o', program], check=True)
-            subprocess.run([*runner, program], check=True)
+            for test in ('reader', 'hint-refresh', 'hint-adapter'):
+                program = str(out / (test + Path(target).suffix))
+                source = db.ROOT / 'tests/e2' / (test + '.cpp')
+                includes = ['-I', str(db.ROOT / 'tools/vendor/recomp-kit/runtime')] if test == 'hint-adapter' else []
+                subprocess.run([compiler, '-std=c++20', '-I', temp, *includes, str(source),
+                                '-o', program], check=True)
+                subprocess.run([*runner, program], check=True)
+                if test == 'hint-adapter':
+                    subprocess.run([*runner, program, 'original'], check=True)
 
 
 if __name__ == '__main__':

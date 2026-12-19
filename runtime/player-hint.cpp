@@ -2,6 +2,7 @@
 #include "guest.h"
 #include "../src/core/guest-views.hpp"
 #include "imports.h"
+#include "../src/ui/hint-refresh.hpp"
 
 #include <array>
 #include <chrono>
@@ -16,20 +17,9 @@ constexpr uint32_t field_clock = 0x00987257u;
 constexpr uint32_t anchored_hints_offset = 0x3184;
 constexpr uint32_t max_hint_bytes = 4096;
 
-struct VisibleHint {
-    uint32_t node = 0, layer = 0, expires = 0;
-    bool operator==(const VisibleHint &) const = default;
-};
-
-struct PlayerHint {
-    uint32_t owner = 0, anchor = 0;
-    std::array<uint32_t, 4> layout_and_duration{};
-    std::string text;
-    bool operator==(const PlayerHint &) const = default;
-};
-
-PlayerHint previous_hint;
-VisibleHint previous_layer;
+using e2::ui::PlayerHint;
+using e2::ui::VisibleHint;
+e2::ui::HintRefresh refresh;
 
 VisibleHint visible_anchored_hint(uint32_t owner)
 {
@@ -53,7 +43,8 @@ bool s5_handle_player_hint(X86 *cpu, void (*original)(X86 *))
 {
     cpu->eip = show_player_hint;
     const uint32_t stack = cpu->r[R_ESP];
-    if (!gm_valid(stack, 28) || rd32(stack) != player_hint_return) {
+    static const bool disabled = std::getenv("V083_ORIGINAL_PLAYER_HINT") != nullptr;
+    if (disabled || !gm_valid(stack, 28) || rd32(stack) != player_hint_return) {
         original(cpu);
         return false;
     }
@@ -65,13 +56,13 @@ bool s5_handle_player_hint(X86 *cpu, void (*original)(X86 *))
     const uint32_t string = arg(cpu, 0);
     const uint32_t release = release_method(hint.anchor);
     if (!release || !string || !gm_valid(string, 4)) {
-        previous_layer = {};
+        refresh.invalidate();
         original(cpu);
         return false;
     }
     const auto text = e2::CountedBytes::read(rd32(string), max_hint_bytes, false);
     if (!text || !text->length) {
-        previous_layer = {};
+        refresh.invalidate();
         original(cpu);
         return false;
     }
@@ -79,26 +70,23 @@ bool s5_handle_player_hint(X86 *cpu, void (*original)(X86 *))
 
     static const bool trace = std::getenv("V083_TRACE_PLAYER_HINT") != nullptr;
     const auto layer = visible_anchored_hint(hint.owner);
-    if (layer.layer && layer == previous_layer && hint == previous_hint) {
-        const uint32_t now = guest_call(cpu, field_clock);
-        if (static_cast<int32_t>(layer.expires - now) > 0) {
-            const uint32_t expiry = now + hint.layout_and_duration[1];
-            wr32(layer.node + 4, expiry);
-            previous_layer.expires = expiry;
-            // The packet handler passes a temporary reference to the anchor.
-            guest_call(cpu, release, hint.anchor);
-            cpu->r[R_ESP] = stack + 28;
-            cpu->eip = player_hint_return;
-            recomp_return(cpu);
-            if (trace) std::fputs("S5_PLAYER_HINT_REFRESH\n", stderr);
-            return true;
-        }
+    const auto expiry = refresh.expiry(hint, layer, [&] { return guest_call(cpu, field_clock); });
+    if (expiry) {
+        wr32(layer.node + 4, *expiry);
+        refresh.refreshed(*expiry);
+        // The packet handler passes a temporary reference to the anchor.
+        guest_call(cpu, release, hint.anchor);
+        cpu->r[R_ESP] = stack + 28;
+        cpu->eip = player_hint_return;
+        recomp_return(cpu);
+        if (trace) std::fputs("S5_PLAYER_HINT_REFRESH\n", stderr);
+        return true;
     }
 
     const auto start = trace ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     original(cpu);
-    previous_layer = visible_anchored_hint(hint.owner);
-    previous_hint = std::move(hint);
+    const auto rendered = visible_anchored_hint(hint.owner);
+    refresh.rendered(std::move(hint), rendered);
     if (trace) {
         const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start);
         std::fprintf(stderr, "S5_PLAYER_HINT_RENDER ms=%.2f\n", ms.count());
