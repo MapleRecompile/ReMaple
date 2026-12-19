@@ -17,3 +17,9 @@ Native and Node/Wasm each passed 90 cases comparing returned identity, retained 
 0075c755 divides the signed ID by 10,000. Group 2001 and groups whose quotient by 100 is 22 skip this particular lookup. This says nothing about other skill paths. Otherwise the map at owner +4 yields a payload. 00766b42 and 00766ba4 acquire the pointer at payload +4 and increment its reference count at pointer minus 12. 00766d3c releases the temporary before the borrowed pointer is returned.
 
 Native and Node/Wasm each passed 70 cases spanning group boundaries, negative inputs, empty maps, misses, a colliding predecessor, a null value and two initial counts. Original frame setup, lookup, rotate, assignment and release routines ran with instrumented interlocked imports. Both routes agreed on return identity and the order of count changes. The original restored FS and the stack. This assumes stable membership and valid live counts. Skill use, consumption and T12 remain separate.
+
+## Quest filter
+
+007211f7 calls 00724b43. It looks up a 16-bit key in the map at manager +0x120, walks a borrowed array of 16-bit IDs and rejects the request on the first ID found in the second map at actor +0x5ff. Names are inferred. The original second access can grow the first table, so the model declines when the threshold is exceeded.
+
+Each target passed 364 comparisons using the original function, both first-map accesses, second-map membership and rotate helpers. Cases include a missing first key, null array, empty array, absent second table, every match position and no match. Separate model cases decline growth and an invalid count. These checks cover the filter only.
