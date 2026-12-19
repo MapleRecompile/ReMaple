@@ -46,14 +46,13 @@ inline bool rows(X86 *c, void (*original)(X86 *))
         (dst < se && src < de) || !gm_valid(dst, de-dst) || !gm_valid(src, se-src) ||
         !equal_bytes<loop.size()>(loop.data(),gm_ptr(blit)) ||
         !equal_bytes<code.size()>(code.data(),gm_ptr(entry))) return false;
-    for (uint32_t y=0; y<h-1; ++y) {
-        for (uint32_t x=0; x<w*2; x+=2) {
-            const uint32_t s = rd16(src + y*stride + x);
-            if (opacity == 255 && !(s & 0xf000)) continue;
-            const auto at = dst + y*dp + x;
-            wr16(at, opacity == 255 && s >= 0xf000 ? s : tables().mix(rd16(at), s, opacity).result);
-        }
-    }
+    struct Surface {
+        uint32_t base, pitch, size;
+        uint16_t read(uint32_t offset) const { return rd16(base + offset); }
+        void write(uint32_t offset, uint16_t value) const { wr16(base + offset, value); }
+    };
+    if (!tables().blit(Surface{src, stride, uint32_t(se-src)},
+                       Surface{dst, dp, uint32_t(de-dst)}, w, h-1, opacity)) return false;
     batched_pixels += w*(h-1);
     wr32(sp+8, 1);
     wr32(sp+20, dst+(h-1)*dp);

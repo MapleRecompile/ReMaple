@@ -59,7 +59,7 @@ def check(reader_case=None):
                 raise ValueError(f'stale generated file {name}')
         extract_references(out)
         for compiler, suffix, runner in [('c++', '', []), ('em++', '.js', ['node'])]:
-            for test in ('reader', 'hint-refresh', 'hint-adapter', 'hint-message', 'block-pool'):
+            for test in ('reader', 'graphics', 'hint-refresh', 'hint-adapter', 'hint-message', 'block-pool'):
                 if reader_case and test != 'reader':
                     continue
                 program = str(out / (test + suffix))

@@ -5,3 +5,9 @@ Run `python3 -B tools/e2/canvas.py` with the locked local Canvas.dll, C++20, em+
 The ARGB4444 operation at 10108376 receives two pixels and an opacity. The color and alpha tables at 10161ad0 and 10171ad0 are live 64 KiB views. The C++ operation retains neither. The adapter handles return, stack spills, register outputs, defined OR flags, code checks and instruction accounting. The blue lookup and index remain observable in ECX and EDX.
 
 Native and Node/Wasm each passed 65,536 translated pixel comparisons and 63 row fixtures including the existing 16-bit and 32-bit fill routes. Table contents are synthetic. This measures pixel arithmetic and ABI behavior without a graphics device. It does not establish whole-frame parity.
+
+## Sprite rows
+
+10108196 supplies the width, height, opacity, offsets, pitches and step fields. The runtime checks unit steps and disjoint heap ranges before lending two surfaces to the standalone operation. It keeps the original last row and all guest writes in the adapter. The routine borrows the lookup tables for one synchronous invocation. Source, destination and lookup storage must live until return. No allocation, retained callback, exception handler or thread transfer occurs in the operation.
+
+The standalone fixture uses odd strides and checks padding, empty and oversized dimensions, truncation on either side, invalid opacity and the transparent and opaque shortcuts. Both targets also repeated the translated pixel and row corpus. Only the Wasm client currently dispatches the row shortcut. Native uses the pixel shortcut. No dispatch scope was expanded.
