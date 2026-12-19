@@ -8,13 +8,13 @@ Both Native and Node/Wasm passed 192 accepted and 2,304 declined samples each. T
 
 ## E2.3 opt-in routing
 
-Run `python3 tools/e2/generate.py --publish` to refresh the two reviewed headers. Ordinary builds use the committed copies. The replay checks these against fresh output. The published reader leaves return dispatch to the adapter so that accounting precedes a continuation.
+Run `python3 tools/e2/generate.py --publish` to refresh the reviewed headers. Ordinary builds use the committed copies. The replay checks these against fresh output. The published reader leaves return dispatch to the adapter so that accounting precedes a continuation.
 
 The default keeps the existing platform behavior. For a new process set `V083_E2=recovered` to try the guarded entry or `V083_E2=original` to bypass both the new candidate and Native scalar shortcut. The more specific V083_E2_NAMESPACE and V083_E2_1005BB9C settings take priority in that order, with the entry winning. Set the entry to off to restore previous handling. Differential replay runs offline through check.py. It never duplicates live I/O.
 
 The module profile, mapped range and code are checked before substitution. Paged streams stay on the Wasm handler in all modes. The candidate declines traced entries, workers, resource initialization, overlapping and short reads, and imminent progress samples. The E2_READER line reports recovered, original and paged calls on normal exit.
 
-The S8 synthetic archive fixture passed in Node/Wasm with NODERAWFS, including an unaligned split scalar, last partial page, out-of-range requests and failed pread. Live T01, T06 and T10 route counts remain unverified. Keep this candidate opt-in.
+The S8 synthetic archive fixture passed in Node/Wasm with NODERAWFS, including an unaligned split scalar, last partial page, out-of-range requests and failed pread. Keep this candidate opt-in while the remaining game scenarios are unverified.
 
 ## Linked differential check
 
@@ -25,3 +25,20 @@ The full Wasm build passed all 192 samples under headless Chrome. These results 
 ## Archive objects
 
 The Native WZ cache now borrows a checked NameSpace archive and stream view. The existing vtable tags, archive +28 stream pointer, +64 cursor and +72 limit, and stream +16 base and +20 size are preserved. The view also checks that the whole contiguous stream fits guest memory. Paged offsets stay on the Wasm file adapter. The synthetic checks cover both layouts, invalid bounds, EOF and zero, exact or excessive deferred object lengths. Both targets passed. The view never retains ownership or changes the cursor.
+
+## 2026-12-19 functional replay
+
+The Native binary also passed 192 linked comparisons. Both build commands succeeded with JOBS=1. The Native SDK cache was refreshed after an SDK change. The build audit checked 169,443 dispatch entries, 340,076 returns and 108 reviewed speculative targets. The source snapshot audit verified 1,240 source files. These are inventory totals, not recovered function counts.
+
+| Native run | Mode | Recovered | Translated | Paged | Exit |
+|---|---|---:|---:|---:|---:|
+| T01 title only | original | 0 | 1,801,930 | 0 | 0 |
+| T01 title only | recovered | 752,498 | 1,049,720 | 0 | 0 |
+| Local character and map replay | original | 0 | 2,082,613 | 0 | 0 |
+| Local character and map replay | recovered | 1,012,023 | 1,070,566 | 0 | 0 |
+
+For T01 start an isolated local Cosmic fixture and run `python3 tools/e2/native_smoke.py --client-dir /path/to/wz`. The launcher uses the existing seven-point login control detector, a new profile for each mode, no account input and an ordinary quit. Both modes matched. Without a client directory the script checks missing-resource rejection only. `node tests/e2/resources.mjs` separately checks missing, empty, duplicate and inconsistent PKG1 resources and a valid synthetic header.
+
+For the field replay, the private S9 synthetic actor ran against a disposable copy of local Cosmic and MariaDB. Both modes connected to loopback login and channel services, entered the field, opened inventory, moved, warped to 220000000, returned to 220010300 and quit. Manual inspection confirmed the inventory and map changes. Spawn positions and monster states differed. These runs establish functional reachability. They do not establish frame equality or normal portal traversal. No assertion of full T03, T04 or T06 coverage is made. The copy, captures and traces are disposable. No account details are needed in the repository.
+
+The browser test covered the linked differential fixture. Full browser gameplay and a cold clean-checkout rebuild were not executed. No performance comparison was run.
