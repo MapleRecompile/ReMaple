@@ -28,3 +28,9 @@ The 69 synthetic comparisons per target in `python3 tools/e2/check.py` cover nul
 0041cf93, 0041ce16, 0041ce3f and 0041cedd establish assignment, clear, acquisition and commit for two-byte units. The allocation wrapper 00420860 requests twice the capacity plus 14 bytes. The capacity counts code units but the length counts bytes. The shared template keeps that distinction and uses a separate callback for each allocator. The original one-byte clear entry 00414663 is included too.
 
 The expanded corpus passed 89 narrow and 69 wide cases per target. This supersedes the earlier narrow-only count. Wide destruction outside the observed clear operation is deliberately unavailable. No inferred original C++ type name has been promoted.
+
+## Output packet and byte array
+
+The EXE scalar writers 00406549, 00427f74, 004065a6 and block writer 0046c00c use a buffer at +4 and a cursor at +8. 00406567 checks the array size at data minus four and doubles until the request fits. The resize callback receives the address of the buffer slot. Writers must reload the pointer after growth. These findings apply to the byte specialization only.
+
+Both targets passed 230 comparisons against these five entries. The fixture compares payload and cursor bytes, growth size, relocated buffers and failed allocation. The translated resize and copy calls are modeled at the boundary. Invalid zero-capacity storage and integer overflow decline before mutation. No socket operations or live packet substitutions are involved.
