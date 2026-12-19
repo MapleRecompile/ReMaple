@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import database as db
+import packet
 
 sys.path.insert(0, str(db.ROOT / 'tools/vendor'))
 import capstone
@@ -69,6 +70,7 @@ def generate(out):
                             for i in range(0, len(raw), 12)))
     source = source.replace('@RET@', hex(max(cfg)))
     db.publish(db.load(db.REVIEW), out)
+    packet.export(out)
     (out / 'candidate.hpp').write_text(source)
     (out / 'paths.json').write_text(db.encode(dict(cfg=cfg, paths=paths,
         unresolved=['other sizes', 'short reads', 'aliasing', 'paged addresses'])))
@@ -83,5 +85,5 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['--publish']:
         destination = db.ROOT / 'generated/e2'
         destination.mkdir(exist_ok=True)
-        for name in ('candidate.hpp', 'reader.hpp'):
+        for name in ('candidate.hpp', 'reader.hpp', 'packet.hpp'):
             (destination / name).write_bytes((OUT / name).read_bytes())

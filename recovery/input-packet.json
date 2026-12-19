@@ -1,0 +1,45 @@
+{
+  "module": "MapleStory.exe",
+  "sha256": "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8",
+  "name": [
+    "InputPacket",
+    "inferred",
+    "0095d88b"
+  ],
+  "extent": 24,
+  "fields": [
+    [
+      "data",
+      8,
+      4
+    ],
+    [
+      "length",
+      12,
+      2
+    ],
+    [
+      "cursor",
+      20,
+      4
+    ]
+  ],
+  "layout_source": "004065f3, 0042470c, 00406629 load widths and cursor stores",
+  "entries": [
+    {
+      "rva": 26099,
+      "width": 1,
+      "code_sha256": "d0469c600dde5bcf792210f72e98acf284e64a54b25ebe148553dd683a0a6136"
+    },
+    {
+      "rva": 149260,
+      "width": 2,
+      "code_sha256": "dec4c8385e8d12106530ba3e5da22f06156af5e5b2ede512cb1afd63a0c2c6e5"
+    },
+    {
+      "rva": 26153,
+      "width": 4,
+      "code_sha256": "87b3aef4a55ecddf43197beae9478c4fb386c17854c5d70686d05be1111329bb"
+    }
+  ]
+}
