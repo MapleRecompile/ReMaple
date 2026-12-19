@@ -1,0 +1,82 @@
+"""Specialize the reviewed NameSpace scalar CFG. Other entries stay on AOT."""
+from pathlib import Path
+import sys
+import database as db
+
+sys.path.insert(0, str(db.ROOT / 'tools/vendor'))
+import capstone
+
+OUT = db.ROOT / 'build/e2'
+READER = 'dac87b3f7d82718b81cb71e34be0a37108f980e129936f1b92b3ee055a67eabd'
+
+
+def graph(entry):
+    if entry['code_sha256'] != READER:
+        raise ValueError('no reviewed lowering for this code version')
+    decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    graph = {}
+    for pc, raw in db.instructions(entry['pc']):
+        ins, = decoder.disasm(raw, pc)
+        fall = pc + ins.size
+        edges = {}
+        if ins.mnemonic != 'ret' and ins.mnemonic != 'jmp':
+            edges['next'] = fall
+        if ins.mnemonic in ('je', 'jae', 'jmp', 'call'):
+            edges['call' if ins.mnemonic == 'call' else 'taken'] = int(ins.op_str, 16)
+        graph[pc] = dict(op=ins.mnemonic, args=ins.op_str, edges=edges)
+    return graph
+
+
+def specialize(graph, pc, width, written):
+    # In-range guard proves JAE. Fold DEC/JE dispatch with a fresh SSA value
+    # for each discriminator. TEST at the join uses the optional count pointer.
+    path, values = [], [width]
+    while pc not in path:
+        path.append(pc)
+        ins = graph[pc]
+        op = ins['op']
+        if op == 'call':
+            raise ValueError(f'AOT required at {pc:#x}')
+        if op == 'ret':
+            return dict(pcs=path, discriminators=values)
+        if op == 'dec':
+            values.append(values[-1] - 1)
+        if op == 'test':
+            values.append(int(written))
+        branch = op in ('jae', 'jmp') or (op == 'je' and values[-1] == 0)
+        pc = ins['edges']['taken' if branch else 'next']
+    raise ValueError(f'unresolved loop at {pc:#x}')
+
+
+def generate(out):
+    entry = db.validate(db.load(db.REVIEW))
+    cfg = graph(entry)
+    paths, cases = {}, []
+    for width in (1, 2, 4):
+        absent, present = [specialize(cfg, entry['pc'], width, flag) for flag in (False, True)]
+        paths[width] = [absent, present]
+        loads = [cfg[p]['args'] for p in absent['pcs'] if cfg[p]['args'].endswith('ptr [ecx]')]
+        result, = loads
+        bits = {'al': 8, 'ax': 16, 'eax': 32}[result.split(',')[0]]
+        if bits != width * 8 or len(present['pcs']) != len(absent['pcs']) + 1:
+            raise ValueError('unexpected scalar branch')
+        cases.append(f'    case {width}: wr{bits}(out, rd{bits}(cursor)); '
+                     f'return {len(absent["pcs"])}u + has_written;')
+    raw = b''.join(data for _, data in db.instructions(entry['pc']))
+    source = (Path(__file__).parent / 'reader.hpp.in').read_text()
+    source = source.replace('@CASES@', '\n'.join(cases)).replace(
+        '@CODE@', '\n'.join('    ' + ', '.join(f'0x{x:02x}' for x in raw[i:i+12]) + ','
+                            for i in range(0, len(raw), 12)))
+    source = source.replace('@RET@', hex(max(cfg)))
+    db.publish(db.load(db.REVIEW), out)
+    (out / 'candidate.hpp').write_text(source)
+    (out / 'paths.json').write_text(db.encode(dict(cfg=cfg, paths=paths,
+        unresolved=['other sizes', 'short reads', 'aliasing', 'paged addresses'])))
+    # The isolated test calls the original body directly, bypassing both dispatch shortcuts.
+    body = (db.SOURCE / 'src/boot_1005.cpp').read_text()
+    start = body.index('void fn_1005bb9c(')
+    (out / 'original.inc').write_text(body[start:body.index('\n}', start)+2] + '\n')
+
+
+if __name__ == '__main__':
+    generate(OUT)
