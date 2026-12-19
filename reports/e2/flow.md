@@ -1,0 +1,5 @@
+# E2.1 EXE control flow
+
+Run `python3 -B tools/e2/flow.py` with the S2 tables and locked S3 client. Add `--export` to keep one JSON file per reviewed entry in build/e2/flow. The 23 EXE symbols, two block pool methods and two array capacity getters yielded 882 instructions, 68 calls with continuations and unresolved exception edges, 106 taken edges including six backward branches and 29 returns. 25 entries have explicit unresolved issues. All remain on AOT.
+
+Edges to handler registrations are tentative. An exception edge indicates that a call could unwind. It does not identify a catch destination. Capstone register information, explicit operand widths, effective addresses and ordered memory tokens describe observed effects. This is an analysis input. It does not prove that every x86 instruction can be lowered. Partial register writes depend on the containing register. Synthetic tests cover a loop, indirect call, registration, stack read, partial register, indirect jump, trap, truncation and a nonlocal edge.

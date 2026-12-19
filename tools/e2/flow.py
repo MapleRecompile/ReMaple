@@ -1,0 +1,120 @@
+"""Conservative instruction graph for the reviewed EXE functions. No live promotion."""
+import argparse
+from collections import Counter
+from pathlib import Path
+import tempfile
+import database as db
+import inventory
+import layouts
+from generate import capstone as cs
+
+ALIASES = {part: full for full, parts in {
+    'eax': 'ah al ax', 'ebx': 'bh bl bx', 'ecx': 'ch cl cx', 'edx': 'dh dl dx',
+    'esi': 'si', 'edi': 'di', 'esp': 'sp', 'ebp': 'bp'
+}.items() for part in parts.split()}
+
+
+def effects(op):
+    reads, writes = op.regs_access()
+    inputs = {op.reg_name(r) for r in reads}
+    outputs = {op.reg_name(r) for r in writes}
+    # Partial writes merge into the containing register.
+    inputs.update(ALIASES[r] for r in outputs if r in ALIASES)
+    uses = {ALIASES.get(r, r) for r in inputs}
+    defs = {ALIASES.get(r, r) for r in outputs}
+    memory = []
+    for operand in op.operands:
+        if operand.type != cs.CS_OP_MEM or op.mnemonic == 'lea':
+            continue
+        mem = operand.mem
+        memory.append(dict(base=op.reg_name(mem.base), index=op.reg_name(mem.index),
+                           scale=mem.scale, displacement=mem.disp, width=operand.size,
+                           segment=op.reg_name(mem.segment), access=operand.access))
+    if memory or op.mnemonic in ('push', 'pop', 'leave', 'enter', 'ret', 'call'):
+        uses.add('memory')
+        defs.add('memory')  # even reads must stay ordered across possible faults
+    return sorted(uses), sorted(defs), memory
+
+
+def graph(pc, spans, image, handlers):
+    decoder = cs.Cs(cs.CS_ARCH_X86, cs.CS_MODE_32)
+    decoder.detail = True
+    nodes, issues = {}, []
+    for start, stop in spans:
+        cursor = start
+        for op in decoder.disasm(image[start-inventory.BASE:stop-inventory.BASE], start):
+            at = op.address
+            cursor = at + op.size
+            edges = []
+            uses, defs, memory = effects(op)
+            if op.group(cs.CS_GRP_RET):
+                edges.append(['return', None])
+            elif op.group(cs.CS_GRP_CALL) or op.group(cs.CS_GRP_JUMP) or op.mnemonic.startswith('loop'):
+                target = op.operands[0]
+                dest = target.imm & 0xffffffff if target.type == cs.CS_OP_IMM else None
+                if dest is None:
+                    issues.append([at, 'indirect target'])
+                if op.group(cs.CS_GRP_CALL):
+                    edges.extend([['call', dest], ['continuation', cursor], ['exception', None]])
+                    issues.append([at, 'unverified call effects and unwind'])
+                else:
+                    edges.append(['taken', dest])
+                    if op.mnemonic != 'jmp':
+                        edges.append(['next', cursor])
+            elif op.group(cs.CS_GRP_INT) or op.mnemonic in ('ud2', 'hlt', 'sysenter', 'syscall'):
+                edges.append(['trap', None])
+                issues.append([at, 'unsupported transfer'])
+            else:
+                edges.append(['next', cursor])
+            if at in handlers:
+                edges.append(['seh_candidate', handlers[at]])
+                issues.append([at, 'unverified SEH registration'])
+            nodes[at] = dict(op=op.mnemonic, args=op.op_str, size=op.size, uses=uses,
+                             defs=defs, memory=memory, edges=edges)
+        if cursor != stop:
+            issues.append([cursor, 'undecoded range'])
+    if pc not in nodes:
+        issues.append([pc, 'missing entry'])
+    for at, node in nodes.items():
+        for kind, dest in node['edges']:
+            if kind in ('taken', 'next', 'continuation') and dest is not None and dest not in nodes:
+                issues.append([at, f'nonlocal {kind} to {dest:#x}'])
+    return dict(pc=pc, nodes=nodes, issues=issues, route='AOT')
+
+
+def reviewed():
+    identity, image = inventory.locked_image()
+    spans = {pc: ranges for pc, _, ranges, *_ in db.load(inventory.ANALYSIS / 'functions.json')}
+    handlers = {r['site']: r['target'] for r in
+                db.load(inventory.ANALYSIS / 'entry-seeds.json')['seh_candidates']}
+    records = layouts.compile_records()
+    entries = {int(key, 16) for key in records['symbols']} | {0x403065, 0x4031ed, 0x41c058, 0x41c210}
+    for pc in sorted(entries):
+        ranges = spans.get(pc, [])
+        raw = b''.join(image[a-inventory.BASE:b-inventory.BASE] for a,b in ranges)
+        yield dict(graph(pc, ranges, image, handlers), sha256=identity, rva=pc-inventory.BASE,
+                   code_sha256=db.digest(raw), ranges=ranges)
+
+
+def run(out):
+    stats = Counter()
+    out.mkdir(parents=True, exist_ok=True)
+    for row in reviewed():
+        stats['entries'] += 1
+        stats['instructions'] += len(row['nodes'])
+        stats['with_issues'] += bool(row['issues'])
+        for at, node in row['nodes'].items():
+            for kind, dest in node['edges']:
+                stats[kind] += 1
+                if kind == 'taken' and dest in row['nodes'] and dest <= at:
+                    stats['backward_branches'] += 1
+        (out / f"{row['pc']:08x}.json").write_text(db.encode(row))
+    print(dict(stats))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--export', action='store_true')
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as temp:
+        run(db.ROOT / 'build/e2/flow' if args.export else Path(temp))
