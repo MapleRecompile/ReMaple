@@ -54,9 +54,18 @@ static unsigned parity8(unsigned v) { return !__builtin_parity(v & 255); }
 #include "candidate.hpp"
 
 #include "views.hpp"
+#include "../../src/wz/archive-route.hpp"
 
 int main() {
     check_views();
+    setenv("V083_E2", "original", 1);
+    unsetenv("V083_E2_NAMESPACE");
+    unsetenv("V083_E2_1005BB9C");
+    assert(e2::archive_mode() == e2::Mode::original);
+    setenv("V083_E2_NAMESPACE", "recovered", 1);
+    assert(e2::archive_mode() == e2::Mode::recovered);
+    setenv("V083_E2_1005BB9C", "off", 1);
+    assert(e2::archive_mode() == e2::Mode::existing);
     using namespace e2::reader;
     static_assert(sizeof code == text.size());
     std::memcpy(text.data(), code, sizeof code);
@@ -82,6 +91,7 @@ int main() {
         const auto after = memory;
         memory = before;
         const auto cost = try_read(&candidate, 1000);
+        if (cost) recomp_return(&candidate);
         if (!cost || cost != instructions || last != last_pc || candidate != ref || memory != after) {
             std::fprintf(stderr, "Mismatch n=%u written=%u cursor=%u\n", n, written, cursor);
             return 1;

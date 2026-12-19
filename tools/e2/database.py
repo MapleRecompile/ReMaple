@@ -88,6 +88,7 @@ def publish(record, output):
     entry = validate(record)
     name = entry['claims']['name'][0]
     header = ['#pragma once', '#include <cstdint>', 'namespace e2::reader {',
+              f'inline constexpr char module_hash[] = "{entry["sha256"]}";',
               f"inline constexpr uint32_t entry = {entry['pc']:#x}u;"]
     for index, (offset, width, label, *_) in enumerate(entry['stack']):
         header.append(f'inline constexpr uint32_t arg{index} = {offset}; // {label}')

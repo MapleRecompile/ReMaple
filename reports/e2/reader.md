@@ -5,3 +5,13 @@ Run `python3 tools/e2/check.py` with the local S2 Capstone dependency, C++20, em
 The locked 123-byte routine has a forward branch chain. The generator folds the unsigned in-range check, follows single-assignment discriminator values and derives the copy width and instruction count for each of six accepted paths. The adapter is a reviewed template for this one code version. There is no general-purpose SSA decompiler or automatic promotion. The original body is retained.
 
 Both Native and Node/Wasm passed 192 accepted and 2,304 declined samples each. The test checks all modeled registers and arithmetic flags, return state, full test memory, instruction cost and final PC. Three-byte fallback executes the original translated body. The isolated return hook counts returns and does not run continuations. Integrated scheduler, paged streams and game scenarios require separate checks. Performance measurements are deferred.
+
+## E2.3 opt-in routing
+
+Run `python3 tools/e2/generate.py --publish` to refresh the two reviewed headers. Ordinary builds use the committed copies. The replay checks these against fresh output. The published reader leaves return dispatch to the adapter so that accounting precedes a continuation.
+
+The default keeps the existing platform behavior. For a new process set `V083_E2=recovered` to try the guarded entry or `V083_E2=original` to bypass both the new candidate and Native scalar shortcut. The more specific V083_E2_NAMESPACE and V083_E2_1005BB9C settings take priority in that order, with the entry winning. Set the entry to off to restore previous handling. Differential replay runs offline through check.py. It never duplicates live I/O.
+
+The module profile, mapped range and code are checked before substitution. Paged streams stay on the Wasm handler in all modes. The candidate declines traced entries, workers, resource initialization, overlapping and short reads, and imminent progress samples. The E2_READER line reports recovered, original and paged calls on normal exit.
+
+The S8 synthetic archive fixture passed in Node/Wasm with NODERAWFS, including an unaligned split scalar, last partial page, out-of-range requests and failed pread. Live T01, T06 and T10 route counts remain unverified. Keep this candidate opt-in.

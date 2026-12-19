@@ -57,7 +57,6 @@ inline unsigned try_read(X86 *c, uint64_t remaining) {
     c->r[R_ECX] = out;
     c->eip = rd32(sp);
     c->r[R_ESP] += 28;
-    recomp_return(c);
     return cost;
 }
 }

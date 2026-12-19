@@ -215,6 +215,19 @@ static void mapping_test(unsigned fd){
     wr8(out+3,99);
     assert(s7_archive_read(&cpu) && cpu.eip==1234 && cpu.r[R_ESP]==92 && returns==1);
     assert(rd32(hi+4)==3 && rd32(hi)==full+total && rd8(out)==8 && rd8(out+3)==99 && hits==1);
+    // E2 must keep virtual offsets on the platform route, including a split scalar.
+    cpu.r[R_ESP]=64;
+    wr32(hi,full+65534);wr32(84,4);wr32(88,0);
+    assert(s7_archive_read(&cpu) && returns==2 && rd32(hi)==full+65538);
+    assert(rd32(out)==0x0100fffeu);
+    uint8_t sentinel=77;
+    assert(!read_view(full+total,full+total,&sentinel,1) && sentinel==77);
+    assert(!read_view(full+total,full+total+1,&sentinel,1) && sentinel==77);
+    const auto saved=browser_views.at(full).fd;
+    browser_views.at(full).fd=-1;
+    pages[(full>>16)%128].address=0;
+    assert(!read_view(full,full+total,&sentinel,1) && sentinel==77);
+    browser_views.at(full).fd=saved;
 #else
     assert(rd8(full+65535)==255 && rd8(full+total-1)==10 && rd8(tail+10)==10);
 #endif

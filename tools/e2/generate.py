@@ -80,3 +80,8 @@ def generate(out):
 
 if __name__ == '__main__':
     generate(OUT)
+    if sys.argv[1:] == ['--publish']:
+        destination = db.ROOT / 'generated/e2'
+        destination.mkdir(exist_ok=True)
+        for name in ('candidate.hpp', 'reader.hpp'):
+            (destination / name).write_bytes((OUT / name).read_bytes())

@@ -85,6 +85,9 @@ void s6_register_guest_dialog();
 #include <vector>
 #include <utility>
 
+#include "../generated/e2/candidate.hpp"
+#include "../src/wz/archive-route.hpp"
+
 #if defined(REMAPLE_SOURCE_BUILD) && defined(S4_NATIVE_MEDIA)
 bool remaple_module_identity(std::string_view, uint32_t, std::string_view);
 #endif
@@ -157,6 +160,8 @@ static inline void worker_checkpoint(X86 *c)
     RECOMP_BACKEDGE(c);
 }
 static bool locked_maplestory;
+static e2::Mode reader_mode;
+static uint64_t reader_recovered, reader_original, reader_paged;
 static bool trace_test_input;
 static bool trace_s5_scenarios;
 static std::atomic<unsigned long long> s5_dll_dispatches, s5_platform_stubs, s5_hint_refreshes;
@@ -981,11 +986,35 @@ void recomp_call(X86 *c, uint32_t target)
             return;
         }
         extern bool s7_archive_read(X86 *);
-        if (target == 0x1005bb9cu && s7_archive_read(c)) return;
+        if (target == e2::reader::entry && s7_archive_read(c)) {
+            if (reader_mode != e2::Mode::existing) ++reader_paged;
+            return;
+        }
 #endif
 #if defined(S4_NATIVE_MEDIA) || defined(__EMSCRIPTEN__)
         if (queue_wz_initializers && s5_defer_wz_initializer(c, target)) return;
 #endif
+        // Paged addresses have already been handled. Force the translated entry
+        // on any declined input, bypassing the older native scalar shortcut.
+        if (target == e2::reader::entry && reader_mode != e2::Mode::existing) {
+            if (reader_mode == e2::Mode::recovered && c == interactive_main &&
+                !page->traces(target) && !resource_initializer && !resource_return &&
+                !trace_wz_preloads && !trace_s5_scenarios &&
+                instructions < checked_opcodes::next_progress) {
+                const auto budget = checked_opcodes::next_progress - instructions;
+                if (const auto cost = e2::reader::try_read(c, budget)) {
+                    instructions += cost;
+                    last_pc.store(e2::reader::last, std::memory_order_relaxed);
+                    ++reader_recovered;
+                    recomp_return(c);
+                    return;
+                }
+            }
+            ++reader_original;
+            c->eip = target;
+            s3_entries[entry - 1].fn(c);
+            return;
+        }
         if (trace_wz_preloads && profile_wz_preload(c, target, s3_entries[entry - 1].fn)) return;
 #ifdef S4_NATIVE_MEDIA
         if (locked_maplestory && target == 0x0070dc0cu) s5_require_pet_templates(c);
@@ -1986,6 +2015,20 @@ int main(int argc, char **argv)
                 "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8";
 #endif
     }
+    if (locked_maplestory) {
+        const auto module = loader_module_named("NameSpace.dll");
+        static constexpr struct {
+            const char *name, *path, *hash;
+            uint32_t base, size;
+        } profiles[] = RECOMP_AUX_MODULES;
+        for (const auto &profile : profiles) {
+            if (module && profile.base == module->base && profile.size == module->size &&
+                module->base == 0x10050000u && module->size == 0x30000u &&
+                std::string_view(profile.name) == "NameSpace.dll" &&
+                std::string_view(profile.hash) == e2::reader::module_hash)
+                reader_mode = e2::archive_mode();
+        }
+    }
 #ifdef S4_NATIVE_MEDIA
     if (continue_startup) {
         s5_enable_lazy_wz(locked_maplestory && !std::getenv("V083_EAGER_WZ"));
@@ -2189,6 +2232,10 @@ int main(int argc, char **argv)
         std::fputs("S4_GUEST_WORKERS_STOPPED\n", stderr);
 #endif
         native_tcp_close_all();
+        if (reader_mode != e2::Mode::existing)
+            std::fprintf(stderr, "E2_READER recovered=%llu original=%llu paged=%llu\n",
+                         (unsigned long long)reader_recovered, (unsigned long long)reader_original,
+                         (unsigned long long)reader_paged);
 #ifdef S4_NATIVE_MEDIA
         s4_stop_miles_output();
         s4_stop_metal();
