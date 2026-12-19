@@ -2,9 +2,11 @@
 #include <cstdint>
 
 namespace e2 {
-// Observed narrow string operations only. Calls must provide a validated
+// Observed narrow and UTF-16 string operations only. Calls must provide a validated
 // handle and guest allocator. A borrowed handle may point at a shared buffer.
-class NarrowString {
+template<unsigned Unit>
+class GuestString {
+    static_assert(Unit == 1 || Unit == 2);
     uint32_t handle;
     static constexpr uint32_t header = 12;
 
@@ -15,16 +17,24 @@ class NarrowString {
     }
 
 public:
-    explicit NarrowString(uint32_t slot) : handle(slot) {}
+    explicit GuestString(uint32_t slot) : handle(slot) {}
 
     template<class Runtime>
-    void destroy(Runtime &runtime) const {
+    void destroy(Runtime &runtime) const requires (Unit == 1) {
         // 004062df ends the object's lifetime without clearing the slot.
         release_data(rd32(handle), runtime);
     }
 
     template<class Runtime>
-    void assign(NarrowString source, Runtime &runtime) const {
+    void clear(Runtime &runtime) const {
+        if (const auto data = rd32(handle)) {
+            release_data(data, runtime);
+            wr32(handle, 0);
+        }
+    }
+
+    template<class Runtime>
+    void assign(GuestString source, Runtime &runtime) const {
         if (handle == source.handle) return;
         const auto data = rd32(source.handle);
         if (data && rd32(data - header) == UINT32_MAX) {
@@ -47,18 +57,19 @@ public:
             wr32(old, UINT32_MAX);
             return data;
         }
-        const auto length = data ? rd32(old+8) : 0;
+        const auto length = data ? rd32(old+8) / Unit : 0;
         const auto capacity = int32_t(length) >= requested ? length : uint32_t(requested);
-        const auto fresh = runtime.allocate(capacity + header + 1);
+        const auto fresh = runtime.allocate(header + (capacity + 1) * Unit);
         wr32(fresh, UINT32_MAX);
         wr32(fresh+4, capacity);
         wr32(handle, fresh + header);
         if (preserve && data) {
-            runtime.copy(fresh + header, data, length + 1);
+            runtime.copy(fresh + header, data, (length + 1) * Unit);
             wr32(fresh+8, rd32(old+8));
         } else {
             wr32(fresh+8, 0);
-            wr8(fresh + header, 0);
+            if constexpr (Unit == 1) wr8(fresh + header, 0);
+            else wr16(fresh + header, 0);
         }
         release_data(data, runtime);
         return rd32(handle);
@@ -68,9 +79,12 @@ public:
     void commit(uint32_t length, Runtime &runtime) const {
         const auto data = rd32(handle);
         wr32(data - header, 1);
-        if (length == UINT32_MAX) length = runtime.length(data);
-        else wr8(data + length, 0);
-        wr32(data - 4, length);
+        if (length == UINT32_MAX) length = runtime.length(data, Unit);
+        else if constexpr (Unit == 1) wr8(data + length, 0);
+        else wr16(data + 2 * length, 0);
+        wr32(data - 4, length * Unit);
     }
 };
+using NarrowString = GuestString<1>;
+using WideString = GuestString<2>;
 }

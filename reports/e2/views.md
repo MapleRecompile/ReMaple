@@ -22,3 +22,9 @@ Both targets passed 459 differential cases each in `python3 tools/e2/check.py`. 
 The four entries 004181c9, 004062df, 00416674 and 0041671f establish assignment, destruction, writable buffer acquisition and commit. Their header fields at data minus 12, 8 and 4 hold a signed reference state, capacity and byte count respectively. The EXE import export identifies 00af0188 as InterlockedDecrement and 00af01fc as InterlockedIncrement. A state of -1 takes the terminated-copy branch on assignment. The destructor releases without clearing the handle. The allocator remains external.
 
 The 69 synthetic comparisons per target in `python3 tools/e2/check.py` cover null, shared, locked, self and last-reference cases, growth, preserved bytes including embedded zeroes, null termination and injected allocation failure. They compare object bytes and callback event order against the four translated entries. The harness intercepts the atomic calls, allocation, copying and release. The terminated-copy branch checks callback arguments only. Concurrent ownership and guest exception unwinding remain on AOT. This evidence does not establish the wide string layout.
+
+## UTF-16 follow-up
+
+0041cf93, 0041ce16, 0041ce3f and 0041cedd establish assignment, clear, acquisition and commit for two-byte units. The allocation wrapper 00420860 requests twice the capacity plus 14 bytes. The capacity counts code units but the length counts bytes. The shared template keeps that distinction and uses a separate callback for each allocator. The original one-byte clear entry 00414663 is included too.
+
+The expanded corpus passed 89 narrow and 69 wide cases per target. This supersedes the earlier narrow-only count. Wide destruction outside the observed clear operation is deliberately unavailable. No inferred original C++ type name has been promoted.
