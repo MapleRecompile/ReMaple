@@ -38,7 +38,7 @@ def lower(decoder, pc, body):
                 code_sha256=db.digest(raw))
 
 
-def discover():
+def discover(transform=lower):
     decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     root = db.SOURCE / 'src'
     dispatch = (root / 'dispatch.cpp').read_bytes()
@@ -49,7 +49,7 @@ def discover():
         for match in FUNCTION.finditer(path.read_bytes()):
             pc = int(match[1], 16)
             if pc in linked:
-                row = lower(decoder, pc, match[2])
+                row = transform(decoder, pc, match[2])
                 if row:
                     yield dict(row, source=path.name), match[0]
 

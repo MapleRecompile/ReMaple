@@ -40,3 +40,11 @@ Both targets passed 230 comparisons against these five entries. The fixture comp
 00403065 and 004031ed select the 16, 32, 64 and 128 byte free lists. Larger allocations use the external heap. Four-byte block metadata can contain a complemented length on release. The adapter owns synchronization, batch allocation, external allocation and free. The recovered model only covers valid requests and successful callbacks.
 
 Native and Wasm passed 88 allocation and release pairs per target. These include exact and adjacent size boundaries, empty and populated lists, nested lock depth, complemented metadata and null release. Callback order and pool bytes match both translated routines. The tests keep their guest snapshots out of the small Wasm stack. Concurrent access and guest failure unwinding are unverified.
+
+## Allocation-backed array capacity
+
+`python3 -B tools/e2/arrays.py` scans the linked EXE bodies for the exact null branch, complemented size branch and unsigned capacity calculation seen at 0041c058 and 0041c210. These entries inspect allocation bytes at payload minus eight, distinct from the logical count at minus four. The inferred element sizes are powers of two from 1 to 64. Division by other sizes stays on AOT.
+
+The isolated model reproduces unsigned subtraction even for synthetic undersized allocations. It does not authorize indexing or claim those inputs are valid objects. Tests compare EAX against the translated getters and check the original return, stack and path length. CPU flag preservation is outside this offline value model.
+
+Both targets passed 8,832 comparisons across 92 linked getters. Each getter saw four alignments, 12 metadata words and null and non-null payloads.
