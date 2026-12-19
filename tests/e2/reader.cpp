@@ -54,10 +54,12 @@ static unsigned parity8(unsigned v) { return !__builtin_parity(v & 255); }
 #include "candidate.hpp"
 
 #include "views.hpp"
+#include "hint-list.hpp"
 #include "../../src/wz/archive-route.hpp"
 
 int main() {
     check_views();
+    hints::check();
     setenv("V083_E2", "original", 1);
     unsetenv("V083_E2_NAMESPACE");
     unsetenv("V083_E2_1005BB9C");
