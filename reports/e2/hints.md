@@ -13,3 +13,9 @@ The standalone policy owns a copy of the last text, layout, duration and opaque 
 Both targets passed the independent policy and integrated adapter fixtures in `python3 tools/e2/check.py`. The adapter uses the real runtime handler with synthetic guest storage, clock, release and draw callbacks. Checks cover identical and changed hints, embedded zeroes, expiry and wraparound, invalidation, callback order and stack cleanup. Setting `V083_ORIGINAL_PLAYER_HINT=1` before startup forces the translated handler. Both test processes verified that route separately.
 
 Only the refresh decision is independent. The list, renderer, field clock and anchor lifetime remain guest dependencies of the UI. Full-client scenario parity is required before rating a whole UI module L4.
+
+## Hint message recovery
+
+The standalone decoder uses the layout observed at 0095d88b. It reads a length-prefixed byte string, two little-endian 16-bit values and a selector. The second value is multiplied by 1000. A zero selector consumes two additional 32-bit values. A nonzero selector delegates placement and anchor retrieval to the owner. Layout, duration and coordinates are inferred names.
+
+315 comparisons on each target executed the translated handler, scalar readers, length check and frame setup. The fixture substitutes the outer string wrapper, allocation, anchor, rendering and cleanup callbacks. It checks output arguments, consumed bytes, normal return, selector branches, arbitrary embedded zeroes and every prefix of each example. Truncated cases stop at the original throw boundary. No server traffic or account is involved. Live dispatch stays on AOT.

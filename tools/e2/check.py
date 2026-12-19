@@ -6,26 +6,32 @@ import generate
 import database as db
 
 
-def extract_hints(out):
-    parts = []
-    for file, entries in [
-        ('augment_0045a645_boot_0096.cpp', ('00961d15', '00961e65')),
-        ('augment_005280d9_1796971535576417000_boot_0096.inc', ('00964849',)),
-    ]:
-        source = (db.SOURCE / 'src' / file).read_text()
-        for entry in entries:
-            start = source.index(f'void fn_{entry}(')
-            parts.append(source[start:source.index('\n}', start)+2])
-    (out / 'hint-original.inc').write_text('\n'.join(parts))
+REFERENCES = {
+    'hint': {
+        'augment_0045a645_boot_0096.cpp': ('00961d15', '00961e65'),
+        'augment_005280d9_1796971535576417000_boot_0096.inc': ('00964849',),
+    },
+    'message': {
+        'boot_00a6.cpp': ('00a60b98',),
+        'boot_0046.cpp': ('0046f37b',),
+        'augment_0045a645_boot_0095.cpp': ('0095d88b',),
+    },
+    'strings': {
+        'boot_0040.cpp': ('004062df',),
+        'boot_0041.cpp': ('004181c9', '00416674', '0041671f'),
+    },
+}
 
 
-def extract_strings(out):
-    parts = []
-    for entry in ('004062df', '004181c9', '00416674', '0041671f'):
-        source = (db.SOURCE / 'src' / f'boot_{entry[:4]}.cpp').read_text()
-        start = source.index(f'void fn_{entry}(')
-        parts.append(source[start:source.index('\n}', start)+2])
-    (out / 'strings-original.inc').write_text('\n'.join(parts))
+def extract_references(out):
+    for group, files in REFERENCES.items():
+        parts = []
+        for filename, entries in files.items():
+            source = (db.SOURCE / 'src' / filename).read_text()
+            for entry in entries:
+                start = source.index(f'void fn_{entry}(')
+                parts.append(source[start:source.index('\n}', start)+2])
+        (out / f'{group}-original.inc').write_text('\n'.join(parts))
 
 
 def check():
@@ -39,15 +45,17 @@ def check():
         for name in ('candidate.hpp', 'reader.hpp', 'packet.hpp'):
             if first[name] != (db.ROOT / 'generated/e2' / name).read_bytes():
                 raise ValueError(f'stale generated file {name}')
-        extract_hints(out)
-        extract_strings(out)
-        for compiler, target, runner in [('c++', 'reader', []), ('em++', 'reader.js', ['node'])]:
-            for test in ('reader', 'hint-refresh', 'hint-adapter'):
-                program = str(out / (test + Path(target).suffix))
+        extract_references(out)
+        for compiler, suffix, runner in [('c++', '', []), ('em++', '.js', ['node'])]:
+            for test in ('reader', 'hint-refresh', 'hint-adapter', 'hint-message'):
+                program = str(out / (test + suffix))
                 source = db.ROOT / 'tests/e2' / (test + '.cpp')
-                includes = ['-I', str(db.ROOT / 'tools/vendor/recomp-kit/runtime')] if test == 'hint-adapter' else []
-                subprocess.run([compiler, '-std=c++20', '-I', temp, *includes, *(["-fwasm-exceptions"] if runner else []), str(source),
-                                '-o', program], check=True)
+                flags = ['-std=c++20', '-I', temp]
+                if test in ('hint-adapter', 'hint-message'):
+                    flags.extend(['-I', str(db.ROOT / 'tools/vendor/recomp-kit/runtime')])
+                if runner:
+                    flags.append('-fwasm-exceptions')
+                subprocess.run([compiler, *flags, str(source), '-o', program], check=True)
                 subprocess.run([*runner, program], check=True)
                 if test == 'hint-adapter':
                     subprocess.run([*runner, program, 'original'], check=True)
