@@ -1,4 +1,5 @@
 """Rebuild and replay the pilot on Native and Wasm without modifying either build."""
+import argparse
 from pathlib import Path
 import subprocess
 import tempfile
@@ -45,7 +46,7 @@ def extract_references(out):
         (out / f'{group}-original.inc').write_text('\n'.join(parts))
 
 
-def check():
+def check(reader_case=None):
     with tempfile.TemporaryDirectory() as temp:
         out = Path(temp)
         generate.generate(out)
@@ -59,6 +60,8 @@ def check():
         extract_references(out)
         for compiler, suffix, runner in [('c++', '', []), ('em++', '.js', ['node'])]:
             for test in ('reader', 'hint-refresh', 'hint-adapter', 'hint-message', 'block-pool'):
+                if reader_case and test != 'reader':
+                    continue
                 program = str(out / (test + suffix))
                 source = db.ROOT / 'tests/e2' / (test + '.cpp')
                 flags = ['-std=c++20', '-I', temp]
@@ -67,10 +70,17 @@ def check():
                 if runner:
                     flags.append('-fwasm-exceptions')
                 subprocess.run([compiler, *flags, str(source), '-o', program], check=True)
-                subprocess.run([*runner, program], check=True)
+                args = [str(reader_case)] if reader_case else []
+                subprocess.run([*runner, program, *args], check=True)
                 if test == 'hint-adapter':
                     subprocess.run([*runner, program, 'original'], check=True)
 
 
 if __name__ == '__main__':
-    check()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--reader-case', type=int, metavar='1..192',
+                        help='replay one scalar input and its twelve rejection variants')
+    args = parser.parse_args()
+    if args.reader_case is not None and not 1 <= args.reader_case <= 192:
+        parser.error('reader case must be in 1..192')
+    check(args.reader_case)

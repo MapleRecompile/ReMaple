@@ -61,28 +61,62 @@ static unsigned parity8(unsigned v) { return !__builtin_parity(v & 255); }
 #include "archive-view.hpp"
 #include "../../src/wz/archive-route.hpp"
 
-int main() {
-    check_views();
-    hints::check();
-    packets::check();
-    strings::check();
-    output::check();
-    check_archive_view();
-    setenv("V083_E2", "original", 1);
-    unsetenv("V083_E2_NAMESPACE");
-    unsetenv("V083_E2_1005BB9C");
-    assert(e2::archive_mode() == e2::Mode::original);
-    setenv("V083_E2_NAMESPACE", "recovered", 1);
-    assert(e2::archive_mode() == e2::Mode::recovered);
-    setenv("V083_E2_1005BB9C", "off", 1);
-    assert(e2::archive_mode() == e2::Mode::existing);
+static void difference(const char *field, unsigned index, unsigned expected, unsigned actual) {
+    std::fprintf(stderr, "%s[%u] expected=0x%x actual=0x%x\n", field, index, expected, actual);
+}
+
+static void compare_state(const X86& expected, const X86& actual,
+                          const decltype(memory)& expected_bytes) {
+    for (unsigned i=0; i<8; ++i)
+        if (expected.r[i] != actual.r[i]) return difference("register", i, expected.r[i], actual.r[i]);
+#define CHECK_FIELD(field) if (expected.field != actual.field) return difference(#field, 0, expected.field, actual.field)
+    CHECK_FIELD(eip);
+    CHECK_FIELD(eflags_cf);
+    CHECK_FIELD(eflags_of);
+    CHECK_FIELD(eflags_af);
+    CHECK_FIELD(eflags_sf);
+    CHECK_FIELD(eflags_zf);
+    CHECK_FIELD(eflags_pf);
+    CHECK_FIELD(returns);
+#undef CHECK_FIELD
+    for (unsigned i=0; i<memory.size(); ++i)
+        if (expected_bytes[i] != memory[i]) return difference("memory", i, expected_bytes[i], memory[i]);
+}
+
+int main(int argc, char **argv) {
+    if (argc == 1) {
+        check_views();
+        hints::check();
+        packets::check();
+        strings::check();
+        output::check();
+        check_archive_view();
+        setenv("V083_E2", "original", 1);
+        unsetenv("V083_E2_NAMESPACE");
+        unsetenv("V083_E2_1005BB9C");
+        assert(e2::archive_mode() == e2::Mode::original);
+        setenv("V083_E2_NAMESPACE", "recovered", 1);
+        assert(e2::archive_mode() == e2::Mode::recovered);
+        setenv("V083_E2_1005BB9C", "off", 1);
+        assert(e2::archive_mode() == e2::Mode::existing);
+    }
     using namespace e2::reader;
+    const auto selected = argc == 2 ? std::strtoul(argv[1], nullptr, 10) : 0;
+    if (argc > 2 || (argc == 2 && (!selected || selected > 192))) return 2;
+    unsigned sample = 0;
     static_assert(sizeof code == text.size());
     std::memcpy(text.data(), code, sizeof code);
     constexpr uint32_t sp = 256, slot = 513, out = 1201;
     unsigned accepted = 0, declined = 0;
     for (unsigned n : {1, 2, 4}) for (unsigned written : {0, 1601})
     for (unsigned cursor = 768; cursor < 800; ++cursor) {
+        ++sample;
+        if (selected && selected != sample) continue;
+        auto mismatch = [&](int scenario) {
+            std::fprintf(stderr, "archive-scalar-v1 module=%s entry=%08x n=%u written=%u "
+                         "cursor=%u scenario=%d\npython3 tools/e2/check.py --reader-case %u\n",
+                         module_hash, entry, n, written, cursor, scenario, sample);
+        };
         X86 initial{};
         for (unsigned i=0; i<8; ++i) initial.r[i] = 0xaabb0000u + cursor + i;
         initial.r[R_ESP] = sp;
@@ -103,7 +137,10 @@ int main() {
         const auto cost = try_read(&candidate, 1000);
         if (cost) recomp_return(&candidate);
         if (!cost || cost != instructions || last != last_pc || candidate != ref || memory != after) {
-            std::fprintf(stderr, "Mismatch n=%u written=%u cursor=%u\n", n, written, cursor);
+            mismatch(-1);
+            if (cost != instructions) difference("instructions", 0, instructions, cost);
+            else if (last != last_pc) difference("last_pc", 0, last_pc, last);
+            else compare_state(ref, candidate, after);
             return 1;
         }
         ++accepted;
@@ -125,8 +162,13 @@ int main() {
             case 11: wr32(slot, 0xf0000000); wr32(sp+12, 0xf0000010); break;
             }
             const auto untouched = memory;
-            assert(!try_read(&cpu, scenario == 10 ? 1 : 1000));
-            assert(cpu == initial && memory == untouched);
+            const auto rejected_cost = try_read(&cpu, scenario == 10 ? 1 : 1000);
+            if (rejected_cost || cpu != initial || memory != untouched) {
+                mismatch(scenario);
+                if (rejected_cost) difference("declined_cost", 0, 0, rejected_cost);
+                else compare_state(initial, cpu, untouched);
+                return 1;
+            }
             if (scenario == 1) {
                 // The refused three-byte case must still run through the real AOT entry.
                 wr32(sp+12, cursor+3);

@@ -42,3 +42,9 @@ For T01 start an isolated local Cosmic fixture and run `python3 tools/e2/native_
 For the field replay, the private S9 synthetic actor ran against a disposable copy of local Cosmic and MariaDB. Both modes connected to loopback login and channel services, entered the field, opened inventory, moved, warped to 220000000, returned to 220010300 and quit. Manual inspection confirmed the inventory and map changes. Spawn positions and monster states differed. These runs establish functional reachability. They do not establish frame equality or normal portal traversal. No assertion of full T03, T04 or T06 coverage is made. The copy, captures and traces are disposable. No account details are needed in the repository.
 
 The browser test covered the linked differential fixture. Full browser gameplay and a cold clean-checkout rebuild were not executed. No performance comparison was run.
+
+## Single-case replay
+
+Run `python3 tools/e2/check.py --reader-case 1` on the same revision to reconstruct one accepted input and its 12 rejection variants on both targets. Cases 1–192 enumerate widths 1, 2 and 4, absent then present count output, and 32 successive cursor positions. No random seed or external files are used for the guest input. Scenario -1 denotes the accepted input. A mismatch reports the locked module, entry, case command and first differing output in comparison order. The runner exits immediately.
+
+Both endpoints passed on both targets and 193 was rejected. Flipping one output bit in a disposable Native candidate produced a case 1 diagnostic at memory byte 1201 with expected 0 and actual 1. The unmodified full corpus passed. This diagnostic covers scalar output and rejection state, without tracing intermediate instruction divergences.
