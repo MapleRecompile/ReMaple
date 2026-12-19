@@ -1927,6 +1927,7 @@ static void bind_code_sections(const std::vector<SectionInfo> &sections)
 }
 
 #include "../tools/s6/dispatch-check.hpp"
+#include "../tools/e2/linked-reader.hpp"
 
 int main(int argc, char **argv)
 {
@@ -1936,7 +1937,8 @@ int main(int argc, char **argv)
     setenv("RECOMP_CS","0",0);
 #endif
     const bool check_dispatch = argc == 3 && std::string_view(argv[1]) == "--s6-check-dispatch";
-    if (check_dispatch) { --argc; ++argv; }
+    const bool check_reader = argc == 3 && std::string_view(argv[1]) == "--e2-check-reader";
+    if (check_dispatch || check_reader) { --argc; ++argv; }
     const char *miles_clip = nullptr;
     if (argc > 1 && std::string_view(argv[1]) == "--s4") {
         continue_startup = true;
@@ -2213,6 +2215,7 @@ int main(int argc, char **argv)
         code_sections.empty() || !s3_entry_count) return 65;
     strict_aot::arm();
 #endif
+    if (check_reader) return check_e2_reader();
     if (check_dispatch) return check_s6_dispatch();
     if (windowed_startup) interactive_main = checked_opcodes::field_main = loader_context();
     run_entry();
