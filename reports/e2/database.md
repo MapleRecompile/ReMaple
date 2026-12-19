@@ -11,3 +11,7 @@ The DLL record uses a module hash plus RVA. Stack rows contain ESP offset, width
 ## EXE layout export
 
 Run `python3 tools/e2/layouts.py` to export seven observed prefixes and 23 inferred EXE symbol names under build/e2. The analyzer can read types.json. ImportRecovery.java consumes exe-symbols.tsv on the matching EXE. Header-relative fields, payload-relative fields and the packet objects remain separate. The exporter checks both source records against the lock, verifies linked entries and interior witnesses, and rejects duplicate, out-of-bounds or overlapping fields before writing. Four database tests passed, including repeated EXE export. No live Ghidra project was modified.
+
+## Headless round trip
+
+`python3 tools/e2/check_ghidra.py` ran both exports through Ghidra 12.0.4 with JDK 21. Two consecutive passes in each disposable project verified one DLL label and 23 EXE labels against the primary symbol table. Auto-analysis was disabled. This exercises label creation and repeat import, leaving analyzed function renaming and interactive projects untested. The script rejects a conflicting user-defined primary name before starting its write transaction.
