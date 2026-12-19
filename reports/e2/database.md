@@ -15,3 +15,9 @@ Run `python3 tools/e2/layouts.py` to export seven observed prefixes and 23 infer
 ## Headless round trip
 
 `python3 tools/e2/check_ghidra.py` ran both exports through Ghidra 12.0.4 with JDK 21. Two consecutive passes in each disposable project verified one DLL label and 23 EXE labels against the primary symbol table. Auto-analysis was disabled. This exercises label creation and repeat import, leaving analyzed function renaming and interactive projects untested. The script rejects a conflicting user-defined primary name before starting its write transaction.
+
+## Function ranges and interior destinations
+
+Run `python3 -B tools/e2/inventory.py` with the local S2 tables and locked S3 EXE. Add `--export` to retain build/e2/functions.jsonl. Two temporary runs produced 98,088 function proposals with 3,380 interior candidates and SHA-256 `3323113c5418e80caeec9cdfc5c0bf759f7fd366537b6a1a1e6e2b638bb642f4`.
+
+The code digest covers the ordered concatenation of half-open RVA ranges at the preferred base. Module hash plus entry RVA identifies the function even after renaming. Alternate destinations retain their source categories from dispatch, external incoming CFG edges, calls, indirect targets, SEH, callbacks and possible vtables. External symbolic destinations stay in the raw CFG. Internal branches alone do not create new entries. All results are provisional because the analysis files themselves have no authenticated binding to the EXE.
