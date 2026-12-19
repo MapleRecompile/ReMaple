@@ -48,3 +48,9 @@ The browser test covered the linked differential fixture. Full browser gameplay 
 Run `python3 tools/e2/check.py --reader-case 1` on the same revision to reconstruct one accepted input and its 12 rejection variants on both targets. Cases 1–192 enumerate widths 1, 2 and 4, absent then present count output, and 32 successive cursor positions. No random seed or external files are used for the guest input. Scenario -1 denotes the accepted input. A mismatch reports the locked module, entry, case command and first differing output in comparison order. The runner exits immediately.
 
 Both endpoints passed on both targets and 193 was rejected. Flipping one output bit in a disposable Native candidate produced a case 1 diagnostic at memory byte 1201 with expected 0 and actual 1. The unmodified full corpus passed. This diagnostic covers scalar output and rejection state, without tracing intermediate instruction divergences.
+
+## WZ cache records
+
+The v2 cache codec now owns only byte vectors and rows. Its caller supplies archive size, source identity and a synchronous checksum provider. The Native adapter retains CommonCrypto, filesystem access, temporary-file replacement and the existing V083_NO_WZ_CACHE rollback. The parser checks the minimum row footprint before reserving space and swaps the index only after complete validation. The Wasm client does not read these Native files.
+
+Standalone Native and Node/Wasm fixtures round-tripped the eight supported record kinds and rejected 256 malformed inputs each, checking that the previous index stayed intact. The cases include every truncated prefix, duplicate offsets, wrong archive identity, wrong version, trailing bytes, mismatched trailer, invalid bucket calculations, scalar widths and deferred lengths. The fixture uses a fixed digest callback to isolate parsing. End-to-end cold and warm file runs with actual WZ archives remain open.
