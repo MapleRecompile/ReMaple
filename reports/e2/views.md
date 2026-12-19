@@ -34,3 +34,9 @@ The expanded corpus passed 89 narrow and 69 wide cases per target. This supersed
 The EXE scalar writers 00406549, 00427f74, 004065a6 and block writer 0046c00c use a buffer at +4 and a cursor at +8. 00406567 checks the array size at data minus four and doubles until the request fits. The resize callback receives the address of the buffer slot. Writers must reload the pointer after growth. These findings apply to the byte specialization only.
 
 Both targets passed 230 comparisons against these five entries. The fixture compares payload and cursor bytes, growth size, relocated buffers and failed allocation. The translated resize and copy calls are modeled at the boundary. Invalid zero-capacity storage and integer overflow decline before mutation. No socket operations or live packet substitutions are involved.
+
+## Block pool
+
+00403065 and 004031ed select the 16, 32, 64 and 128 byte free lists. Larger allocations use the external heap. Four-byte block metadata can contain a complemented length on release. The adapter owns synchronization, batch allocation, external allocation and free. The recovered model only covers valid requests and successful callbacks.
+
+Native and Wasm passed 88 allocation and release pairs per target. These include exact and adjacent size boundaries, empty and populated lists, nested lock depth, complemented metadata and null release. Callback order and pool bytes match both translated routines. The tests keep their guest snapshots out of the small Wasm stack. Concurrent access and guest failure unwinding are unverified.

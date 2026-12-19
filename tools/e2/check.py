@@ -11,6 +11,10 @@ REFERENCES = {
         'augment_0045a645_boot_0096.cpp': ('00961d15', '00961e65'),
         'augment_005280d9_1796971535576417000_boot_0096.inc': ('00964849',),
     },
+    'pool': {
+        'boot_00a6.cpp': ('00a60b98',),
+        'boot_0040.cpp': ('00403065', '004031ed'),
+    },
     'message': {
         'boot_00a6.cpp': ('00a60b98',),
         'boot_0046.cpp': ('0046f37b',),
@@ -54,11 +58,11 @@ def check():
                 raise ValueError(f'stale generated file {name}')
         extract_references(out)
         for compiler, suffix, runner in [('c++', '', []), ('em++', '.js', ['node'])]:
-            for test in ('reader', 'hint-refresh', 'hint-adapter', 'hint-message'):
+            for test in ('reader', 'hint-refresh', 'hint-adapter', 'hint-message', 'block-pool'):
                 program = str(out / (test + suffix))
                 source = db.ROOT / 'tests/e2' / (test + '.cpp')
                 flags = ['-std=c++20', '-I', temp]
-                if test in ('hint-adapter', 'hint-message'):
+                if test in ('hint-adapter', 'hint-message', 'block-pool'):
                     flags.extend(['-I', str(db.ROOT / 'tools/vendor/recomp-kit/runtime')])
                 if runner:
                     flags.append('-fwasm-exceptions')
