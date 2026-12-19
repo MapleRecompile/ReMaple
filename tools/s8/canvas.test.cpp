@@ -135,6 +135,7 @@ int main(){
         assert(relocated==(site==0x101083b8u?alpha:colors));
         wr32(site,relocated);
     }
+    unsetenv("V083_E2_CANVAS");
     capture();
     for(unsigned i=0;i<131072;i++)g_mem[colors+i]=random_word()>>24;
     pixels();
@@ -142,5 +143,21 @@ int main(){
         for(unsigned width:{8,17,64})
             for(unsigned opacity:{0,1,63,127,128,254,255})
                 rows(target,width,16,opacity);
+    // The rollback must decline a valid row and a valid pixel without writes.
+    auto c = initial();
+    unsigned args[]{8,16,255,0,dst,16,1,src,16,1};
+    memcpy(g_mem+sp+4,args,sizeof(args));
+    const auto before = c;
+    std::vector<uint8_t> buffer(g_mem+dst,g_mem+dst+256);
+    const auto count = checked_opcodes::instructions;
+    setenv("V083_E2_CANVAS","original",1);
+    capture();
+    assert(!rows(&c,fn_10108196) && !pixel(&c));
+    assert(!memcmp(&before.r,&c.r,sizeof(c.r)) && c.eip==before.eip);
+    assert(!memcmp(g_mem+sp+4,args,sizeof(args)) && !memcmp(g_mem+dst,buffer.data(),256));
+    assert(checked_opcodes::instructions==count);
+    unsetenv("V083_E2_CANVAS");
+    capture();
+    assert(pixel(&c));
     free(g_mem);
 }

@@ -6,17 +6,22 @@
 #include "byte-match.hpp"
 #include <array>
 #include <cstring>
+#include <cstdlib>
+#include <string_view>
 
 namespace canvas_blend {
 constexpr uint32_t entry = 0x10108376, end = 0x1010846c;
 constexpr uint32_t colors = 0x10161ad0, alpha = 0x10171ad0;
 inline uint32_t batched_pixels;
+inline bool original_only;
 constexpr uint32_t blit = 0x10108196;
 inline std::array<uint8_t, end - entry> code;
 inline std::array<uint8_t, entry - blit> loop;
 
 // Only after the loader has checked the Canvas.dll digest and base.
 inline void capture() {
+    const auto mode = std::getenv("V083_E2_CANVAS");
+    original_only = mode && std::string_view(mode) == "original";
     std::memcpy(code.data(), gm_ptr(entry), code.size());
     std::memcpy(loop.data(), gm_ptr(blit), loop.size());
 }
@@ -32,6 +37,7 @@ inline e2::graphics::Argb4444 tables()
 // exit registers and flags, including the transparent/opaque shortcuts.
 inline bool rows(X86 *c, void (*original)(X86 *))
 {
+    if (original_only) return false;
     const auto sp = c->r[R_ESP];
     if (sp < HEAP_LIMIT + 128 || !gm_valid(sp, 44)) return false;
     const auto w = rd32(sp+4), h = rd32(sp+8), opacity = rd32(sp+12);
@@ -67,6 +73,7 @@ inline bool rows(X86 *c, void (*original)(X86 *))
 inline bool pixel(X86 *c)
 {
     constexpr unsigned count = 91;
+    if (original_only) return false;
     const auto sp = c->r[R_ESP];
     if (sp < HEAP_LIMIT + 16 || !gm_valid(sp - 16, 24) ||
         checked_opcodes::instructions + count >= checked_opcodes::next_progress ||
