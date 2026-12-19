@@ -7,3 +7,7 @@ Two local imports produced 1,022,908 observations each with identical JSONL hash
 The DLL record uses a module hash plus RVA. Stack rows contain ESP offset, width, suggested name, status and supporting instruction RVAs. Other claims contain value, status and source. Git retains review history. The first slot remains opaque. No class ownership, base layout or virtual slot is asserted for this free entry. Object types will need separate layout records.
 
 `python3 -m unittest discover -s tests/e2` passed repeat publication, rename, evidence, overlap and stale identity tests. The importer compiled with JDK 21 and Ghidra 12.0.4. Interactive application to a Ghidra project was not executed.
+
+## EXE layout export
+
+Run `python3 tools/e2/layouts.py` to export seven observed prefixes and 23 inferred EXE symbol names under build/e2. The analyzer can read types.json. ImportRecovery.java consumes exe-symbols.tsv on the matching EXE. Header-relative fields, payload-relative fields and the packet objects remain separate. The exporter checks both source records against the lock, verifies linked entries and interior witnesses, and rejects duplicate, out-of-bounds or overlapping fields before writing. Four database tests passed, including repeated EXE export. No live Ghidra project was modified.

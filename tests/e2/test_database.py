@@ -45,3 +45,24 @@ class ReaderReview(unittest.TestCase):
             with self.assertRaises(ValueError):
                 db.publish(bad, self.output)
             self.assertEqual(before, self.snapshot())
+
+
+class Layouts(unittest.TestCase):
+    def test_publication(self):
+        import layouts
+        with tempfile.TemporaryDirectory() as stage:
+            out = Path(stage)
+            layouts.export(out)
+            before = {p.name: p.read_bytes() for p in out.iterdir()}
+            layouts.export(out)
+            self.assertEqual(before, {p.name: p.read_bytes() for p in out.iterdir()})
+            data = db.load(out / 'types.json')
+            self.assertIn('InputPacket', data['types'])
+            self.assertEqual(len(data['symbols']), len((out / 'exe-symbols.tsv').read_text().splitlines()))
+
+    def test_invalid_layouts(self):
+        import layouts
+        for field in (['other', 3, 2], ['other', 4, 8], ['a', 4, 2], ['other', 4, 3]):
+            with self.assertRaises(ValueError):
+                layouts.validate_fields('example', dict(
+                    extent=8, fields=[['a', 0, 4], field], witnesses=['00961d15']))

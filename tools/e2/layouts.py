@@ -1,0 +1,67 @@
+"""Build validated EXE type metadata for the analyzer and the differential corpus."""
+import re
+import tomllib
+
+import database as db
+
+LAYOUTS = db.ROOT / 'recovery/layouts.toml'
+PACKET = db.ROOT / 'recovery/input-packet.json'
+
+
+def validate_fields(name, layout):
+    end = 0
+    names = set()
+    for label, offset, width in layout['fields']:
+        if not re.fullmatch('[a-z][a-z_0-9]*', label) or label in names:
+            raise ValueError(f'{name}: invalid or duplicate label {label}')
+        if offset < end or width not in (1, 2, 4) or offset + width > layout['extent']:
+            raise ValueError(f'{name}: invalid field at {offset}')
+        end = offset + width
+        names.add(label)
+    if not names or not layout['witnesses']:
+        raise ValueError(f'{name}: missing evidence')
+
+
+def compile_records():
+    data = tomllib.loads(LAYOUTS.read_text())
+    record = db.load(PACKET)
+    entry = db.load(db.ROOT / 'inputs.lock.json')['source']['entry']
+    if data['schema'] != 1 or data['layout_status'] != 'evidenced' or data['name_status'] != 'inferred':
+        raise ValueError('unsupported claim status')
+    for module in (data, record):
+        if (module['module'], module['sha256']) != (entry['path'], entry['sha256']):
+            raise ValueError('stale EXE identity')
+    pcs = {f"{0x400000 + row['rva']:08x}": row['width'] for row in record['entries']}
+    data['types'][record['name'][0]] = dict(
+        extent=record['extent'], fields=record['fields'], witnesses=list(pcs),
+        ownership='Borrow packet data. Advance only on a complete field.')
+    for pc, width in pcs.items():
+        data['symbols'][pc] = f'InputPacket_read{width*8}'
+    symbols = data['symbols']
+    if len(set(symbols.values())) != len(symbols):
+        raise ValueError('duplicate reviewed symbol')
+    dispatch = (db.SOURCE / 'src/dispatch.cpp').read_text()
+    for pc, label in symbols.items():
+        if not re.fullmatch('[A-Za-z][A-Za-z_0-9]*', label) or f'{{0x{pc}u, fn_{pc}}}' not in dispatch:
+            raise ValueError(f'unknown entry or invalid symbol: {pc} {label}')
+    for name, layout in data['types'].items():
+        validate_fields(name, layout)
+        for pc in layout['witnesses']:
+            if pc not in symbols:
+                shard = db.SOURCE / 'src' / f'boot_{pc[:4]}.cpp'
+                if f's3_instruction(c, 0x{pc}u,' not in shard.read_text():
+                    raise ValueError(f'{name}: missing witness {pc}')
+    return data
+
+
+def export(out):
+    data = compile_records()
+    labels = [f"{data['sha256']}\t{int(pc, 16)-0x400000:x}\t{name}\n"
+              for pc, name in sorted(data['symbols'].items())]
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'types.json').write_text(db.encode(data))
+    (out / 'exe-symbols.tsv').write_text(''.join(labels))
+
+
+if __name__ == '__main__':
+    export(db.ROOT / 'build/e2')

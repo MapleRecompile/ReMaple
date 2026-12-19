@@ -1,0 +1,65 @@
+schema = 1
+module = "MapleStory.exe"
+sha256 = "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8"
+# Type and field names are inferred. Sizes below describe only the observed
+# prefix. A group lists the code witnesses for all its offsets and widths.
+name_status = "inferred"
+layout_status = "evidenced"
+
+[types.StringHeader]
+extent = 12
+fields = [["references", 0, 4], ["capacity_units", 4, 4], ["length_bytes", 8, 4]]
+witnesses = ["00416674", "0041671f", "0041ce3f", "0041cedd"]
+ownership = "Guest allocator selected by unit width. Final release through guest callbacks."
+
+[types.OutputPacket]
+extent = 12
+fields = [["data", 4, 4], ["cursor", 8, 4]]
+witnesses = ["00406549", "00427f74", "004065a6", "0046c00c"]
+ownership = "Reload the array after reserve."
+
+[types.ByteArrayHeader]
+extent = 4
+fields = [["capacity", 0, 4]]
+witnesses = ["00406567"]
+ownership = "Header immediately precedes the borrowed byte buffer."
+
+[types.HintList]
+extent = 20
+fields = [["count", 8, 4], ["first_payload", 12, 4], ["last_payload", 16, 4]]
+witnesses = ["00961d15", "00964849", "00961e65"]
+ownership = "Release linked headers in order through the guest."
+
+[types.HintNode]
+extent = 16
+fields = [["next_header", 4, 4], ["previous_header", 8, 4]]
+witnesses = ["00964849", "00961e65"]
+ownership = "Payload begins at header plus 16."
+
+[types.MapNode]
+extent = 12
+fields = [["next", 4, 4], ["key", 8, 4]]
+witnesses = ["0076a160", "0076a172", "0076a17c"]
+ownership = "Skill map specialization. Quest keys can be narrower."
+
+[symbols]
+"00406549" = "OutputPacket_write8"
+"00427f74" = "OutputPacket_write16"
+"004065a6" = "OutputPacket_write32"
+"0046c00c" = "OutputPacket_writeBlock"
+"00406567" = "OutputPacket_reserve"
+"004181c9" = "NarrowString_assign"
+"004062df" = "NarrowString_destroy"
+"00416674" = "NarrowString_acquire"
+"0041671f" = "NarrowString_commit"
+"00414663" = "NarrowString_clear"
+"0041cf93" = "WideString_assign"
+"0041ce16" = "WideString_clear"
+"0041ce3f" = "WideString_acquire"
+"0041cedd" = "WideString_commit"
+"00420860" = "WideString_allocate"
+"00961d15" = "HintList_append"
+"00961e65" = "HintList_clear"
+"00964849" = "HintList_createNode"
+"0095d88b" = "HandleHintMessage"
+"0095d980" = "ShowPlayerHint"
