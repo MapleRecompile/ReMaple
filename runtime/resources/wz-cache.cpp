@@ -1,8 +1,7 @@
 #include "wz-cache.hpp"
-#include "../../src/wz/cache.hpp"
 
 #include "guest.h"
-#include "../../src/core/guest-views.hpp"
+#include "../../src/wz/index.hpp"
 #include "../../src/wz/archive-view.hpp"
 #include "memory.h"
 #include "win32.h"
@@ -320,28 +319,12 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     const auto it = rows.find(id);
     const bool cached = it != rows.end() && it->second.kind == bucket_index &&
         it->second.end == slots && it->second.value.size() == count*8;
-    Bytes plan;
-    std::vector<uint32_t> nodes;
-    nodes.reserve(count);
-    for (auto address = old; address < end; address += 4) {
-        for (auto node = rd32(address); node;) {
-            const auto item = e2::MapNode::read(node, narrow);
-            if (!item || nodes.size() >= count) return false;
-            const uint32_t k = item->key;
-            if (cached) {
-                if (get(it->second.value.data()+nodes.size()*8) != k) return false;
-            } else {
-                put(plan, k);
-                put(plan, std::rotr(k, 5) % slots);
-            }
-            nodes.push_back(node);
-            node = item->next;
-        }
-    }
-    if (nodes.size() != count) return false;
+    auto plan = e2::wz::BucketPlan::collect(old, slots, count, narrow,
+                                               cached ? &it->second.value : nullptr);
+    if (!plan) return false;
     if (!cached) {
         if (rows.size() < max_rows) {
-            rows.insert_or_assign(id, Row{slots, bucket_index, std::move(plan)});
+            rows.insert_or_assign(id, Row{slots, bucket_index, std::move(plan->encoded)});
             archive->dirty = true;
             ++stored_indexes;
         }
@@ -350,11 +333,7 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     cpu->eip = 0x00a61040u;
     original(cpu);
     if (cpu->eip != pc || cpu->r[R_ESP] != sp+4) return true;
-    for (size_t j = 0; j < nodes.size(); ++j) {
-        const auto slot = table + 4*get(it->second.value.data()+8*j+4);
-        wr32(nodes[j]+4, rd32(slot));
-        wr32(slot, nodes[j]);
-    }
+    plan->restore(table);
     // Advance the original iterator to its end. The original free still uses
     // [EBP-8], and the normal epilogue restores the caller's EDI.
     cpu->r[R_EDI] = end;

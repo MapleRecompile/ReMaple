@@ -54,3 +54,9 @@ Both targets passed 8,832 comparisons across 92 linked getters. Each getter saw 
 0053f907 loads the counted node from the second word of a reference. Its caller at 0097281c borrows a node during a name lookup. Release decrements node +4 through 00af0188. At zero it calls 00af01fc to increment before 00402d2e destroys the node. This restores the observed count of one on entry to destruction. No clearing of the reference slot occurs in this entry.
 
 Native and Node/Wasm each passed 15 comparisons with instrumented interlocked and destruction callbacks. The model covers valid retained nodes in serialized replay. The test checks release order, count and translated stack cleanup. A generic ZRef layout, concurrent execution, real destruction and exceptional exits remain unverified.
+
+## Skill and quest bucket reconstruction
+
+The translated growth fragments 0076a137 and 00728f5e load keys as 32 and 16 bits respectively. Both use 00a61004 and 00a61014 for rotate-right by five and divide by the new slot count. The model captures chain order before the clear callback, then inserts each node at its new bucket head. The Native cache adapter uses this staged list without retaining cache storage across the callback. It leaves actual allocation and release to the guest.
+
+Native and Node/Wasm each passed 252 cases against both fragments and the original rotate code. The fixture models table clearing and old-array release, compares bucket and node bytes, and checks the single release and final continuation. Odd slot counts, collisions, stale cached keys and cyclic links are included. The Native cache file replay also passed after integration.
