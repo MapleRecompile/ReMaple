@@ -63,3 +63,34 @@ ownership = "Skill map specialization. Quest keys can be narrower."
 "00964849" = "HintList_createNode"
 "0095d88b" = "HandleHintMessage"
 "0095d980" = "ShowPlayerHint"
+"00712b24" = "Field_findPortal"
+"009727ab" = "Field_findPlayer"
+"0053f907" = "PlayerReference_release"
+"00403065" = "BlockPool_allocate"
+"004031ed" = "BlockPool_release"
+"0041c058" = "Array_capacity1"
+"0041c210" = "Array_capacity8"
+
+[types.PlayerReference]
+extent = 8
+fields = [["node", 4, 4]]
+witnesses = ["0053f907", "009727ab"]
+ownership = "Lookup temporarily retains the counted node. Release may destroy the node."
+
+[types.PlayerNode]
+extent = 20
+fields = [["references", 4, 4], ["player", 16, 4]]
+witnesses = ["0053f907", "009727ab"]
+ownership = "The field list retains the node. The lookup result is borrowed."
+
+[types.PortalSlot]
+extent = 8
+fields = [["portal", 4, 4]]
+witnesses = ["00712b24"]
+ownership = "Lookup returns a borrowed portal pointer."
+
+[types.Portal]
+extent = 8
+fields = [["name", 4, 4]]
+witnesses = ["00712b24"]
+ownership = "The compare callback reads the name synchronously."

@@ -22,6 +22,17 @@ def validate_fields(name, layout):
         raise ValueError(f'{name}: missing evidence')
 
 
+def claims(name, layout):
+    witnesses = layout['witnesses']
+    def fact(value, status):
+        return dict(value=value, status=status, witnesses=witnesses)
+    return dict(name=fact(name, 'inferred'), minimum_extent=fact(layout['extent'], 'evidenced'),
+                ownership=fact(layout['ownership'], 'inferred'),
+                fields=[dict(name=fact(label, 'inferred'), offset=fact(offset, 'evidenced'),
+                             width=fact(width, 'evidenced')) for label, offset, width in layout['fields']],
+                **{key: fact(None, 'unknown') for key in ('size', 'alignment', 'bases', 'virtual_slots')})
+
+
 def compile_records():
     data = tomllib.loads(LAYOUTS.read_text())
     record = db.load(PACKET)
@@ -45,7 +56,10 @@ def compile_records():
         if not re.fullmatch('[A-Za-z][A-Za-z_0-9]*', label) or f'{{0x{pc}u, fn_{pc}}}' not in dispatch:
             raise ValueError(f'unknown entry or invalid symbol: {pc} {label}')
     for name, layout in data['types'].items():
+        if not re.fullmatch('[A-Z][A-Za-z_0-9]*', name) or not layout['ownership'].strip():
+            raise ValueError(f'invalid layout claim: {name}')
         validate_fields(name, layout)
+        layout['claims'] = claims(name, layout)
         for pc in layout['witnesses']:
             if pc not in symbols:
                 shard = db.SOURCE / 'src' / f'boot_{pc[:4]}.cpp'
@@ -58,7 +72,20 @@ def export(out):
     data = compile_records()
     labels = [f"{data['sha256']}\t{int(pc, 16)-0x400000:x}\t{name}\n"
               for pc, name in sorted(data['symbols'].items())]
+    header = ['#pragma once', '#include <cstdint>', 'namespace e2::layout {']
+    for name, layout in sorted(data['types'].items()):
+        header.append(f'namespace {name} {{')
+        header.append(f'inline constexpr uint32_t minimum_extent = {layout["extent"]};')
+        for label, offset, width in layout['fields']:
+            header.append(f'inline constexpr uint32_t {label}_offset = {offset}, {label}_width = {width};')
+        header.append('}')
+    header.append('}')
+    entries = [dict(pc=int(pc,16), rva=int(pc,16)-0x400000, name=label, route='existing',
+                    key=f"{data['sha256']}:{int(pc,16)-0x400000:08x}")
+               for pc,label in sorted(data['symbols'].items())]
     out.mkdir(parents=True, exist_ok=True)
+    (out / 'layouts.hpp').write_text('\n'.join(header)+'\n')
+    (out / 'exe-dispatch.json').write_text(db.encode(entries))
     (out / 'types.json').write_text(db.encode(data))
     (out / 'exe-symbols.tsv').write_text(''.join(labels))
 

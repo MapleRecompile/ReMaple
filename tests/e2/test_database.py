@@ -58,6 +58,19 @@ class Layouts(unittest.TestCase):
             self.assertEqual(before, {p.name: p.read_bytes() for p in out.iterdir()})
             data = db.load(out / 'types.json')
             self.assertIn('InputPacket', data['types'])
+            claims = data['types']['PlayerNode']['claims']
+            self.assertEqual(claims['size']['status'], 'unknown')
+            self.assertEqual(claims['ownership']['status'], 'inferred')
+            field = claims['fields'][1]
+            self.assertEqual(field['offset']['value'], 16)
+            self.assertEqual(field['width']['status'], 'evidenced')
+            self.assertIn('009727ab', field['offset']['witnesses'])
+            entries = db.load(out / 'exe-dispatch.json')
+            self.assertEqual(len(entries), len(data['symbols']))
+            for entry in entries:
+                self.assertEqual(entry['key'], f"{data['sha256']}:{entry['rva']:08x}")
+                self.assertEqual(entry['route'], 'existing')
+            self.assertEqual(before['layouts.hpp'], (db.ROOT / 'generated/e2/layouts.hpp').read_bytes())
             self.assertEqual(len(data['symbols']), len((out / 'exe-symbols.tsv').read_text().splitlines()))
 
     def test_invalid_layouts(self):

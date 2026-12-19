@@ -1,0 +1,58 @@
+#pragma once
+#include <cstdint>
+namespace e2::layout {
+namespace ByteArrayHeader {
+inline constexpr uint32_t minimum_extent = 4;
+inline constexpr uint32_t capacity_offset = 0, capacity_width = 4;
+}
+namespace HintList {
+inline constexpr uint32_t minimum_extent = 20;
+inline constexpr uint32_t count_offset = 8, count_width = 4;
+inline constexpr uint32_t first_payload_offset = 12, first_payload_width = 4;
+inline constexpr uint32_t last_payload_offset = 16, last_payload_width = 4;
+}
+namespace HintNode {
+inline constexpr uint32_t minimum_extent = 16;
+inline constexpr uint32_t next_header_offset = 4, next_header_width = 4;
+inline constexpr uint32_t previous_header_offset = 8, previous_header_width = 4;
+}
+namespace InputPacket {
+inline constexpr uint32_t minimum_extent = 24;
+inline constexpr uint32_t data_offset = 8, data_width = 4;
+inline constexpr uint32_t length_offset = 12, length_width = 2;
+inline constexpr uint32_t cursor_offset = 20, cursor_width = 4;
+}
+namespace MapNode {
+inline constexpr uint32_t minimum_extent = 12;
+inline constexpr uint32_t next_offset = 4, next_width = 4;
+inline constexpr uint32_t key_offset = 8, key_width = 4;
+}
+namespace OutputPacket {
+inline constexpr uint32_t minimum_extent = 12;
+inline constexpr uint32_t data_offset = 4, data_width = 4;
+inline constexpr uint32_t cursor_offset = 8, cursor_width = 4;
+}
+namespace PlayerNode {
+inline constexpr uint32_t minimum_extent = 20;
+inline constexpr uint32_t references_offset = 4, references_width = 4;
+inline constexpr uint32_t player_offset = 16, player_width = 4;
+}
+namespace PlayerReference {
+inline constexpr uint32_t minimum_extent = 8;
+inline constexpr uint32_t node_offset = 4, node_width = 4;
+}
+namespace Portal {
+inline constexpr uint32_t minimum_extent = 8;
+inline constexpr uint32_t name_offset = 4, name_width = 4;
+}
+namespace PortalSlot {
+inline constexpr uint32_t minimum_extent = 8;
+inline constexpr uint32_t portal_offset = 4, portal_width = 4;
+}
+namespace StringHeader {
+inline constexpr uint32_t minimum_extent = 12;
+inline constexpr uint32_t references_offset = 0, references_width = 4;
+inline constexpr uint32_t capacity_units_offset = 4, capacity_units_width = 4;
+inline constexpr uint32_t length_bytes_offset = 8, length_bytes_width = 4;
+}
+}

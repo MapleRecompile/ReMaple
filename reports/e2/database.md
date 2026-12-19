@@ -21,3 +21,7 @@ Run `python3 tools/e2/layouts.py` to export seven observed prefixes and 23 infer
 Run `python3 -B tools/e2/inventory.py` with the local S2 tables and locked S3 EXE. Add `--export` to retain build/e2/functions.jsonl. Two temporary runs produced 98,088 function proposals with 3,380 interior candidates and SHA-256 `3323113c5418e80caeec9cdfc5c0bf759f7fd366537b6a1a1e6e2b638bb642f4`.
 
 The code digest covers the ordered concatenation of half-open RVA ranges at the preferred base. Module hash plus entry RVA identifies the function even after renaming. Alternate destinations retain their source categories from dispatch, external incoming CFG edges, calls, indirect targets, SEH, callbacks and possible vtables. External symbolic destinations stay in the raw CFG. Internal branches alone do not create new entries. All results are provisional because the analysis files themselves have no authenticated binding to the EXE.
+
+## Field and reference expansion
+
+The latest export contains 11 EXE layout prefixes and 30 EXE names. Both Ghidra passes verified those 30 plus the single DLL name. `layouts.py` publishes a dispatch inventory preserving existing routes, C++ offsets and widths, symbol TSV and per-claim analyzer JSON. The field models consume the committed layouts.hpp and the publication test checks it against fresh output. Witnesses are grouped by type. Offsets and widths are evidenced, names and ownership interpretations inferred. Complete size, alignment, inheritance and vtable slots remain unknown.

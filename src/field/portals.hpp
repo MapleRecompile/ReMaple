@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <optional>
+#include "../../generated/e2/layouts.hpp"
 
 namespace e2::field {
 // The comparator is a pure callback. It owns string validation and folding.
@@ -14,9 +15,9 @@ std::optional<uint32_t> find_portal(uint32_t owner, uint32_t name, Equal equal) 
     auto count = rd32(rows-4);
     if (count > UINT32_MAX/8 || !gm_valid(rows, count*8)) return {};
     while (count) {
-        const auto portal = rd32(rows + (--count)*8 + 4);
-        if (!portal || !gm_valid(portal, 8)) return {};
-        const auto match = equal(name, rd32(portal+4));
+        const auto portal = rd32(rows + (--count)*8 + layout::PortalSlot::portal_offset);
+        if (!portal || !gm_valid(portal, layout::Portal::minimum_extent)) return {};
+        const auto match = equal(name, rd32(portal + layout::Portal::name_offset));
         if (!match) return {};
         if (*match) return portal;
     }

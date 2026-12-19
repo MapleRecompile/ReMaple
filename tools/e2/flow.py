@@ -89,7 +89,7 @@ def reviewed():
     handlers = {r['site']: r['target'] for r in
                 db.load(inventory.ANALYSIS / 'entry-seeds.json')['seh_candidates']}
     records = layouts.compile_records()
-    entries = {int(key, 16) for key in records['symbols']} | {0x403065, 0x4031ed, 0x41c058, 0x41c210}
+    entries = {int(key, 16) for key in records['symbols']}
     for pc in sorted(entries):
         ranges = spans.get(pc, [])
         raw = b''.join(image[a-inventory.BASE:b-inventory.BASE] for a,b in ranges)

@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "../../generated/e2/layouts.hpp"
 
 namespace e2 {
 // The counted node is distinct from the player at node+16. The callback
@@ -9,13 +10,13 @@ struct PlayerReference {
 
     template<class Backend>
     void retain(Backend& backend) const {
-        backend.increment(node+4);
+        backend.increment(node + layout::PlayerNode::references_offset);
     }
 
     template<class Backend>
     void release(Backend& backend) const {
-        if (!backend.decrement(node+4)) {
-            backend.increment(node+4);
+        if (!backend.decrement(node + layout::PlayerNode::references_offset)) {
+            backend.increment(node + layout::PlayerNode::references_offset);
             backend.destroy(node);
         }
     }
