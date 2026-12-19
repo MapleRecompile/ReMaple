@@ -60,3 +60,21 @@ Standalone Native and Node/Wasm fixtures round-tripped the eight supported recor
 Run `python3 -B tools/e2/native_cache.py` on macOS. The real file adapter, CommonCrypto provider, mapping lifecycle and numeric decode route passed eight sessions against a synthetic 128-byte stream. Four misses called the synthetic original and saved the result. Each subsequent remapping at a different base hit the file cache. Changing source bytes, truncating the file or corrupting its header forced a miss. The fixture checks cursor, result, stack, row disposal and archive removal. A private temporary directory owns all test files. This does not exercise full archive loading or PCOM ownership.
 
 The Native replay also persists a two-node skill index alongside the numeric row. Each of the four warm passes relocates both nodes, rejects a changed first key before clearing the table, restores the collision chain in reverse order, advances EDI and preserves the old allocation for the original release path.
+
+## T06 ordinary adjacent portals
+
+Two separate Native runs started from fresh copies of the local synthetic character database. The character started at portal index 3 in 220010300. The fixture sent Up, waited for the local server to complete the transition, then repeated Up in the adjacent map. Neither leg used a warp command. A disposable ChangeMapHandler overlay logged the prior map, portal name and resulting map immediately around the existing enterPortal call. Both runs recorded the same ordered pair.
+
+```text
+E2_PORTAL 220010300 west00 220010200
+E2_PORTAL 220010200 east00 220010300
+```
+
+| Reader mode | Recovered | Translated | Paged | Map.wz offset | Bytes | Exit |
+|---|---:|---:|---:|---:|---:|---:|
+| original | 0 | 2,001,910 | 0 | 0 | 638,428,788 | 0 |
+| recovered | 934,969 | 1,066,617 | 0 | 0 | 638,428,788 | 0 |
+
+Each run reported 16 mapping events. Map.wz was mapped at return PC 1005d110. Counters cover the entire process and include loading before the field. The differing totals are not an instruction-for-instruction comparison. This verifies functional travel and mapping identity. Per-object release, BGM, frame equivalence and browser travel remain unverified. A preliminary run with a harness cleanup error was excluded. Private instances, profiles, captures and logs were removed.
+
+To compare another pair, emit the two server events in the format above and run `python3 -B tools/e2/portal.py --original original/startup.log original/cosmic.log --recovered recovered/startup.log recovered/cosmic.log`. The validator checks the event order, exit markers, route counters and map mapping records. It does not launch servers or handle login.
