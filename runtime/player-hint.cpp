@@ -1,5 +1,6 @@
 #include "player-hint.hpp"
 #include "guest.h"
+#include "../src/core/guest-views.hpp"
 #include "imports.h"
 
 #include <array>
@@ -34,10 +35,9 @@ VisibleHint visible_anchored_hint(uint32_t owner)
 {
     // The original's anchored hint path replaces its list before appending.
     // Only reuse the layer if the same single node remains in that list.
-    const uint32_t list = owner + anchored_hints_offset;
-    if (!gm_valid(owner, anchored_hints_offset + 0x14) || rd32(list + 8) != 1) return {};
-    const uint32_t node = rd32(list + 0x0c);
-    if (!node || node != rd32(list + 0x10) || !gm_valid(node, 8)) return {};
+    if (!gm_valid(owner, anchored_hints_offset + 0x14)) return {};
+    const auto node = e2::ListView::single(owner + anchored_hints_offset).value_or(0);
+    if (!node || !gm_valid(node, 8)) return {};
     return {node, rd32(node), rd32(node + 4)};
 }
 
@@ -69,14 +69,13 @@ bool s5_handle_player_hint(X86 *cpu, void (*original)(X86 *))
         original(cpu);
         return false;
     }
-    const uint32_t text = rd32(string);
-    const uint32_t length = text >= 4 && gm_valid(text - 4, 4) ? rd32(text - 4) : 0;
-    if (!length || length > max_hint_bytes || !gm_valid(text, length)) {
+    const auto text = e2::CountedBytes::read(rd32(string), max_hint_bytes, false);
+    if (!text || !text->length) {
         previous_layer = {};
         original(cpu);
         return false;
     }
-    hint.text.assign(reinterpret_cast<const char *>(gm_ptr(text)), length);
+    hint.text.assign(reinterpret_cast<const char *>(gm_ptr(text->data)), text->length);
 
     static const bool trace = std::getenv("V083_TRACE_PLAYER_HINT") != nullptr;
     const auto layer = visible_anchored_hint(hint.owner);

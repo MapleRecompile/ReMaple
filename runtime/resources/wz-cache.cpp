@@ -1,6 +1,7 @@
 #include "wz-cache.hpp"
 
 #include "guest.h"
+#include "../../src/core/guest-views.hpp"
 #include "memory.h"
 #include "win32.h"
 
@@ -347,9 +348,9 @@ bool wz_cache_decode(X86 *cpu, uint32_t target, void (*original)(X86 *))
         const auto ref = rd32(destination);
         if (!ref || !gm_valid(ref, 4) || next-cursor > 65536) return true;
         ptr = rd32(ref);
-        if (ptr < 4 || !gm_valid(ptr-4, 4)) return true;
-        size = rd32(ptr-4);
-        if (size > 65534 || size % 2 || !gm_valid(ptr, size+2)) return true;
+        const auto value = e2::CountedBytes::read(ptr, 65534, true);
+        if (!value || !gm_valid(ptr, value->length + 2)) return true;
+        size = value->length;
     }
     a.rows.emplace(offset, Row{next-base, kind, Bytes(gm_ptr(ptr), gm_ptr(ptr)+size)});
     a.dirty = true;
@@ -380,12 +381,13 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     }
     const auto map = cpu->r[R_ESI], old = cpu->r[R_EDI], table = cpu->r[R_EBX];
     const auto slots = rd32(bp+8), end = rd32(bp-4);
-    if (map-manager_base >= 0x400 || !gm_valid(map, 24) || !slots || slots > 65535 ||
-        rd32(map+4) != table || rd32(map+8) != slots || rd32(bp-8) != old ||
+    const auto index = e2::MapView::read(map);
+    if (map-manager_base >= 0x400 || !index || !slots || slots > 65535 ||
+        index->buckets != table || index->capacity != slots || rd32(bp-8) != old ||
         end <= old || end-old != 4*(slots/2) || !gm_valid(old, end-old) ||
         rd32(sp+4) != table || rd32(sp+8) || rd32(sp+12) != slots*4 ||
         !gm_valid(table, 4*slots)) return false;
-    const auto count = rd32(map+12);
+    const auto count = index->count;
     if (!count || count > slots) return false;
     const auto suffix = manager_name == "skills" ? "/skill.wz.bin" : "/quest.wz.bin";
     Archive *archive = nullptr;
@@ -402,9 +404,10 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     std::vector<uint32_t> nodes;
     nodes.reserve(count);
     for (auto address = old; address < end; address += 4) {
-        for (auto node = rd32(address); node; node = rd32(node+4)) {
-            if (!gm_valid(node, 12) || nodes.size() >= count) return false;
-            const uint32_t k = narrow ? rd16(node+8) : rd32(node+8);
+        for (auto node = rd32(address); node;) {
+            const auto item = e2::MapNode::read(node, narrow);
+            if (!item || nodes.size() >= count) return false;
+            const uint32_t k = item->key;
             if (cached) {
                 if (get(it->second.value.data()+nodes.size()*8) != k) return false;
             } else {
@@ -412,6 +415,7 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
                 put(plan, std::rotr(k, 5) % slots);
             }
             nodes.push_back(node);
+            node = item->next;
         }
     }
     if (nodes.size() != count) return false;

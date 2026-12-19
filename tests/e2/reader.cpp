@@ -53,7 +53,10 @@ static unsigned parity8(unsigned v) { return !__builtin_parity(v & 255); }
 #include "original.inc"
 #include "candidate.hpp"
 
+#include "views.hpp"
+
 int main() {
+    check_views();
     using namespace e2::reader;
     static_assert(sizeof code == text.size());
     std::memcpy(text.data(), code, sizeof code);

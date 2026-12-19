@@ -18,6 +18,7 @@
 #endif
 
 #include "guest.h"
+#include "../../src/core/guest-views.hpp"
 #include "imports.h"
 #include "memory.h"
 #include "win32.h"
@@ -419,9 +420,9 @@ bool s7_skip_pet(X86 *c){
     if(!pets.active || !gm_valid(item,16)) return false;
     const auto ptr=rd32(item+8);
     std::optional<uint32_t> id;
-    if(rd16(item)==8 && ptr>=4 && gm_valid(ptr-4,4)){
-        const auto bytes=rd32(ptr-4);
-        if(bytes<=28 && !(bytes&1) && gm_valid(ptr,bytes)){
+    if(rd16(item)==8){
+        if(const auto value=e2::CountedBytes::read(ptr,28,true)){
+            const auto bytes=value->length;
             char16_t name[14];
             std::memcpy(name,gm_ptr(ptr),bytes);
             id=pet_id({name,bytes/2});
