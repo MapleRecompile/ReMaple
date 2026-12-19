@@ -60,3 +60,9 @@ Native and Node/Wasm each passed 15 comparisons with instrumented interlocked an
 The translated growth fragments 0076a137 and 00728f5e load keys as 32 and 16 bits respectively. Both use 00a61004 and 00a61014 for rotate-right by five and divide by the new slot count. The model captures chain order before the clear callback, then inserts each node at its new bucket head. The Native cache adapter uses this staged list without retaining cache storage across the callback. It leaves actual allocation and release to the guest.
 
 Native and Node/Wasm each passed 252 cases against both fragments and the original rotate code. The fixture models table clearing and old-array release, compares bucket and node bytes, and checks the single release and final continuation. Odd slot counts, collisions, stale cached keys and cyclic links are included. The Native cache file replay also passed after integration.
+
+## Borrowed map lookups
+
+0076716a and 0072615f compute a bucket and follow node +4 links until a key matches. Both return node +12, calling the respective assignment operation only when a destination is requested. The recovered lookup treats the map count as a traversal bound and delegates assignment to the caller. It stays offline.
+
+Each target passed 5,938 lookups after the 252 reconstruction cases, including a missing table, absent keys, optional destination, duplicate keys and differing high words for 16-bit comparisons. The original rotate and lookup routines ran with modeled assignment callbacks. Return identity, callback target, receiver, payload and translated stack cleanup were checked. Actual assignment ownership remains outside this lookup.

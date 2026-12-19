@@ -9,8 +9,8 @@ import database as db
 
 REFERENCES = {
     'rehash': {
-        'boot_0076.cpp': ('0076a137',),
-        'boot_0072.cpp': ('00728f5e',),
+        'boot_0076.cpp': ('0076a137','0076716a'),
+        'boot_0072.cpp': ('00728f5e','0072615f'),
         'boot_00a6.cpp': ('00a61004','00a61014'),
     },
     'player': {
