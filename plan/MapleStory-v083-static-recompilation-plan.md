@@ -704,9 +704,108 @@ Local server acceptance must cover database persistence, service readiness detec
 
 ### E2 — Incremental recovery of readable C++
 
-From verified low-level code, prioritize reconstruction of boundary-clear components such as strings/containers, resource indices, and network data structures. Distinguish class and field names as "evidenced" versus "inferred". Unify entry into the type database and sync with the analyzer.
+**Goal** — Recover maintainable C++ from verified v083 AOT code one function at a time. Keep the client runnable while recovered methods and translated callers coexist. Aim for readable classes and methods (L3) in gameplay code. Consider independent C++ modules (L4) only after their dependencies have been verified. Recovery does not promise the original spelling, source structure or a byte-for-byte rebuild of the original compiler output.
 
-Each replacement preserves the original address, layout, calling contract, and differential samples. It is not permissible to directly substitute the guest object with the host C++ object, as this would corrupt unrecovered code. This work does not automatically yield byte-for-byte matching of the original source code and is not a prerequisite for S9 or S10.
+E2 is an optional workstream. It does not gate S9 or S10. Preserve the S9 clean build contract throughout. The stages below describe proposed work. Existing fast paths and tests are starting points and do not count as completed E2 stages.
+
+#### Recovery levels and scope
+
+Assign a level to each reviewed function for a specific module version. Track deployment status separately for each target. A readable candidate can still be disabled.
+
+| Level | What a reviewer can verify |
+|---|---|
+| L0 | The translated instruction sequence has a stable guest entry and reference implementation. |
+| L1 | Expressions and local values replace most explicit register operations. Remaining CPU effects are accounted for. |
+| L2 | Parameters, return values, local types, field offsets and structured control flow are documented and tested. |
+| L3 | Named methods express domain behavior through typed guest views. The entry adapter preserves the guest ABI. Evidence supports the claimed class relationships. |
+| L4 | A complete module runs through explicit C++ interfaces without guest registers or guest layout assumptions inside it. Record this level for the module as a whole. |
+
+For L0–L3, preserve the original guest address, object layout, calling contract and differential samples. A guest pointer is a 32-bit address even on arm64. Access fields through checked guest memory operations. Never place a host C++ object, native pointer, compiler vtable or standard container in storage still used by translated code.
+
+#### E2.0 — Establish a shared type and symbol database
+
+- [ ] Import functions, basic blocks, CFG edges, globals, imports, indirect targets and vtables from `analysis/`. Identify entries by locked module identity and RVA. Record the observed guest PC, code version, covered ranges and all known alternate entries. Keep identities stable across renames and rebasing.
+- [ ] Store calling convention, argument locations, stack cleanup, return values, register effects, object size and alignment, field offsets and widths, base offsets, virtual slots, ownership and lifetime where known. Keep unknown regions opaque.
+- [ ] Give each claim its own status. Use **evidenced** for facts supported by an identified source, **inferred** for interpretations, and **unknown** for unresolved details. For example, a four-byte load at a fixed offset can establish access width without establishing a field name, signedness or ownership. Record the source location, trace or fixture and review history. Preserve conflicting interpretations for review.
+- [ ] Export reviewed facts to Ghidra, the analyzer, C++ declarations and the dispatch manifest from one database. Import analyzer changes as proposals. Reject incompatible offsets, unaccounted overlaps and stale module versions before publishing generated declarations.
+
+**Acceptance** — Reimport and export the pilot twice with identical results. A rename preserves the entry and its samples. A conflicting layout or changed module identity produces a diagnostic and leaves the last reviewed mapping intact.
+
+#### E2.1 — Generate readable, compilable candidates
+
+- [ ] Start with the existing [S2 analysis and generation tools](../tools/s2/). Build a per-function CFG with call, return, exception and continuation edges. Identify stack slots, register definitions, live flags and memory effects. Preserve a mapping from each transformed region to its guest PCs.
+- [ ] Convert local values to SSA, propagate constants and reviewed types, simplify expressions and recover parameters. Preserve access order across possible aliases, calls and faults. Use explicit widths and helpers for x86 wraparound, shifts, unaligned loads and floating-point behavior.
+- [ ] Recover branches, loops and switches where the CFG supports them. Keep unresolved transfers explicit. Leave an entry on AOT if control flow, exception handling or side effects cannot be represented safely. Report the unresolved PC and reason.
+- [ ] Emit a typed function body, a separate guest entry adapter, a source map and a list of unresolved assumptions. Compile candidates for Native and Wasm. Keep reviewed handwritten code outside generator output and retain the original AOT entry.
+
+**Acceptance** — Regenerate the pilot deterministically, compile both targets and compare the candidate with the forced AOT path. An unsupported fixture must remain executable through its previous route without a stub or a fabricated return.
+
+#### E2.2 — Recover foundational types
+
+- [ ] Confirm candidate types against v083 call sites and memory traces. Investigate narrow and wide `ZXString`, `ZArray`, `ZList`, `ZMap`, `ZRef`, `ZAllocEx`, and the data layouts of `CInPacket` and `COutPacket`. Treat these names as hypotheses until supported by evidence.
+- [ ] Begin with read-only views for length, indexing and iteration. Add mutation, allocation, copying, destruction and reference counting only after identifying the guest allocator, ownership transfers and error paths.
+- [ ] Test empty and shared objects, embedded zeroes, character widths, growth, aliasing, self-assignment, final release and allocation failure as applicable. For packet views, verify field widths, byte order, cursor movement and truncated input using recorded fixtures.
+
+**Acceptance** — Exercise objects created by translated code through recovered accessors and vice versa for supported mutations. Compare guest bytes, allocation and release events, return values and exceptions. Document unsupported operations and retain their original routes.
+
+#### E2.3 — Pilot resource recovery, then expand to graphics
+
+Start with E2.0 and E2.1 on one resource entry before expanding the type inventory. The pilot covers the in-memory read operation at `NameSpace.dll` guest PC `0x1005bb9c`. Its scope is narrower than the full WZ subsystem.
+
+- [ ] Trace the [dispatcher](../runtime/startup.cpp), [Native scalar reader](../runtime/resources/archive-read.cpp) and [Wasm paged reader](../platforms/wasm/archive.hpp). Record the entry bytes, six stack arguments, cursor storage, end address, destination, requested count, optional count output and return convention. Leave unused arguments unnamed until identified.
+- [ ] Capture deterministic inputs before dispatch. Begin with ordinary, disjoint, in-range reads of 1, 2 and 4 bytes. Separate the read operation from stack decoding, guest writes and CPU return handling. Compare with translated instructions while bypassing existing shortcuts for this entry.
+- [ ] Exercise zero-length, three-byte, larger, short and end-of-stream reads, absent count output, overlapping buffers, invalid ranges and changed code. For cases outside the supported domain, verify that the candidate declines before mutation and the previous route receives the untouched state. Expand support only with corresponding samples.
+- [ ] Preserve the Wasm large-view handler for paged addresses. Use equivalent materialized bytes for reference comparisons and test page crossings, final partial pages and read failures through the platform adapter. Extend [the existing I/O fixtures](../tools/s8/io.test.cpp). Never pass a virtual file offset to an ordinary guest memory load.
+- [ ] After the pilot, follow dependencies through WZ indices, resource lookup, object interfaces, Canvas and sprite operations. Compare resource identity, stream positions, decoded bytes, cache lifetimes and rendered pixels as appropriate.
+
+**Acceptance** — Deliver one reviewed reader with a reproducible differential corpus, per-target route counts and a tested disable switch. Run T01 and T06 with recovery on and off, then T10 for resource failures. Report which reads reached the candidate, stayed on AOT or used platform handling. A run with zero candidate calls cannot validate that candidate.
+
+#### E2.4 — Recover gameplay by dependency
+
+- [ ] Use the call graph and scenario traces to select small groups of functions. Start with UI windows and callbacks, then map and movement logic, characters and monsters, inventory and equipment, skills and other gameplay systems. Revise the order when dependencies require it.
+- [ ] Move domain expressions into named methods while isolating stack access and register updates in adapters. Verify class boundaries, inherited offsets, virtual dispatch, callbacks and destruction across mixed AOT and recovered callers.
+- [ ] Freeze inputs, time, map and character state. Pair movement with T03, inventory and UI with T04, combat with T05, transitions with T06 and cleanup with T08/T11. Use T12 when its deferred fixtures become available. Record gaps separately.
+
+**Acceptance** — For each promoted group, attach call-site evidence, differential results and scenario comparisons for observable state, event order and resource lifetime. Keep intentional behavior changes in the separate patch manifest.
+
+#### E2.5 — Optional module independence
+
+- [ ] Inventory every inbound and outbound call, indirect entry, callback, shared allocation, retained guest pointer, exception and thread boundary. Define C++ interfaces with explicit ownership and error handling.
+- [ ] Move storage behind those interfaces only when no unconverted caller can observe a changed layout or lifetime. Keep conversion at the boundary and retain the compatible implementation for rollback.
+- [ ] Build and test the module without an X86 context or guest memory dependency, then replay the same scenarios through the integrated client on both targets.
+
+**Acceptance** — Award L4 only with a reviewed dependency inventory, standalone tests, integrated parity and a demonstrated rollback. A module with unresolved guest aliases remains at L3 or below.
+
+#### Dispatch, differential testing and rollback
+
+Use [the rotate helper](../runtime/field-rotate.hpp) and [S6 dispatch checks](../tools/s6/dispatch-check.hpp) as examples of preserving CPU state and scheduler accounting. Generalize the checks per entry without assuming that a fast path is a complete reference.
+
+| Mode | Execution contract |
+|---|---|
+| Original | Force the translated implementation for the selected entry on valid AOT inputs. Bypass its replacements and record which path actually ran. |
+| Recovered | Check module identity, entry, code version, memory and scheduling preconditions before any mutation. On rejection, follow the existing compatible route. |
+| Differential | Replay the same captured state in isolated reference and candidate runs. Compare outcomes and retain the smallest reproducible mismatch. |
+
+- [ ] Select modes globally, per module and per entry. Preserve existing platform handlers where AOT cannot consume the input representation. Keep internal entries, return continuations and exception handlers addressable even when the main entry is replaced.
+- [ ] Snapshot registers, memory, allocator state, thread context, time and relevant runtime counters. Replay external effects from fixtures or isolated backends so a comparison cannot send a second packet, write a second file or apply a second server action.
+- [ ] Compare return PC, stack cleanup, registers, defined flags, memory writes, exceptions, callbacks and external results. Check instruction counts, backedges, polls and progress boundaries where the runtime observes them. Document any excluded undefined state.
+- [ ] Save the entry identity, build, seed, initial state, first divergence and replay command on failure. Disable the affected candidate and rerun from clean state. Never retry the original function on a partially mutated state.
+
+#### Source layout and delivery
+
+| Proposed path | Responsibility |
+|---|---|
+| `recovery/{types,symbols,layouts,evidence}/` | Reviewed facts, provenance, unresolved claims and versioned entry mappings |
+| `tools/e2/{type_recovery,decompiler,codegen,differential}/` | Maintainer import, transformation, emission and replay tools |
+| `generated/` | Existing translated reference and separate reproducible generated outputs |
+| `src/{core,wz,graphics,ui,field,character,gameplay}/` | Reviewed C++ bodies, typed views and adapters organized by subsystem |
+| `tests/e2/`, `reports/e2/` | Fixtures, regression tests, coverage, mismatches and promotion records |
+
+Keep generation in the explicit maintainer workflow. Commit the source inputs needed for ordinary builds. Regeneration must leave handwritten files untouched. Follow Section 9 for private inputs and fixtures.
+
+**First delivery** — Complete the E2.0 schema and E2.1 pipeline for the E2.3 reader, prove fallback and rollback, then use the measured results to select the next type or resource operation. Verify clean builds with `./build.sh macos-arm64` and `./build.sh wasm`.
+
+**Reporting** — For each module and target, report the versioned inventory, functions by level, enabled entries, observed calls, tested branches, fallback reasons, mismatches and unexecuted scenarios. Separate static function counts from dynamic call coverage. Record build size and frame-time changes under Section 8.3. Promote only the tested scope with no unexplained differences. Keep unsupported paths visible in the report.
 
 ## 8. Verification strategy and coverage reports
 
