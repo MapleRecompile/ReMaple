@@ -60,3 +60,19 @@ class Graph(unittest.TestCase):
         ssa = flow.ssa.build(decode('ff d0 c3'))
         self.assertEqual(ssa[BASE+2]['inputs']['ebx'], 'ebx_00400000')
         self.assertEqual(ssa[BASE+2]['inputs']['memory'], 'memory_00400000')
+
+    def test_natural_loop(self):
+        row = decode('49 75 fd c3')
+        loops = flow.regions.loops(row, flow.ssa.build(row))
+        self.assertEqual(loops, [dict(header=BASE, latches=[BASE+1],
+                         members=[BASE,BASE+1], exits=[[BASE+1,BASE+3]], unresolved=[])])
+
+    def test_two_entry_cycle(self):
+        # A branch into either side of a cycle has no dominating header.
+        row = decode('74 02 eb 00 eb fc')
+        self.assertEqual(flow.regions.loops(row, flow.ssa.build(row)), [])
+
+    def test_fallthrough_to_earlier_return(self):
+        # JMP over a RET to a backward JMP to that RET. No cycle.
+        row = decode('eb 01 c3 eb fd')
+        self.assertEqual(flow.regions.loops(row, flow.ssa.build(row)), [])

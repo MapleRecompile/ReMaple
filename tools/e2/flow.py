@@ -7,6 +7,7 @@ import database as db
 import inventory
 import layouts
 import ssa
+import regions
 from generate import capstone as cs
 
 ALIASES = {part: full for full, parts in {
@@ -102,6 +103,8 @@ def run(out):
     out.mkdir(parents=True, exist_ok=True)
     for row in reviewed():
         row['ssa'] = ssa.build(row)
+        row['loops'] = regions.loops(row, row['ssa'])
+        stats['natural_loops'] += len(row['loops'])
         stats['phis'] += sum(len(v['phis']) for v in row['ssa'].values())
         stats['reachable'] += len(row['ssa'])
         stats['entries'] += 1

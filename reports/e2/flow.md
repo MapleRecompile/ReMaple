@@ -9,3 +9,7 @@ Edges to handler registrations are tentative. An exception edge indicates that a
 Every reachable instruction defines fresh output names. Backward liveness limits join arguments. A provisional phi at each live join breaks cycles, then single-valued phis collapse. Unknown calls consume and redefine all observed state. EFLAGS is one conservative token and memory operations remain ordered. The 882 reachable instructions produced 352 joins by variable. Tests check loop-carried ECX and flags, a conditional load with EAX and memory joins, and a call barrier. Exception edges and handler candidates are recorded separately from normal-flow values.
 
 After adding the field and reference entries, the same scan covers 30 symbols, 989 reachable instructions, 424 variable joins, 77 calls, 119 taken edges, 10 backward branches and 32 returns. 28 graphs carry unresolved issues.
+
+## Natural loops
+
+Dominance on normal-flow edges identifies four natural loops among the ten backward branches. The headers are 0040658f (packet capacity), 00712b3a (portal search), 00961e70 (hint cleanup) and 009727be (player search). The last three carry unresolved effects. The report records members, latches, exits and unresolved sites. It omits a two-entry cycle without a dominating header and a backward jump to an earlier return in the synthetic tests.
