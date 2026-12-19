@@ -106,3 +106,54 @@ def build(graph):
             for arm in arms:
                 arms[arm] = resolve(arms[arm])
     return result
+
+
+def constants(graph, values):
+    """Prove whole 32-bit register constants. Never fold guest loads or flags."""
+    known = {}
+    registers = OBSERVED - {'memory', 'eflags'}
+    mask = 0xffffffff
+
+    def operand(row, text):
+        if text in registers:
+            return known.get(row['inputs'].get(text))
+        try:
+            return int(text, 0) & mask
+        except ValueError:
+            return None
+
+    changed = True
+    while changed:
+        before = len(known)
+        for pc, row in values.items():
+            for reg, arms in row['phis'].items():
+                if reg not in registers:
+                    continue
+                name = row['inputs'][reg]
+                choices = {known.get(v) for v in arms.values() if v != name}
+                if len(choices) == 1 and None not in choices:
+                    known[name] = choices.pop()
+            node = graph['nodes'][pc]
+            op = node['op']
+            args = node['args'].split(', ')
+            dst = args[0]
+            if dst not in registers or dst not in row['outputs'] or node['memory']:
+                continue
+            left = operand(row, dst)
+            right = operand(row, args[1]) if len(args)==2 else None
+            result = None
+            if op=='mov':
+                result = right
+            elif op in ('xor','sub') and args==[dst,dst]:
+                result = 0
+            elif left is not None and op in ('inc','dec','neg','not'):
+                result = {'inc': left+1, 'dec': left-1, 'neg': -left, 'not': ~left}[op]
+            elif left is not None and right is not None:
+                shift = right & 31
+                result = {'add': left+right, 'sub': left-right, 'and': left & right,
+                          'or': left | right, 'xor': left ^ right,
+                          'shl': left << shift, 'shr': left >> shift}.get(op)
+            if result is not None:
+                known[row['outputs'][dst]] = result & mask
+        changed = len(known) != before
+    return known

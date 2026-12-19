@@ -17,3 +17,7 @@ Dominance on normal-flow edges identifies four natural loops among the ten backw
 ## Output packet growth
 
 The maintainer generator checks the 00406567 entry digest, locates its natural loop and verifies the loop-carried register, doubling instruction, unsigned comparison, flags dependency and backedge. It emits a checked C++ do-while helper and a source map. The output packet view invokes the generated helper only for positive capacity below the request. Non-progress and unsigned wrap decline. Native and Wasm passed the 230 packet cases plus zero and overflow guards. Unit tests reject a different add operand, signed condition and changed backward destination.
+
+## Constant propagation
+
+The normal-flow pass derives 30 constant register definitions or joins in the 30-entry scan. Values are unsigned 32-bit words, with modulo arithmetic and five-bit shift counts. A phi folds only when all non-self incoming values are known and equal. Tests cover wraparound, shifts, equal and unequal joins and invalidation across a call, an aliased partial write or a memory load. No flag-based pruning, speculative guest reads or floating-point folding is performed.

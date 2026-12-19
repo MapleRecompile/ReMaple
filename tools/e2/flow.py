@@ -103,6 +103,8 @@ def run(out):
     out.mkdir(parents=True, exist_ok=True)
     for row in reviewed():
         row['ssa'] = ssa.build(row)
+        row['constants'] = ssa.constants(row, row['ssa'])
+        stats['constants'] += len(row['constants'])
         row['loops'] = regions.loops(row, row['ssa'])
         stats['natural_loops'] += len(row['loops'])
         stats['phis'] += sum(len(v['phis']) for v in row['ssa'].values())

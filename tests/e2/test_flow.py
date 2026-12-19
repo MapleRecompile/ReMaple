@@ -84,3 +84,22 @@ class Graph(unittest.TestCase):
         for code in ('01 c8 39 c6 77 fa c3', '01 c0 39 c6 7f fa c3', '01 c0 39 c6 77 fc c3'):
             with self.assertRaises(ValueError):
                 growth.recognize(decode(code))
+
+    def test_constants(self):
+        # MOV EAX,-1 / INC EAX / MOV ECX,EAX / DEC ECX / SHR ECX,33
+        row = decode('b8 ff ff ff ff 40 89 c1 49 c1 e9 21 c3')
+        known = flow.ssa.constants(row, flow.ssa.build(row))
+        self.assertEqual(known['eax_00400005'], 0)
+        self.assertEqual(known['ecx_00400009'], 0x7fffffff)
+
+    def test_unequal_phi_and_call_kill(self):
+        for code in ('31 c0 74 01 40 89 c1 c3', '31 c0 ff d2 89 c1 c3',
+                     '31 c0 b0 ff 89 c1 c3', '31 c0 8b 02 89 c1 c3'):
+            row = decode(code)
+            known = flow.ssa.constants(row, flow.ssa.build(row))
+            self.assertFalse(any(k.startswith('ecx_') for k in known))
+
+    def test_equal_phi(self):
+        row = decode('31 c0 74 02 31 c0 89 c1 c3')
+        known = flow.ssa.constants(row, flow.ssa.build(row))
+        self.assertEqual(known['ecx_00400006'], 0)
