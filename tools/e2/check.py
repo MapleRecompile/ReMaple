@@ -19,6 +19,15 @@ def extract_hints(out):
     (out / 'hint-original.inc').write_text('\n'.join(parts))
 
 
+def extract_strings(out):
+    parts = []
+    for entry in ('004062df', '004181c9', '00416674', '0041671f'):
+        source = (db.SOURCE / 'src' / f'boot_{entry[:4]}.cpp').read_text()
+        start = source.index(f'void fn_{entry}(')
+        parts.append(source[start:source.index('\n}', start)+2])
+    (out / 'strings-original.inc').write_text('\n'.join(parts))
+
+
 def check():
     with tempfile.TemporaryDirectory() as temp:
         out = Path(temp)
@@ -31,12 +40,13 @@ def check():
             if first[name] != (db.ROOT / 'generated/e2' / name).read_bytes():
                 raise ValueError(f'stale generated file {name}')
         extract_hints(out)
+        extract_strings(out)
         for compiler, target, runner in [('c++', 'reader', []), ('em++', 'reader.js', ['node'])]:
             for test in ('reader', 'hint-refresh', 'hint-adapter'):
                 program = str(out / (test + Path(target).suffix))
                 source = db.ROOT / 'tests/e2' / (test + '.cpp')
                 includes = ['-I', str(db.ROOT / 'tools/vendor/recomp-kit/runtime')] if test == 'hint-adapter' else []
-                subprocess.run([compiler, '-std=c++20', '-I', temp, *includes, str(source),
+                subprocess.run([compiler, '-std=c++20', '-I', temp, *includes, *(["-fwasm-exceptions"] if runner else []), str(source),
                                 '-o', program], check=True)
                 subprocess.run([*runner, program], check=True)
                 if test == 'hint-adapter':

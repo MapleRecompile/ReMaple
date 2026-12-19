@@ -16,3 +16,9 @@ Native and Node/Wasm passed the synthetic view checks in `python3 tools/e2/check
 The client hint handler at 0095d88b calls 0042470c, 004065f3 and 00406629. All three use ECX as the object base, +8 as the data pointer, +12 as a 16-bit byte length and +20 as a 32-bit cursor. Each writes the advanced cursor only after the read. The first two return partial registers. The domain model compares only those low bits. The record's extent is the minimum readable prefix, not a complete object size.
 
 Both targets passed 459 differential cases each in `python3 tools/e2/check.py`. Short input reaches the original throw helper with value 0x26. The harness records that boundary without simulating unwind. Invalid ranges and cursors outside the logical size remain unsupported. The view is not installed as a runtime entry.
+
+## Narrow string ownership
+
+The four entries 004181c9, 004062df, 00416674 and 0041671f establish assignment, destruction, writable buffer acquisition and commit. Their header fields at data minus 12, 8 and 4 hold a signed reference state, capacity and byte count respectively. The EXE import export identifies 00af0188 as InterlockedDecrement and 00af01fc as InterlockedIncrement. A state of -1 takes the terminated-copy branch on assignment. The destructor releases without clearing the handle. The allocator remains external.
+
+The 69 synthetic comparisons per target in `python3 tools/e2/check.py` cover null, shared, locked, self and last-reference cases, growth, preserved bytes including embedded zeroes, null termination and injected allocation failure. They compare object bytes and callback event order against the four translated entries. The harness intercepts the atomic calls, allocation, copying and release. The terminated-copy branch checks callback arguments only. Concurrent ownership and guest exception unwinding remain on AOT. This evidence does not establish the wide string layout.
