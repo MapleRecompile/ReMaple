@@ -712,16 +712,16 @@ E2 is an optional workstream. It does not gate S9 or S10. Preserve the S9 clean 
 
 | Stage | Verified scope | Remaining work |
 |---|---|---|
-| [E2.0 database](../reports/e2/database.md) | Seven analysis tables, 1,022,908 proposals, seven layout prefixes and 24 names verified twice in temporary Ghidra projects | Extend per-claim provenance, alternate entries, class and ownership review beyond the pilot |
-| [E2.1 generation](../reports/e2/accessors.md) | One specialized reader and 232 offline getter candidates with 4,640 comparisons per target | General control flow, SSA, exceptions and continuation recovery |
-| [E2.2 core](../reports/e2/views.md) | Borrowed views, narrow and UTF-16 strings, packet reads and writes, byte-array growth and block pool models | General containers, independent ZRef evidence, concurrent ownership and unwind |
-| [E2.3 resources](../reports/e2/reader.md) | One opt-in L2 scalar reader, 192 accepted and 2,304 declined inputs per target, 192 linked comparisons each on Native and browser Wasm | Ordinary portal T06, browser gameplay, full T10 cache coverage, WZ lookup, Canvas and sprite methods |
-| [E2.4 gameplay](../reports/e2/hints.md) | Anchored UI list lifetime and hint message decoding in isolated replay | Live UI equivalence, movement, actors, monsters, inventory, equipment and skills |
-| [E2.5 independence](../reports/e2/hints.md#e25-refresh-policy-boundary) | Standalone refresh policy with integrated adapter and rollback tests | Full dependency inventory and scenario parity before any module receives L4 |
+| [E2.0 database](../reports/e2/database.md) | Seven analysis tables, 98,088 function proposals, 3,380 alternate candidates, 11 EXE layout prefixes, 31 EXE/DLL labels verified twice | Verify candidate entries, inheritance and ownership across more classes |
+| [E2.1 generation](../reports/e2/accessors.md) | Scalar reader, 232 getters, [normal-flow SSA](../reports/e2/flow.md) for 30 EXE functions, 30 propagated constants and a generated packet growth loop | Broader type and constant propagation, switches, exception effects and continuation recovery |
+| [E2.2 core](../reports/e2/views.md) | Strings, packets, array capacity, list and map operations, player references and block pool | Generalize the observed specializations, verify concurrent ownership and unwind |
+| [E2.3 resources](../reports/e2/reader.md) | Opt-in scalar reader, 192 linked comparisons per target, Native cache files and indices, [Canvas ARGB4444 pixels and sprite rows](../reports/e2/graphics.md) | Full archive and PCOM lifetimes, browser gameplay, graphics device and frame parity |
+| [E2.4 gameplay](../reports/e2/field.md) | [UI hints](../reports/e2/hints.md), portal and player lookup, skill lookup, quest filtering and reference lifetimes | Live dispatch parity, movement, character and monster behavior, inventory, equipment and casting |
+| [E2.5 independence](../reports/e2/hints.md#e25-refresh-policy-boundary) | Standalone hint refresh, cache codec and pixel operations with adapter tests | Full dependency inventory and integrated scenario parity before awarding L4 |
 
-The Native title run exercised 752,498 recovered reads. A separate local character run reached inventory and two map changes in both modes using a server warp. Variable spawn and monster state prevent a frame comparison. Both client targets built locally. A clean-checkout rebuild remains outstanding. Performance tests and frame-time reporting are deferred while other sessions run.
+The Native title run exercised 752,498 recovered reads. A local character run reached inventory and two map changes using a server warp. A separate Native T06 replay used ordinary portals from 220010300 to 220010200 and back in both modes. The recovered process handled 934,969 reads through the candidate. Both mapped Map.wz from offset zero for 638,428,788 bytes. These checks establish travel and mapping identity. Monster state and frame equivalence remain unverified. Both client targets built locally. A clean-checkout rebuild remains outstanding. Performance tests and frame-time reporting are deferred while other sessions run.
 
-Use [the reader report](../reports/e2/reader.md) for build prerequisites, route controls, replay and rollback. Keep the reader opt-in. The next resource check should use a fixed character and ordinary portal in both modes, recording archive offsets and object lifetime across the transition. Keep the Wasm paged path active.
+See [the E2 maintainer commands](../tools/e2/README.md) to reproduce the functional checks. Use [the reader report](../reports/e2/reader.md) for build prerequisites, route controls, replay and rollback. Keep the reader opt-in. Next, compare per-object release and BGM during the same transition and repeat the ordinary portal route in a browser. Keep the Wasm paged path active.
 
 #### Recovery levels and scope
 
@@ -740,16 +740,18 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 #### E2.0 — Establish a shared type and symbol database
 
 - [x] Reimport the seven local analysis exports twice as proposals. Validate reviewed reader facts and layout prefixes, reject stale identities and verify repeated label imports in disposable projects.
+- [x] Index locked EXE byte ranges, record candidate interior entries with source categories and verify deterministic output. Publish EXE offsets and claims for the field models.
 - [ ] Import functions, basic blocks, CFG edges, globals, imports, indirect targets and vtables from `analysis/`. Identify entries by locked module identity and RVA. Record the observed guest PC, code version, covered ranges and all known alternate entries. Keep identities stable across renames and rebasing.
 - [ ] Store calling convention, argument locations, stack cleanup, return values, register effects, object size and alignment, field offsets and widths, base offsets, virtual slots, ownership and lifetime where known. Keep unknown regions opaque.
 - [ ] Give each claim its own status. Use **evidenced** for facts supported by an identified source, **inferred** for interpretations, and **unknown** for unresolved details. For example, a four-byte load at a fixed offset can establish access width without establishing a field name, signedness or ownership. Record the source location, trace or fixture and review history. Preserve conflicting interpretations for review.
-- [ ] Export reviewed facts to Ghidra, the analyzer, C++ declarations and the dispatch manifest from one database. Import analyzer changes as proposals. Reject incompatible offsets, unaccounted overlaps and stale module versions before publishing generated declarations.
+- [x] Export reviewed facts to Ghidra, the analyzer, C++ declarations and the dispatch manifest from the reviewed pilot records. Import analyzer changes as proposals. Reject incompatible offsets, unaccounted overlaps and stale module versions before publishing generated declarations.
 
 **Acceptance** — Reimport and export the pilot twice with identical results. A rename preserves the entry and its samples. A conflicting layout or changed module identity produces a diagnostic and leaves the last reviewed mapping intact.
 
 #### E2.1 — Generate readable, compilable candidates
 
 - [x] Regenerate the locked scalar paths deterministically and replay them against the translated function. Scan linked EXE entries for single-load getters and verify accepted candidates on both targets.
+- [x] Build instruction graphs, normal-flow SSA and natural loop membership for the 30 named EXE entries. Generate the guarded growth loop for the output packet.
 - [ ] Start with the existing [S2 analysis and generation tools](../tools/s2/). Build a per-function CFG with call, return, exception and continuation edges. Identify stack slots, register definitions, live flags and memory effects. Preserve a mapping from each transformed region to its guest PCs.
 - [ ] Convert local values to SSA, propagate constants and reviewed types, simplify expressions and recover parameters. Preserve access order across possible aliases, calls and faults. Use explicit widths and helpers for x86 wraparound, shifts, unaligned loads and floating-point behavior.
 - [ ] Recover branches, loops and switches where the CFG supports them. Keep unresolved transfers explicit. Leave an entry on AOT if control flow, exception handling or side effects cannot be represented safely. Report the unresolved PC and reason.
@@ -760,6 +762,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 #### E2.2 — Recover foundational types
 
 - [x] Exercise observed string, list, map, packet, byte array and pool operations against the fixtures listed in the core report. Keep unsupported ownership paths on AOT.
+- [x] Replay 92 array capacity getters, player reference release, 252 index reconstructions and 5,938 map lookups on both targets.
 - [ ] Confirm candidate types against v083 call sites and memory traces. Investigate narrow and wide `ZXString`, `ZArray`, `ZList`, `ZMap`, `ZRef`, `ZAllocEx`, and the data layouts of `CInPacket` and `COutPacket`. Treat these names as hypotheses until supported by evidence.
 - [ ] Begin with read-only views for length, indexing and iteration. Add mutation, allocation, copying, destruction and reference counting only after identifying the guest allocator, ownership transfers and error paths.
 - [ ] Test empty and shared objects, embedded zeroes, character widths, growth, aliasing, self-assignment, final release and allocation failure as applicable. For packet views, verify field widths, byte order, cursor movement and truncated input using recorded fixtures.
@@ -774,6 +777,8 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 - [x] Capture deterministic inputs before dispatch. Begin with ordinary, disjoint, in-range reads of 1, 2 and 4 bytes. Separate the read operation from stack decoding, guest writes and CPU return handling. Compare with translated instructions while bypassing existing shortcuts for this entry.
 - [x] Exercise zero-length, three-byte, larger, short and end-of-stream reads, absent count output, overlapping buffers, invalid ranges and changed code. For cases outside the supported domain, verify that the candidate declines before mutation and the previous route receives the untouched state. Expand support only with corresponding samples.
 - [x] Preserve the Wasm large-view handler for paged addresses. Use equivalent materialized bytes for reference comparisons and test page crossings, final partial pages and read failures through the platform adapter. Extend [the existing I/O fixtures](../tools/s8/io.test.cpp). Never pass a virtual file offset to an ordinary guest memory load.
+- [x] Compare the ARGB4444 pixel and sprite operations with translated Canvas routines. Check malformed WZ records and Native cold, warm, relocated and stale synthetic cache files. Exercise deferred object rebinding and BSTR allocation failure with modeled PCOM callbacks. Actual destruction remains open.
+- [x] Verify Native T06 with the same synthetic character, ordinary portals, archive mapping and clean exit in both reader modes. Compare route counts separately from the offline portal lookup model.
 - [ ] After the pilot, follow dependencies through WZ indices, resource lookup, object interfaces, Canvas and sprite operations. Compare resource identity, stream positions, decoded bytes, cache lifetimes and rendered pixels as appropriate.
 
 **Acceptance** — Deliver one reviewed reader with a reproducible differential corpus, per-target route counts and a tested disable switch. Run T01 and T06 with recovery on and off, then T10 for resource failures. Report which reads reached the candidate, stayed on AOT or used platform handling. A run with zero candidate calls cannot validate that candidate.
@@ -781,6 +786,7 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 #### E2.4 — Recover gameplay by dependency
 
 - [x] Follow the anchored hint call sites. Replay 315 message cases and five list lifecycles per target with ordered callback checks.
+- [x] Compare 306 portal lookups, 90 player lookups, 70 skill lookups and 364 quest filter cases per target. Verify borrowed return identities and callback order before considering promotion.
 - [ ] Use the call graph and scenario traces to select small groups of functions. Start with UI windows and callbacks, then map and movement logic, characters and monsters, inventory and equipment, skills and other gameplay systems. Revise the order when dependencies require it.
 - [ ] Move domain expressions into named methods while isolating stack access and register updates in adapters. Verify class boundaries, inherited offsets, virtual dispatch, callbacks and destruction across mixed AOT and recovered callers.
 - [ ] Freeze inputs, time, map and character state. Pair movement with T03, inventory and UI with T04, combat with T05, transitions with T06 and cleanup with T08/T11. Use T12 when its deferred fixtures become available. Record gaps separately.
@@ -790,6 +796,7 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 #### E2.5 — Optional module independence
 
 - [x] Separate the hint refresh decision from guest memory and test the adapter with the translated fallback forced in a separate process.
+- [x] Separate Canvas pixel arithmetic and bounded row operations from guest register handling. Test standalone surfaces and force both substitutions to decline through the Canvas override.
 - [ ] Inventory every inbound and outbound call, indirect entry, callback, shared allocation, retained guest pointer, exception and thread boundary. Define C++ interfaces with explicit ownership and error handling.
 - [ ] Move storage behind those interfaces only when no unconverted caller can observe a changed layout or lifetime. Keep conversion at the boundary and retain the compatible implementation for rollback.
 - [ ] Build and test the module without an X86 context or guest memory dependency, then replay the same scenarios through the integrated client on both targets.
@@ -819,7 +826,7 @@ Use [the rotate helper](../runtime/field-rotate.hpp) and [S6 dispatch checks](..
 | `recovery/` | Reviewed facts, provenance, unresolved claims and versioned entry mappings |
 | `tools/e2/` | Maintainer import, transformation, emission and replay tools |
 | `generated/` | Existing translated reference and separate reproducible generated outputs |
-| `src/{core,wz,ui}/` | Reviewed C++ bodies, typed views and adapters organized by subsystem |
+| `src/{core,wz,graphics,ui,field,gameplay}/` | Reviewed C++ bodies, typed views and adapters organized by subsystem |
 | `tests/e2/`, `reports/e2/` | Fixtures, regression tests, coverage, mismatches and promotion records |
 
 Keep generation in the explicit maintainer workflow. Commit the source inputs needed for ordinary builds. Regeneration must leave handwritten files untouched. Follow Section 9 for private inputs and fixtures.
