@@ -9,8 +9,28 @@ uint32_t g_watch_len, g_watch_base, g_dirty_count;
 RecompDirty g_dirty[RECOMP_DIRTY_SLOTS];
 void recomp_watch_hit(uint32_t, uint32_t, uint64_t) { std::abort(); }
 static uint32_t current_parent, current_name, current_base;
-static unsigned bound, lazy_reads;
+static unsigned bound, lazy_reads, allocations, constructed;
+static uint32_t error_code;
+static bool fail_string;
+constexpr uint32_t bstr=26000, output_string=27000;
 uint32_t guest_call(X86* cpu, uint32_t target, const uint32_t* args, int argc) {
+    if (target==0x10002a35) {
+        assert(argc==2 && args[0]==0 && args[1]==3);
+        ++allocations;
+        error_code=777;
+        cpu->r[R_EDX]=0;
+        if (fail_string) return 0;
+        wr32(bstr-4,6);
+        return bstr;
+    }
+    if (target==0x10005e8d) {
+        assert(argc==2 && args[0]==bstr && !args[1]);
+        assert(cpu->r[R_ECX]==output_string && rd32(bstr-4)==6);
+        wr32(output_string, bstr);
+        ++constructed;
+        error_code=999;
+        return output_string;
+    }
     assert(target==0x1000aa98 && argc==3);
     assert(args[0]==current_name && args[1]==current_parent && args[2]==7);
     assert(rd32(current_parent+64)==current_base+37);
@@ -19,8 +39,8 @@ uint32_t guest_call(X86* cpu, uint32_t target, const uint32_t* args, int argc) {
     ++bound;
     return 0;
 }
-void set_last_error(uint32_t) { std::abort(); }
-uint32_t get_last_error() { std::abort(); }
+void set_last_error(uint32_t code) { error_code=code; }
+uint32_t get_last_error() { return error_code; }
 
 constexpr uint32_t stack=512, out=1024, archive=2048, stream=3072, entry=4096;
 static unsigned original_calls;
@@ -73,6 +93,47 @@ static void lazy(uint32_t base, bool warm) {
     assert(cpu.r[R_ESI]==0x1234 && cpu.r[R_EAX]==entry+16 && cpu.eip==rd32(stack));
     assert(cpu.r[R_ESP]==stack+4 && rd32(entry+32)==current_parent);
     assert(rd32(current_parent+64)==base+44 && objects==warm);
+}
+
+static void string_original(X86* cpu) {
+    assert(cpu->eip==string_reader);
+    wr32(output_string,28000);
+    wr32(28000,29000);
+    wr32(28996,6);
+    wr16(29000,0x41);
+    wr16(29002,0);
+    wr16(29004,0x4e2d);
+    wr32(archive+64,current_base+57);
+    cpu->r[R_EAX]=output_string;
+    cpu->r[R_ESP]+=4;
+    cpu->eip=rd32(stack);
+}
+
+static void string_row(uint32_t base, bool warm) {
+    wr32(archive+64,base+48);
+    wr32(stack,0x1000d512);
+    wr32(stack+4,output_string);
+    wr32(stack+8,archive);
+    X86 cpu{};
+    cpu.r[R_ESP]=stack;
+    cpu.r[R_EDX]=42;
+    error_code=321;
+    const auto prior=constructed;
+    if (warm) {
+        fail_string=true;
+        assert(!wz_cache_decode(&cpu,string_reader,string_original));
+        assert(error_code==321 && cpu.r[R_EDX]==42 && cpu.r[R_ESP]==stack);
+        assert(!rd32(output_string) && rd32(archive+64)==base+48 && constructed==prior);
+        fail_string=false;
+    }
+    assert(wz_cache_decode(&cpu,string_reader,string_original));
+    assert(constructed==prior+warm && error_code==321 && cpu.r[R_EDX]==42);
+    assert(cpu.r[R_ESP]==stack+4 && cpu.r[R_EAX]==output_string && cpu.eip==rd32(stack));
+    assert(rd32(archive+64)==base+57);
+    if (warm) {
+        assert(rd32(output_string)==bstr && rd16(bstr)==0x41 && rd16(bstr+2)==0);
+        assert(rd16(bstr+4)==0x4e2d && !rd16(bstr+6));
+    }
 }
 
 static void clear_table(X86* cpu) {
@@ -154,6 +215,7 @@ static void run(uint32_t base, uint32_t value, bool warm) {
     assert(rd16(entry+16)==3 && rd32(entry+24)==value && rd32(archive+64)==base+22);
     assert(original_calls==before+!warm && hits==warm && misses==!warm);
     lazy(base,warm);
+    string_row(base,warm);
     rehash(warm,warm ? 256 : 0);
     wz_cache_end("skills");
     assert(archives.at(base).rows.empty() && !archives.at(base).opened);
@@ -179,6 +241,7 @@ int main() {
     bytes.close();
     run(8192, 0xabcdef12, false);
     run(16384, 0xabcdef12, true);
+    assert(allocations==8 && constructed==4);
     assert(original_calls==4 && lazy_reads==4 && bound==4);
     assert(std::distance(std::filesystem::directory_iterator("cache"),
                          std::filesystem::directory_iterator{})==1);
