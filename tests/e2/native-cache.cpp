@@ -8,7 +8,17 @@ uint8_t *g_mem = arena;
 uint32_t g_watch_len, g_watch_base, g_dirty_count;
 RecompDirty g_dirty[RECOMP_DIRTY_SLOTS];
 void recomp_watch_hit(uint32_t, uint32_t, uint64_t) { std::abort(); }
-uint32_t guest_call(X86*, uint32_t, const uint32_t*, int) { std::abort(); }
+static uint32_t current_parent, current_name, current_base;
+static unsigned bound, lazy_reads;
+uint32_t guest_call(X86* cpu, uint32_t target, const uint32_t* args, int argc) {
+    assert(target==0x1000aa98 && argc==3);
+    assert(args[0]==current_name && args[1]==current_parent && args[2]==7);
+    assert(rd32(current_parent+64)==current_base+37);
+    wr32(cpu->r[R_ECX]+24, current_parent);
+    cpu->r[R_ESI]=0xdeadc0de;
+    ++bound;
+    return 0;
+}
 void set_last_error(uint32_t) { std::abort(); }
 uint32_t get_last_error() { std::abort(); }
 
@@ -24,6 +34,45 @@ static void original(X86 *cpu) {
     cpu->r[R_ESP] += 4;
     cpu->eip = rd32(stack);
     ++original_calls;
+}
+
+static void lazy_original(X86* cpu) {
+    assert(cpu->eip==value_reader && rd32(current_parent+64)==current_base+32);
+    wr32(entry+32, current_parent);
+    wr32(current_parent+64, current_base+44);
+    cpu->r[R_EAX]=entry+16;
+    cpu->r[R_ESP]+=4;
+    cpu->eip=rd32(stack);
+    ++lazy_reads;
+}
+
+static void lazy(uint32_t base, bool warm) {
+    current_base=base;
+    current_parent=warm ? archive+128 : archive;
+    current_name=warm ? 5100 : 5200;
+    if (warm) std::memcpy(gm_ptr(current_parent),gm_ptr(archive),80);
+    wr32(current_parent+64,base+32);
+    wr32(out+28,current_parent);
+    wr32(out+32,current_parent);
+    wr32(out+40,entry+8);
+    wr16(entry+16,0);
+    wr32(entry,5000);
+    wr32(5000,current_name);
+    X86 cpu{};
+    cpu.r[R_ESP]=stack;
+    cpu.r[R_ESI]=0x1234;
+    const auto previous_reads=lazy_reads, previous_bound=bound;
+    if (warm) {
+        wr32(out+40,entry);
+        assert(!wz_cache_decode(&cpu,value_reader,lazy_original));
+        assert(rd32(current_parent+64)==base+32 && cpu.r[R_ESP]==stack && !rd32(entry+32));
+        wr32(out+40,entry+8);
+    }
+    assert(wz_cache_decode(&cpu,value_reader,lazy_original));
+    assert(lazy_reads==previous_reads+!warm && bound==previous_bound+warm);
+    assert(cpu.r[R_ESI]==0x1234 && cpu.r[R_EAX]==entry+16 && cpu.eip==rd32(stack));
+    assert(cpu.r[R_ESP]==stack+4 && rd32(entry+32)==current_parent);
+    assert(rd32(current_parent+64)==base+44 && objects==warm);
 }
 
 static void clear_table(X86* cpu) {
@@ -93,6 +142,8 @@ static void run(uint32_t base, uint32_t value, bool warm) {
     wr32(stream+20, 128);
     wr8(base+17, 3);
     wr32(base+18, value);
+    wr8(base+32, 9);
+    wr32(base+33, 7);
     wz_cache_map(base, 128, "skill.wz");
     wz_cache_begin("skills", 256);
     X86 cpu{};
@@ -102,6 +153,7 @@ static void run(uint32_t base, uint32_t value, bool warm) {
     assert(cpu.eip == rd32(stack) && cpu.r[R_ESP] == stack+4 && cpu.r[R_EAX] == entry+16);
     assert(rd16(entry+16)==3 && rd32(entry+24)==value && rd32(archive+64)==base+22);
     assert(original_calls==before+!warm && hits==warm && misses==!warm);
+    lazy(base,warm);
     rehash(warm,warm ? 256 : 0);
     wz_cache_end("skills");
     assert(archives.at(base).rows.empty() && !archives.at(base).opened);
@@ -127,7 +179,7 @@ int main() {
     bytes.close();
     run(8192, 0xabcdef12, false);
     run(16384, 0xabcdef12, true);
-    assert(original_calls==4);
+    assert(original_calls==4 && lazy_reads==4 && bound==4);
     assert(std::distance(std::filesystem::directory_iterator("cache"),
                          std::filesystem::directory_iterator{})==1);
     std::puts("Native WZ cache cold, warm, rebased, stale, truncated and corrupt cases passed");
