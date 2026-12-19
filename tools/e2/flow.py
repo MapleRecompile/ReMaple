@@ -6,6 +6,7 @@ import tempfile
 import database as db
 import inventory
 import layouts
+import ssa
 from generate import capstone as cs
 
 ALIASES = {part: full for full, parts in {
@@ -100,6 +101,9 @@ def run(out):
     stats = Counter()
     out.mkdir(parents=True, exist_ok=True)
     for row in reviewed():
+        row['ssa'] = ssa.build(row)
+        stats['phis'] += sum(len(v['phis']) for v in row['ssa'].values())
+        stats['reachable'] += len(row['ssa'])
         stats['entries'] += 1
         stats['instructions'] += len(row['nodes'])
         stats['with_issues'] += bool(row['issues'])
