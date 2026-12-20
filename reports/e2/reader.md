@@ -301,3 +301,9 @@ All nine entries ran with a watch covering the 64 KiB snapshot. For each entry b
 The plan retains the old bucket heads, node links and width-specific keys across the translated clear. Before writing links it checks the old end pointer, reads only previously validated addresses and verifies every destination slot is empty. The Native adapter also checks the saved registers, owner fields and caller locals. A changed input keeps the translated continuation and does not repeat the clear.
 
 Native and Wasm each rejected eight modified snapshots with no change to guest memory, CPU or instruction count. The Native adapter exercised ten changes on each of nine warm paths in both existing and recovered modes. Changes included a new watch, a different table register and a nonempty final slot. The two-target reconstruction and checkpoint suites passed again. The additional retained storage and reads have not been benchmarked.
+
+## Ordered scalar writes
+
+The isolated reader records each guest store in execution order. Three stack saves precede the output, optional count and cursor advance. The paged comparison adjusts only the expected final cursor value for the mapped address. A refused input or failed fetch must leave the store list empty even if writing and restoring a byte would have left the final snapshot unchanged.
+
+In a temporary candidate the first two stack saves were reversed. Both targets reported the first address difference on case 192 (expected 0xfc, actual 0xf8) despite identical final bytes. The separate translated reference passed with 36 instructions. Temporary binaries and failure records were removed.

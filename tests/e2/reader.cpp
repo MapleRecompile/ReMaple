@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 enum { R_EAX, R_ECX, R_EDX, R_EBX, R_ESP, R_EBP, R_ESI, R_EDI };
 struct X86 {
@@ -29,8 +30,14 @@ template<class T> static T read_at(uint32_t a) {
     std::memcpy(&result, gm_ptr(a), sizeof(T));
     return result;
 }
+struct Store {
+    uint32_t address, width, value;
+    bool operator==(const Store&) const = default;
+};
+static std::vector<Store> stores;
 template<class T> static void write_at(uint32_t a, T value) {
     assert(a < memory.size() && gm_valid(a, sizeof(T)));
+    stores.push_back({a, sizeof(T), value});
     std::memcpy(gm_ptr(a), &value, sizeof(T));
 }
 static auto rd8 = read_at<uint8_t>;
@@ -63,6 +70,16 @@ static unsigned parity8(unsigned v) { return !__builtin_parity(v & 255); }
 
 static void difference(const char *field, unsigned index, unsigned expected, unsigned actual) {
     std::fprintf(stderr, "%s[%u] expected=0x%x actual=0x%x\n", field, index, expected, actual);
+}
+
+static void compare_stores(const std::vector<Store>& expected) {
+    for (unsigned i=0; i<expected.size() && i<stores.size(); ++i) {
+        const auto a=expected[i], b=stores[i];
+        if (a.address!=b.address) return difference("store_address",i,a.address,b.address);
+        if (a.width!=b.width) return difference("store_width",i,a.width,b.width);
+        if (a.value!=b.value) return difference("store_value",i,a.value,b.value);
+    }
+    difference("store_count",0,expected.size(),stores.size());
 }
 
 static void compare_state(const X86& expected, const X86& actual,
@@ -147,6 +164,7 @@ int main(int argc, char **argv) {
         wr32(slot, cursor);
         const auto before = memory;
         X86 ref = initial, candidate = initial;
+        stores.clear();
         instructions = 0;
         fn_1005bb9c(&ref);
         if (reference) {
@@ -157,14 +175,18 @@ int main(int argc, char **argv) {
             std::printf("E2_REFERENCE case=%u instructions=%u\n", sample, instructions);
             return 0;
         }
+        auto expected_stores = stores;
+        assert(expected_stores.size()==5u+bool(written) && expected_stores.back().address==slot);
+        stores.clear();
         const auto after = memory;
         memory = before;
         const auto cost = try_read(&candidate, 1000);
         if (cost) recomp_return(&candidate);
-        if (!cost || cost != instructions || last != last_pc || candidate != ref || memory != after) {
+        if (!cost || cost != instructions || last != last_pc || stores != expected_stores || candidate != ref || memory != after) {
             mismatch(-1, before);
             if (cost != instructions) difference("instructions", 0, instructions, cost);
             else if (last != last_pc) difference("last_pc", 0, last_pc, last);
+            else if (stores != expected_stores) compare_stores(expected_stores);
             else compare_state(ref, candidate, after);
             return 1;
         }
@@ -173,6 +195,8 @@ int main(int argc, char **argv) {
         wr32(slot, view+cursor);
         wr32(sp+12, view+cursor+n);
         const auto mapped = memory;
+        stores.clear();
+        expected_stores.back().value += view;
         candidate = initial;
         unsigned reads = 0;
         auto fetch = [&](uint32_t at, uint32_t end, uint8_t *dst, uint32_t size) {
@@ -180,9 +204,9 @@ int main(int argc, char **argv) {
             std::memcpy(dst, gm_ptr(cursor), ++reads == 1 ? 1 : n);
             return reads == 2;
         };
-        assert(!try_paged(&candidate, 64, fetch) && !reads);
+        assert(!try_paged(&candidate, 64, fetch) && !reads && stores.empty());
         assert(!try_paged(&candidate, 1000, fetch) && reads == 1);
-        assert(candidate == initial && memory == mapped);
+        assert(candidate == initial && memory == mapped && stores.empty());
         const auto paged_cost = try_paged(&candidate, 1000, fetch);
         if (paged_cost != cost || reads != 2) {
             mismatch(-2, mapped);
@@ -191,6 +215,11 @@ int main(int argc, char **argv) {
             return 1;
         }
         recomp_return(&candidate);
+        if (stores != expected_stores) {
+            mismatch(-2, mapped);
+            compare_stores(expected_stores);
+            return 1;
+        }
         for (auto at : {slot, sp+12}) {
             if (rd32(at) != view+cursor+n) {
                 mismatch(-2, mapped);
@@ -224,10 +253,12 @@ int main(int argc, char **argv) {
             case 11: wr32(slot, 0xf0000000); wr32(sp+12, 0xf0000010); break;
             }
             const auto untouched = memory;
+            stores.clear();
             const auto rejected_cost = try_read(&cpu, scenario == 10 ? 1 : 1000);
-            if (rejected_cost || cpu != initial || memory != untouched) {
+            if (rejected_cost || !stores.empty() || cpu != initial || memory != untouched) {
                 mismatch(scenario, untouched);
                 if (rejected_cost) difference("declined_cost", 0, 0, rejected_cost);
+                else if (!stores.empty()) compare_stores({});
                 else compare_state(initial, cpu, untouched);
                 return 1;
             }
@@ -237,8 +268,9 @@ int main(int argc, char **argv) {
                     wr32(sp+12, view+rd32(sp+12));
                 }
                 const auto snapshot = memory;
+                stores.clear();
                 assert(!try_paged(&cpu, scenario == 10 ? 1 : 1000, fetch));
-                assert(reads == 2 && cpu == initial && memory == snapshot);
+                assert(stores.empty() && reads == 2 && cpu == initial && memory == snapshot);
                 memory = untouched;
             }
             if (scenario == 1) {
