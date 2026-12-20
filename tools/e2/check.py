@@ -8,6 +8,10 @@ import database as db
 
 
 REFERENCES = {
+    'archive-reference': {
+        'boot_1000.cpp': ('1000ec01',),
+        'boot_1005.cpp': ('1005b8a8','1005b8b9'),
+    },
     'cleanup': {
         'eh_00ab1efa.cpp': ('00ab3d74',),
         'eh_00465ca6.cpp': ('00a7533c',),
@@ -86,7 +90,7 @@ def extract_references(out):
 
 
 STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy')
-ADAPTERS = ('hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
+ADAPTERS = ('archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'riding', 'cleanup')
 
 

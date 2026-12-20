@@ -92,3 +92,9 @@ File handle resolution and cache notifications are modeled. The Native fixture i
 ### File-backed differential replay
 
 The expanded suite compares the linked source translation of 1005bb9c against 1,096 reads per target. For every archive it varies both requested and available lengths from zero to four with and without count output. Native uses the mapped address for both implementations and compares integer registers, flags and accepted instruction cost. The guard accepted 518 reads and returned 578 to the translation. Wasm runs the translation on materialized bytes and compares observable output, cursor delta, return state and preserved registers with all 1,096 paged reads. It does not compare volatile registers or flags across the two address representations.
+
+## Archive interface ownership
+
+The locked NameSpace image at guest base 10050000 has AddRef and Release entries 1005b8a8 and 1005b8b9 in the table at 100689e8. The counter is at object +12. The final release calls the deleting destructor through the interface at object +4 with flag one. The assignment helper 1000ec01 publishes the replacement before either virtual call and skips identical interfaces.
+
+Both targets passed 27 combinations of null, distinct and identical interfaces at three counts. The fixture executes the translated assignment and both translated reference methods. It records interlocked operations and destructor dispatch, including the slot value visible during callbacks. The destructor body and allocator are outside this check.
