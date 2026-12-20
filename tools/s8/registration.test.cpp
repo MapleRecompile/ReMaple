@@ -243,6 +243,7 @@ static void clipboard_bindings(){
     const ImportShim expected[]={
         {"kernel32.dll","GlobalAlloc",2,clip::allocate},
         {"kernel32.dll","GlobalFree",1,clip::free_block},
+        {"kernel32.dll","GlobalSize",1,clip::global_size},
         {"kernel32.dll","GlobalLock",1,clip::lock_block},
         {"kernel32.dll","GlobalUnlock",1,clip::unlock_block},
         {"user32.dll","OpenClipboard",1,clip::open},

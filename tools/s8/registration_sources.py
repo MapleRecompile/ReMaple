@@ -61,7 +61,7 @@ def registration_sources():
             startup.index('        s6_register_clipboard();') < startup.index('        trace_miles_exports();')):
         raise ValueError('clipboard startup profile changed')
     yield 'namespace clip {'
-    yield clipboard[clipboard.index('namespace {'):]
+    yield clipboard[clipboard.index('namespace {'):clipboard.index('#include "guest_ole.hpp"')]
     yield '}'
     yield body(startup,'template <bool Inflate = false> static void adjust_rect(')
     yield next(line for line in startup.splitlines() if line.startswith('static bool valid_rect('))

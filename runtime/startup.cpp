@@ -93,6 +93,7 @@ bool remaple_module_identity(std::string_view, uint32_t, std::string_view);
 #endif
 void s5_register_registry();
 void s6_register_clipboard();
+void s6_register_ole();
 #ifdef S4_NATIVE_MEDIA
 void s4_set_test_scene_observer(void (*observer)(const char *));
 void s6_register_guest_dialog();
@@ -678,7 +679,11 @@ static bool allowed(std::string_view name)
             [&](const auto &entry) { return api == entry.first || (continue_startup && api == entry.second); });
     if (dll == "ole32.dll")
         return api == "CoInitialize" || api == "CoUninitialize" ||
-               (continue_startup && (api == "CoCreateInstance" || api == "CoCreateGuid"));
+               (continue_startup && (api == "CoCreateInstance" || api == "CoCreateGuid" ||
+                api == "OleInitialize" || api == "OleUninitialize" || api == "OleRun" ||
+                api == "CoTaskMemAlloc" || api == "CoTaskMemFree" || api == "CoTaskMemRealloc" ||
+                api == "CreateStreamOnHGlobal" || api == "GetHGlobalFromStream" ||
+                api.starts_with("HGlobalStream_")));
     if (dll == "msvcr80.dll")
         return api == "__CxxFrameHandler3" || (continue_startup && api == "__recomp_crt_thread");
     if (dll == "msvcr71.dll" && continue_startup)
@@ -725,7 +730,7 @@ static bool allowed(std::string_view name)
                              api == "GetVolumeInformationA" || api == "CreateToolhelp32Snapshot" ||
                              api == "FileTimeToSystemTime" || api == "CompareFileTime" || api == "IsDBCSLeadByte" ||
                              api == "GetCurrentThread" || api == "DuplicateHandle" || api == "GetProfileStringA" ||
-                             api == "GlobalAlloc" || api == "GlobalFree" || api == "GlobalLock" ||
+                             api == "GlobalSize" || api == "GlobalAlloc" || api == "GlobalFree" || api == "GlobalLock" ||
                              api == "GlobalUnlock" || api == "SetErrorMode" ||
                              api == "SetThreadPriority" || api == "ExitThread" || api == "lstrcmpA"))
         return true;
@@ -2183,6 +2188,7 @@ int main(int argc, char **argv)
         native_register_adapter_info();
         s5_register_registry();
         s6_register_clipboard();
+        s6_register_ole();
         trace_miles_exports();
         std::atexit(s4_report_import_counts);
         const ImportShim media_platform[] = {
@@ -2190,6 +2196,8 @@ int main(int argc, char **argv)
             {"kernel32.dll", "GetProfileStringA", 5, read_miles_profile},
             {"kernel32.dll", "SetThreadPriority", 2, set_media_thread_priority},
             {"kernel32.dll", "CompareFileTime", 2, compare_file_time},
+            {"ole32.dll", "OleInitialize", 1, initialize_sta},
+            {"ole32.dll", "OleUninitialize", 0, uninitialize_sta},
             {"ole32.dll", "CoCreateGuid", 1, create_guid},
             {"user32.dll", "GetWindowTextA", 3, guest_windows::title},
             {"user32.dll", "GetWindowTextLengthA", 1, guest_windows::title_length<false>},
