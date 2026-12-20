@@ -103,3 +103,35 @@ class Graph(unittest.TestCase):
         row = decode('31 c0 74 02 31 c0 89 c1 c3')
         known = flow.ssa.constants(row, flow.ssa.build(row))
         self.assertEqual(known['ecx_00400006'], 0)
+
+    def typed_fields(self, code):
+        row = decode(code)
+        row['ssa'] = flow.ssa.build(row)
+        layouts = {'A':{'fields':[['next',4,4]]}, 'B':{'fields':[['id',8,4]]}}
+        result = flow.typed.annotate(row, 'A', layouts, {'A.next':'B'})
+        return [field['path'] for field in result['fields'].values()]
+
+    def test_pointer_copy_and_load(self):
+        self.assertEqual(self.typed_fields('89 ce 8b 46 04 8b 50 08 c3'), ['A.next','B.id'])
+        self.assertEqual(self.typed_fields('89 41 04 8b 50 08 c3'), ['A.next'])
+
+    def test_pointer_joins(self):
+        self.assertEqual(self.typed_fields('89 c8 74 02 89 c8 8b 50 04 c3'), ['A.next'])
+        self.assertEqual(self.typed_fields('89 c8 74 02 89 d0 8b 50 04 c3'), [])
+        self.assertEqual(self.typed_fields('89 c8 74 03 8b 41 04 8b 50 04 c3'), ['A.next'])
+
+    def test_pointer_barriers(self):
+        for code in ('ff d0 8b 41 04 c3', 'b1 01 8b 41 04 c3', '8b 44 11 04 c3',
+                     '64 8b 41 04 c3', '8a 41 04 c3', '41 8b 41 04 c3'):
+            self.assertEqual(self.typed_fields(code), [])
+
+    def test_receiver_validation(self):
+        import layouts
+        data = layouts.compile_records()
+        data['receivers']['SkillReference'].append('0053f907')
+        with self.assertRaises(ValueError):
+            flow.typed.receivers(data)
+        data['receivers']['SkillReference'].pop()
+        data['pointers']['InputPacket.length'] = 'Portal'
+        with self.assertRaises(ValueError):
+            flow.typed.receivers(data)

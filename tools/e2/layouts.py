@@ -1,6 +1,7 @@
 """Build validated EXE type metadata for the analyzer and the differential corpus."""
 import re
 import tomllib
+import typed
 
 import database as db
 
@@ -65,6 +66,7 @@ def compile_records():
                 shard = db.SOURCE / 'src' / f'boot_{pc[:4]}.cpp'
                 if f's3_instruction(c, 0x{pc}u,' not in shard.read_text():
                     raise ValueError(f'{name}: missing witness {pc}')
+    typed.receivers(data)
     return data
 
 

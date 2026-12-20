@@ -9,6 +9,7 @@ import layouts
 import ssa
 import regions
 import unwind
+import typed
 import re
 import capstone as cs
 
@@ -107,11 +108,18 @@ def reviewed():
 def run(out):
     stats = Counter()
     out.mkdir(parents=True, exist_ok=True)
+    records = layouts.compile_records()
+    receivers = typed.receivers(records)
     for row in reviewed():
         if 'unwind' in row:
             stats['frames'] += 1
             stats['cleanup_states'] += len(row['unwind']['states'])
         row['ssa'] = ssa.build(row)
+        receiver = receivers.get(f"{row['pc']:08x}")
+        row['types'] = typed.annotate(row, receiver, records['types'], records['pointers'])
+        stats['receivers'] += bool(receiver)
+        stats['typed_fields'] += len(row['types']['fields'])
+        stats['typed_values'] += len(row['types']['pointers'])
         row['constants'] = ssa.constants(row, row['ssa'])
         if 'unwind' in row:
             sites = unwind.propagate(row)

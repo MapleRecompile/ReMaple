@@ -142,3 +142,18 @@ extent = 16
 fields = [["references", 4, 4]]
 witnesses = ["00766ba4", "00766d3c"]
 ownership = "Header starts 16 bytes before the skill. Final release passes the header to the guest."
+
+# Inferred ECX receiver types at reviewed entry points only.
+[receivers]
+InputPacket = ["004065f3", "0042470c", "00406629"]
+OutputPacket = ["00406549", "00427f74", "004065a6", "0046c00c", "00406567"]
+HintList = ["00961d15", "00961e65"]
+RidingActor = ["00721c65", "008c46ab", "008c4633", "008c466d"]
+RidingState = ["00725194"]
+PlayerReference = ["0053f8f1", "0053f907"]
+SkillReference = ["00766a45", "00766b42", "00766ba4", "00766d3c"]
+Saddle = ["004b1113"]
+
+[pointers]
+"RidingActor.state" = "RidingState"
+"PlayerReference.node" = "PlayerNode"

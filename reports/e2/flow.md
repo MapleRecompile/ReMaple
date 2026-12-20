@@ -51,3 +51,7 @@ The 48-entry scan reached 1,348 instructions, 582 variable joins, 55 constants, 
 ### Skill lookup faults
 
 The expanded adapter covers 132 valid frame cases and declines 108 invalid combinations before dispatch on both targets. In 27 additional cases per target, a synthetic exception interrupts the translated skill map after assignment and before returning to the lookup. The saved state is zero. 00ab3d74 selects 00766a45 with EBP minus 20. Explicit replay of that routine and the recovered assign/reset pair agrees on ordered events, cleared payload and restored reference counts. OS unwinding and concurrent changes remain outside the fixture.
+
+## Inferred receiver and field types
+
+The reviewed table seeds ECX at 22 entry points. Copies of full registers preserve a pointer type. A join requires all non-self inputs to have the same known type. Loads follow only reviewed pointer fields, and the access must have an exact offset and width with no segment override or index. Unknown calls, partial writes and arithmetic stop propagation. The 48-entry scan yields 43 typed values and 24 field sites. For example, the actor state load reaches the table field before the virtual call, while the later loads in a saddle check remain untyped after calls. These annotations do not establish valid addresses, class inheritance or alias freedom.
