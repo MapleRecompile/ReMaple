@@ -17,3 +17,9 @@ Set `V083_E2_CANVAS=original` before Canvas capture to bypass both the ARGB4444 
 ## Full color and conversion
 
 The [standalone ARGB8888 operation](../../src/graphics/argb8888.hpp) uses five high alpha bits per input, six opacity bits and six high bits per channel. The alpha table supplies the high nibble to expand and the low nibble for the color table. Native and Node/Wasm each matched 65,536 pixel results from 10107900 covering all alpha indices. Another 65,536 comparisons per target covered every output of 10104a0c with varying discarded nibbles. The fixture checks stack cleanup and observes the translated blue result and masked source. This is a value comparison with synthetic tables. No CPU adapter or runtime substitution was added.
+
+## Rectangle surfaces
+
+The [rectangle operation](../../src/graphics/rectangle.hpp) borrows a writable little-endian surface and separate lookup tables. It checks positive dimensions, pitch and the complete touched range before modifying a byte. It covers forward stores, with replacement or blending, for 10109c6e and 10109be2. Conversion to 4444 happens before testing alpha, so alpha 15 becomes transparent and alpha 240 becomes opaque in that format.
+
+Both targets matched 1,080 translated draws each across five widths, two heights, three padding sizes, nine alpha values, two modes and two formats. The fixture starts with distinct row contents, uses an unaligned base and compares the full buffer including padding and adjacent guards. The independent fixture also rejects malformed dimensions and truncated surfaces. The comparison covers final memory. It excludes register and flag substitution, store counts, overlapping lookup storage and device presentation. The runtime routes are unchanged.

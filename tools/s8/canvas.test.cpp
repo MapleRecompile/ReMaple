@@ -3,7 +3,7 @@
 #define GUEST_SIZE 0x11000000u
 #include "canvas-blend.hpp"
 #include "canvas-fill.hpp"
-#include "../../src/graphics/argb8888.hpp"
+#include "../../src/graphics/rectangle.hpp"
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -147,6 +147,36 @@ static void full_color(){
     std::puts("65536 ARGB8888 blends and conversions passed");
 }
 
+static void rectangles(){
+    using namespace e2::graphics;
+    Argb8888::Table colors(g_mem+canvas_blend::colors,65536);
+    Argb8888::Table alpha(g_mem+canvas_blend::alpha,65536);
+    unsigned cases=0;
+    for(bool narrow:{true,false})
+    for(unsigned width:{1,2,3,17,64})
+    for(unsigned height:{1,3})
+    for(unsigned padding:{0,1,6})
+    for(unsigned opacity:{0,1,15,16,127,239,240,254,255})
+    for(unsigned replace:{0,1}){
+        auto c=initial();
+        const auto pitch=width*(narrow?2:4)+padding;
+        const auto color=(opacity<<24)|(random_word()&0xffffffu);
+        const uint32_t args[]{width,height,replace,dst,pitch,color};
+        memcpy(g_mem+sp+4,args,sizeof args);
+        std::vector<uint8_t> buffer(height*pitch+2);
+        for(auto& b:buffer)b=random_word()>>24;
+        memcpy(g_mem+dst-1,buffer.data(),buffer.size());
+        (narrow?fn_10109c6e:fn_10109be2)(&c);
+        assert(c.eip==0x10109bdd && c.r[R_ESP]==sp+4);
+        auto surface=std::span(buffer).subspan(1,height*pitch-padding);
+        if(narrow)assert(rectangle(Argb4444{colors,alpha},surface,pitch,width,height,color,replace));
+        else assert(rectangle(Argb8888{colors,alpha},surface,pitch,width,height,color,replace));
+        assert(!memcmp(buffer.data(),g_mem+dst-1,buffer.size()));
+        ++cases;
+    }
+    std::printf("Canvas rectangle comparisons: %u\n",cases);
+}
+
 int main(){
     g_mem=static_cast<uint8_t*>(calloc(GUEST_SIZE,1));
     assert(g_mem);
@@ -186,5 +216,6 @@ int main(){
     capture();
     assert(pixel(&c));
     full_color();
+    rectangles();
     free(g_mem);
 }

@@ -1,5 +1,5 @@
 #include "../../src/graphics/argb4444.hpp"
-#include "../../src/graphics/argb8888.hpp"
+#include "../../src/graphics/rectangle.hpp"
 #include <array>
 #include <cassert>
 #include <cstdio>
@@ -50,5 +50,19 @@ int main() {
     for (auto i : {4,5,6,11}) assert(output[i]==0x77);
     assert(blend.blit(src, dst, 2, 2, 254));
     for (auto i : {0,2,7,9}) assert(dst.read(i)==0xcaaa);
-    std::puts("standalone ARGB4444 surfaces passed");
+    output.fill(0x77);
+    assert(!rectangle(full,output,7,2,1,0,true));
+    assert(!rectangle(blend,output,9,2,2,0,true));
+    assert(!rectangle(blend,output,UINT32_MAX,UINT32_MAX,UINT32_MAX,0,true));
+    assert(!rectangle(full,output,8,2,0,0,true));
+    assert(!rectangle(full,output,8,0,1,0,true));
+    assert(output==before);
+    assert(rectangle(blend,output,7,2,2,0x00123456,false));
+    assert(output==before);
+    assert(rectangle(blend,output,7,2,2,0x00123456,true));
+    for (auto i : {0,2,7,9}) assert(dst.read(i)==0x0135);
+    for (auto i : {4,5,6,11}) assert(output[i]==0x77);
+    assert(rectangle(full,output,8,1,2,0x81123456,false));
+    for (auto i : {0,8}) assert(output[i]==0xab && output[i+3]==0xcc);
+    std::puts("standalone Canvas surfaces passed");
 }
