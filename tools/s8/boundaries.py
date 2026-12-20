@@ -585,7 +585,7 @@ UI_CONTRACTS={
     'dialog_box':'Retry command, startup close and host dialog failure with synthetic templates.',
     'end_dialog':'Reject inactive dialog, publish result on active handle.',
     'get_adapters_info':'Browser policy on both hosts. Reject missing length, clear full output only and report no data.',
-    'frame_handler3':'FuncInfo mismatch, ordinary SEH, unwind branch and C++ dispatch arguments.',
+    'frame_handler3':'Four SEH arguments through call_handler, FuncInfo in EAX, mismatch, unwind branch and C++ dispatch arguments. Simulated guest call.',
 }
 CONTRACTS.update(FACTORY_CONTRACTS)
 CONTRACTS.update(IO_CONTRACTS)

@@ -40,6 +40,9 @@ def ui_sources():
     yield '#include "ui-exception.hpp"'
     yield body(eh,'uint32_t func_info(')
     yield body(eh,'void frame_handler3(')
+    seh=(sdk/'seh.cpp').read_text()
+    yield section(seh,'struct SehDispatch {','\n};')+'\n};'
+    yield body(seh,'uint32_t call_handler(')
     yield '}'
 
 

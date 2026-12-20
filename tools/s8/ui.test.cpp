@@ -51,6 +51,11 @@ static int s4_show_guest_dialog(std::string title,std::string text,bool){
 #include "ui-bodies.inc"
 
 uint32_t guest_call(X86*,uint32_t fn,const uint32_t *args,int n){
+    if(eh::entered){
+        assert(n==4 && fn==2048 && rd8(fn)==0xb8);
+        assert(args[0]==1024 && args[1]==1536 && args[2]==4096 && args[3]==0);
+        return call(eh::frame_handler3,{args[0],args[1],args[2],args[3]},rd32(fn+1));
+    }
     assert(n==4 && (fn==error_dialog_proc || fn==startup_error_proc));
     assert(args[0]==dialog_handle && args[1]==(selection<0?wm_close:wm_command));
     return call(end_dialog,{args[0],args[2]});
@@ -100,14 +105,16 @@ static void dialogs(){
 static void exception_test(){
     constexpr unsigned rec=1024,reg=1536,stub=2048,info=3072;
     wr32(reg+4,stub);wr8(stub,0xb8);wr32(stub+1,info);wr32(info,0x19930522);
-    try {call(eh::frame_handler3,{rec,reg},0);assert(false);}catch(const Rejected&){}
+    try {call(eh::frame_handler3,{rec,reg,4096,0},0);assert(false);}catch(const Rejected&){}
+    X86 cpu{};
+    eh::SehDispatch d{&cpu,0,rec,4096,0};
     memset(arena+rec,0,80);
-    assert(call(eh::frame_handler3,{rec,reg},info)==1 && !eh::unwound);
+    assert(eh::call_handler(&cpu,reg,&d)==1 && !eh::entered && !eh::unwound);
     wr32(rec+4,2);
-    assert(call(eh::frame_handler3,{rec,reg},info)==1 && eh::unwound==reg);
+    assert(eh::call_handler(&cpu,reg,&d)==1 && !eh::entered && eh::unwound==reg);
     wr32(rec+4,0);wr32(rec,0xe06d7363);wr32(rec+16,3);
     wr32(rec+20,0x19930520);wr32(rec+24,4096);wr32(rec+28,8192);
-    call(eh::frame_handler3,{rec,reg},info);
+    call(eh::frame_handler3,{rec,reg,4096,0},info);
     assert(eh::dispatched==4096);
 }
 int main(){
