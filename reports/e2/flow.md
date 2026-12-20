@@ -37,3 +37,7 @@ Normal-flow propagation records possible cleanup chains at 25 post-setup calls, 
 The offline frame adapter replays the five reviewed actions. Each target passed 108 comparisons with the translated thunks at three frame bases, including an unaligned base, checking target, receiver, order and the anchor guard bit. Another 84 unsupported combinations declined before dispatch. This tests callback selection without installing a system unwinder.
 
 Fault injection stops the translated 0095d88b at the draw callback for all 88 complete packet prefixes, including trailing bytes. Both targets observed state 1 and guard bit 1 for explicit coordinates, state 0 and guard bit 0 for owner placement. The fixture invokes the corresponding translated thunks on the saved frame and compares the adapter's ordered callbacks. The synthetic fault does not exercise Windows exception dispatch.
+
+## Equipment expansion
+
+With the 11 equipment entries the scan covers 41 functions, 1,200 reachable instructions, 493 variable joins, 49 constants, 88 calls, 144 taken edges, 10 backward branches and 48 returns. 34 graphs have unresolved issues. The frame counts above are unchanged.

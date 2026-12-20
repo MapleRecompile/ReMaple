@@ -49,6 +49,22 @@ namespace PortalSlot {
 inline constexpr uint32_t minimum_extent = 8;
 inline constexpr uint32_t portal_offset = 4, portal_width = 4;
 }
+namespace RidingActor {
+inline constexpr uint32_t minimum_extent = 3264;
+inline constexpr uint32_t state_offset = 3260, state_width = 4;
+}
+namespace RidingState {
+inline constexpr uint32_t minimum_extent = 32;
+inline constexpr uint32_t table_offset = 0, table_width = 4;
+inline constexpr uint32_t item_id_offset = 12, item_id_width = 4;
+inline constexpr uint32_t lock_owner_offset = 24, lock_owner_width = 4;
+inline constexpr uint32_t lock_depth_offset = 28, lock_depth_width = 4;
+}
+namespace Saddle {
+inline constexpr uint32_t minimum_extent = 584;
+inline constexpr uint32_t mask_low_offset = 576, mask_low_width = 4;
+inline constexpr uint32_t mask_high_offset = 580, mask_high_width = 4;
+}
 namespace StringHeader {
 inline constexpr uint32_t minimum_extent = 12;
 inline constexpr uint32_t references_offset = 0, references_width = 4;

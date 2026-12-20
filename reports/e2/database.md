@@ -29,3 +29,7 @@ The latest export contains 11 EXE layout prefixes and 30 EXE names. Both Ghidra 
 ## Combined publication
 
 `python3 -B tools/e2/generate.py --publish` stages the reviewed DLL and EXE metadata, packet, scalar reader, layouts and growth helper together. Only changed headers are replaced after all validators pass. Without the flag it retains the full exports under build/e2. `check.py` verifies repeat generation against all five committed headers. The late-failure unit test interrupts growth generation and verifies byte-identical prior files and removal of staging data. File replacement is atomic per file only.
+
+## Equipment expansion
+
+The riding actor, riding state and saddle prefixes bring the total to 14. The two Ghidra passes verified 41 EXE names and one DLL name. The helper at 00725194 returns the address of the ID after releasing the lock. Callers load the value. The riding model now uses generated offsets and minimum extents while the translated tests retain the original numeric addresses.

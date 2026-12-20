@@ -43,6 +43,17 @@ witnesses = ["0076a160", "0076a172", "0076a17c"]
 ownership = "Skill map specialization. Quest keys can be narrower."
 
 [symbols]
+"00460aa0" = "Equipment_weaponKind"
+"005d07ba" = "Equipment_isMount"
+"005d07d1" = "Equipment_isSaddle"
+"005d1b69" = "Equipment_isPetAccessory"
+"00451987" = "Equipment_hasRidingItem"
+"004b1113" = "Saddle_acceptsMount"
+"00721c65" = "Actor_isMounted"
+"008c46ab" = "Actor_hasCategory193"
+"008c4633" = "Actor_hasRidingItem"
+"008c466d" = "Actor_hasSelected193"
+"00725194" = "RidingState_itemIdAddress"
 "00406549" = "OutputPacket_write8"
 "00427f74" = "OutputPacket_write16"
 "004065a6" = "OutputPacket_write32"
@@ -94,3 +105,21 @@ extent = 8
 fields = [["name", 4, 4]]
 witnesses = ["00712b24"]
 ownership = "The compare callback reads the name synchronously."
+
+[types.RidingActor]
+extent = 3264
+fields = [["state", 3260, 4]]
+witnesses = ["00721c65", "008c46ab", "008c4633", "008c466d"]
+ownership = "Borrow the current state again after the first category check."
+
+[types.RidingState]
+extent = 32
+fields = [["table", 0, 4], ["item_id", 12, 4], ["lock_owner", 24, 4], ["lock_depth", 28, 4]]
+witnesses = ["00725194", "008c46ab"]
+ownership = "Acquire through the guest. Release one lock level before reading the item ID."
+
+[types.Saddle]
+extent = 584
+fields = [["mask_low", 576, 4], ["mask_high", 580, 4]]
+witnesses = ["004b1113"]
+ownership = "Borrow the two mask words for the compatibility check."

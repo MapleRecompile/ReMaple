@@ -1,4 +1,5 @@
 #include "field-fixture.hpp"
+#include "../../generated/e2/layouts.hpp"
 #include "../../src/gameplay/equipment.hpp"
 #include "saddle-original.inc"
 
@@ -26,8 +27,8 @@ int main() {
         wr32(32000,12345);
         wr32(32004,target);
         wr32(1032,99);
-        wr32(1024+0x240,uint32_t(mask));
-        wr32(1024+0x244,uint32_t(mask>>32));
+        wr32(1024+e2::layout::Saddle::mask_low_offset,uint32_t(mask));
+        wr32(1024+e2::layout::Saddle::mask_high_offset,uint32_t(mask>>32));
         fn_004b1113(&cpu);
         assert(cpu.eip==12345 && cpu.r[R_ESP]==32008);
         assert(cpu.r[R_EAX]==e2::equipment::compatible_saddle(item,target,mask));
