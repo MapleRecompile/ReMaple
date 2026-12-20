@@ -163,3 +163,9 @@ The following SHA-256 values matched before and after the run. The runner now al
 | Wasm | `1e2e18921f5de09e21e94bbc6f23b14c746244457ea40498da0bb9ecabe24426` |
 | gpu.mjs | `7e4c1822239c6c4bf1a1d0d7806d6c6aa3cbc7ebd990d47ccb3f59d0390eeeb5` |
 | worker.js | `15afa40c9f8039ef1ccc81973d6032bd90c321b38e2f71f0e463755aa3e1e27b` |
+
+## Weapon classification paths
+
+The generator checks all 60 bytes at 00460aa0, verifies two preserved entry ESP+4 loads and follows six branch sequences through 25 instructions. The first two IDIV divisors are constants in normal-flow SSA. The locked PUSH and POP supply the third. The generated decision exposes the category, final divisor and remainder, last comparison operands and path length. The source map in `weapon.json` associates each return line with its ordered PCs and records the code and header hashes.
+
+Native and Wasm each matched 1,006 translated return values and instruction counts against the generated decision and the existing independent weapon rule. Path costs are 8, 19, 20, 23, 24 and 25 instructions. A changed input fails before replacing the header. This check does not install a live entry.

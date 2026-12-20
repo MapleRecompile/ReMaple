@@ -1,5 +1,6 @@
 #define GUEST_SIZE 0x600000u
 #include "field-fixture.hpp"
+#include "../../generated/e2/weapon.hpp"
 #include "../../src/gameplay/equipment-entry.hpp"
 static unsigned steps, last;
 #undef s3_instruction
@@ -55,7 +56,10 @@ static void compare(int32_t id) {
         assert(c.r[R_EAX]==expected && c.eip==12345 && c.r[R_ESP]==32004);
         ++samples;
     };
-    check(fn_00460aa0,weapon_kind(id));
+    steps=0;
+    const auto decision=e2::weapon::classify(id);
+    check(fn_00460aa0,decision.kind);
+    assert(steps==decision.instructions && decision.kind==weapon_kind(id));
     compare_entry(entries[0],fn_005d07ba,id);
     compare_entry(entries[1],fn_005d07d1,id);
     compare_entry(entries[2],fn_005d1b69,id);

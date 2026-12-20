@@ -207,6 +207,28 @@ class CombinedPublication(unittest.TestCase):
             start = pc-inventory.BASE
             self.assertEqual(image[start:start+len(raw)], raw, hex(pc))
 
+    def test_weapon_paths(self):
+        from unittest.mock import patch
+        import weapon
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            weapon.export(out)
+            header = (out/'weapon.hpp').read_bytes()
+            source = db.load(out/'weapon.json')
+            self.assertEqual(source['header_sha256'], db.digest(header))
+            paths = source['paths'].values()
+            self.assertEqual(sorted(len(p['pcs']) for p in paths), [8,19,20,23,24,25])
+            self.assertEqual({pc for p in paths for pc in p['pcs']},
+                             {pc for pc, _ in db.instructions(weapon.ENTRY)})
+            for path in paths:
+                self.assertEqual(path['pcs'][0], weapon.ENTRY)
+                self.assertEqual(path['pcs'][-1], 0x460adb)
+                self.assertIn('return {', header.decode().splitlines()[path['line']-1])
+            with patch.object(db, 'instructions', return_value=[(weapon.ENTRY, b'')]):
+                with self.assertRaisesRegex(ValueError, 'weapon code changed'):
+                    weapon.export(out)
+            self.assertEqual(header, (out/'weapon.hpp').read_bytes())
+
     def test_changed_growth_code(self):
         from unittest.mock import patch
         import index_code
