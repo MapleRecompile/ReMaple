@@ -43,7 +43,7 @@ def archive_views():
 
 
 def browser(mode, client, server):
-    """A browser can use the paged adapter for every file-backed read."""
+    """Require positive paged scalar coverage in the recovered browser pass."""
     if mode not in ('original','recovered'):
         raise ValueError('unknown browser mode')
     reports = [json.loads(line) for line in client.splitlines() if line.startswith('{"passes":')]
@@ -61,18 +61,19 @@ def browser(mode, client, server):
         raise ValueError('expected all 17 cold WZ imports')
     if [line for line in server.splitlines() if line.startswith('E2_PORTAL ')] != PORTALS:
         raise ValueError('unexpected portal sequence')
-    routes = re.findall(r'^E2_READER recovered=(\d+) original=(\d+) paged=(\d+)$',
+    routes = re.findall(r'^E2_READER recovered=(\d+) original=(\d+) paged=(\d+) paged_scalar=(\d+)$',
                         '\n'.join(tail),re.M)
     if len(routes)!=1:
         raise ValueError('missing browser route report')
-    recovered, translated, paged = map(int,routes[0])
-    if not paged or (mode=='original' and recovered):
+    recovered, translated, paged, scalar = map(int,routes[0])
+    if not paged or scalar > recovered or (mode=='original' and recovered) or (
+            mode=='recovered' and not scalar):
         raise ValueError('unexpected browser route')
     views = re.findall(r'^S4_WZ_MAP (\S+) (\d+) (\d+) return=([a-f0-9]+)$',client,re.M)
     if sorted(views)!=archive_views():
         raise ValueError('browser views do not match the 16 mapped WZ files')
     return dict(mode=mode,recovered=recovered,translated=translated,paged=paged,
-                candidate_exercised=bool(recovered),views=sorted(views))
+                paged_scalar=scalar,candidate_exercised=bool(scalar),views=sorted(views))
 
 
 if __name__ == '__main__':

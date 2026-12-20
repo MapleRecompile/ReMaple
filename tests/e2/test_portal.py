@@ -25,9 +25,9 @@ class PortalReplay(unittest.TestCase):
             with self.assertRaises(ValueError):
                 portal.compare((self.original,self.server),(log,self.server))
 
-    def test_browser_paged_only(self):
+    def test_browser_paged_scalar(self):
         import json
-        guest = dict(exit=0, tail=['S3_RETURN 0','E2_READER recovered=0 original=0 paged=101'],
+        guest = dict(exit=0, tail=['S3_RETURN 0','E2_READER recovered=0 original=0 paged=101 paged_scalar=0'],
                      milestones=['S7_WSS_CONNECTED port=7576 error=0'],
                      resources=dict(imports=17,hits=0,bytes=1999931236))
         views = portal.archive_views()
@@ -37,11 +37,13 @@ class PortalReplay(unittest.TestCase):
         header = ''.join(f'S4_WZ_MAP {name} {start} {length} return={pc}\n'
                          for name,start,length,pc in reversed(views))
         log = header+json.dumps(dict(passes=[guest]))
-        for mode in ('original','recovered'):
-            result = portal.browser(mode,log,self.server)
-            self.assertFalse(result['candidate_exercised'])
-        live = log.replace('recovered=0','recovered=3')
-        self.assertTrue(portal.browser('recovered',live,self.server)['candidate_exercised'])
+        self.assertFalse(portal.browser('original',log,self.server)['candidate_exercised'])
+        live = log.replace('recovered=0','recovered=3').replace('paged_scalar=0','paged_scalar=2')
+        self.assertEqual(portal.browser('recovered',live,self.server)['paged_scalar'],2)
+        for bad in [log,live.replace(' paged_scalar=2',''),live.replace('scalar=2','scalar=0'),
+                    live.replace('scalar=2','scalar=4'),live.replace('paged=101','paged=0')]:
+            with self.assertRaises(ValueError):
+                portal.browser('recovered',bad,self.server)
         for bad in [live, header+log, log.replace('sound.wz','list.wz'), log.replace('paged=101','paged=0'),log.replace('S3_RETURN 0','S3_RETURN 1'),
                     log.replace('7576','8484'),log.replace('1999931236','1'),log.replace('map.wz','etc.wz')]:
             with self.assertRaises(ValueError):
