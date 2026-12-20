@@ -237,3 +237,7 @@ The Native cache fixture changes the mapping at the same base and size, replaces
 All nine growth call sites return from 00a61040. Three skill sites and two quest sites load 32-bit keys. Four quest sites zero-extend 16-bit keys. The Native adapter fixture exercised all nine return addresses in separate cold and relocated warm sessions. Narrow keys retained their low halves while their high halves changed. Each warm restore preserved the colliding chain and original free pointer.
 
 The adapter now declines when two opened archives match the manager name. The growth callback supplies no stream identity to choose between them. The fixture tests this before the clear on both cold and warm runs. An unexpected return PC or stack pointer after the clear leaves the old chain and iterator intact without invoking the callback again.
+
+## Nine translated growth fragments
+
+The rehash fixture now extracts three skill and six quest growth functions. Each runs 126 combinations of capacity, occupancy and key collisions. The test checks the clear continuation, exactly one clear and one old-table release, the expected tail transfer and reconstructed bytes. Both targets passed 1,134 growth comparisons and 26,714 lookups, including missing-table cases. The clear and free callbacks are modeled. These counts do not establish whole-function CPU parity.
