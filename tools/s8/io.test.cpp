@@ -305,6 +305,37 @@ static void file_test(){
     assert(rd16(dstw)=='x' && rd16(srcw)=='T');
     assert(call(k_SetFilePointer,{h,0,0,1})==total-1);
     mapping_test(h);
+#ifdef CORE_MAPPING_CASES
+    for(const auto &[upper,maximum,access,high,offset,length,error]:mapping_cases){
+        last_error=0xabcd;
+        auto section=call(create_mapping,{h,0,2,upper,maximum,0});
+        if(upper || maximum>total){
+            assert(!section && last_error==error);
+            continue;
+        }
+        assert(section && last_error==0xabcd);
+        auto address=call(map_view,{section,access,high,offset,length});
+        assert(close_wz_mapping(section));
+        if(error){
+            assert(!address && last_error==error);
+            continue;
+        }
+        assert(address && !(address%65536) && last_error==0xabcd);
+        const auto end=length?offset+length:(maximum?maximum:total);
+        for(auto position:{offset,end-1}){
+            const auto expected=position<6?uint8_t("A\r\nB\x1aZ"[position]):uint8_t(position);
+#ifdef __EMSCRIPTEN__
+            assert(s7_copy_view(out,address+position-offset,1) && rd8(out)==expected);
+#else
+            assert(rd8(address+position-offset)==expected);
+#endif
+        }
+        assert(!call(unmap_view,{address+1}) && last_error==87);
+        assert(call(unmap_view,{address}) && !call(unmap_view,{address}) && last_error==87);
+        assert(views.empty() && mappings.empty());
+    }
+    assert(call(k_SetFilePointer,{h,0,0,1})==total-1);
+#endif
     assert(call(k_CloseHandle,{h}) && !call(k_CloseHandle,{h}) && last_error==6);
     assert(!call(set_readonly_file_time,{h,0,0,0}) && last_error==6);
     assert(!call(k_GetFileType,{h}) && call(k_GetFileSize,{h,0})==UINT32_MAX);
