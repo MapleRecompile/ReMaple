@@ -27,12 +27,18 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/environment-snapshots.cmake")
 if(EMSCRIPTEN)
     option(V083_CORE_TLS "Use RecompCore TLS error handling" OFF)
-    if(V083_CORE_TLS)
+    option(V083_CORE_WAIT "Use RecompCore atomic wait selection" OFF)
+    if(V083_CORE_TLS OR V083_CORE_WAIT)
         execute_process(COMMAND "${Python3_EXECUTABLE}" -c
-            "from core_loader import activate; print(activate() / 'runtime/tls.cmake')"
+            "from core_loader import activate; print(activate() / 'runtime')"
             WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../tools"
-            OUTPUT_VARIABLE core_tls OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
-        include("${core_tls}")
+            OUTPUT_VARIABLE core_runtime OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+        if(V083_CORE_TLS)
+            include("${core_runtime}/tls.cmake")
+        endif()
+        if(V083_CORE_WAIT)
+            include("${core_runtime}/wait.cmake")
+        endif()
     endif()
 endif()
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/s4_kernel32.cpp" CONTENT "${S4_KERNEL_CODE}" @ONLY)
