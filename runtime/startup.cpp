@@ -197,6 +197,7 @@ static thread_local uint32_t sta_references;
 static thread_local X86 *local_message_dispatch;
 static std::map<uint32_t, uint32_t> timer_periods;
 #include "guest_process.hpp"
+#include "pe_resources.hpp"
 static std::set<uint32_t> duplicated_threads;
 static uint32_t next_thread_alias = 0x54000000u;
 
@@ -567,6 +568,7 @@ static bool allowed(std::string_view name)
         "GetLocaleInfoA", "GetLocaleInfoW", "CompareStringA", "CompareStringW",
         "GetThreadLocale", "IsValidLocale", "LCMapStringA", "LCMapStringW", "GetUserDefaultLCID", "lstrcmpiA", "lstrcatA", "lstrlenA",
         "GetStdHandle", "GetFileType", "GetTickCount", "QueryPerformanceCounter",
+        "FindResourceA", "FindResourceW", "FindResourceExW", "LoadResource", "LockResource", "SizeofResource",
         "TerminateThread", "FatalAppExitA", "OpenProcess", "GetExitCodeProcess", "TerminateProcess", "SetConsoleCtrlHandler",
         "QueryPerformanceFrequency", "GetCurrentProcess", "SetHandleCount", "ExitProcess",
         "VirtualAlloc", "VirtualFree", "VirtualProtect", "VirtualQuery",
@@ -2195,6 +2197,15 @@ int main(int argc, char **argv)
             return 68;
         }
     }
+    const ImportShim pe_resources[] = {
+        {"kernel32.dll", "FindResourceA", 3, guest_find_resource_a},
+        {"kernel32.dll", "FindResourceW", 3, guest_find_resource_w},
+        {"kernel32.dll", "FindResourceExW", 4, guest_find_resource_ex_w},
+        {"kernel32.dll", "LoadResource", 2, guest_load_resource},
+        {"kernel32.dll", "LockResource", 1, guest_lock_resource},
+        {"kernel32.dll", "SizeofResource", 2, guest_sizeof_resource},
+    };
+    imports_register(pe_resources, std::size(pe_resources));
     const ImportShim boundaries[] = {
         {"kernel32.dll", "TerminateThread", 2, end_current_guest_worker},
         {"user32.dll", "MessageBoxA", 4, guest_dialog_ansi},
