@@ -79,6 +79,7 @@ static unsigned g_unhandled_filter;
 static unsigned cur_thread_id(){return 11;}
 static std::string fixture,copy_path;
 static std::string win32_host_path(std::string name){
+    if(name=="Dir"||name=="Dir/")return "virtual-dir";
     if(name=="Copy.wz")return copy_path;
     return name=="Test.wz" || name==RECOMP_GUEST_ROOT?fixture:"";
 }
@@ -110,6 +111,7 @@ static int os_fd_stat(int fd,OsStat *out){
     return 0;
 }
 static int os_stat(const char *s,OsStat *out){
+    if(!strcmp(s,"virtual-dir")){out->is_dir=true;return 0;}
     int fd=open(s,O_RDONLY);
     if(fd<0)return -1;
     int rc=os_fd_stat(fd,out);
@@ -277,6 +279,114 @@ static void mapping_test(unsigned fd){
     wr8(full,123);assert(rd8(full)==123);
 #endif
 }
+static void readonly_test(unsigned h,unsigned wide){
+    auto a=heap_alloc(300,true),w=heap_alloc(600,true),info=heap_alloc(64,true);
+    auto invoke=[](const char *api,std::initializer_list<unsigned> args){
+        for(const auto &entry:readonly_entries)if(!strcmp(entry.name,api)){
+            assert(entry.argc_stdcall==args.size()&&!strcmp(entry.dll,"kernel32.dll"));
+            return call(entry.fn,args);
+        }
+        std::abort();
+    };
+    for(auto path:{"Test.wz","Dir","Dir/New","Lost/New"}){
+        gm_put_str(a,path,300);gm_put_wstr(w,path,300);
+        bool file=!strcmp(path,"Test.wz"),dir=!strcmp(path,"Dir"),missing=!strcmp(path,"Lost/New");
+        unsigned create=file||dir?183:missing?3:5,remove=file?267:dir?5:3,set=file||dir?5:missing?3:2;
+        assert(!invoke("CreateDirectoryA",{a,0})&&last_error==create);
+        assert(!invoke("CreateDirectoryW",{w,0})&&last_error==create);
+        assert(!invoke("RemoveDirectoryA",{a})&&last_error==remove);
+        assert(!invoke("RemoveDirectoryW",{w})&&last_error==remove);
+        assert(!invoke("SetFileAttributesA",{a,1})&&last_error==set);
+        assert(!invoke("SetFileAttributesW",{w,1})&&last_error==set);
+        memset(g_mem+info,0xcc,64);
+        last_error=74;
+        assert(invoke("GetFileAttributesExA",{a,0,info})==(file||dir));
+        if(file||dir){
+            assert(last_error==74&&rd32(info)==(file?32:16));
+            assert(!rd32(info+28)&&rd32(info+32)==(file?total:0));
+            for(auto i:{4,12,20})assert(rd32(info+i)==uint32_t(116444736000000000ull)
+                &&rd32(info+i+4)==uint32_t(116444736000000000ull>>32));
+        }else assert(last_error==set&&rd32(info)==0xcccccccc);
+        assert(rd32(info+36)==0xcccccccc);
+    }
+    assert(!invoke("SetFileAttributesA",{UINT32_MAX,0})&&last_error==998);
+    assert(!invoke("SetFileAttributesW",{UINT32_MAX,0})&&last_error==998);
+    assert(!invoke("GetFileAttributesExA",{name,1,info})&&last_error==87);
+    assert(!invoke("GetFileAttributesExA",{name,0,GUEST_SIZE-35})&&last_error==87);
+    assert(!invoke("GetFileInformationByHandle",{h,GUEST_SIZE-51})&&last_error==998);
+    unsigned id[2]{};
+    for(auto handle:{h,wide}){
+        last_error=93;
+        assert(invoke("GetFileInformationByHandle",{handle,info})&&last_error==93);
+        assert(rd32(info)==32&&rd32(info+28)==0x1a2b3c4d);
+        assert(!rd32(info+32)&&rd32(info+36)==total&&rd32(info+40)==1);
+        assert(rd32(info+52)==0xcccccccc);
+        if(handle==h){id[0]=rd32(info+44);id[1]=rd32(info+48);assert(id[0]||id[1]);}
+        else assert(id[0]==rd32(info+44)&&id[1]==rd32(info+48));
+    }
+    OsStat big{};big.size=(uint64_t(5)<<32)+37;big.is_readonly=true;
+    readonly_metadata(info,big,true);
+    assert(rd32(info)==33&&rd32(info+32)==5&&rd32(info+36)==37);
+    assert(heap_free(a)&&heap_free(w)&&heap_free(info));
+}
+static void mmio_test(){
+    auto mm=[](const char *api,std::initializer_list<unsigned> args){
+        for(const auto &entry:readonly_entries)if(!strcmp(entry.name,api)){
+            assert(entry.argc_stdcall==args.size()&&!strcmp(entry.dll,"winmm.dll"));
+            return call(entry.fn,args);
+        }
+        std::abort();
+    };
+    // LIST of type INFO has an odd-sized child. The following chunk is outside it.
+    const unsigned char sample[]={
+        'R','I','F','F',40,0,0,0,'W','A','V','E',
+        'L','I','S','T',16,0,0,0,'I','N','F','O',
+        'I','N','A','M',3,0,0,0,'a','b','c',0,
+        'd','a','t','a',4,0,0,0,1,2,3,4};
+    char path[]="tools/bin/s8/semantics/mmio-XXXXXX";
+    int fd=mkstemp(path);
+    assert(fd>=0&&write(fd,sample,sizeof(sample))==sizeof(sample)&&!close(fd));
+    copy_path=path;
+    auto ptr=heap_alloc(320,true),info=ptr+64,root=ptr+128,list=ptr+160,ck=ptr+192,buf=ptr+224;
+    gm_put_str(ptr,"Unknown",32);
+    assert(!mm("mmioOpenA",{ptr,info,0})&&rd32(info+4)==258);
+    gm_put_str(ptr,"Copy.wz",32);
+    assert(!mm("mmioOpenA",{ptr,info,1})&&rd32(info+4)==11);
+    assert(!mm("mmioOpenA",{ptr,GUEST_SIZE-1,0}));
+    auto h=mm("mmioOpenA",{ptr,info,0x10000}),other=mm("mmioOpenA",{ptr,0,0});
+    assert(h&&other&&h!=other&&!rd32(info+4));
+    auto pos=[&](){return mm("mmioSeek",{h,0,1});};
+    wr32(root+8,0x45564157);wr32(root+20,0xfeed);
+    assert(!mm("mmioDescend",{h,root,0,32})&&pos()==12);
+    assert(rd32(root)==0x46464952&&rd32(root+4)==40&&rd32(root+12)==8&&rd32(root+20)==0xfeed);
+    wr32(list+8,0x4f464e49);
+    assert(!mm("mmioDescend",{h,list,root,64})&&pos()==24);
+    wr32(ck,0x61746164);
+    assert(mm("mmioDescend",{h,ck,list,16})==265&&pos()==24&&rd32(ck)==0x61746164);
+    assert(!mm("mmioDescend",{h,ck,list,0})&&rd32(ck+4)==3&&pos()==32);
+    assert(!mm("mmioAscend",{h,ck,0})&&pos()==36);
+    assert(!mm("mmioAscend",{h,list,0})&&pos()==36);
+    assert(mm("mmioSeek",{h,12,0})==12);
+    wr32(ck,0x61746164);
+    assert(!mm("mmioDescend",{h,ck,root,16})&&pos()==44);
+    assert(mm("mmioRead",{h,GUEST_SIZE-1,4})==UINT32_MAX&&pos()==44);
+    wr32(buf+4,0xbeef);
+    assert(mm("mmioRead",{h,buf,6})==4&&rd32(buf)==0x04030201&&rd32(buf+4)==0xbeef);
+    assert(!mm("mmioRead",{h,buf,1})&&mm("mmioSeek",{h,UINT32_MAX,2})==47);
+    assert(mm("mmioSeek",{h,-3u,1})==44&&mm("mmioSeek",{h,-1u,0})==UINT32_MAX&&pos()==44);
+    assert(mm("mmioDescend",{h,ck,0,0})==265&&pos()==44);
+    assert(mm("mmioDescend",{h,GUEST_SIZE-1,0,0})==11);
+    wr32(ck+4,UINT32_MAX);
+    assert(mm("mmioAscend",{h,ck,0})==263&&pos()==44);
+    assert(mm("mmioRead",{other,buf,4})==4&&rd32(buf)==0x46464952);
+    for(auto id:{h,other}){
+        assert(!mm("mmioClose",{id,0})&&mm("mmioClose",{id,0})==5);
+        assert(mm("mmioRead",{id,buf,4})==UINT32_MAX&&mm("mmioSeek",{id,0,0})==UINT32_MAX);
+        assert(mm("mmioAscend",{id,ck,0})==5&&mm("mmioDescend",{id,ck,0,0})==5);
+    }
+    assert(readonly_mmio::streams.empty()&&!unlink(path)&&heap_free(ptr));
+    copy_path.clear();
+}
 static void file_test(){
     assert(call(k_GetFileAttributesA,{name})==32 && call(k_GetFileAttributesA,{0})==UINT32_MAX);
     assert(call(k_CreateFileA,{0,0,0,0,3})==UINT32_MAX);
@@ -293,11 +403,13 @@ static void file_test(){
     assert(call(k_CreateFileW,{0,0,0,0,3,0,0})==UINT32_MAX);
     auto wide=call(k_CreateFileW,{srcw,0x80000000u,0,0,3,0,0});
     assert(wide!=UINT32_MAX && call(k_SetFilePointer,{wide,total-2,0,0})==total-2);
+    readonly_test(h,wide);
     wr32(out,UINT32_MAX);
     assert(call(k_ReadFile,{wide,out,4,hi,0}) && rd32(hi)==2 && rd32(out)==0xffff0a09);
     assert(call(k_ReadFile,{wide,out,4,hi,0}) && rd32(hi)==0 && rd32(out)==0xffff0a09);
     assert(!call(k_ReadFile,{wide,GUEST_SIZE-1,4,hi,0}) && last_error==5);
     assert(call(k_CloseHandle,{wide}));
+    assert(!call(readonly_handle_info,{wide,out})&&last_error==6);
     assert(!call(k_ReadFile,{wide,out,4,hi,0}) && last_error==6);
     gm_put_wstr(dstw,"Copy.wz",32);
     assert(!call(move_readonly_wide,{srcw,dstw}) && last_error==5);
@@ -632,6 +744,7 @@ int main(){
     assert(write(fd,bytes.data(),total)==total && !close(fd));
     gm_put_str(name,"Test.wz",32);
     stream_test();
+    mmio_test();
     file_test();
     handles_test();
     lifecycle_test();

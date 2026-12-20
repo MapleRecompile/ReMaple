@@ -55,7 +55,19 @@ constexpr uint32_t bad=GUEST_SIZE-1;
 #define LOGW(...) ((void)0)
 #define log_once(...) ((void)0)
 static bool synth;
-static unsigned resets,closes,flushes,short_msg;
+static unsigned resets,closes,flushes,short_msg,sysex_count,done_count;
+static void host_midi_sysex(const uint8_t *data,unsigned n){
+    assert(n==3&&data[0]==0xf0&&data[1]==1&&data[2]==0xf7);
+    ++sysex_count;
+}
+uint32_t guest_call(X86*,uint32_t callback,const uint32_t *args,int n){
+    assert(n==4);
+    const auto device=args[0],message=args[1],instance=args[2],header=args[3];
+    assert(callback==123&&device==rd32(512)&&message==0x3c9&&instance==456&&header==640);
+    assert(rd32(header+16)==3&&sysex_count==done_count+1);
+    ++done_count;
+    return 0;
+}
 static std::string midi_soundfont_path(){return {};}
 static unsigned host_millis(){return 0;}
 static int host_midi_open(const char*){return synth;}
@@ -208,7 +220,15 @@ static void midi_test(){
         wr32(h+16,2);
         assert(!call(m_midiOutUnprepareHeader,{id,h,64}) && !rd32(h+16));
         assert(!call(m_midiOutShortMsg,{id,0x643c90}) && short_msg==0x643c90 && midi().shorts==1);
+        assert(call(m_midiOutLongMsg,{id,h,64})==64);
+        assert(call(m_midiOutLongMsg,{id,bad,64})==11);
+        wr32(h,bad);wr32(h+4,3);wr32(h+16,6);
+        assert(call(m_midiOutLongMsg,{id,h,64})==11&&rd32(h+16)==6);
+        wr32(h,800);wr8(800,0xf0);wr8(801,1);wr8(802,0xf7);
+        auto before=done_count;
+        assert(!call(m_midiOutLongMsg,{id,h,64})&&done_count==before+1&&rd32(h+16)==3);
         assert(!call(m_midiOutReset,{id}) && !call(m_midiOutClose,{id}));
+        assert(call(m_midiOutLongMsg,{id,h,64})==11&&done_count==before+1);
         assert(call(m_midiOutReset,{id})==11 && call(m_midiOutClose,{id})==11);
         assert(call(m_midiOutShortMsg,{id,0})==11 && short_msg==0x643c90);
     }

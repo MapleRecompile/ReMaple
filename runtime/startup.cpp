@@ -584,6 +584,14 @@ static bool allowed(std::string_view name)
         "WaitForSingleObject", "WaitForMultipleObjects", "CreateThread", "ResumeThread", "SuspendThread", "Sleep",
 #ifndef V083_LEGACY_READONLY_FILES
         "MoveFileW", "SetFileTime",
+        "CreateDirectoryA",
+        "CreateDirectoryW",
+        "RemoveDirectoryA",
+        "RemoveDirectoryW",
+        "SetFileAttributesA",
+        "SetFileAttributesW",
+        "GetFileAttributesExA",
+        "GetFileInformationByHandle",
 #endif
         "FindFirstFileA", "FindFirstFileW", "FindNextFileA", "FindNextFileW", "FindClose", "DeleteFileA", "CreateProcessA", "DisableThreadLibraryCalls"
     };
@@ -611,6 +619,10 @@ static bool allowed(std::string_view name)
                    api == "GetTextMetricsA" || api == "GetTextMetricsW" || api == "GetTextExtentPointA" ||
                    api == "GetTextExtentPoint32A" || api == "GetTextExtentPoint32W" ||
                    api == "TextOutA" || api == "ExtTextOutA" || api == "ExtTextOutW";
+#ifndef V083_LEGACY_READONLY_FILES
+        if (dll == "winmm.dll" && (api == "mmioOpenA" || api == "mmioRead" || api == "mmioSeek" ||
+                api == "mmioClose" || api == "mmioDescend" || api == "mmioAscend")) return true;
+#endif
         if (dll == "winmm.dll" && (api.starts_with("waveOut") || api.starts_with("midiOut") ||
 #if V083_CORE_WINMM
             api == "auxGetNumDevs" || api == "auxGetDevCapsA" || api == "auxGetVolume" || api == "auxSetVolume" ||
@@ -1541,6 +1553,7 @@ static void format_log_message(X86 *c)
 
 #ifndef V083_LEGACY_READONLY_FILES
 #include "readonly_files.hpp"
+#include "readonly_mmio.hpp"
 #endif
 
 static void create_child_process(X86 *c)
@@ -2228,6 +2241,20 @@ int main(int argc, char **argv)
 #ifndef V083_LEGACY_READONLY_FILES
         {"kernel32.dll", "MoveFileW", 2, move_readonly_wide},
         {"kernel32.dll", "SetFileTime", 4, set_readonly_file_time},
+        {"winmm.dll", "mmioOpenA", 3, readonly_mmio::open_file},
+        {"winmm.dll", "mmioRead", 3, readonly_mmio::read_file},
+        {"winmm.dll", "mmioSeek", 3, readonly_mmio::seek_file},
+        {"winmm.dll", "mmioClose", 2, readonly_mmio::close_file},
+        {"winmm.dll", "mmioDescend", 4, readonly_mmio::descend},
+        {"winmm.dll", "mmioAscend", 3, readonly_mmio::ascend},
+        {"kernel32.dll", "CreateDirectoryA", 2, readonly_create_a},
+        {"kernel32.dll", "CreateDirectoryW", 2, readonly_create_w},
+        {"kernel32.dll", "RemoveDirectoryA", 1, readonly_remove_a},
+        {"kernel32.dll", "RemoveDirectoryW", 1, readonly_remove_w},
+        {"kernel32.dll", "SetFileAttributesA", 2, readonly_set_a},
+        {"kernel32.dll", "SetFileAttributesW", 2, readonly_set_w},
+        {"kernel32.dll", "GetFileAttributesExA", 3, readonly_attributes_ex_a},
+        {"kernel32.dll", "GetFileInformationByHandle", 2, readonly_handle_info},
 #endif
         {"msvcrt.dll", "_lrotr", ARGC_CDECL, rotate_long_right},
         {"msvcrt.dll", "_lrotl", ARGC_CDECL, rotate_long_left},

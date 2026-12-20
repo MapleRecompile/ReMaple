@@ -296,9 +296,9 @@ def compat_sources():
     yield section(acm,'void driver_open(', 'void driver_details(')
     yield section(acm,'void stream_open(', '\n}\n\nvoid s4_register_acm')
     yield section(misc,'const uint32_t MMSYSERR_NOERROR','const uint32_t MMSYSERR_NODRIVER')
-    yield section(misc,'const uint32_t MIDIHDR_SIZE','const uint32_t MHDR_OFF_lpData')
+    yield section(misc,'const uint32_t MIDIERR_UNPREPARED','const uint32_t MHDR_OFF_dwUser')
     yield section(misc,'const uint32_t MHDR_OFF_dwUser','// Where the bank lives.')
-    for method in ['Open','Close','Reset','ShortMsg','PrepareHeader','UnprepareHeader']:
+    for method in ['Open','Close','Reset','ShortMsg','LongMsg','PrepareHeader','UnprepareHeader']:
         yield body(misc,'void m_midiOut'+method+'(')
     yield '}'
     yield section(misc,'struct RegValue {','std::vector<uint8_t> hex_to_bytes(')
