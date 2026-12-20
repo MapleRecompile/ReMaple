@@ -4,6 +4,7 @@
 #include "nls-tables.hpp"
 #include "nls-reverse.hpp"
 #include "nls_datetime.hpp"
+#include "nls_locale.hpp"
 #include "platform/os.h"
 #include <ctime>
 
@@ -222,6 +223,99 @@ static void next_ansi_char(X86 *cpu)
     set_eax(cpu, current + uint32_t(rd8(current) != 0));
 }
 
+static void locale_value(X86 *c, bool wide)
+{
+    using namespace recompcore::nls;
+    const auto locale=english_locale(arg(c,0),xp_locale);
+    const auto type=arg(c,1),dst=arg(c,2),capacity=arg(c,3);
+    if(!locale||int32_t(capacity)<0||(capacity&&!dst))return fail_nls(c,invalid_parameter);
+    const bool number=type&0x20000000;
+    if(type&0x1fff0000)return fail_nls(c,1004);
+    for(const auto &item:locale_fields){
+        if(item.id!=(type&65535))continue;
+        if(number&&!item.radix)return fail_nls(c,1004);
+        const auto text=locale==0x409?item.us:item.gb;
+        const unsigned unit=wide?2:1,need=number?4/unit:unsigned(std::strlen(text)+1);
+        if(capacity){
+            if(capacity<need)return fail_nls(c,insufficient_buffer);
+            if(!gm_valid(dst,need*unit))return fail_nls(c,invalid_parameter);
+            if(number){
+                unsigned n=0;
+                for(auto p=text;*p;++p)n=n*item.radix+unsigned(*p-'0');
+                wr32(dst,n);
+            }else if(wide){
+                for(unsigned i=0;i<need;++i)wr16(dst+i*2,cp1252_unicode[uint8_t(text[i])]);
+            }else std::memcpy(g_mem+dst,text,need);
+        }
+        return set_eax(c,need);
+    }
+    fail_nls(c,1004);
+}
+
+static void locale_ansi(X86 *c) { locale_value(c,false); }
+static void locale_wide(X86 *c) { locale_value(c,true); }
+
+static void valid_english_locale(X86 *c)
+{
+    const auto id=arg(c,0),mode=arg(c,1);
+    set_eax(c,(mode==1||mode==2)&&(id==0x409||id==0x809));
+}
+
+static const ReverseCodePage &english_reverse()
+{
+    static const ReverseCodePage reverse(cp1252_unicode);
+    return reverse;
+}
+
+static void compare_english(X86 *c,bool wide)
+{
+    using namespace recompcore::nls;
+    const auto flags=arg(c,1),a=arg(c,2),b=arg(c,4);
+    if(!english_locale(arg(c,0),xp_locale))return fail_nls(c,invalid_parameter);
+    if(flags&~0x1001u)return fail_nls(c,1004);
+    auto length=[wide](uint32_t p,int32_t n){
+        if(!n)return p&&gm_valid(p,1)?0u:UINT32_MAX;
+        const auto size=input_size(p,n<0?-1:n,wide);
+        return size?size-unsigned(n<0):UINT32_MAX;
+    };
+    const auto na=length(a,int32_t(arg(c,3))),nb=length(b,int32_t(arg(c,5)));
+    if(na==UINT32_MAX||nb==UINT32_MAX)return fail_nls(c,invalid_parameter);
+    const auto read=[wide](unsigned p,unsigned i){
+        return wide?rd16(p+2*i):cp1252_unicode[rd8(p+i)];
+    };
+    const auto fold=[](unsigned ch){
+        const auto mapped=english_reverse().codes[ch];
+        return mapped?unsigned(cp1252_lowercase[mapped-1]):ch;
+    };
+    set_eax(c,compare(a,na,b,nb,flags&1,read,fold));
+}
+
+static void compare_locale_ansi(X86 *c) { compare_english(c,false); }
+static void compare_locale_wide(X86 *c) { compare_english(c,true); }
+
+static void map_string_ansi(X86 *c)
+{
+    const auto flags=arg(c,1),src=arg(c,2),dst=arg(c,4),cap=arg(c,5);
+    const auto n=int32_t(arg(c,3));
+    if(!recompcore::nls::english_locale(arg(c,0),xp_locale)||int32_t(cap)<0||(cap&&!dst))
+        return fail_nls(c,invalid_parameter);
+    if(flags!=0x100&&flags!=0x200)return fail_nls(c,1004);
+    const auto count=input_size(src,n<0?-1:n,false);
+    if(!count)return fail_nls(c,invalid_parameter);
+    if(cap){
+        if(cap<count)return fail_nls(c,insufficient_buffer);
+        if(!gm_valid(dst,count)||(dst!=src&&std::max(src,dst)-std::min(src,dst)<count))
+            return fail_nls(c,invalid_parameter);
+        const auto table=flags==0x100?cp1252_lowercase:cp1252_uppercase;
+        for(unsigned i=0;i<count;i++){
+            const auto ch=rd8(src+i);
+            const auto mapped=english_reverse().codes[table[ch]];
+            wr8(dst+i,mapped?uint8_t(mapped-1):ch);
+        }
+    }
+    set_eax(c,count);
+}
+
 #ifndef V083_LEGACY_DATE
 static void format_calendar(X86 *c, bool date)
 {
@@ -270,6 +364,13 @@ void s3_register_nls()
         {"kernel32.dll", "MultiByteToWideChar", 6, multi_to_wide},
         {"kernel32.dll", "WideCharToMultiByte", 8, wide_to_multi},
         {"kernel32.dll", "GetStringTypeW", 4, character_type},
+        {"kernel32.dll", "CompareStringA", 6, compare_locale_ansi},
+        {"kernel32.dll", "CompareStringW", 6, compare_locale_wide},
+        {"kernel32.dll", "GetLocaleInfoA", 4, locale_ansi},
+        {"kernel32.dll", "GetLocaleInfoW", 4, locale_wide},
+        {"kernel32.dll", "GetThreadLocale", 0, default_locale},
+        {"kernel32.dll", "IsValidLocale", 2, valid_english_locale},
+        {"kernel32.dll", "LCMapStringA", 6, map_string_ansi},
         {"kernel32.dll", "LCMapStringW", 6, map_string},
 #ifndef V083_LEGACY_DATE
         {"kernel32.dll", "GetDateFormatA", 6, date_format_ansi},

@@ -563,7 +563,8 @@ static bool allowed(std::string_view name)
 #ifndef V083_LEGACY_DATE
         "GetDateFormatA", "GetTimeFormatA",
 #endif
-        "LCMapStringW", "GetUserDefaultLCID", "lstrcmpiA", "lstrcatA", "lstrlenA",
+        "GetLocaleInfoA", "GetLocaleInfoW", "CompareStringA", "CompareStringW",
+        "GetThreadLocale", "IsValidLocale", "LCMapStringA", "LCMapStringW", "GetUserDefaultLCID", "lstrcmpiA", "lstrcatA", "lstrlenA",
         "GetStdHandle", "GetFileType", "GetTickCount", "QueryPerformanceCounter",
         "QueryPerformanceFrequency", "GetCurrentProcess", "SetHandleCount", "ExitProcess",
         "VirtualAlloc", "VirtualFree", "VirtualProtect", "VirtualQuery",
