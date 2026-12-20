@@ -98,3 +98,7 @@ The expanded suite compares the linked source translation of 1005bb9c against 1,
 The locked NameSpace image at guest base 10050000 has AddRef and Release entries 1005b8a8 and 1005b8b9 in the table at 100689e8. The counter is at object +12. The final release calls the deleting destructor through the interface at object +4 with flag one. The assignment helper 1000ec01 publishes the replacement before either virtual call and skips identical interfaces.
 
 Both targets passed 27 combinations of null, distinct and identical interfaces at three counts. The fixture executes the translated assignment and both translated reference methods. It records interlocked operations and destructor dispatch, including the slot value visible during callbacks. The destructor body and allocator are outside this check.
+
+### Opening a child
+
+Slot +0x40 in the same archive table selects 1005af92. The method checks output availability, stream flags and, in bounded mode, the parent limit. It initializes the child before advancing the cursor, publishing the child and calling AddRef. The model assumes valid nonwrapping ranges and successful callbacks. Each target passed 180 comparisons, including 34 accepted cases. The original executes its translated frame setup and epilogue. Allocation, name handling, child initialization and AddRef are callback boundaries. This model stays offline.
