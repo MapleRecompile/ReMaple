@@ -559,6 +559,9 @@ static bool allowed(std::string_view name)
         "GetStartupInfoA", "GetStartupInfoW", "GetLastError", "SetLastError", "GetModuleHandleA",
         "GetModuleHandleW", "GetModuleFileNameA", "GetModuleFileNameW", "GetACP", "GetOEMCP",
         "GetCPInfo", "IsValidCodePage", "MultiByteToWideChar", "WideCharToMultiByte", "GetStringTypeW",
+#ifndef V083_LEGACY_DATE
+        "GetDateFormatA", "GetTimeFormatA",
+#endif
         "LCMapStringW", "GetUserDefaultLCID", "lstrcmpiA", "lstrcatA", "lstrlenA",
         "GetStdHandle", "GetFileType", "GetTickCount", "QueryPerformanceCounter",
         "QueryPerformanceFrequency", "GetCurrentProcess", "SetHandleCount", "ExitProcess",

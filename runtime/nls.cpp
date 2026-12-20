@@ -3,6 +3,9 @@
 #include "win32.h"
 #include "nls-tables.hpp"
 #include "nls-reverse.hpp"
+#include "nls_datetime.hpp"
+#include "platform/os.h"
+#include <ctime>
 
 #include <algorithm>
 #include <cstdint>
@@ -219,6 +222,48 @@ static void next_ansi_char(X86 *cpu)
     set_eax(cpu, current + uint32_t(rd8(current) != 0));
 }
 
+#ifndef V083_LEGACY_DATE
+static void format_calendar(X86 *c, bool date)
+{
+    auto locale=arg(c,0);
+    const auto flags=arg(c,1), src=arg(c,2), fmt=arg(c,3), dst=arg(c,4), capacity=arg(c,5);
+    if(locale==0 || locale==0x400 || locale==0x800) locale=xp_locale;
+    if(capacity>0x7fffffffu || (capacity && (!dst || dst==fmt || dst==src)))
+        return fail_nls(c,invalid_parameter);
+    recompcore::nls::Fields fields{};
+    if(src){
+        if(!gm_valid(src,16)) return fail_nls(c,invalid_parameter);
+        fields={rd16(src),rd16(src+2),rd16(src+6),rd16(src+8),rd16(src+10),rd16(src+12),rd16(src+14)};
+    } else {
+        std::tm local{};
+        if(os_localtime(std::time(nullptr),&local)) return fail_nls(c,invalid_parameter);
+        fields={unsigned(local.tm_year+1900),unsigned(local.tm_mon+1),unsigned(local.tm_mday),
+                unsigned(local.tm_hour),unsigned(local.tm_min),unsigned(local.tm_sec),0};
+    }
+    const char *picture=nullptr;
+    if(fmt){
+        if(!gm_valid(fmt,1)) return fail_nls(c,invalid_parameter);
+        picture=reinterpret_cast<const char *>(g_mem+fmt);
+        if(!std::memchr(picture,0,std::min<size_t>(32768,GUEST_SIZE-fmt)))
+            return fail_nls(c,invalid_parameter);
+    }
+    std::string text;
+    if(auto error=recompcore::nls::format(date,locale,flags,fields,picture,text))
+        return fail_nls(c,error);
+    const auto length=uint32_t(text.size()+1);
+    if(capacity){
+        if(capacity<length) return fail_nls(c,insufficient_buffer);
+        if(!gm_valid(dst,length)) return fail_nls(c,invalid_parameter);
+        std::memcpy(g_mem+dst,text.c_str(),length);
+    }
+    set_eax(c,length);
+}
+
+static void date_format_ansi(X86 *c) { format_calendar(c,true); }
+static void time_format_ansi(X86 *c) { format_calendar(c,false); }
+
+#endif
+
 void s3_register_nls()
 {
     static const ImportShim shims[] = {
@@ -226,6 +271,10 @@ void s3_register_nls()
         {"kernel32.dll", "WideCharToMultiByte", 8, wide_to_multi},
         {"kernel32.dll", "GetStringTypeW", 4, character_type},
         {"kernel32.dll", "LCMapStringW", 6, map_string},
+#ifndef V083_LEGACY_DATE
+        {"kernel32.dll", "GetDateFormatA", 6, date_format_ansi},
+        {"kernel32.dll", "GetTimeFormatA", 6, time_format_ansi},
+#endif
         {"kernel32.dll", "GetACP", 0, ansi_page},
         {"kernel32.dll", "GetOEMCP", 0, oem_page},
         {"kernel32.dll", "GetUserDefaultLCID", 0, default_locale},
