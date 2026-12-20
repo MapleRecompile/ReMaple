@@ -1,5 +1,6 @@
 #define GUEST_SIZE 65536u
 #include "guest.h"
+#include "../../src/core/array-view.hpp"
 #include "../../src/core/array-capacity.hpp"
 #include <cassert>
 #include <cstdio>
@@ -78,9 +79,22 @@ int main() {
         assert(!e2::array_capacity<1>(256));
     }
     assert(!e2::payload_count_word(0) && !e2::payload_count_word(UINT32_MAX));
+    using Rows = e2::ArrayView<8>;
+    assert(!Rows::borrow(0) && !Rows::borrow(UINT32_MAX));
+    wr32(256,0);
+    assert(Rows::borrow(256) && !Rows::borrow(256)->at(0));
+    wr32(256,GUEST_SIZE-16);
+    wr32(GUEST_SIZE-20,2);
+    const auto rows = Rows::borrow(256);
+    assert(rows && rows->size()==2 && rows->at(1)==GUEST_SIZE-8);
+    assert(!rows->at(2) && !rows->at(UINT32_MAX));
+    for (auto count : {3u,UINT32_MAX/8+1,UINT32_MAX}) {
+        wr32(GUEST_SIZE-20,count);
+        assert(!Rows::borrow(256));
+    }
     for (auto invalid : {1u,3u,UINT32_MAX}) {
         wr32(256,invalid);
-        assert(!e2::payload_count_word(256));
+        assert(!Rows::borrow(256));
     }
 #include "array-check.inc"
     std::printf("%u payload word comparisons passed\n", words);
