@@ -25,6 +25,16 @@ if(EMSCRIPTEN)
     s7_sleep(rd32(c->r[R_ESP]), arg(c, 0));" S4_KERNEL_CODE "${S4_KERNEL_CODE}")
 endif()
 include("${CMAKE_CURRENT_LIST_DIR}/environment-snapshots.cmake")
+if(EMSCRIPTEN)
+    option(V083_CORE_TLS "Use RecompCore TLS error handling" OFF)
+    if(V083_CORE_TLS)
+        execute_process(COMMAND "${Python3_EXECUTABLE}" -c
+            "from core_loader import activate; print(activate() / 'runtime/tls.cmake')"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../tools"
+            OUTPUT_VARIABLE core_tls OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+        include("${core_tls}")
+    endif()
+endif()
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/s4_kernel32.cpp" CONTENT "${S4_KERNEL_CODE}" @ONLY)
 foreach(runtime_target IN ITEMS recomp_runtime recomp_runtime_testing)
     get_target_property(S4_KERNEL_SOURCES ${runtime_target} SOURCES)
