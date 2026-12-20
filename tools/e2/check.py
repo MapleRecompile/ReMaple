@@ -8,6 +8,11 @@ import database as db
 
 
 REFERENCES = {
+    'equipment': {
+        'boot_0046.cpp': ('00460aa0',),
+        'boot_005d.cpp': ('005d07ba', '005d07d1', '005d1b69'),
+        'boot_0045.cpp': ('00451987',),
+    },
     'quest': {
         'boot_0072.cpp': ('00724b43','0072615f','007261b6'),
         'boot_0050.cpp': ('00500ea5',),
@@ -69,7 +74,7 @@ def extract_references(out):
 
 STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh')
 ADAPTERS = ('hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
-            'player', 'rehash', 'skill', 'quest')
+            'player', 'rehash', 'skill', 'quest', 'equipment')
 
 
 def check(reader_case=None):
