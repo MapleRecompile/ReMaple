@@ -1,0 +1,77 @@
+"""An incomplete shared build must not be mutated by candidate planning."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from unittest.mock import patch
+from candidate_build import compilations,prepare,stale
+
+
+class BuildPlan(unittest.TestCase):
+    def test_changed_source_behind_glob_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            shared=folder/'shared'
+            shared.mkdir()
+            source=shared/'test.cpp'
+            source.write_text('int f(){return 1;}')
+            manifest=shared/'build.ninja'
+            manifest.write_text('''rule compile
+  command = c++ -c $in -o $out
+build test.o: compile test.cpp
+build v083-startup: phony test.o
+''')
+            subprocess.run(['ninja','v083-startup'],cwd=shared,check=True,stdout=subprocess.PIPE)
+            obj=shared/'test.o'
+            before=obj.read_bytes()
+            plan=folder/'plan.ninja'
+            self.assertEqual(stale(shared,plan),set())
+            manifest.write_text(manifest.read_text()+'''rule check
+  command = false
+  generator = 1
+build always: phony
+build build.ninja: check always
+''')
+            source.write_text('int f(){return 2;}')
+            stamp=obj.stat().st_mtime_ns+1000000000
+            os.utime(source,ns=(stamp,stamp))
+            self.assertEqual(stale(shared,plan),{'test.o'})
+            self.assertEqual(obj.read_bytes(),before)
+            self.assertEqual(plan.read_bytes(),manifest.read_bytes())
+
+    def test_generated_inputs_and_flags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shared=Path(tmp)/'shared'
+            work=Path(tmp)/'work'
+            def commands(folder,*args):
+                lines=[]
+                for name in ('same','different','flags','dirty','dispatch'):
+                    flag='-DCHANGED' if name=='flags' and folder==work else '-DORIGINAL'
+                    lines.append(f'em++ {flag} -I{folder} -o {name}.o -c {folder}/generated/{name}.cpp')
+                return [*lines,': && em++ same.o different.o flags.o dirty.o dispatch.o -o bin/v083-startup.js && true']
+            for folder in [shared,work]:
+                gen=folder/'generated'
+                gen.mkdir(parents=True)
+                (gen/'game_config.h').write_text('layout')
+                for name in ('same','different','flags','dirty','dispatch'):
+                    (gen/f'{name}.cpp').write_text(folder.name if name=='different' else name)
+            with patch('candidate_build.configure'),patch('candidate_build.ninja',commands), \
+                    patch('candidate_build.stale',return_value={'dirty.o'}), \
+                    patch('candidate_build.subprocess.run') as build:
+                _,args,reused=prepare(shared,work,{work/'generated/dispatch.cpp'})
+                self.assertEqual(reused,{'same.o'})
+                self.assertIn(str(shared/'same.o'),args)
+                self.assertEqual(build.call_args.args[0],['ninja','-j1','different.o','flags.o','dirty.o'])
+                (gen/'game_config.h').write_text('other')
+                with self.assertRaisesRegex(ValueError,'changed guest layout'):
+                    prepare(shared,work,set())
+
+    def test_duplicate_output(self):
+        with self.assertRaisesRegex(ValueError,'duplicate'):
+            compilations(['em++ -o a.o -c a.cpp','em++ -o a.o -c b.cpp'])
+
+
+if __name__=='__main__':
+    unittest.main()

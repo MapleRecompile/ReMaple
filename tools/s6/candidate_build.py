@@ -1,0 +1,89 @@
+"""Resolve a private link against the current CMake graph without updating shared targets."""
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+
+ROOT=Path(__file__).resolve().parents[2]
+
+
+def configure(folder):
+    src=ROOT/'generated/v083'
+    kit=subprocess.check_output([sys.executable,'-B','tools/s9/bootstrap.py','wasm',
+                                 '--check','--print-kit'],cwd=ROOT,text=True).strip()
+    subprocess.run(['emcmake','cmake','-S','runtime','-B',folder,'-G','Ninja',
+                    '-DREMAPLE_SOURCE_BUILD=ON','-DS3_GAME_DIR='+str(src/'wasm'),
+                    '-DSEED_DIR='+str(src/'src'),'-DRECOMP_WASM_KIT='+kit,
+                    '-DV083_STRICT_AOT=OFF','-DV083_SIZE_TRIAL=OFF','-DV083_WRITE_GUARD=OFF',
+                    '-DS4_NATIVE_MEDIA=OFF','-DCMAKE_CXX_FLAGS=-pthread -fwasm-exceptions -Wno-error',
+                    '-DCMAKE_C_FLAGS=-pthread'],cwd=ROOT,check=True,stdout=sys.stderr)
+
+
+def ninja(folder,*args):
+    return subprocess.check_output(['ninja',*args,'v083-startup'],cwd=folder,text=True).splitlines()
+
+
+def compilations(commands):
+    result={}
+    for line in commands:
+        if ' -c ' not in line:
+            continue
+        fields=shlex.split(line)
+        output=fields[fields.index('-o')+1]
+        if output in result:
+            raise ValueError('duplicate compile command '+output)
+        result[output]=line
+    return result
+
+
+def stale(shared,plan):
+    # The top-level glob check otherwise hides object rebuilds in ninja -n.
+    # A different manifest filename exposes the actual pending commands.
+    plan.write_bytes((shared/'build.ninja').read_bytes())
+    lines=ninja(shared,'-f',plan,'-n','-v')
+    if lines==['ninja: no work to do.']:
+        return set()
+    return set(compilations(lines))
+
+
+def prepare(shared,folder,replace):
+    configure(folder)
+    current=ninja(folder,'-t','commands')
+    old=compilations(ninja(shared,'-t','commands'))
+    commands=compilations(current)
+    dirty=stale(shared,folder/'baseline.ninja')
+    if (folder/'generated/game_config.h').read_bytes()!=(shared/'generated/game_config.h').read_bytes():
+        raise ValueError('changed guest layout requires a fresh base build')
+    link,=[line for line in current if ' -o bin/v083-startup.js ' in line]
+    args=shlex.split(link.split(' && ')[1])
+    # Generate any build-time sources first. A configure-time source can
+    # differ even if the previous Ninja graph considers its object fresh.
+    generated={name:Path(shlex.split(commands[name])[-1]) for name in args if name.endswith('.o')}
+    missing=[src.relative_to(folder) for src in generated.values()
+             if src.is_relative_to(folder) and not src.is_file()]
+    if missing:
+        subprocess.run(['ninja','-j1',*missing],cwd=folder,check=True,stdout=sys.stderr)
+    reusable={}
+    rebuild=[]
+    for name in args:
+        if name.endswith('.a'):
+            rebuild.append(name)
+        if not name.endswith('.o'):
+            continue
+        line=commands[name]
+        source=generated[name]
+        if source in replace:
+            continue
+        old_source=shared/source.relative_to(folder) if source.is_relative_to(folder) else source
+        if (name in dirty or old.get(name)!=line.replace(str(folder),str(shared))
+                or not old_source.is_file()
+                or source!=old_source and source.read_bytes()!=old_source.read_bytes()):
+            rebuild.append(name)
+        else:
+            reusable[name]=str(shared/name)
+    if rebuild:
+        subprocess.run(['ninja','-j1',*rebuild],cwd=folder,check=True,stdout=sys.stderr)
+    # Ninja may also have built object-library dependencies of a requested target.
+    reusable={k:v for k,v in reusable.items() if not (folder/k).is_file()}
+    print('reuse',len(reusable),'objects',file=sys.stderr,flush=True)
+    return current,[reusable.get(v,v) for v in args],set(reusable)

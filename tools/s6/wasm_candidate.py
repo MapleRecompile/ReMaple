@@ -79,36 +79,41 @@ def stage(out, targets, fixture, inherited=()):
 
 
 def link(out,fixture,base=HOST):
-    # Use the configured target's compile/link flags and unchanged objects.
-    # Do not execute the shell pipeline or write into the Ninja target directory.
-    check = subprocess.check_output(['ninja','-n','v083-startup'],cwd=BUILD,text=True)
-    if 'no work to do' not in check and re.search(r'Building |Linking ',check):
-        raise ValueError('rebuild the Wasm target before reusing objects')
-    commands = subprocess.check_output(['ninja','-t','commands','v083-startup'],cwd=BUILD,text=True).splitlines()
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        return private_link(out,fixture,base,Path(tmp))
+
+
+def private_link(out,fixture,base,work):
+    from candidate_build import prepare, stale
+    replace={SRC/'dispatch.cpp'}
+    if fixture:
+        replace.add(SRC/AUDIO)
+    commands,args,reused=prepare(BUILD,work,replace)
     compile_line, = [line for line in commands if line.endswith(' -c '+str(SRC/'dispatch.cpp'))]
     flags = shlex.split(compile_line)
     flags = flags[:flags.index('-MD')]
-    link_line, = [line for line in commands if ' -o bin/v083-startup.js ' in line]
-    args = shlex.split(link_line.split(' && ')[1])
     if Path(args[0]).name!='em++' or Path(flags[0]).name!='em++':
         raise ValueError('unexpected toolchain')
     args[args.index('-o')+1] = str(out/'v083-startup.js')
     # A parallel incremental build may replace identical objects. Compare
     # contents so we reject actual changes without depending on mtimes.
-    inputs_used = [HOST, *(BUILD/name for name in args if name.endswith(('.o','.a')))]
+    substitutions={'dispatch.cpp':SRC/'dispatch.cpp'}
+    if fixture:
+        substitutions['boot_candidate.cpp']=SRC/AUDIO
+    for name,source in substitutions.items():
+        old, = [arg for arg in args if arg.endswith('/src/'+source.name+'.o')]
+        args[args.index(old)] = str(out/(name+'.o'))
+    if not fixture:
+        args.insert(args.index('-o'),str(out/'boot_candidate.cpp.o'))
+    inputs_used = [HOST,base,SRC/'dispatch.cpp',out/'dispatch.cpp',out/'boot_candidate.cpp',
+                   *(work/name for name in args if name.endswith(('.o','.a')) and (work/name).parent!=out)]
     def inputs():
-        return [digest(path) for path in inputs_used]
+        return [digest(path) for path in dict.fromkeys(inputs_used)]
     baseline = inputs()
     for name in ('dispatch.cpp','boot_candidate.cpp'):
         obj = str(out/(name+'.o'))
-        subprocess.run([*flags,'-c',out/name,'-o',obj],cwd=BUILD,check=True)
-        if name=='dispatch.cpp' or fixture:
-            suffix = '/src/'+(name if name=='dispatch.cpp' else AUDIO)+'.o'
-            old, = [arg for arg in args if arg.endswith(suffix)]
-            args[args.index(old)] = obj
-        else:
-            args.insert(args.index('-o'),obj)
-    subprocess.run(args,cwd=BUILD,check=True)
+        subprocess.run([*flags,'-c',out/name,'-o',obj],cwd=work,check=True)
+    subprocess.run(args,cwd=work,check=True)
     for name in ('dispatch.cpp.o','boot_candidate.cpp.o'):
         (out/name).unlink()
     wasm = out/'v083-startup.wasm'
@@ -122,7 +127,7 @@ function abi(path){
 assert.deepEqual(abi(process.argv[1]),abi(process.argv[2]))
 """,base,wasm],check=True)
     check_abi(base,wasm,grow_indirect_table=True)
-    if baseline!=inputs():
+    if baseline!=inputs() or reused & stale(BUILD,work/'baseline.ninja'):
         raise ValueError('base objects changed during relink')
     return digest(wasm)
 
