@@ -196,6 +196,7 @@ static void host_fault(int signal, siginfo_t *info, void *)
 static thread_local uint32_t sta_references;
 static thread_local X86 *local_message_dispatch;
 static std::map<uint32_t, uint32_t> timer_periods;
+#include "guest_process.hpp"
 static std::set<uint32_t> duplicated_threads;
 static uint32_t next_thread_alias = 0x54000000u;
 
@@ -566,6 +567,7 @@ static bool allowed(std::string_view name)
         "GetLocaleInfoA", "GetLocaleInfoW", "CompareStringA", "CompareStringW",
         "GetThreadLocale", "IsValidLocale", "LCMapStringA", "LCMapStringW", "GetUserDefaultLCID", "lstrcmpiA", "lstrcatA", "lstrlenA",
         "GetStdHandle", "GetFileType", "GetTickCount", "QueryPerformanceCounter",
+        "TerminateThread", "FatalAppExitA", "OpenProcess", "GetExitCodeProcess", "TerminateProcess", "SetConsoleCtrlHandler",
         "QueryPerformanceFrequency", "GetCurrentProcess", "SetHandleCount", "ExitProcess",
         "VirtualAlloc", "VirtualFree", "VirtualProtect", "VirtualQuery",
         "GetProcAddress", "IsProcessorFeaturePresent", "EncodePointer", "DecodePointer",
@@ -636,7 +638,7 @@ static bool allowed(std::string_view name)
             return true;
     }
     if (dll == "user32.dll")
-        return api == "wsprintfA" || api == "LoadIconA" || api == "RegisterClassA" ||
+        return api == "MessageBoxA" || api == "MessageBoxW" || api == "wsprintfA" || api == "LoadIconA" || api == "RegisterClassA" ||
                api == "RegisterClassExA" || api == "CreateWindowExA" || api == "InSendMessage" ||
                api == "DefWindowProcA" || api == "PeekMessageA" || api == "TranslateMessage" ||
                api == "DispatchMessageA";
@@ -1324,8 +1326,9 @@ void recomp_call(X86 *c, uint32_t target)
                 std::fprintf(stderr, " %08x", rd32(arg(c, 5) + offset));
             std::fputc('\n', stderr);
         }
-        if (continue_startup && api.ends_with("!CloseHandle") &&
-            (close_wz_mapping(arg(c, 0)) || duplicated_threads.erase(arg(c, 0)))) {
+        if (api.ends_with("!CloseHandle") &&
+            (guest_process.close(arg(c, 0)) || (continue_startup &&
+             (close_wz_mapping(arg(c, 0)) || duplicated_threads.erase(arg(c, 0)))))) {
             set_eax(c, 1);
             c->eip = rd32(c->r[R_ESP]);
             c->r[R_ESP] += 8;
@@ -2193,6 +2196,14 @@ int main(int argc, char **argv)
         }
     }
     const ImportShim boundaries[] = {
+        {"kernel32.dll", "TerminateThread", 2, end_current_guest_worker},
+        {"user32.dll", "MessageBoxA", 4, guest_dialog_ansi},
+        {"user32.dll", "MessageBoxW", 4, guest_dialog_wide},
+        {"kernel32.dll", "FatalAppExitA", 2, guest_fatal_exit},
+        {"kernel32.dll", "OpenProcess", 3, open_guest_process},
+        {"kernel32.dll", "GetExitCodeProcess", 2, guest_process_status},
+        {"kernel32.dll", "TerminateProcess", 2, end_guest_process},
+        {"kernel32.dll", "SetConsoleCtrlHandler", 2, guest_console_handler},
 #ifndef V083_LEGACY_READONLY_FILES
         {"kernel32.dll", "MoveFileW", 2, move_readonly_wide},
         {"kernel32.dll", "SetFileTime", 4, set_readonly_file_time},

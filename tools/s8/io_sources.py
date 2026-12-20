@@ -35,13 +35,38 @@ def io_sources():
     yield body(wide,'void k_DeleteFileW(')
     yield section(kernel,'struct VmRegion {','// Pseudo module handles.')
     yield body(kernel,'std::map<uint32_t, VmRegion>::iterator vm_find(')
-    for name in ['VirtualAlloc','VirtualFree','ReadFile','WriteFile','SetEndOfFile','FlushFileBuffers','CreateThread','ResumeThread','SuspendThread','GetExitCodeThread','ExitThread','ExitProcess','RaiseException']:
+    for name in ['VirtualAlloc','VirtualFree','ReadFile','WriteFile','SetEndOfFile','FlushFileBuffers','CreateThread','ResumeThread','SuspendThread','GetExitCodeThread','ExitThread','ExitProcess','TerminateProcess','RaiseException']:
         sig='void k_'+name+'(X86 *c) {'
         code=body(kernel,sig)
         if code not in (ROOT/'tools/bin/s8/current-guard/build/generated/s4_kernel32.cpp').read_text():
             raise ValueError('kernel variant '+name)
         yield code
     startup=(ROOT/'runtime/startup.cpp').read_text()
+    yield body(wide,'void k_GetCurrentProcessId(')
+    entry='{"KERNEL32.dll", "TerminateProcess", 2, k_TerminateProcess}'
+    if kernel.count(entry)!=1 or 'guest_process.close(arg(c, 0))' not in startup:
+        raise ValueError('guest process lifetime changed')
+    exit_entry='{"KERNEL32.dll", "ExitProcess", 1, k_ExitProcess}'
+    thread_entry='{"KERNEL32.dll", "ExitThread", 1, k_ExitThread}'
+    if kernel.count(exit_entry)!=1 or kernel.count(thread_entry)!=1 or '__thread uint32_t t_id = 1;' not in kernel:
+        raise ValueError('guest exit registration changed')
+    yield 'const ImportShim g_kernel32_shims[]={'+entry+','+exit_entry+','+thread_entry+'};'
+    user=(runtime/'user32.cpp').read_text()
+    yield body(user,'uint32_t message_box_default(')
+    yield 'const size_t g_kernel32_shim_count=std::size(g_kernel32_shims);'
+    segment=section(startup,'const ImportShim boundaries[] = {','#ifndef V083_LEGACY_READONLY_FILES')
+    approved=section(startup,'constexpr std::string_view approved[]','};')
+    if (startup.count('#include "guest_process.hpp"')!=1 or
+            startup.count('imports_register(boundaries, std::size(boundaries));')!=1):
+        raise ValueError('missing guest process registration')
+    for api in ('OpenProcess','GetExitCodeProcess','TerminateProcess','TerminateThread',
+                'FatalAppExitA','SetConsoleCtrlHandler','MessageBoxA','MessageBoxW'):
+        label='"'+api+'"'
+        routed='api == '+label in startup if api.startswith('MessageBox') else label in approved
+        if segment.count(label)!=1 or not routed:
+            raise ValueError('missing guest process route '+api)
+    yield '#include "guest_process.hpp"'
+    yield segment.replace('boundaries[]','process_entries[]')+'};'
     for name in ['format_log_message','create_child_process']:
         yield body(startup,'static void '+name+'(')
     crt=(runtime/'crt_startup.cpp').read_text()

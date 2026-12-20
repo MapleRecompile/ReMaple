@@ -55,8 +55,8 @@ unsigned guest_call(X86*,unsigned fn,const unsigned *p,int n){
     crt::callbacks.push_back(fn);
     return n?*p:0;
 }
+uint32_t imports_alloc_trampoline(const char*,const char*,void(*)(X86*),uint8_t){return 0x345;}
 namespace crt {
-static unsigned imports_alloc_trampoline(const char*,const char*,void(*)(X86*),unsigned){return 0x345;}
 static unsigned trampoline_desc,exit_status,closed_handle,create_result=25;
 static unsigned win32_call(X86*,std::string fn,const unsigned *args,unsigned count){
     if(fn=="CreateThread"){

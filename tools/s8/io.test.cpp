@@ -1,6 +1,7 @@
 // No game data. All host I/O is confined to a disposable synthetic archive.
 #define GUEST_SIZE 0x00400000u
 #include "guest.h"
+#include "imports.h"
 #include "load-profile.hpp"
 #include "game_config.h"
 #include <algorithm>
@@ -20,8 +21,6 @@ uint8_t *g_mem;
 uint32_t g_watch_len,g_watch_base,g_dirty_count;
 RecompDirty g_dirty[RECOMP_DIRTY_SLOTS];
 void recomp_watch_hit(uint32_t,uint32_t,uint64_t){assert(false);}
-static unsigned arg(X86 *c,unsigned i){return rd32(c->r[R_ESP]+4+4*i);}
-static void set_eax(X86 *c,unsigned v){c->r[R_EAX]=v;}
 static uint32_t last_error;
 static void set_last_error(uint32_t v){last_error=v;}
 [[noreturn]] static void s3_unsupported_arguments(X86*){std::abort();}
@@ -154,6 +153,8 @@ static const LoaderModule *loader_module(unsigned i){
     static const LoaderModule module{0x300000,0x3000};
     return i?nullptr:&module;
 }
+static unsigned guest_current_thread_id(){return running->is_main?1:running->id;}
+static bool guest_runtime_thread_alive(unsigned h){return h&&h==peer.handle;}
 #include "io-bodies.inc"
 
 static unsigned guest_block(const char *why){
@@ -477,6 +478,69 @@ static void lifecycle_test(){
     close_during_yield=false;
     assert(!call(k_GetExitCodeThread,{h,out}) && last_error==6 && yields==3);
     assert(!call(k_CloseHandle,{h}) && last_error==6);
+    {
+        auto invoke=[](const char *name,std::initializer_list<uint32_t> args){
+            for(const auto &entry:process_entries)if(!strcmp(name,entry.name)){
+                const char *dll=!strncmp(name,"MessageBox",10)?"user32.dll":"kernel32.dll";
+                assert(entry.argc_stdcall==args.size()&&!strcmp(entry.dll,dll));
+                last_error=0xabcd;
+                return call(entry.fn,args);
+            }
+            std::abort();
+        };
+        wr32(out,65);
+        for(auto box:{"MessageBoxA","MessageBoxW"}){
+            for(unsigned type=0;type<8;type++)for(unsigned button=0;button<4;button++){
+                const auto flags=type|(button<<8)|0x40;
+                assert(invoke(box,{0,out,out,flags})==message_box_default(flags)&&last_error==0xabcd);
+            }
+            assert(!invoke(box,{0,GUEST_SIZE,out,0})&&last_error==998);
+            assert(!invoke(box,{0,out,GUEST_SIZE,0})&&last_error==998);
+            assert(invoke(box,{0,0,0,0})==1);
+        }
+        peer.handle=234;
+        assert(!invoke("TerminateThread",{0,77})&&last_error==6);
+        assert(!invoke("TerminateThread",{peer.handle,77})&&last_error==50);
+        child.is_main=true;
+        assert(!invoke("TerminateThread",{0xfffffffe,77})&&last_error==50&&!g_exited);
+        child.is_main=false;
+        if(!setjmp(child.exit_jmp)){invoke("TerminateThread",{0xfffffffe,77});assert(false);}
+        assert(child.exit_code==77&&!g_exited);
+        const auto pid=call(k_GetCurrentProcessId,{});
+        assert(pid==1);
+        for(auto id:{0u,2u})assert(!invoke("OpenProcess",{0x400,0,id})&&last_error==87);
+        auto query=invoke("OpenProcess",{0x400,1,pid});
+        auto stop=invoke("OpenProcess",{1,0,pid});
+        assert(query&&stop&&query!=stop&&guest_process.handles.at(query).inherit);
+        for(auto id:{query,UINT32_MAX}){
+            wr32(out,99);
+            assert(invoke("GetExitCodeProcess",{id,out})&&last_error==0xabcd&&rd32(out)==259);
+            assert(!invoke("GetExitCodeProcess",{id,GUEST_SIZE-1})&&last_error==998);
+        }
+        wr32(out,99);
+        assert(!invoke("GetExitCodeProcess",{stop,out})&&last_error==5&&rd32(out)==99);
+        assert(!invoke("TerminateProcess",{query,99})&&last_error==5&&!g_exited);
+        assert(guest_process.close(query)&&!guest_process.close(query));
+        assert(!invoke("GetExitCodeProcess",{query,out})&&last_error==6&&rd32(out)==99);
+        assert(!invoke("TerminateProcess",{query,99})&&last_error==6&&!g_exited);
+        assert(invoke("SetConsoleCtrlHandler",{0,1})&&guest_process.ignore_ctrl_c);
+        assert(invoke("SetConsoleCtrlHandler",{0,0})&&!guest_process.ignore_ctrl_c);
+        for(auto id:{11u,22u,11u})assert(invoke("SetConsoleCtrlHandler",{id,1}));
+        assert(invoke("SetConsoleCtrlHandler",{11,0}));
+        assert((guest_process.handlers==std::vector<uint32_t>{11,22}));
+        for(auto id:{11u,22u})assert(invoke("SetConsoleCtrlHandler",{id,0}));
+        assert(!invoke("SetConsoleCtrlHandler",{11,0})&&last_error==87);
+        g_exit_jmp_valid=true;
+        if(!setjmp(g_exit_jmp)){invoke("TerminateProcess",{stop,0xf0000001});assert(false);}
+        assert(g_exited&&published==0xf0000001&&g_exit_code==published);
+        g_exited=false;
+        wr32(out,65);
+        if(!setjmp(g_exit_jmp)){invoke("FatalAppExitA",{0,out});assert(false);}
+        assert(g_exited&&published==1&&g_exit_code==1);
+        g_exited=false;
+        g_exit_jmp_valid=false;
+        assert(guest_process.close(stop)&&guest_process.handles.empty());
+    }
     g_exit_jmp_valid=true;
     if(!setjmp(g_exit_jmp)){call(k_ExitProcess,{25});assert(false);}
     g_exit_jmp_valid=false;
