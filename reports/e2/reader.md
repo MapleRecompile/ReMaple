@@ -124,3 +124,14 @@ The extended teardown matrix passes 512 comparisons per target. It covers a scal
 Run `node tools/e2/archive_storage.mjs` on macOS with Chrome and the 17 locked S3 files. The worker imports the production web resource module in a new local origin and temporary Chrome profile. Only reviewed WZ filenames are served to the same origin. It imports 1,999,931,236 bytes into browser storage, then reopens the cache with 17 hits. Eight rejected requests cover missing archives, duplicate names, invalid headers, truncation and mismatch with the reference manifest. The test verifies that rejection preserves existing data, explicit custom selection supersedes a cached original, the reference check detects the change, and one-file replacement recovers the cache. It also deletes Base.wz, repairs it from the local fixture and verifies all 17 files against the reference chunks again. Only WZ files were cached. The profile was removed after exit.
 
 This is a preflight and browser storage scenario. No guest reader ran in this check. T01 and T06 route counts above belong to the separate Native client runs.
+
+## Chrome T06 ordinary portals
+
+The local S9 Wasm client completed two fresh browser sessions via `python3 -B tools/e2/browser_portal.py`. In each session, the test copy of the Emscripten loader selected the reader mode before guest startup. The compiled Wasm was unchanged. Both sessions imported 17 WZ files totaling 1,999,931,236 bytes and matched all 16 mapped archive names, offsets, sizes and return addresses against the web index. List.wz is not a mapped PKG1 view.
+
+| Selected mode | Candidate | Translated | Paged | Guest exit |
+|---|---:|---:|---:|---:|
+| original | 0 | 0 | 1,780,341 | 0 |
+| recovered | 0 | 0 | 1,780,485 | 0 |
+
+Both disposable Cosmic instances reported the ordinary west00 portal from 220010300 to 220010200, then east00 back to 220010300. Each client returned to login and exited normally. The counts cover the whole process. No contiguous reader calls occurred. This verifies preservation of paged handling during play. The 192 linked Chrome samples remain the evidence for the candidate itself. The two T06 runs do not prove identical guest frame contents, BGM playback or per-object release. The server overlays, database copies, profiles and logs were removed.

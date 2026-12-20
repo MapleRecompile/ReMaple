@@ -1,0 +1,168 @@
+"""Ordinary-portal Wasm replay on disposable copies of the local synthetic S8 fixture."""
+from contextlib import ExitStack, contextmanager
+from pathlib import Path
+import os
+import re
+import shutil
+import signal
+import socket
+import subprocess as sub
+import sys
+import tempfile
+import time
+
+from database import ROOT
+import portal
+
+BINS = ROOT/'tools/bin'
+SOURCE = BINS/'s8/timing-base-active'
+JAVA = ROOT/'tools/vendor/s6-jdk21/amazon-corretto-21.jdk/Contents/Home/bin'
+COSMIC = ROOT/'tools/vendor/cosmic-s6'
+JAR = COSMIC/'target/Cosmic.jar'
+
+
+def replace_once(text, original, replacement):
+    if text.count(original)!=1:
+        raise ValueError('unexpected local fixture revision: '+original[:45])
+    return text.replace(original,replacement)
+
+
+def stage(folder, mode):
+    if mode not in ('original','recovered'):
+        raise ValueError('unknown reader mode')
+    db = SOURCE/'db'
+    if any(p.is_symlink() for p in db.rglob('*')) or (SOURCE/'sql.pid').exists():
+        raise ValueError('expected a stopped private database template')
+    shutil.copytree(db,folder/'db')
+    instance = folder/'instance'
+    shutil.copytree(SOURCE/'instance',instance,symlinks=True,ignore=shutil.ignore_patterns('logs'))
+    config = instance/'config.yaml'
+    if config.is_symlink():
+        raise ValueError('unexpected shared configuration')
+    config.write_text(re.sub(r'(?m)^(\s*(?:LAN|LOCAL)?HOST:\s*)[0-9.]+',r'\g<1>127.0.0.1',config.read_text()))
+    path = 'net/server/channel/handlers/ChangeMapHandler.java'
+    handler = folder/'ChangeMapHandler.java'
+    handler.write_text(replace_once((COSMIC/'src/main/java'/path).read_text(),
+        'portal.enterPortal(c);','''int previousMap = chr.getMapId();
+                portal.enterPortal(c);
+                System.out.printf("E2_PORTAL %d %s %d%n", previousMap, portalName, chr.getMapId());'''))
+    sub.run([JAVA/'javac','-proc:none','-cp',JAR,'-d',folder,handler],check=True)
+
+    # Keep the compiled Wasm unchanged. Set the test environment before getenv
+    # first runs, in a private copy of the matching Emscripten loader.
+    (folder/'bin').mkdir()
+    build = ROOT/'build/wasm/bin'
+    (folder/'bin/v083-startup.wasm').symlink_to(build/'v083-startup.wasm')
+    js = (build/'v083-startup.js').read_text()
+    (folder/'bin/v083-startup.js').write_text(replace_once(js,'var ENV = {};',
+        'var ENV = {V083_E2:"'+mode+'"};'))
+    serve = (ROOT/'tools/s7/serve.mjs').read_text()
+    relative = folder.relative_to(ROOT).as_posix()
+    serve = replace_once(serve,"'tools/bin/s7/build/bin'",repr(relative+'/bin'))
+    serve = serve.replace('tools/bin/s7/index.json','web/wz-index.json')
+    serve = replace_once(serve,"'tools/bin/s7/chrome-'",repr(relative+'/chrome-'))
+    serve = replace_once(serve,"'./gateway.mjs'","'../s7/gateway.mjs'")
+    serve = replace_once(serve,"'./interactive.mjs'","'../s7/interactive.mjs'")
+    serve = replace_once(serve,'const root = path.resolve(import.meta.dirname,\'../..\')',
+                         'const root = '+repr(str(ROOT)))
+    serve = serve.replace("from '../","from '../../").replace("import('../","import('../../")
+    serve = replace_once(serve,'const endpoints=online ? endpointsFor(cosmic) : []',
+                         """if (!(test && play && online && local && !strict)) throw Error('local test only')
+const endpoints=endpointsFor(cosmic)""")
+    (folder/'serve.mjs').write_text(serve)
+    # Use the existing synthetic login driver without printing its inputs.
+    play = (BINS/'s9-wnew2/play.py').read_text()
+    play = replace_once(play,'tools/bin/s9-wnew2.mjs',relative+'/serve.mjs')
+    play = replace_once(play,'tools/bin/s9-wnew2/play.log',relative+'/play.log')
+    (folder/'play.py').write_text(replace_once(play,"'--cache-pair',",''))
+
+
+@contextmanager
+def process(command, folder, log, interactive=False):
+    with log.open('x') as output:
+        child = sub.Popen(command,cwd=folder,stdin=sub.PIPE if interactive else sub.DEVNULL,
+                          stdout=output,stderr=sub.STDOUT,text=True,start_new_session=True)
+    try:
+        yield child
+    finally:
+        if interactive and not child.stdin.closed and child.poll() is None:
+            try:
+                child.stdin.write('quit\n')
+                child.stdin.close()
+                child.wait(timeout=10)
+            except (BrokenPipeError,sub.TimeoutExpired):
+                pass
+        if child.poll() is None:
+            os.killpg(child.pid,signal.SIGTERM)
+            try:
+                child.wait(timeout=30)
+            except sub.TimeoutExpired:
+                os.killpg(child.pid,signal.SIGKILL)
+                child.wait()
+
+
+def wait(child, log, marker, seconds=90):
+    deadline = time.monotonic()+seconds
+    while time.monotonic()<deadline:
+        text = log.read_text(errors='replace') if log.exists() else ''
+        if marker in text:
+            print(marker,flush=True)
+            return
+        if child.poll() is not None:
+            break
+        time.sleep(.3)
+    raise RuntimeError(f'{log.name} did not reach {marker}')
+
+
+def run(mode):
+    for port in (33306,8484,7575,7576,7577):
+        with socket.socket() as test:
+            test.bind(('127.0.0.1',port))
+    with tempfile.TemporaryDirectory(dir=BINS,prefix='e2-web-') as name, ExitStack() as stack:
+        folder = Path(name)
+        stage(folder,mode)
+        print(mode,'fixture staged',flush=True)
+        sock = '--socket='+str(folder/'db.sock')
+        db = stack.enter_context(process(['mariadbd','--no-defaults','--datadir='+str(folder/'db'),
+            '--port=33306','--bind-address=127.0.0.1',sock,'--pid-file='+str(folder/'db.pid')],
+            folder,folder/'db.log'))
+        wait(db,folder/'db.log','ready for connections')
+        sql = ['mariadb','--no-defaults',sock,'-uroot','-BN','cosmic','-e']
+        query = 'UPDATE characters SET map=220010300,spawnpoint=3 WHERE id=2 AND accountid=3; '
+        query += 'SELECT id,map,spawnpoint FROM characters WHERE accountid=3'
+        if sub.check_output([*sql,query],text=True).strip()!='2\t220010300\t3':
+            raise ValueError('unexpected synthetic character')
+        server = folder/'cosmic.log'
+        game = stack.enter_context(process([JAVA/'java','-Xmx2g','-cp',f'{folder}:{JAR}',
+            'net.server.Server'],folder/'instance',server))
+        wait(game,server,'Cosmic is now online')
+        client = folder/'play.log'
+        driver = stack.enter_context(process([sys.executable,'-B',folder/'play.py'],ROOT,
+                                             folder/'driver.log',True))
+
+        def send(commands):
+            driver.stdin.write(commands+'\n')
+            driver.stdin.flush()
+        wait(driver,client,'S7_TIME navigation_to_art',240)
+        send('click 390 257\nkey Escape\nwait 1500\nkey Escape\nwait 10500\n'
+             'click 490 245\nfixture\nwait 3200\nclick 245 151\nwait 1200\n'
+             'double 352 288\nwait 2300\ndouble 255 332')
+        wait(driver,client,'S7_TIME field',120)
+        for transition in portal.PORTALS:
+            send('wait 4500\nhold ArrowUp 220')
+            wait(driver,server,transition,45)
+        send('wait 5000\nclick 710 581\nwait 900\nclick 700 535\nwait 15000\nclick 638 365')
+        wait(driver,client,'{"passes":',90)
+        driver.stdin.close()
+        if driver.wait(timeout=30):
+            raise RuntimeError('browser runner failed')
+        result = portal.browser(mode,client.read_text(errors='replace'),server.read_text(errors='replace'))
+        print({k:v for k,v in result.items() if k!='views'},len(result['views']),'views',flush=True)
+        return result
+
+
+if __name__=='__main__':
+    first = run('original')
+    second = run('recovered')
+    if first['views']!=second['views']:
+        raise ValueError('different WZ views')

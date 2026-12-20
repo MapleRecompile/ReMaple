@@ -44,3 +44,9 @@ node tools/e2/linked-reader.mjs
 ```
 
 The browser check uses a temporary Chrome profile and a loopback server. Neither command starts gameplay. See [the reader report](../../reports/e2/reader.md) for title and ordinary portal scenarios and [the graphics report](../../reports/e2/graphics.md) for Canvas rollback. The individual reports distinguish synthetic callbacks from actual client runs.
+
+## Browser portal replay
+
+Run `python3 -B tools/e2/browser_portal.py` with the S9 Wasm build and local synthetic fixtures. The runner requires the stopped database and server template at `tools/bin/s8/timing-base-active`, the local input driver at `tools/bin/s9-wnew2/play.py`, the loopback Cosmic S6 build, JDK 21, MariaDB, Node with the S7 dependencies, Chrome and the private S3 WZ files. These private inputs are outside the clean build. Ports 33306, 8484 and 7575–7577 must be free. The runner exits on a port conflict.
+
+Each run uses a new database copy, compiled server overlay, loader copy, loopback gateway and Chrome profile. Only the copy of the synthetic character is positioned at portal 3. The driver uses Up twice and then the normal exit controls. Session logs, copied files and browser storage are removed on exit. No game server is contacted outside loopback. For saved captures use `portal.py --browser --original CLIENT SERVER --recovered CLIENT SERVER`. A paged-only result verifies travel and routing but leaves the recovered scalar candidate unexercised.
