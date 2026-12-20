@@ -135,3 +135,24 @@ class Graph(unittest.TestCase):
         data['pointers']['InputPacket.length'] = 'Portal'
         with self.assertRaises(ValueError):
             flow.typed.receivers(data)
+
+    def test_frame_offsets(self):
+        result = flow.stack.analyze(decode('55 89 e5 83 ec 08 8b 45 08 89 45 fc 89 ec 5d c2 04 00'))
+        self.assertEqual([(r['offset'],r['kind']) for r in result['accesses']],
+                         [(4,'argument_candidate'),(-8,'frame')])
+        self.assertEqual(result['observed_pop_bytes'], 4)
+        self.assertEqual(result['returns'][0]['esp_offset'], 0)
+
+    def test_stack_barriers(self):
+        for code in ('50 74 01 51 8b 44 24 08 c3','ff d0 8b 44 24 04 c3',
+                     '5c 8b 44 24 04 c3','83 e4 f0 8b 44 24 04 c3',
+                     '50 75 fd 8b 44 24 04 c3'):
+            result = flow.stack.analyze(decode(code))
+            self.assertFalse(result['accesses'])
+            self.assertIsNone(result['returns'][0]['esp_offset'])
+
+    def test_stack_width_and_return_conflict(self):
+        result = flow.stack.analyze(decode('66 50 8b 44 24 06 66 58 74 01 c3 c2 04 00'))
+        self.assertEqual(result['accesses'][0]['offset'], 4)
+        self.assertEqual([r['esp_offset'] for r in result['returns']], [0,0])
+        self.assertIsNone(result['observed_pop_bytes'])

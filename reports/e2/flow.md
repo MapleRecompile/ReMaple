@@ -55,3 +55,7 @@ The expanded adapter covers 132 valid frame cases and declines 108 invalid combi
 ## Inferred receiver and field types
 
 The reviewed table seeds ECX at 22 entry points. Copies of full registers preserve a pointer type. A join requires all non-self inputs to have the same known type. Loads follow only reviewed pointer fields, and the access must have an exact offset and width with no segment override or index. Unknown calls, partial writes and arithmetic stop propagation. The 48-entry scan yields 43 typed values and 24 field sites. For example, the actor state load reaches the table field before the virtual call, while the later loads in a saddle check remain untyped after calls. These annotations do not establish valid addresses, class inheritance or alias freedom.
+
+## Entry stack offsets
+
+Flow export includes near-return immediates and explicit unindexed stack accesses at known offsets from entry ESP. All 48 functions agree internally on their observed return immediate, across 55 reachable near returns. Ten return sites have a proven zero ESP delta before the return. Seventeen memory sites fall above the saved return address. These are argument candidates, not verified parameters or a calling convention. Calls invalidate both tracked registers. Unknown adjustments and divergent incoming offsets lose the corresponding fact. Pop memory destinations are excluded because of their special address calculation.

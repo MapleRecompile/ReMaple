@@ -10,6 +10,7 @@ import ssa
 import regions
 import unwind
 import typed
+import stack
 import re
 import capstone as cs
 
@@ -76,6 +77,8 @@ def graph(pc, spans, image, handlers):
                 issues.append([at, 'unverified SEH registration'])
             nodes[at] = dict(op=op.mnemonic, args=op.op_str, size=op.size, uses=uses,
                              defs=defs, memory=memory, edges=edges)
+            if op.mnemonic in ('push','pop'):
+                nodes[at]['stack_width'] = 2 if 0x66 in op.prefix else 4
         if cursor != stop:
             issues.append([cursor, 'undecoded range'])
     if pc not in nodes:
@@ -114,6 +117,10 @@ def run(out):
         if 'unwind' in row:
             stats['frames'] += 1
             stats['cleanup_states'] += len(row['unwind']['states'])
+        row['stack'] = stack.analyze(row)
+        stats['pop_consensus'] += row['stack']['observed_pop_bytes'] is not None
+        stats['balanced_returns'] += sum(r['esp_offset']==0 for r in row['stack']['returns'])
+        stats['argument_sites'] += sum(a['kind']=='argument_candidate' for a in row['stack']['accesses'])
         row['ssa'] = ssa.build(row)
         receiver = receivers.get(f"{row['pc']:08x}")
         row['types'] = typed.annotate(row, receiver, records['types'], records['pointers'])

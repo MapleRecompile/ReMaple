@@ -1,0 +1,71 @@
+"""Record near-return immediates and provable offsets from entry ESP."""
+from collections import deque
+
+
+def transfer(node, before):
+    op = node['op']
+    dest, _, src = node['args'].partition(', ')
+    after = dict(before)
+    for reg in ('esp','ebp'):
+        if reg in node['defs']:
+            after[reg] = None
+    if any(kind=='call' for kind,_ in node['edges']):
+        return dict(esp=None, ebp=None)
+    if op in ('push','pop'):
+        if before['esp'] is not None and not (op=='pop' and dest in ('esp','sp')):
+            amount = node['stack_width']
+            after['esp'] = before['esp'] + (amount if op=='pop' else -amount)
+    elif dest in after and op=='mov' and src in before:
+        after[dest] = before[src]
+    elif dest in after and op in ('add','sub') and before[dest] is not None:
+        try:
+            amount = int(src,0)
+        except ValueError:
+            return after
+        after[dest] = before[dest] + (amount if op=='add' else -amount)
+    return after
+
+
+def analyze(graph):
+    entry = graph['pc']
+    nodes = graph['nodes']
+    states = {entry:dict(esp=0,ebp=None)} if entry in nodes else {}
+    todo = deque(states)
+    while todo:
+        pc = todo.popleft()
+        after = transfer(nodes[pc],states[pc])
+        for kind, target in nodes[pc]['edges']:
+            if kind not in ('next','taken','continuation') or target not in nodes:
+                continue
+            old = states.get(target)
+            merged = after if old is None else {
+                r:value if old[r]==value else None for r,value in after.items()}
+            if old!=merged:
+                states[target] = merged
+                todo.append(target)
+
+    accesses, returns = [], []
+    for pc, state in sorted(states.items()):
+        node = nodes[pc]
+        if node['op']=='ret':
+            returns.append(dict(pc=pc, pop_bytes=int(node['args'] or '0',0),
+                                esp_offset=state['esp']))
+        for mem in node['memory']:
+            offset = state.get(mem['base'])
+            if offset is None or mem['segment'] or mem['index'] or node['op']=='pop':
+                continue
+            offset += mem['displacement']
+            width = mem['width']
+            if offset>=4:
+                kind = 'argument_candidate'
+            elif offset+width<=0:
+                kind = 'frame'
+            elif offset==0 and width==4:
+                kind = 'return_address'
+            else:
+                kind = 'overlap'
+            accesses.append(dict(pc=pc, offset=offset, width=width, kind=kind,
+                                 access=mem['access']))
+    sizes = {ret['pop_bytes'] for ret in returns}
+    return dict(returns=returns, accesses=accesses,
+                observed_pop_bytes=sizes.pop() if len(sizes)==1 else None)
