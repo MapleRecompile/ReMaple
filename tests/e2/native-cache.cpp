@@ -365,6 +365,10 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
     cpu.r[R_ESI]=map;
     cpu.r[R_EDI]=old;
     cpu.r[R_EBX]=table;
+    uint64_t executed=100, next_progress=1000;
+    auto dispatch=[&](X86 *c, void (*clear)(X86*)) {
+        return wz_cache_rehash(c,clear,executed,next_progress);
+    };
     // All arguments agree on the destination, but it aliases live state.
     for (uint32_t bad : {old, first+12, map+4, bp-4, sp+4, sp-20}) {
         wr32(map+4,bad);
@@ -372,7 +376,7 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
         cpu.r[R_EBX]=bad;
         const auto before=cpu;
         const std::vector<uint8_t> bytes(arena,arena+sizeof arena);
-        assert(!wz_cache_rehash(&cpu,[](X86*) { std::abort(); }));
+        assert(!dispatch(&cpu,[](X86*) { std::abort(); }));
         assert(!std::memcmp(arena,bytes.data(),sizeof arena));
         assert(!std::memcmp(cpu.r,before.r,sizeof cpu.r) && cpu.eip==before.eip);
         assert(!stored_indexes && !restored_indexes && !restored_nodes);
@@ -384,13 +388,13 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
     const auto shadow = current_base==8192 ? 16384u : 8192u;
     wz_cache_map(shadow,128,manager_name=="skills" ? "skill.wz" : "quest.wz");
     archives.at(shadow).opened=true;
-    assert(!wz_cache_rehash(&cpu,[](X86*) { std::abort(); }));
+    assert(!dispatch(&cpu,[](X86*) { std::abort(); }));
     assert(archives.at(shadow).rows.empty() && !archives.at(shadow).dirty);
     assert(!stored_indexes && !restored_indexes && !restored_nodes);
     wz_cache_unmap(shadow);
     if (warm) {
         wr32(first+8,high|33);
-        assert(!wz_cache_rehash(&cpu,clear_table));
+        assert(!dispatch(&cpu,clear_table));
         assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_ESP]==sp);
         wr32(first+8,high|32);
         // A nonlocal return from the original clear must not install links.
@@ -398,13 +402,32 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
             auto diverted=cpu;
             auto bad_pc=[](X86* c) { clear_table(c); ++c->eip; };
             auto bad_sp=[](X86* c) { clear_table(c); c->r[R_ESP]+=4; };
-            assert(wz_cache_rehash(&diverted,change_pc ? +bad_pc : +bad_sp));
+            assert(dispatch(&diverted,change_pc ? +bad_pc : +bad_sp));
             assert(diverted.r[R_EDI]==old && rd32(first+4)==second && !rd32(second+4));
             assert(!rd32(table+4) && !restored_indexes && !restored_nodes);
             std::memset(gm_ptr(table),0xcd,16);
         }
     }
-    assert(wz_cache_rehash(&cpu,clear_table)==warm);
+    // Two keys with zero low five bits in a single chain, one empty bucket.
+    constexpr unsigned cost=2*66+2*6+1, edges=2*5+1;
+    assert(executed==100);
+    if (warm) {
+        for (bool poll : {false,true}) {
+            auto fallback=cpu;
+            fallback.backedge_count=poll ? 4096-edges : 0;
+            next_progress=poll ? 1000 : executed+cost+5;
+            assert(dispatch(&fallback,clear_table));
+            assert(fallback.eip==pc && fallback.r[R_ESP]==sp+4 && fallback.r[R_EDI]==old);
+            assert(executed==100 && fallback.backedge_count==(poll ? 4096-edges : 0));
+            assert(!rd32(table+4) && rd32(first+4)==second && !rd32(second+4));
+            assert(!restored_indexes && !restored_nodes);
+            std::memset(gm_ptr(table),0xcd,16);
+        }
+    }
+    next_progress=executed+cost+6;
+    cpu.backedge_count=4095-edges;
+    assert(dispatch(&cpu,clear_table)==warm);
+    assert(executed==100+warm*cost && cpu.backedge_count==4095-edges+warm*edges);
     assert(rd32(bp-8)==old);
     if (warm) {
         assert(cpu.r[R_EDI]==old+8 && cpu.r[R_ESP]==sp+4 && cpu.eip==pc);

@@ -32,7 +32,7 @@ void recomp_call(X86* c, uint32_t target) {
         std::memset(gm_ptr(table),0,rd32(sp+12));
         c->r[R_ESP]+=4;
         c->eip=rd32(sp);
-        if (active) active->resume(c,rd32(bp-4));
+        if (active) assert(active->resume(c,rd32(bp-4),instructions,UINT64_MAX));
         return;
     case 0x4031ed:
         assert(rd32(sp+4)==old);
@@ -140,8 +140,8 @@ int main() {
             assert(x86_get_eflags(&a)==x86_get_eflags(&b));
         };
         assert(cold->instructions==warm->instructions && cold->backedges==warm->backedges);
-        assert(original_cost==instructions+warm->instructions);
-        assert(cpu.backedge_count==replay.backedge_count+warm->backedges);
+        assert(original_cost==instructions);
+        assert(cpu.backedge_count==replay.backedge_count);
         same(original_release,at_release);
         same(cpu,replay);
         assert(!std::memcmp(arena,expected.data(),sizeof arena));

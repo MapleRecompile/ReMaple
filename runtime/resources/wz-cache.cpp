@@ -298,7 +298,8 @@ bool wz_cache_decode(X86 *cpu, uint32_t target, void (*original)(X86 *))
 // All listed call sites are inside the locked v083 ZMap growth routines. The
 // guest has allocated a fresh table and is about to clear it. Keep allocation,
 // ownership and destruction in the guest, and reuse only validated bucket order.
-bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
+bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
+                     uint64_t &executed, const uint64_t &next_progress)
 {
     if (!depth || directory.empty() || !cpu->r[R_EDI]) return false;
     const auto sp = cpu->r[R_ESP], bp = cpu->r[R_EBP];
@@ -357,7 +358,9 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     original(cpu);
     if (cpu->eip != pc || cpu->r[R_ESP] != sp+4) return true;
     // The translated continuation still owns the old-table release and epilogue.
-    plan->resume(cpu, end);
+    // The clear has already run. A declined plan resumes at its caller,
+    // with EDI unchanged, so the translated traversal runs exactly once.
+    if (!plan->resume(cpu, end, executed, next_progress)) return true;
     ++restored_indexes;
     restored_nodes += count;
     return true;

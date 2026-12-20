@@ -253,3 +253,9 @@ For each of the 1,134 cases per target, the test runs the translated fragment tw
 The test counts each translated instruction and taken backedge independently. Each old bucket contributes six instructions plus a jump if nonempty. Each node contributes 16 traversal instructions, six wrapper instructions and 44 rotate instructions plus one OR for each set bit among the five low key bits. Each empty bucket contributes one backedge. Each node contributes four rotate backedges and one traversal backedge. The surrounding clear and release stay translated.
 
 Cold and warm plans predicted the same deltas. On both Native and Wasm, adding those deltas to the shortened fragment matched the translated totals for 1,134 cases, including empty buckets, mixed keys, duplicate keys and both key widths. These counts describe guest execution semantics.
+
+## Growth checkpoint guards
+
+The Native dispatch hook selects only the interactive main CPU. After the original clear returns, the plan reads the current counters. It leaves the traversal to the translated continuation if it would reach 4,096 backedges or if the progress threshold falls within the skipped instructions plus five retained continuation instructions. The clear has already completed, so the dispatcher must return to the caller in either case. Only a successful restoration increments the traversal counters and advances EDI.
+
+The Native adapter tested both exact thresholds and the adjacent accepted case. The two-target replay matched the actual updated instruction and backedge totals across all nine growth fragments. An incremental Native link with both changed translation units passed the 576-dispatch reader smoke check. That smoke check verifies linkage and the reader, not live manager initialization.

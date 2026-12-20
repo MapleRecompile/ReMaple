@@ -66,7 +66,11 @@ struct BucketPlan {
 
     // The adapter clears the fresh table first. Do not borrow any cache
     // storage across that callback. Head insertion reverses each chain.
-    void resume(X86 *cpu, uint32_t end) const {
+    bool resume(X86 *cpu, uint32_t end, uint64_t &executed, uint64_t next_progress) const {
+        // The continuation still executes ADD, TEST, JE, CMP and JAE. Keep
+        // the original traversal whenever a checkpoint could observe the skip.
+        if (executed >= next_progress || next_progress-executed <= instructions+5u ||
+            backedges >= 4096u || cpu->backedge_count >= 4096u-backedges) return false;
         for (size_t i=0; i<nodes.size(); ++i) {
             const auto [bucket, previous] = order.links[i];
             wr32(nodes[i]+4, previous == BucketOrder::none ? 0 : nodes[previous]);
@@ -89,6 +93,9 @@ struct BucketPlan {
         cpu->r[R_EDX] = previous == BucketOrder::none ? 0 : nodes[previous];
         cpu->r[R_ESI] = 0;
         cpu->r[R_EDI] = end;
+        cpu->backedge_count += backedges;
+        executed += instructions;
+        return true;
     }
 };
 }

@@ -1037,8 +1037,9 @@ void recomp_call(X86 *c, uint32_t target)
             checked_opcodes::enabled && field_rotate(c)) return;
         if (locked_zlz && s4_zlz_inflate_entry(target) && s4_zlz_inflate(c, target, s3_entries[entry - 1].fn))
             return;
-        if (locked_maplestory && target == 0x00a61040u &&
-            wz_cache_rehash(c, s3_entries[entry - 1].fn)) return;
+        if (locked_maplestory && target == 0x00a61040u && c == interactive_main &&
+            wz_cache_rehash(c, s3_entries[entry - 1].fn, instructions,
+                            checked_opcodes::next_progress)) return;
         if (locked_pcom && target == 0x1000cf09u) wz_cache_audit(c);
         if (locked_pcom && (target == 0x10006dacu || target == 0x1000d3bfu) &&
             wz_cache_decode(c, target, s3_entries[entry - 1].fn)) return;
