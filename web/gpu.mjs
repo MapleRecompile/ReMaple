@@ -52,6 +52,16 @@ class CorePipelines {
         this.epoch=0
         this.stats={hits:0,misses:0,coalesced:0,created:0,failed:0}
     }
+    bind(device){
+        if(this.device===device)return this
+        this.clear()
+        this.device=device
+        const token=this.binding={}
+        device?.lost?.then(()=>{
+            if(this.binding===token)this.bind(null)
+        })
+        return this
+    }
     bucket(kind){
         if(!this.resources.has(kind))this.resources.set(kind,new Map())
         return this.resources.get(kind)
@@ -70,6 +80,7 @@ class CorePipelines {
         return value
     }
     set(key,value){
+        this.pending.delete(key)
         this.entries.set(key,value)
         this.last={key,value}
         this.stats.created++
@@ -205,6 +216,33 @@ function bands(bytes,previous,pitch) {
 export {bands}
 
 export async function presenter(canvas) {
+    let active=await createPresenter(canvas), rebuilding, closed=false, stale=false
+    async function current(){
+        if(closed) throw Error('Presenter closed')
+        if(active.lost && !rebuilding){
+            active.close()
+            stale=true
+            rebuilding=createPresenter(canvas).then(next=>{
+                if(closed){next.close();throw Error('Presenter closed')}
+                return active=next
+            }).finally(()=>{rebuilding=null})
+        }
+        return rebuilding || active
+    }
+    return {
+        async draw(...args){return (await current()).draw(...args)},
+        async compute(batch){
+            const target=await current()
+            // Atlas updates are deltas. Never draw using a partially restored atlas.
+            if(stale && batch.offset!==0)throw Error('Device lost: full atlas upload required')
+            await target.compute(batch)
+            stale=false
+        },
+        close(){if(!closed){closed=true;active.close()}}
+    }
+}
+
+async function createPresenter(canvas) {
     const adapter=await navigator.gpu?.requestAdapter()
     if(!adapter) throw Error('WebGPU unavailable')
     const device=await adapter.requestDevice()
@@ -212,7 +250,7 @@ export async function presenter(canvas) {
     const format=navigator.gpu.getPreferredCanvasFormat()
     context.configure({device,format,alphaMode:'opaque',
         usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
-    const cache=new CorePipelines()
+    const cache=new CorePipelines().bind(device)
     let texture,target,group,pipeline,depth,previous
     let storage
     try {storage=globalThis.localStorage} catch {}
@@ -236,7 +274,9 @@ export async function presenter(canvas) {
             vertex:{module:shader,entryPoint:'vs'},fragment:{module:shader,entryPoint:'fs',targets:[{format}]}})
         })
     }
-    let idle=globalThis.requestIdleCallback?.(()=>warm.run(getPipeline,{limit:2,budgetMs:20,concurrency:1}))
+    const controller=new AbortController()
+    const idle=globalThis.requestIdleCallback?.(()=>warm.run(getPipeline,{limit:2,budgetMs:20,concurrency:1,signal:controller.signal}))
+    device.lost?.then(()=>controller.abort())
     async function allocate(width,height,bpp){
         texture?.destroy()
         target?.destroy()
@@ -247,15 +287,16 @@ export async function presenter(canvas) {
         pipeline=await getPipeline(bpp)
         warm.record(bpp)
         warm.save()
-        depth=bpp
         texture=device.createTexture({size:[width,height],format:bpp===16?'r16uint':'bgra8unorm',
             usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST})
         group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
             entries:[{binding:0,resource:texture.createView()}]})
         target=device.createTexture({size:[width,height],format,
             usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC})
+        depth=bpp
     }
     return {
+        get lost(){return controller.signal.aborted},
         compute:await tileRenderer(device,cache),
         async draw({width,height,pitch,frame,bpp},verify=false){
             if(![16,32].includes(bpp)||pitch!==width*bpp/8||frame.byteLength!==pitch*height)
@@ -302,6 +343,6 @@ export async function presenter(canvas) {
             } finally {buffer.destroy()}
             return ranges.length
         },
-        close(){globalThis.cancelIdleCallback?.(idle);cache.clear();context.unconfigure();texture?.destroy();target?.destroy();device.destroy()}
+        close(){controller.abort();globalThis.cancelIdleCallback?.(idle);cache.bind(null);context.unconfigure();texture?.destroy();target?.destroy();device.destroy()}
     }
 }
