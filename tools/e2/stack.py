@@ -85,4 +85,67 @@ def analyze(graph):
                                  access=mem['access']))
     sizes = {ret['pop_bytes'] for ret in returns}
     return dict(returns=returns, accesses=accesses,
+                incoming_reads=incoming_reads(graph, states, accesses),
                 observed_pop_bytes=sizes.pop() if len(sizes)==1 else None)
+
+
+def incoming_reads(graph, states, accesses):
+    """Find candidate loads whose bytes survive every normal path from entry."""
+    nodes = graph['nodes']
+    # Only instructions with modeled memory writes can preserve an input.
+    # In particular, even the recognized frame helper is a call barrier.
+    explicit = {'mov', 'movsx', 'movzx', 'lea', 'and', 'or', 'xor', 'test',
+                'cmp', 'add', 'sub', 'inc', 'dec', 'neg', 'not', 'shl', 'shr',
+                'sar', 'imul', 'mul', 'div', 'idiv', 'cdq', 'nop', 'leave', 'jmp'}
+    parents = {pc: set() for pc in states}
+    for pc in states:
+        for kind, target in nodes[pc]['edges']:
+            if kind in ('taken', 'next', 'continuation') and target in parents:
+                parents[target].add(pc)
+
+    def barrier(pc, start, size):
+        node = nodes[pc]
+        op = node['op']
+        if op == 'call':
+            return 'call'
+        if op not in explicit and op not in ('push', 'pop') and not op.startswith('j'):
+            return 'unmodeled instruction'
+        writes = []
+        if op == 'push':
+            sp = states[pc]['esp']
+            if sp is None:
+                return 'unknown push destination'
+            width = node['stack_width']
+            writes.append((sp-width, width))
+        for mem in node['memory']:
+            if mem['access'] == 1:
+                continue
+            base = states[pc].get(mem['base'])
+            if base is None or mem['segment'] or mem['index'] or op == 'pop':
+                return 'possible alias'
+            writes.append((base+mem['displacement'], mem['width']))
+        for offset, width in writes:
+            if any(((offset+i-start) & 0xffffffff) < size for i in range(width)):
+                return 'overlapping write'
+        return None
+
+    reads = []
+    for access in accesses:
+        if access['kind'] != 'argument_candidate' or not access['access'] & 1:
+            continue
+        site = access['pc']
+        pending = list(parents[site])
+        seen, blockers = set(), []
+        while pending:
+            pc = pending.pop()
+            if pc in seen:
+                continue
+            seen.add(pc)
+            reason = barrier(pc, access['offset'], access['width'])
+            if reason:
+                blockers.append(dict(pc=pc, reason=reason))
+            else:
+                pending.extend(parents[pc])
+        reads.append(dict(pc=site, offset=access['offset'], width=access['width'], access=access['access'],
+                          blockers=sorted(blockers, key=lambda item: item['pc'])))
+    return reads

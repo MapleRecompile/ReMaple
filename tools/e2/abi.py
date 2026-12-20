@@ -14,10 +14,17 @@ def summarize(graph, receiver):
                     source=source, witness_rvas=[pc-base for pc in sites])
 
     arguments = []
-    for access in frame['accesses']:
-        if access['kind']=='argument_candidate':
-            arguments.append(claim(dict(offset=access['offset'], width=access['width'],
-                                        access=access['access']), 'entry ESP analysis', [access['pc']]))
+    for read in frame['incoming_reads']:
+        if read['blockers']:
+            continue
+        site = read['pc']
+        node = graph['nodes'][site]
+        dest = node['args'].partition(', ')[0]
+        version = (graph['ssa'][site]['outputs'].get(dest)
+                   if node['op'] in ('mov','movzx','movsx') else None)
+        arguments.append(claim(dict(offset=read['offset'], width=read['width'],
+                                    access=read['access'], version=version),
+                               'entry ESP and normal-flow write analysis', [site]))
     exits = []
     for ret in frame['returns']:
         pc = ret['pc']

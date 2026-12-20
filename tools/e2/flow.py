@@ -152,6 +152,8 @@ def run(out):
                                if mask != ssa.FULL}
         stats['partial_bits'] += len(row['partial_bits'])
         row['abi'] = abi.summarize(row, receiver)
+        stats['argument_reads'] += len(row['stack']['incoming_reads'])
+        stats['preserved_argument_reads'] += len(row['abi']['stack_candidates'])
         stats['constant_eax_returns'] += sum(
             isinstance(ret['registers']['eax']['value'], dict) for ret in row['abi']['returns'])
         if 'unwind' in row:

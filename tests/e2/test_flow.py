@@ -286,6 +286,35 @@ class ReturnClaims(unittest.TestCase):
         self.assertEqual(abi['convention']['status'], 'unknown')
         self.assertEqual(abi['result_type']['status'], 'unknown')
 
+    def test_incoming_stack_reads(self):
+        load = '8b 44 24 04 c3'
+        # Disjoint stack writes preserve the slot, including an adjacent byte.
+        for prefix in ('', '50 59 ', 'c6 44 24 08 01 ', '99 ', '8b 11 '):
+            arg, = self.describe(prefix+load)['stack_candidates']
+            self.assertEqual(arg['value']['offset'], 4)
+            self.assertEqual(arg['value']['version'], f'eax_{BASE+len(bytes.fromhex(prefix)):08x}')
+        self.assertFalse(self.describe('89 44 24 04 c3')['stack_candidates'])
+        comparison, = self.describe('83 7c 24 04 00 c3')['stack_candidates']
+        self.assertIsNone(comparison['value']['version'])
+
+    def test_stack_read_barriers(self):
+        for code, reason in [
+                ('c6 44 24 07 01 8b 44 24 04 c3', 'overlapping write'),
+                ('74 02 89 01 8b 44 24 04 c3', 'possible alias'),
+                ('8b 44 24 04 89 11 75 f8 c3', 'possible alias'),
+                ('83 c4 08 50 83 ec 04 8b 44 24 04 c3', 'overlapping write'),
+                ('aa 8b 44 24 04 c3', 'unmodeled instruction')]:
+            read, = flow.stack.analyze(decode(code))['incoming_reads']
+            self.assertEqual([b['reason'] for b in read['blockers']], [reason])
+            self.assertFalse(self.describe(code)['stack_candidates'])
+
+    def test_frame_setup_preserves_offsets_only(self):
+        row = decode('e8 00 00 00 00 8b 45 08 c3')
+        row['nodes'][BASE]['frame_setup'] = dict(esp=-16, ebp=-4)
+        read, = flow.stack.analyze(row)['incoming_reads']
+        self.assertEqual(read['offset'], 4)
+        self.assertEqual(read['blockers'], [dict(pc=BASE, reason='call')])
+
     def test_conflict_and_call(self):
         abi = self.describe('74 01 c3 c2 04 00')
         self.assertIsNone(abi['cleanup']['value'])
