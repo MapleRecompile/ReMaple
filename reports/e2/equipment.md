@@ -122,3 +122,7 @@ The 360 caller cases now run translated construction, reserve, scalar writes and
 ## Replay diagnostics
 
 Single-case replay passed for accepted case 11 and pending case 360 on both targets. In disposable source copies only, changing one bit at trace word 12 in case 11 caused both builds to reject that exact index. Expected 00987257 and observed 00987256 were reported with the same 324-word lengths and replay command. This is a deterministic offline trace comparison. No live fallback is attempted.
+
+## Move context lookup
+
+The zero-destination path now compares the translated 00437a0c against [the borrowed lookup](../../src/gameplay/move-context.hpp) in the 360 caller cases. A separate 96-case matrix per target exercises a missing global, unaligned and boundary receivers, two callback identities, zero and nonzero full-word results and global replacement. The callback receives the subobject at +4 and uses the slot at table+0x48. Success returns the previously saved base. Invalid memory declines before the callback. A missing context in the outer method remains unsupported because the translated caller dereferences it. No class identity is assigned to this virtual interface.

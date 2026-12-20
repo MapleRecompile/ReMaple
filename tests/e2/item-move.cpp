@@ -3,6 +3,7 @@
 #include "cleanup-fixture.hpp"
 #include "../../src/gameplay/item-move.hpp"
 #include "move-gate-original.inc"
+#include "move-context-original.inc"
 #include "../../src/core/output-packet.hpp"
 void fn_00496cce(X86*);
 static void storage_call(X86*,uint32_t);
@@ -57,7 +58,11 @@ struct Trace {
         return word;
     }
     uint32_t ticks() { event(0x987257,now); return now++; }
-    uint32_t context() { event(0x437a0c); return ::context; }
+    uint32_t query(uint32_t method,uint32_t self,uint32_t key) {
+        assert(method==0x10001 && self==context+4 && key==0xbed758);
+        event(method,self);
+        return 1;
+    }
     void warning(uint32_t id,uint32_t style) {
         event(0x79e805,id);
         event(0x406455);
@@ -112,7 +117,8 @@ void recomp_call(X86 *c,uint32_t target) {
     case 0x4746dd: result=trace.status(arg,rd32(stack+8)); break;
     case 0x987257: result=trace.ticks(); break;
     case 0x631a80: trace.prepare(self); break;
-    case 0x437a0c: result=trace.context(); break;
+    case 0x437a0c: return fn_00437a0c(c);
+    case 0x10001: result=trace.query(target,self,arg); pop=4; break;
     case 0x79e805:
         assert(arg==sp+12);
         trace.event(target,rd32(stack+8));
@@ -151,6 +157,9 @@ int main(int argc,char **argv) {
     wr32(owner+0x20b8,state);
     wr32(state+0x65,99);
     wr32(0xbe7914,17000);
+    wr32(0xbeded4,context);
+    wr32(context+4,16000);
+    wr32(16000+0x48,0x10001);
     unsigned count=0,accepted=0;
     for (auto ui : {0,1,2})
     for (auto pending : {0u,1u})

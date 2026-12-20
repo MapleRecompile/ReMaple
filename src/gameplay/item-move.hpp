@@ -1,5 +1,6 @@
 #pragma once
 #include "move-gate.hpp"
+#include "move-context.hpp"
 
 namespace e2::inventory {
 // Offline normal paths of 00a0900a. The backend owns temporary storage.
@@ -17,7 +18,7 @@ struct MoveAdapter : MoveGate<Backend> {
         return true;
     }
     std::optional<bool> restricted() {
-        const auto context=calls.context();
+        const auto context=move_context(calls).value_or(0);
         if (!context || !gm_valid(context,0x148)) return {};
         return (rd32(context+0x144)&(1u<<22))!=0;
     }

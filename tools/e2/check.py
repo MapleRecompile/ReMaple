@@ -9,6 +9,7 @@ import database as db
 
 
 REFERENCES = {
+    'move-context': {'boot_0043.cpp': ('00437a0c',)},
     'packet-init': {
         'boot_00a6.cpp': ('00a60b98',),
         'boot_006e.cpp': ('006ec9ce','006ecaa9','006ecacb'),
@@ -139,7 +140,7 @@ def extract_references(out, groups=None):
 
 
 STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy', 'move-policy')
-ADAPTERS = ('packet-init', 'packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
+ADAPTERS = ('move-context', 'packet-init', 'packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'saddle-build', 'riding', 'cleanup')
 
 
