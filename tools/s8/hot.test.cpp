@@ -205,6 +205,51 @@ static void variants(){
     wr16(src,BYREF|12);wr32(src+8,src);
     assert(call(o_VariantCopyInd,{dst,src})==INVALID && live.empty());
 }
+static void automation(){
+    constexpr uint32_t text=600,out=620,bounds=640,index=660,src=680,dst=700;
+    wr16(text,0x4e2d);wr16(text+2,0);wr16(text+4,0xd800);
+    auto str=call(o_SysAllocStringLen,{text,3});
+    assert(str && rd32(str-4)==6 && !memcmp(arena+text,arena+str,6) && !rd16(str+6));
+    wr32(out,str);
+    assert(!call(o_SysReAllocStringLen,{out,str,UINT32_MAX}) && rd32(out)==str && heap_owns(str-4));
+    assert(call(o_SysReAllocStringLen,{out,str,3}) && !heap_owns(str-4));
+    str=rd32(out);
+    assert(rd32(str-4)==6 && !memcmp(arena+str,arena+text,6));
+    wr32(bounds,2);wr32(bounds+4,-1u);wr32(bounds+8,3);wr32(bounds+12,7);
+    assert(!call(o_SafeArrayCreate,{8,0,bounds}));
+    assert(!call(o_SafeArrayCreate,{8,2,8184}));
+    assert(!call(o_SafeArrayCreate,{0xffff,2,bounds}));
+    wr32(bounds+4,INT32_MAX);
+    assert(!call(o_SafeArrayCreate,{8,2,bounds}));
+    wr32(bounds+4,-1u);
+    auto array=call(o_SafeArrayCreate,{8,2,bounds});
+    assert(array && rd16(array)==2 && rd16(array+2)==0x100 && rd32(array+4)==4);
+    assert(!memcmp(arena+array+16,arena+bounds,16));
+    wr32(index,0);wr32(index+4,9);
+    assert(!call(o_SafeArrayPutElement,{array,index,str}));
+    const auto slot=rd32(array+12)+20, owned=rd32(slot);
+    assert(owned && owned!=str && !memcmp(arena+owned,arena+str,6));
+    assert(!call(o_SysFreeString,{str}) && !heap_owns(str-4));
+    assert(!call(o_SysFreeString,{0}));
+    assert(!call(o_SafeArrayGetElement,{array,index,out}));
+    const auto copy=rd32(out);
+    assert(copy && copy!=owned && !memcmp(arena+copy,arena+text,6));
+    assert(!call(o_SysFreeString,{copy}));
+    wr32(index+4,10);
+    assert(call(o_SafeArrayGetElement,{array,index,out})==BADINDEX && rd32(out)==copy);
+    assert(!call(o_VariantInit,{src}) && !call(o_VariantInit,{dst}));
+    wr16(src,ARRAY|8);wr32(src+8,array);
+    assert(!call(o_VariantCopy,{dst,src}));
+    const auto other=rd32(dst+8);
+    assert(other!=array && rd32(rd32(other+12)+20)!=owned);
+    wr32(array+8,1);
+    assert(call(o_VariantClear,{src})==0x8002000d && heap_owns(owned-4) && rd32(src+8)==array);
+    wr32(array+8,0);
+    assert(!call(o_VariantClear,{src}) && !heap_owns(owned-4));
+    assert(!call(o_VariantClear,{dst}) && live.empty());
+    wr32(out,0xdeadbeef);
+    assert(call(o_GetErrorInfo,{0,out})==1 && !rd32(out));
+}
 static void strings(){
     memcpy(arena+512,"abc",4);
     assert(call(length<1>,{512})==3 && call(copy<1>,{520,512})==520);
@@ -372,4 +417,4 @@ static void clocks(){
     assert(!call(compare_file_time,{310,310}));
     wr16(274,13);assert(!call(k_SystemTimeToFileTime,{272,310}) && last_error==87);
 }
-int main(){textures();references();atomics();rectangles();memory();variants();strings();arithmetic();code_pages();clocks();}
+int main(){textures();references();atomics();rectangles();memory();variants();automation();strings();arithmetic();code_pages();clocks();}

@@ -76,7 +76,7 @@ def hot_sources():
     math=(runtime/'crt_math.cpp').read_text()
     yield section(math,'double indefinite()', 'template <unsigned Kind> void classification(')
     yield section(math,'void ftol(', 'template <bool Wide = false, bool End = true>')
-    yield section((runtime/'oleaut32.cpp').read_text(),'constexpr uint32_t INVALID', 'void o_SafeArrayCreate(')
+    yield section((runtime/'oleaut32.cpp').read_text(),'constexpr uint32_t INVALID', 'const ImportShim shims[]')
 
 
 def system_sources():
