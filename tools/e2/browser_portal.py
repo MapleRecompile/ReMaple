@@ -147,8 +147,17 @@ def run(mode,ref=None):
             driver.stdin.write(commands+'\n')
             driver.stdin.flush()
         wait(driver,client,'S7_TIME navigation_to_art',240)
-        send('click 390 257\nkey Escape\nwait 1500\nkey Escape\nwait 10500\n'
-             'click 490 245\nfixture\nwait 3200\nclick 245 151\nwait 1200\n'
+        send('click 390 257\nkey Escape\nwait 1500\nkey Escape\nwait 10500')
+        if ref is not None:
+            send('scene 6')
+            wait(driver,client,'E2_SCENE 6',35)
+            title = folder/'frame6'
+            matches = portal_scene.login_controls(title.read_bytes())
+            title.unlink()
+            print(mode,'T01 login control matches',matches,flush=True)
+            if matches!=len(portal_scene.LOGIN_PIXELS):
+                raise ValueError('unexpected login frame before synthetic input')
+        send('click 490 245\nfixture\nwait 3200\nclick 245 151\nwait 1200\n'
              'double 352 288\nwait 2300\ndouble 255 332')
         wait(driver,client,'S7_TIME field',120)
         for i in range(3):

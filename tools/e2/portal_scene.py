@@ -1,8 +1,25 @@
 """Sample only the disposable game worker's output, before the test mute gain."""
 from math import isfinite
 import subprocess as sub
+import sys
 
 from database import ROOT
+
+sys.path.insert(0, str(ROOT/'tools/s4'))
+from login_frame import LOGIN_PIXELS
+
+
+def login_controls(frame):
+    if len(frame)!=800*600*2:
+        raise ValueError('missing RGB565 login frame')
+    matched = 0
+    for x,y,expected in LOGIN_PIXELS:
+        offset = (800*y+x)*2
+        value = int.from_bytes(frame[offset:offset+2], 'little')
+        rgb = ((value>>11)*255//31, ((value>>5)&63)*255//63, (value&31)*255//31)
+        matched += all(abs(a-b)<=16 for a,b in zip(rgb,expected))
+    return matched
+
 
 PAGE = """
 let analyser, pendingScene
@@ -23,11 +40,11 @@ globalThis.e2Scene=()=>new Promise((resolve,reject)=>{
 """
 COMMAND = """
         if(op==='scene'){
-            if(!/^[0-5]$/.test(x)) throw Error('scene index')
+            if(!/^[0-6]$/.test(x)) throw Error('scene index')
             const {result,exceptionDetails}=await send('Runtime.evaluate',{
                 expression:'globalThis.e2Scene()',awaitPromise:true,returnByValue:true})
             if(exceptionDetails) throw Error('scene capture failed')
-            for(const key of ['frame','mix'])
+            for(const key of (Number(x)===6 ? ['frame'] : ['frame','mix']))
                 writeFileSync(path.join(import.meta.dirname,key+x),Buffer.from(result.value[key],'base64'))
             console.log('E2_SCENE',x)
             continue

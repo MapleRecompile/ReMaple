@@ -58,3 +58,17 @@ class PortalReplay(unittest.TestCase):
                          dict(total=5,equal=3,stable=3,stable_equal=2))
         with self.assertRaises(ValueError):
             portal_scene.pixels(*frames[:3],b'')
+
+    def test_login_rgb565(self):
+        import portal_scene
+        frame = bytearray(800*600*2)
+        self.assertEqual(portal_scene.login_controls(frame), 0)
+        for x,y,(r,g,b) in portal_scene.LOGIN_PIXELS:
+            offset = 2*(800*y+x)
+            value = ((r>>3)<<11) | ((g>>2)<<5) | (b>>3)
+            frame[offset:offset+2] = value.to_bytes(2,'little')
+        self.assertEqual(portal_scene.login_controls(frame), 7)
+        frame[offset:offset+2] = b'\0\0'
+        self.assertEqual(portal_scene.login_controls(frame), 6)
+        with self.assertRaises(ValueError):
+            portal_scene.login_controls(frame[:-1])
