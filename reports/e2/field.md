@@ -31,3 +31,9 @@ Each target passed 364 comparisons using the original function, both first-map a
 ### Faulting player comparison
 
 A scoped hold now balances the reference on early return and on C++ comparison failure. Reference-count callbacks must still be nonthrowing. Eight injected faults per target exercise the first through eighth node. The oracle explicitly executes the recorded 0053f8f1 cleanup and translated release on the saved slot. Both routes propagate the fault with identical ordered events and restored counts. There are 348 comparison frame observations including the earlier 312 normal visits. This does not test OS exception delivery.
+
+### Skill reference assignment
+
+00766b42 retains the incoming payload through 00766ba4 before releasing the previous one through 00766d3c. On a final release the latter restores a count of one and calls 00402d2e with the header at payload minus 16. The wrapper reloads the source after clearing its own field. Exact self-assignment therefore leaves a null payload with unchanged count. This is an observed instruction effect, not a recommended ownership operation or evidence a caller uses it.
+
+Both targets passed 34 assignment comparisons with null, disjoint, shared and identical slots, including count transitions, callback order, stack cleanup and returned wrapper identity. The model declines invalid inputs before acquiring a reference. The 70 lookup comparisons also passed with the shared implementation.

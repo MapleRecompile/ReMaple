@@ -19,7 +19,52 @@ void recomp_call(X86* c, uint32_t target) {
     }
 }
 
+static void assignments() {
+    constexpr uint32_t dst=512, other=640, a=4096, b=8192, sp=32000;
+    unsigned samples=0;
+    for (auto src : {dst,other})
+    for (auto old : {0u,a,b})
+    for (auto incoming : {0u,a,b})
+    for (auto refs : {1u,2u,17u}) {
+        if (src==dst && old!=incoming) continue;
+        if (src!=dst && old && old==incoming && refs==1) continue;
+        auto prepare=[&] {
+            backend.events.clear();
+            wr32(dst,0xabcdef);
+            wr32(dst+4,old);
+            wr32(src+4,incoming);
+            wr32(a-12,refs);
+            wr32(b-12,refs);
+        };
+        prepare();
+        X86 cpu{};
+        cpu.r[R_ECX]=dst;
+        cpu.r[R_ESP]=sp;
+        wr32(sp,0x12345678);
+        wr32(sp+4,src);
+        fn_00766b42(&cpu);
+        assert(cpu.r[R_EAX]==dst && cpu.eip==0x12345678 && cpu.r[R_ESP]==sp+8);
+        const auto expected=backend.events;
+        const auto count_a=rd32(a-12), count_b=rd32(b-12);
+        assert(rd32(dst)==0xabcdef && rd32(dst+4)==(src==dst ? 0 : incoming));
+        prepare();
+        assert(e2::SkillReference::assign(dst,src,backend));
+        assert(backend.events==expected && rd32(a-12)==count_a && rd32(b-12)==count_b);
+        assert(rd32(dst)==0xabcdef && rd32(dst+4)==(src==dst ? 0 : incoming));
+        if (src!=dst) assert(rd32(src+4)==incoming);
+        ++samples;
+    }
+    backend.events.clear();
+    wr32(dst+4,a);
+    wr32(other+4,UINT32_MAX);
+    assert(!e2::SkillReference::assign(dst,other,backend));
+    assert(!e2::SkillReference::assign(UINT32_MAX,dst,backend));
+    assert(backend.events.empty() && rd32(dst+4)==a);
+    std::printf("skill assignments: %u\n",samples);
+}
+
 int main() {
+    assignments();
     constexpr uint32_t owner=256, table=1024, head=2048, node=4096, skill=8192, sp=32000;
     unsigned samples=0;
     for (int32_t id : {INT32_MIN,-1,0,1001004,20009999,20010000,20019999,20020000,

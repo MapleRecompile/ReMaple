@@ -1,5 +1,6 @@
 #pragma once
 #include "../core/map-lookup.hpp"
+#include "../core/skill-reference.hpp"
 
 namespace e2::gameplay {
 // 0075c755 uses signed division, including for out-of-domain IDs.
@@ -18,11 +19,10 @@ std::optional<uint32_t> find_skill(uint32_t owner, int32_t id, Backend& backend)
                                         [](uint32_t,uint32_t){});
     if (!payload || !*payload) return payload;
     if (!gm_valid(*payload, 8)) return {};
-    const auto skill = rd32(*payload+4);
-    if (!skill) return 0;
-    if (skill < 16 || !gm_valid(skill-16, 17)) return {};
-    backend.increment(skill-12);
-    backend.decrement(skill-12);
-    return skill;
+    const SkillReference skill{rd32(*payload+4)};
+    if (!skill.valid()) return {};
+    skill.retain(backend);
+    skill.release(backend);
+    return skill.payload;
 }
 }
