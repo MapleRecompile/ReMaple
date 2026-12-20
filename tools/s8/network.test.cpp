@@ -31,7 +31,11 @@ static uint32_t call(void (*fn)(X86*),std::initializer_list<uint32_t> args){
     unsigned p=68;
     for(auto v:args){wr32(p,v);p+=4;}
     cpu.r[R_EAX]=0xdeadbeef;
+    wr32(64,0x401000);
+    for(auto i:{3,5,6,7})cpu.r[i]=0xabc0+i;
     fn(&cpu);
+    assert(cpu.r[R_ESP]==64 && rd32(64)==0x401000);
+    for(auto i:{3,5,6,7})assert(cpu.r[i]==0xabc0+i);
     return cpu.r[R_EAX];
 }
 #include <arpa/inet.h>
@@ -100,6 +104,39 @@ static void imports_register(const ImportShim *rows,size_t count){
         assert(entries.emplace(rows[i].name,rows[i]).second);
     }
 }
+static std::map<unsigned,bool> signals;
+static unsigned waited;
+static void (*on_wait)();
+static unsigned win32_create_event(bool manual,bool initial){
+    static unsigned id=700;
+    assert(manual && !initial);
+    signals[++id]=initial;
+    return id;
+}
+static bool win32_signal_event(unsigned h,bool pulse){
+    assert(!pulse);
+    if(!signals.contains(h))return false;
+    return signals[h]=true;
+}
+static bool win32_reset_event(unsigned h){
+    if(!signals.contains(h))return false;
+    signals[h]=false;
+    return true;
+}
+static bool win32_close_handle(unsigned h){return signals.erase(h)!=0;}
+static unsigned guest_wait_objects(const unsigned *ids,unsigned n,bool all,unsigned ms){
+    if(ms && on_wait){auto fn=on_wait;on_wait=nullptr;fn();}
+    bool ready=true;
+    for(unsigned i=0;i<n;i++){
+        if(!signals.contains(ids[i]))return ~0u;
+        if(!all && signals.at(ids[i]))return i;
+        ready&=signals.at(ids[i]);
+    }
+    if(ready)return 0;
+    waited+=ms;
+    return 258;
+}
+static void host_post_message(unsigned,unsigned,unsigned,unsigned){assert(false);}
 #define usleep tick
 #include "network-bodies.inc"
 #undef usleep
@@ -165,6 +202,7 @@ static void database(){
 static void begin(){
     using namespace net;
     net::register_entries(false);
+    assert(!entries.count("bind") && !allowed("ws2_32.dll!WSACreateEvent"));
     assert(!entries.count("WSASetLastError") && !allowed("ws2_32.dll!ioctlsocket"));
     assert(!invoke("inet_ntoa",{0}) && invoke("WSAGetLastError",{})==10093);
     entries.clear();continue_startup=true;
@@ -318,4 +356,135 @@ static void reconnect(){
     assert(freed==2);
     error(call(cleanup,{}),10093);
 }
-int main(){begin();login();traffic();reconnect();}
+static void loopback(){
+    constexpr unsigned addr=768,list=832,out=896,peer=1216,ip=0x7f000001;
+    const auto opens=io.opens;
+    auto first=invoke("WSACreateEvent",{}), second=invoke("WSACreateEvent",{});
+    assert(first && second && first!=second);
+    wr32(list,first);wr32(list+4,second);
+    auto wait=[&](unsigned all,unsigned ms=0){return invoke("WSAWaitForMultipleEvents",{2,list,all,ms,0});};
+    assert(wait(0,21)==258 && waited==21);
+    assert(invoke("WSASetEvent",{second}) && wait(0)==1 && wait(0)==1 && wait(1)==258);
+    assert(invoke("WSASetEvent",{first}) && wait(1)==0);
+    assert(invoke("WSAResetEvent",{second}) && invoke("WSAResetEvent",{first}));
+    error(invoke("WSAWaitForMultipleEvents",{2,list,0,0,1}),10045);
+    wr32(list+4,first); error(wait(0),10022);wr32(list+4,second);
+    auto udp=invoke("socket",{2,2,17}), tx=invoke("WSASocketW",{2,2,0,0,0,0});
+    assert(udp!=~0u && tx!=~0u);
+    auto opt=[&](unsigned h,unsigned name,unsigned value){
+        wr32(buf,value);return invoke("setsockopt",{h,65535,name,buf,4});
+    };
+    auto get=[&](unsigned h,unsigned name){
+        wr32(len,8);
+        assert(!invoke("getsockopt",{h,65535,name,buf,len}) && rd32(len)==4);
+        return rd32(buf);
+    };
+    assert(get(udp,0x1008)==2 && !opt(udp,0x1002,8) && get(udp,0x1002)==8);
+    assert(!opt(tx,0x1001,4) && get(tx,0x1001)==4);
+    wr32(len,3);error(invoke("getsockopt",{tx,65535,0x1008,buf,len}),10014);
+    wr32(len,4);error(invoke("getsockopt",{tx,65535,0x9999,buf,len}),10042);
+    address(0,25001);
+    assert(!invoke("bind",{udp,p,16}));
+    error(invoke("bind",{tx,p,16}),10048);
+    error(invoke("listen",{udp,1}),10045);
+    assert(!invoke("WSAEventSelect",{udp,first,1}));
+    address(0xc0000201,25001);
+    error(invoke("sendto",{tx,buf,4,0,p,16}),10051);
+    address(ip,25001);
+    wr32(buf,0x04030201);
+    error(invoke("sendto",{tx,buf,5,0,p,16}),10040);
+    assert(invoke("sendto",{tx,buf,4,0,p,16})==4 && wait(0)==0);
+    wr32(out+44,123);
+    error(invoke("WSAEnumNetworkEvents",{udp,first,sizeof arena-43}),10014);
+    assert(wait(0)==0 && !invoke("WSAEnumNetworkEvents",{udp,first,out}));
+    assert(rd32(out)==1 && rd32(out+44)==123 && wait(0)==258);
+    wr32(len,15);
+    error(invoke("recvfrom",{udp,peer,4,0,addr,len}),10014);
+    wr32(len,16);
+    assert(invoke("recvfrom",{udp,peer,4,2,addr,len})==4 && rd32(peer)==rd32(buf));
+    assert(rd16(addr)==2 && ntohs(rd16(addr+2))>=49152 && ntohl(rd32(addr+4))==ip);
+    assert(!invoke("getsockname",{tx,p,len}) && rd16(p+2)==rd16(addr+2));
+    assert(!invoke("ioctlsocket",{udp,0x4004667f,peer}) && rd32(peer)==4);
+    error(invoke("recvfrom",{udp,peer,2,0,0,0}),10040);
+    assert(rd16(peer)==0x0201);
+    error(invoke("recvfrom",{udp,peer,4,0,0,0}),10035);
+    address(ip,25001);
+    assert(!invoke("sendto",{tx,0,0,0,p,16}) && !invoke("recvfrom",{udp,0,0,0,0,0}));
+    assert(!invoke("connect",{tx,p,16}) && invoke("send",{tx,buf,4,0})==4);
+    assert(invoke("recv",{udp,peer,4,0})==4 && rd32(peer)==rd32(buf));
+    assert(!invoke("WSAEnumNetworkEvents",{udp,first,out}));
+    constexpr unsigned ov=1600, vec=1700, flags=1800, done=1810;
+    assert(!invoke("WSAEventSelect",{udp,0,0}));
+    wr32(ov+16,first);wr32(vec,2);wr32(vec+4,peer);wr32(vec+8,2);wr32(vec+12,peer+8);
+    wr32(flags,0);wr32(done,123);
+    auto poll=[&](unsigned h,unsigned block){
+        return invoke("WSAGetOverlappedResult",{h,ov,done,block,flags});
+    };
+    auto start_read=[&](){return invoke("WSARecv",{udp,vec,2,0,flags,ov,0});};
+    error(start_read(),997);
+    error(start_read(),10022);
+    assert(!invoke("WSACloseEvent",{first}) && invoke("WSAGetLastError",{})==10036);
+    assert(!poll(udp,0) && invoke("WSAGetLastError",{})==996 && rd32(done)==123);
+    assert(!poll(tx,0) && invoke("WSAGetLastError",{})==10022);
+    wr32(vec+4,peer+16);
+    assert(invoke("send",{tx,buf,4,0})==4 && wait(0)==0);
+    assert(poll(udp,1) && rd32(done)==4 && !rd32(flags));
+    assert(rd16(peer)==0x0201 && rd16(peer+8)==0x0403);
+    wr32(vec+4,peer);
+    assert(!invoke("WSASend",{tx,vec,2,done,0,ov,0}) && rd32(done)==4);
+    assert(poll(tx,0) && rd32(done)==4);
+    assert(invoke("recv",{udp,peer,4,0})==4 && rd32(peer)==rd32(buf));
+    error(start_read(),997);
+    wr32(1900,tx);
+    on_wait=[](){
+        assert(invoke("send",{rd32(1900),buf,4,0})==4);
+    };
+    assert(poll(udp,1) && !on_wait && rd32(done)==4 && rd32(flags)==0);
+    error(start_read(),997);
+    assert(wait(0)==258 && !invoke("closesocket",{udp}) && rd32(ov)==995 && wait(0)==0);
+    assert(invoke("WSAResetEvent",{first}) && !invoke("closesocket",{tx}));
+
+    auto server=invoke("socket",{2,1,6}), client=invoke("socket",{2,1,6}), extra=invoke("socket",{2,1,6});
+    assert(!invoke("bind",{server,p,16}) && !invoke("listen",{server,1}));
+    assert(get(server,2)==1 && !opt(server,0x1002,4));
+    assert(!invoke("WSAEventSelect",{server,first,8}) && !invoke("WSAEventSelect",{client,second,18}));
+    error(invoke("accept",{server,0,0}),10035);
+    assert(!invoke("connect",{client,p,16}) && wait(1)==0);
+    error(invoke("connect",{extra,p,16}),10061);
+    assert(!invoke("WSAEnumNetworkEvents",{server,first,out}) && rd32(out)==8);
+    assert(!invoke("WSAEnumNetworkEvents",{client,second,out}) && rd32(out)==18);
+    wr32(len,15);error(invoke("accept",{server,addr,len}),10014);
+    wr32(len,16);
+    auto child=invoke("accept",{server,addr,len});
+    assert(child!=~0u && ntohl(rd32(addr+4))==ip && ntohs(rd16(addr+2))>=49152);
+    assert(!invoke("WSAEventSelect",{child,first,33}));
+    wr32(buf,12345);
+    assert(invoke("send",{client,buf,5,0})==4);
+    error(invoke("send",{client,buf,1,0}),10035);
+    assert(invoke("recv",{child,peer,4,2})==4 && rd32(peer)==12345);
+    assert(invoke("recv",{child,peer,4,0})==4 && wait(1)==0);
+    assert(!invoke("WSAEnumNetworkEvents",{client,second,out}) && rd32(out)==2);
+    assert(!invoke("shutdown",{client,1}) && !invoke("recv",{child,peer,4,0}));
+    assert(!invoke("WSAEnumNetworkEvents",{child,first,out}) && rd32(out)==33);
+    assert(invoke("send",{child,buf,4,0})==4 && invoke("recv",{client,peer,4,0})==4);
+    error(invoke("send",{client,buf,1,0}),10058);
+    for(auto h:{client,child,server,extra})assert(!invoke("closesocket",{h}));
+    assert(io.opens==opens && net::local_net::channels.empty() && wait(0)==258);
+
+    auto remote=invoke("socket",{2,1,6});
+    address(ip,7575);io.status=-1;
+    assert(!invoke("WSAEventSelect",{remote,second,16}));
+    error(invoke("connect",{remote,p,16}),10035);
+    assert(wait(0)==1 && !invoke("WSAEnumNetworkEvents",{remote,second,out}));
+    assert(rd32(out)==16 && rd32(out+20)==10061);
+    assert(!invoke("WSAEnumNetworkEvents",{remote,second,out}) && !rd32(out) && !rd32(out+20));
+    assert(invoke("WSACloseEvent",{second}));
+    assert(!invoke("WSACloseEvent",{second}) && invoke("WSAGetLastError",{})==6);
+    assert(!invoke("WSAResetEvent",{second}) && invoke("WSAGetLastError",{})==6);
+    error(wait(0),6);
+    assert(!invoke("closesocket",{remote}));
+}
+int main(){
+    begin();login();traffic();loopback();reconnect();
+    assert(signals.empty() && net::local_net::channels.empty());
+}

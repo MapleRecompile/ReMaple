@@ -719,7 +719,14 @@ static bool allowed(std::string_view name)
                api == "closesocket" || api == "WSAAsyncSelect" || api == "connect" ||
                api == "shutdown" || api == "recv" || api == "getpeername" || api == "WSAGetLastError" ||
                (continue_startup && (api == "WSASocketW" || api == "WSAConnect" ||
-                                     api == "WSARecv" || api == "WSASend" ||
+                                     api == "bind" || api == "listen" ||
+                                     api == "accept" || api == "sendto" ||
+                                     api == "recvfrom" || api == "setsockopt" ||
+                                     api == "getsockopt" || api == "WSACreateEvent" ||
+                                     api == "WSACloseEvent" || api == "WSASetEvent" ||
+                                     api == "WSAResetEvent" || api == "WSAEventSelect" ||
+                                     api == "WSAEnumNetworkEvents" || api == "WSAWaitForMultipleEvents" ||
+                                     api == "WSAGetOverlappedResult" || api == "WSARecv" || api == "WSASend" ||
                                      api == "send" || api == "ioctlsocket" ||
                                      api == "getsockname" || api == "WSASetLastError"));
     if (dll != "kernel32.dll") return false;

@@ -183,7 +183,8 @@ def network_sources():
     yield 'namespace net {'
     header=(ROOT/'runtime/offline_winsock.hpp').read_text().removeprefix('#pragma once')
     yield section(shim,'v083::NativeTcpBackend tcp;', 'bool native_tcp_allow(').replace(
-        '#include "../../runtime/offline_winsock.hpp"',header)
+        '#include "../../runtime/offline_winsock.hpp"',header).replace(
+        '#include "../../runtime/guest_sockets.hpp"',(ROOT/'runtime/guest_sockets.hpp').read_text().removeprefix('#pragma once'))
     yield 'namespace net { void register_entries(bool allow_media){'
     yield shim[shim.index('const ImportShim startup_shims[]'):]
     yield '}'

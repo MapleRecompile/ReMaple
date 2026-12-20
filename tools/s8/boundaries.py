@@ -414,13 +414,28 @@ CONTRACTS.update(INPUT_CONTRACTS)
 
 
 NETWORK_CONTRACTS={
+    'local_net::overlapped_result':'Local event-based scatter and gather, incomplete poll, success and socket cancellation.',
+    'local_net::bind_socket':'Wildcard and loopback binding, ephemeral port, address conflict.',
+    'local_net::listen_socket':'Local TCP only, pending queue and backlog refusal.',
+    'local_net::accept_socket':'Local TCP, peer address, short output and nonblocking retry.',
+    'local_net::send_to':'In-process UDP only, empty payload and external address rejection.',
+    'local_net::receive_from':'Local UDP, source address, peek, truncation and empty queue.',
+    'local_net::set_option':'Local SOL_SOCKET send and receive buffer limits.',
+    'local_net::get_option':'Type, listener flag, buffer sizes, short and unknown option.',
+    'local_net::create_event':'Manual reset kernel event, initially clear.',
+    'local_net::close_event':'Detach socket and reject repeated close.',
+    'local_net::set_event':'Signal persists until reset.',
+    'local_net::reset_event':'Clear signal and reject invalid event.',
+    'local_net::event_select':'Read, write, accept, connect and close notifications.',
+    'local_net::enum_events':'44-byte event record, reset and per-event connect error.',
+    'local_net::wait_events':'Simulated kernel wait, any/all, timeout slices, no alertable APC dispatch.',
     'startup':'WSADATA bounds, version negotiation, strings and reference increments.',
     'cleanup':'Last reference clears sockets, extra cleanup fails.',
     'set_socket_error':'Independent guest errors across cooperative thread changes.',
     'open_extended':'Default TCP provider and legacy overlapped flag, unsupported group and provider.',
     'connect_extended':'Existing guest endpoint policy, caller-data rejection and simulated successful channel connect.',
     'send_buffers':'Synchronous gather with partial completion, invalid spans, count limit and unsupported callbacks.',
-    'receive_buffers':'Synchronous scatter, MSG_PEEK, exact byte count, would-block and unsupported overlapped request.',
+    'receive_buffers':'Synchronous scatter, MSG_PEEK, exact byte count, would-block and external overlapped rejection and local event completion.',
     'socket_ioctl':'FIONBIO, FIONREAD with pending bytes, rejected handle leaves output unchanged.',
     'address_text':'Thread-local dotted IPv4, missing startup and guest allocation failure.',
     'host_by_name':'Offline loopback hostent, case folding, unknown name and invalid memory.',
@@ -438,7 +453,7 @@ NETWORK_CONTRACTS={
     'receive':'Pointer and size checks, blocked, peek, short reads, EOF and connection error.',
     'send':'Pointer and size checks, blocked, 64 KiB limit and partial writes.',
     'query_peer':'Length check, network byte order and zero fill.',
-    'query_local':'Browser backend returns 10045. No local endpoint emulation.',
+    'query_local':'Browser transport returns 10045. Local UDP returns an ephemeral loopback address.',
     'get_last_error':'Read back WSA errors across socket lifecycle.',
 }
 CONTRACTS.update(NETWORK_CONTRACTS)
