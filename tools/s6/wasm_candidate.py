@@ -89,6 +89,8 @@ def link(out,fixture):
         else:
             args.insert(args.index('-o'),obj)
     subprocess.run(args,cwd=BUILD,check=True)
+    for name in ('dispatch.cpp.o','boot_candidate.cpp.o'):
+        (out/name).unlink()
     wasm = out/'v083-startup.wasm'
     subprocess.run([sys.executable,ROOT/'tools/s7/limits.py',wasm],check=True)
     subprocess.run(['node','-e',"""
@@ -116,7 +118,13 @@ def main():
     parser.add_argument('--diagnostics',type=Path,help='deduplicated fault directory outside staging')
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--link',action='store_true')
+    parser.add_argument('--browser-runner',type=Path,help='trusted project Python scene adapter')
+    parser.add_argument('--release-root',type=Path,help='isolated directory for verified releases')
     args = parser.parse_args()
+    if bool(args.browser_runner)!=bool(args.release_root):
+        parser.error('specify both --browser-runner and --release-root')
+    if args.release_root and (not args.link or args.audio_fixture):
+        parser.error('only a linked, observed fault may be published')
     out = args.out.resolve()
     fault = None
     if args.diagnostics and args.diagnostics.resolve().is_relative_to(out):
@@ -160,8 +168,16 @@ def main():
                 raise ValueError('loaded Wasm changed while staging')
             result['build'] = link(folder,args.audio_fixture)
         (folder/'candidate.json').write_text(json.dumps(result,indent=2)+'\n')
-        folder.rename(out)
-        print(len(entries),'entries staged',out)
+        if args.release_root:
+            from recompcore.candidate import browser_runner, promote
+            release = promote(folder,args.release_root,HOST,
+                'v083-startup.wasm',['v083-startup.js','dispatch.cpp','boot_candidate.cpp'],
+                ['startup','login','harbor-movement','inventory','map-change','fourth-job','audio'],
+                browser_runner(args.browser_runner))
+            print(len(entries),'entries verified',release)
+        else:
+            folder.rename(out)
+            print(len(entries),'entries staged',out)
 
 
 if __name__=='__main__':
