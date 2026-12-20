@@ -85,7 +85,7 @@ def trace_imports(folder):
     shutil.copyfile(ROOT/'web/worker.js',worker)
     rewrite(worker,'        const print = line => {',"""        const imports=[]
         const print = line => {
-            if(/^(S8_API|S8_BOUNDARY|S11_RESOLVE) /.test(line)){
+            if(/^(S8_API|S8_BOUNDARY|S11_RESOLVE|S11_STACK) /.test(line)){
                 if(imports.length>=16384)throw Error('import trace overflow')
                 imports.push(line)
                 return
