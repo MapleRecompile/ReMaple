@@ -29,18 +29,18 @@ void bstr_free(uint32_t b) {
     if (b && bstr_owned(b))]=])
 
 # The client also imports the NUL-terminated entry and explicit array teardown.
-s4_update_automation("void o_SysAllocStringLen(X86 *c) {" [=[void o_SysAllocString(X86 *c) {
-    const auto p = arg(c, 0);
-    for (uint32_t i = 0; p && uint64_t(p) + 2ull * i + 2 <= GUEST_SIZE; ++i) {
-        const auto at = p + 2 * i;
-        if (!valid(at, 2))
-            break;
-        if (rd16(at) == 0) {
-            set_eax(c, bstr_alloc(p, i));
-            return;
-        }
+s4_update_automation("void o_SysAllocStringLen(X86 *c) {" [=[bool wide_length(uint32_t p, uint32_t &units) {
+    for (units = 0; p && uint64_t(p) + 2ull * units + 2 <= GUEST_SIZE; ++units) {
+        const auto at = p + 2 * units;
+        if (!valid(at, 2)) break;
+        if (rd16(at) == 0) return true;
     }
-    set_eax(c, 0);
+    return false;
+}
+void o_SysAllocString(X86 *c) {
+    const auto p = arg(c, 0);
+    uint32_t units;
+    set_eax(c, wide_length(p, units) ? bstr_alloc(p, units) : 0);
 }
 void o_SafeArrayDestroy(X86 *c) {
     set_eax(c, array_destroy(arg(c, 0)));
@@ -107,5 +107,19 @@ s4_update_automation([=[        else if (to == 11)
             wr32(dst + 8, uint32_t(number));
         else if (to == 11)
             wr16(dst + 8, number ? 0xffff : 0);]=])
+# Error objects are local to this guest. Only the worker owning a slot drops
+# its reference on thread teardown, under the scheduler baton.
+set(error_source "${CMAKE_CURRENT_LIST_DIR}/error-info.inc")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${error_source}")
+file(READ "${error_source}" error_code)
+string(PREPEND AUTOMATION_CODE "#include <map>\n")
+s4_update_automation([=[void o_GetErrorInfo(X86 *c) {
+    if (valid(arg(c, 1), 4))
+        wr32(arg(c, 1), 0);
+    set_eax(c, 1);
+}]=] "${error_code}")
+s4_update_automation("O(GetErrorInfo, 2)" "O(CreateErrorInfo, 1), O(SetErrorInfo, 2), O(GetErrorInfo, 2)")
+s4_update_automation("void oleaut32_register() {" [=[void oleaut32_register() {
+    sched_set_thread_exit_observer(error_info::detach);]=])
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/oleaut32.cpp"
     CONTENT "#include \"${CMAKE_CURRENT_LIST_DIR}/automation.hpp\"\n${AUTOMATION_CODE}" @ONLY)

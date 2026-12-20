@@ -119,6 +119,18 @@ static void host_note_cadence(const char*){++cadence;}
 static X86 automation_context{};
 static X86 *guest_current_context(){return &automation_context;}
 static void guest_call(X86*,uint32_t,uint32_t);
+static uint32_t test_thread=1;
+static uint32_t guest_current_thread_id(){return test_thread;}
+struct Method { void (*fn)(X86*); uint8_t words; };
+static std::map<uint32_t,Method> methods;
+static uint32_t imports_alloc_trampoline(const char* dll,const char* name,void (*fn)(X86*),uint8_t words){
+    assert(!strcmp(dll,"oleaut32.dll") && !strncmp(name,"ErrorInfo_",10));
+    static std::map<std::string,uint32_t> ids;
+    auto id=ids.emplace(name,0x1000+16*ids.size()).first->second;
+    auto entry=methods.emplace(id,Method{fn,words}).first->second;
+    assert(entry.fn==fn && entry.words==words);
+    return id;
+}
 #include "hot-bodies.inc"
 #undef LOGW
 
@@ -209,7 +221,7 @@ static void variants(){
     assert(call(o_VariantCopyInd,{dst,src})==INVALID && live.empty());
 }
 static unsigned refs;
-static uint32_t reenter,mutate;
+static uint32_t reenter,mutate,reenter_error;
 static void guest_call(X86* cpu,uint32_t method,uint32_t object){
     assert(cpu==&automation_context && object==800);
     if(method==1){
@@ -218,6 +230,11 @@ static void guest_call(X86* cpu,uint32_t method,uint32_t object){
     }else{
         assert(method==2 && refs);
         --refs;
+        if(reenter_error){
+            const auto p=reenter_error;
+            reenter_error=0;
+            assert(!call(o_SetErrorInfo,{0,p}));
+        }
         if(reenter){
             auto v=reenter;
             reenter=0;
@@ -255,6 +272,80 @@ static void interface_variants(){
         assert(!call(o_VariantClear,{dst}) && !refs);
         assert(!call(o_VariantClear,{src}));
     }
+}
+static void error_objects(){
+    constexpr unsigned out=400,iid=440,input=460;
+    auto method=[](unsigned obj,unsigned i,unsigned n){
+        auto entry=methods.at(rd32(rd32(obj)+4*i));
+        assert(entry.words==n);
+        return entry.fn;
+    };
+    assert(call(o_CreateErrorInfo,{0})==error_info::bad_pointer);
+    const auto initial=cursor;
+    cursor=sizeof arena;wr32(out,123);
+    assert(call(o_CreateErrorInfo,{out})==OOM && !rd32(out));
+    cursor=initial;
+    assert(!call(o_CreateErrorInfo,{out}));
+    auto a=rd32(out);
+    auto query=method(a,0,3),retain=method(a,1,1),release=method(a,2,1);
+    memset(arena+iid,0,16);
+    assert(call(query,{a,iid,out})==error_info::no_interface && !rd32(out));
+    const uint8_t reader[]={0x20,0xb1,0xf2,0x1c,0x7d,0x54,0x1b,0x10,0x8e,0x65,8,0,0x2b,0x2b,0xd1,0x19};
+    memcpy(arena+iid,reader,16);
+    assert(!call(query,{a,iid,out}));
+    auto b=rd32(out);
+    assert(b && b!=a && call(retain,{b})==3 && call(release,{b})==2);
+    assert(!call(method(a,3,2),{a,iid}));
+    memset(arena+iid,0,16);arena[iid+8]=0xc0;arena[iid+15]=0x46;
+    assert(!call(query,{b,iid,out}) && rd32(out)==a && call(release,{a})==2);
+    assert(!call(method(b,3,2),{b,out}) && !memcmp(arena+out,reader,16));
+    assert(!call(method(a,7,2),{a,79}) && !call(method(b,7,2),{b,out}) && rd32(out)==79);
+    for(unsigned i=4;i<=6;i++){
+        wr16(input,0x4e00+i);wr16(input+2,0);
+        assert(!call(method(a,i,2),{a,input}));
+    }
+    wr16(input,0);
+    for(unsigned i=4;i<=6;i++){
+        auto put=method(a,i,2),get=method(b,i,2);
+        assert(call(put,{a,8191})==INVALID && call(get,{b,0})==error_info::bad_pointer);
+        auto saved=cursor;cursor=sizeof arena;
+        assert(call(put,{a,input})==OOM && call(get,{b,out})==OOM);
+        cursor=saved;
+        assert(!call(get,{b,out}) && rd16(rd32(out))==0x4e00+i);
+        bstr_free(rd32(out));
+        assert(!call(put,{a,input}) && !call(get,{b,out}) && rd32(out) && !rd32(rd32(out)-4));
+        bstr_free(rd32(out));
+        assert(!call(put,{a,0}) && !call(get,{b,out}) && !rd32(out));
+    }
+    assert(!call(o_SetErrorInfo,{0,b}) && !call(o_SetErrorInfo,{0,b}));
+    assert(call(o_SetErrorInfo,{1,0})==INVALID && call(o_GetErrorInfo,{0,0})==INVALID);
+    assert(call(o_GetErrorInfo,{1,out})==INVALID && call(release,{a})==2);
+    test_thread=2;
+    assert(call(o_GetErrorInfo,{0,out})==1 && !rd32(out));
+    assert(!call(o_SetErrorInfo,{0,b}));
+    error_info::detach();
+    test_thread=1;
+    assert(!call(o_GetErrorInfo,{0,out}) && rd32(out)==b && call(release,{b})==1);
+    assert(call(o_GetErrorInfo,{0,out})==1 && !rd32(out));
+    assert(!call(o_SetErrorInfo,{0,b}) && call(release,{b})==1);
+    refs=1;wr32(800,820);wr32(824,1);wr32(828,0);
+    assert(call(o_SetErrorInfo,{0,800})==INVALID && refs==1);
+    wr32(828,2);
+    assert(!call(o_SetErrorInfo,{0,800}) && refs==2 && error_info::objects.empty());
+    // Release of the external object installs a new error on the same thread.
+    assert(!call(o_CreateErrorInfo,{out}));
+    a=rd32(out);
+    wr32(iid,0x22f03340);memcpy(arena+iid+4,reader+4,12);
+    assert(!call(query,{a,iid,out}) && rd32(out)==a && call(release,{a})==1);
+    memcpy(arena+iid,reader,16);
+    assert(!call(query,{a,iid,out}));
+    reenter_error=rd32(out);
+    assert(!call(o_SetErrorInfo,{0,0}) && refs==1 && !reenter_error);
+    assert(!call(o_GetErrorInfo,{0,out}) && rd32(out)==a+4);
+    assert(call(release,{rd32(out)})==2);
+    assert(call(release,{a})==1 && !call(release,{a+4}));
+    assert(error_info::objects.empty());
+    assert(error_info::slots.empty() && live.empty() && methods.size()==8);
 }
 static void automation(){
     constexpr uint32_t text=600,out=620,bounds=640,index=660,src=680,dst=700;
@@ -510,4 +601,4 @@ static void clocks(){
     assert(!call(compare_file_time,{310,310}));
     wr16(274,13);assert(!call(k_SystemTimeToFileTime,{272,310}) && last_error==87);
 }
-int main(){textures();references();atomics();rectangles();memory();variants();automation();interface_variants();strings();arithmetic();code_pages();clocks();}
+int main(){textures();references();atomics();rectangles();memory();variants();automation();interface_variants();error_objects();strings();arithmetic();code_pages();clocks();}

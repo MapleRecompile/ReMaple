@@ -641,7 +641,8 @@ static bool allowed(std::string_view name)
                api == "DispatchMessageA";
     if (dll == "oleaut32.dll")
         return api == "VariantInit" || (continue_startup &&
-               (api == "GetErrorInfo" || api == "SysAllocString" || api == "SysFreeString" ||
+               (api == "CreateErrorInfo" || api == "SetErrorInfo" || api == "GetErrorInfo" ||
+                api.starts_with("ErrorInfo_") || api == "SysAllocString" || api == "SysFreeString" ||
                 api == "SafeArrayCreate" || api == "SafeArrayDestroy")) ||
                std::any_of(std::begin(oleaut_ordinals), std::end(oleaut_ordinals),
             [&](const auto &entry) { return api == entry.first || (continue_startup && api == entry.second); });
