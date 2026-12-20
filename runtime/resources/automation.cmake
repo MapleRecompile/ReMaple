@@ -19,7 +19,7 @@ s4_update_automation([=[void bstr_free(uint32_t b) {
 bool bstr_valid(uint32_t b) {
     if (!b)
         return true;
-    if (b < 4 || !valid(b - 4, 6))
+    if (b < 4 || !valid(b - 4, 6) || (heap_owns(b - 4) && !bstr_owned(b)))
         return false;
     const uint32_t bytes = rd32(b - 4);
     return !(bytes & 1) && uint64_t(b) + bytes + 2 <= GUEST_SIZE &&
@@ -28,23 +28,48 @@ bool bstr_valid(uint32_t b) {
 void bstr_free(uint32_t b) {
     if (b && bstr_owned(b))]=])
 
+# The client also imports the NUL-terminated entry and explicit array teardown.
+s4_update_automation("void o_SysAllocStringLen(X86 *c) {" [=[void o_SysAllocString(X86 *c) {
+    const auto p = arg(c, 0);
+    for (uint32_t i = 0; p && uint64_t(p) + 2ull * i + 2 <= GUEST_SIZE; ++i) {
+        const auto at = p + 2 * i;
+        if (!valid(at, 2))
+            break;
+        if (rd16(at) == 0) {
+            set_eax(c, bstr_alloc(p, i));
+            return;
+        }
+    }
+    set_eax(c, 0);
+}
+void o_SafeArrayDestroy(X86 *c) {
+    set_eax(c, array_destroy(arg(c, 0)));
+}
+void o_SysAllocStringLen(X86 *c) {]=])
+s4_update_automation("    O(VariantInit, 1)," [=[    O(SysAllocString, 1), O(SafeArrayDestroy, 1),
+    O(VariantInit, 1),]=])
+
 # Extend the pinned VARIANT copy/clear path, preserving its ownership and
 # rollback rules for BSTRs and SAFEARRAYs.
 s4_update_automation([=[bstr_free(rd32(v + 8));]=] [=[{
             bstr_free(rd32(v + 8));
-        } else if (s4_interface_variant(vt) && !s4_variant_reference(rd32(v + 8), 2))
-            return INVALID;]=])
+        } else if (s4_interface_variant(vt)) {
+            const auto object = rd32(v + 8);
+            if (object)
+                return s4_variant_reference(object, 2, v) ? 0 : INVALID;
+        }]=])
 s4_update_automation([=[uint32_t size = vt & ARRAY ? 4 : element_size(vt);]=]
                      [=[uint32_t size = (vt & ARRAY) || s4_interface_variant(vt) ? 4 : element_size(vt);]=])
 s4_update_automation([=[} else if (vt != 0 && vt != 1 && !element_size(vt))]=]
                      [=[} else if (s4_interface_variant(vt)) {
-            if (!s4_variant_reference(rd32(payload), 1))
+            owned = rd32(payload);
+            if (!s4_variant_reference(owned, 1))
                 return INVALID;
         } else if (vt != 0 && vt != 1 && !element_size(vt))]=])
 s4_update_automation([=[array_destroy(owned);
         return hr;]=] [=[array_destroy(owned);
         else if (s4_interface_variant(vt))
-            s4_variant_reference(rd32(payload), 2);
+            s4_variant_reference(owned, 2);
         return hr;]=])
 s4_update_automation([=[    if (!(to == 3 || to == 5 || to == 8 || to == 11)) {]=] [=[
     if ((s4_interface_variant(uint16_t(to)) || to == 3 || to == 19) &&

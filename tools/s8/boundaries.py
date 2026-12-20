@@ -285,14 +285,16 @@ HOT_CONTRACTS={
     'memory_copy':'Overlapping spans, zero bytes and truncated source.',
     'memory_set':'Low byte only; adjacent bytes unchanged.',
     'memory_compare':'Equality and negative ordering.',
-    'o_SysFreeString':'Null and owned BSTR, aliased reallocation and embedded NUL preservation.',
+    'o_SysAllocString':'NUL termination, allocated empty string, null input and truncated UTF-16.',
+    'o_SafeArrayDestroy':'Locked, null, invalid and owned two-dimensional arrays.',
+    'o_SysFreeString':'Null, borrowed WZ and owned BSTR, aliased reallocation and embedded NUL preservation.',
     'o_SafeArrayCreate':'Two-dimensional BSTR storage, lower bounds, invalid descriptors, element ownership and overflow.',
     'o_GetErrorInfo':'Empty error slot only. S_FALSE and null output. No stored error support.',
     'o_VariantInit':'Clear a nonzero 16-byte descriptor.',
-    'o_VariantClear':'Scalar, BSTR and array ownership. Locked array and truncated descriptor rejection.',
-    'o_VariantCopy':'Owned BSTR, BSTR array deep copy and self-copy.',
-    'o_VariantCopyInd':'BYREF into destination and recursive cycle limit.',
-    'o_VariantChangeType':'Ties to even, out-of-range and infinite doubles, in-place ASCII BSTR round trip.',
+    'o_VariantClear':'Scalar, BSTR and array ownership. Locked array, invalid Release and simulated reentrant clear.',
+    'o_VariantCopy':'BSTR array deep copy, self-copy and simulated AddRef rollback after source mutation.',
+    'o_VariantCopyInd':'BYREF into destination, indirect interface AddRef and recursive cycle limit.',
+    'o_VariantChangeType':'Ties to even, unsigned overflow, UI4 identity, infinite doubles and in-place ASCII BSTR round trip.',
 }
 CONTRACTS.update(HOT_CONTRACTS)
 

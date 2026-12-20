@@ -116,6 +116,9 @@ static uint32_t host_millis(){return clock_ms;}
 static uint64_t host_micros(){return clock_us;}
 static void host_note_cadence(const char*){++cadence;}
 [[noreturn]] static void stop(X86*,const char*,uint32_t){throw 3;}
+static X86 automation_context{};
+static X86 *guest_current_context(){return &automation_context;}
+static void guest_call(X86*,uint32_t,uint32_t);
 #include "hot-bodies.inc"
 #undef LOGW
 
@@ -205,9 +208,72 @@ static void variants(){
     wr16(src,BYREF|12);wr32(src+8,src);
     assert(call(o_VariantCopyInd,{dst,src})==INVALID && live.empty());
 }
+static unsigned refs;
+static uint32_t reenter,mutate;
+static void guest_call(X86* cpu,uint32_t method,uint32_t object){
+    assert(cpu==&automation_context && object==800);
+    if(method==1){
+        ++refs;
+        if(mutate)wr32(mutate,0);
+    }else{
+        assert(method==2 && refs);
+        --refs;
+        if(reenter){
+            auto v=reenter;
+            reenter=0;
+            assert(!rd16(v) && !rd32(v+8) && !variant_clear(v));
+            wr16(v,3);wr32(v+8,71);
+        }
+    }
+}
+static void interface_variants(){
+    constexpr unsigned src=720,dst=740,obj=800,vtbl=820;
+    wr32(obj,vtbl);wr32(vtbl+4,1);wr32(vtbl+8,2);
+    for(unsigned type:{9u,13u}){
+        refs=1;
+        wr16(src,type);wr32(src+8,obj);
+        assert(!call(o_VariantCopy,{dst,src}) && refs==2);
+        assert(!call(o_VariantCopy,{dst,dst}) && refs==2);
+        reenter=dst;
+        assert(!call(o_VariantClear,{dst}) && refs==1 && !reenter);
+        assert(rd16(dst)==3 && rd32(dst+8)==71);
+        wr16(src,BYREF|type);wr32(src+8,840);wr32(840,obj);
+        assert(!call(o_VariantCopyInd,{dst,src}) && refs==2 && rd32(dst+8)==obj);
+        assert(!call(o_VariantClear,{src}) && refs==2);
+        wr32(vtbl+8,0);
+        assert(call(o_VariantClear,{dst})==INVALID && refs==2 && rd16(dst)==type);
+        wr32(vtbl+8,2);
+        assert(!call(o_VariantClear,{dst}) && refs==1);
+        // AddRef may mutate the source. Roll back the acquired reference,
+        // even if clearing an invalid destination subsequently fails.
+        wr16(src,type);wr32(src+8,obj);
+        wr16(dst,type);wr32(dst+8,8190);
+        mutate=src+8;
+        assert(call(o_VariantCopy,{dst,src})==INVALID && refs==1 && !rd32(src+8));
+        mutate=0;
+        wr32(dst+8,obj);
+        assert(!call(o_VariantClear,{dst}) && !refs);
+        assert(!call(o_VariantClear,{src}));
+    }
+}
 static void automation(){
     constexpr uint32_t text=600,out=620,bounds=640,index=660,src=680,dst=700;
     wr16(text,0x4e2d);wr16(text+2,0);wr16(text+4,0xd800);
+    assert(!call(o_SysAllocString,{0}) && !call(o_SysAllocString,{UINT32_MAX}));
+    wr16(8190,1);
+    assert(!call(o_SysAllocString,{8190}));
+    auto empty=call(o_SysAllocString,{text+2});
+    assert(empty && !rd32(empty-4) && !rd16(empty));
+    assert(!call(o_SysFreeString,{empty}));
+    auto one=call(o_SysAllocString,{text});
+    assert(one && rd32(one-4)==2 && rd16(one)==0x4e2d && !rd16(one+2));
+    assert(!call(o_SysFreeString,{one}));
+    const auto short_frame=heap_alloc(6,true);
+    wr32(short_frame,4);
+    wr16(src,8);wr32(src+8,short_frame+4);
+    assert(call(o_VariantCopy,{dst,src})==INVALID && !rd16(dst) && heap_owns(short_frame));
+    heap_free(short_frame);
+    assert(!call(o_VariantInit,{src}));
     auto str=call(o_SysAllocStringLen,{text,3});
     assert(str && rd32(str-4)==6 && !memcmp(arena+text,arena+str,6) && !rd16(str+6));
     wr32(out,str);
@@ -247,6 +313,33 @@ static void automation(){
     wr32(array+8,0);
     assert(!call(o_VariantClear,{src}) && !heap_owns(owned-4));
     assert(!call(o_VariantClear,{dst}) && live.empty());
+    array=call(o_SafeArrayCreate,{8,2,bounds});
+    assert(array);
+    // A WZ-backed BSTR can be read and copied but never freed as a kit block.
+    constexpr unsigned loan=876;
+    wr32(loan-4,6);memcpy(arena+loan,arena+text,6);wr16(loan+6,0);
+    wr32(index+4,9);
+    assert(!call(o_SafeArrayPutElement,{array,index,loan}));
+    const auto duplicate=rd32(rd32(array+12)+20);
+    assert(duplicate!=loan && heap_owns(duplicate-4) && !memcmp(arena+duplicate,arena+loan,8));
+    assert(!call(o_SysFreeString,{loan}) && rd32(loan-4)==6);
+    wr16(loan+6,1);
+    assert(call(o_SafeArrayPutElement,{array,index,loan})==INVALID);
+    assert(rd32(rd32(array+12)+20)==duplicate && heap_owns(duplicate-4));
+    wr32(array+8,1);
+    assert(call(o_SafeArrayDestroy,{array})==0x8002000d && heap_owns(array));
+    wr32(array+8,0);
+    assert(!call(o_SafeArrayDestroy,{array}) && live.empty());
+    assert(!call(o_SafeArrayDestroy,{0}) && call(o_SafeArrayDestroy,{8190})==INVALID);
+    wr16(src,2);wr32(src+8,UINT32_MAX);
+    assert(call(o_VariantChangeType,{dst,src,0,19})==0x8002000a && !rd16(dst));
+    // Same-width signed/unsigned VariantChangeType preserves the bits.
+    wr16(src,3);
+    assert(!call(o_VariantChangeType,{dst,src,0,19}) && rd32(dst+8)==UINT32_MAX);
+    assert(!call(o_VariantChangeType,{dst,dst,0,3}) && rd32(dst+8)==UINT32_MAX);
+    wr16(src,19);
+    assert(!call(o_VariantChangeType,{dst,src,0,19}) && rd32(dst+8)==UINT32_MAX);
+    assert(!call(o_VariantClear,{dst}) && !call(o_VariantClear,{src}) && live.empty());
     wr32(out,0xdeadbeef);
     assert(call(o_GetErrorInfo,{0,out})==1 && !rd32(out));
 }
@@ -417,4 +510,4 @@ static void clocks(){
     assert(!call(compare_file_time,{310,310}));
     wr16(274,13);assert(!call(k_SystemTimeToFileTime,{272,310}) && last_error==87);
 }
-int main(){textures();references();atomics();rectangles();memory();variants();automation();strings();arithmetic();code_pages();clocks();}
+int main(){textures();references();atomics();rectangles();memory();variants();automation();interface_variants();strings();arithmetic();code_pages();clocks();}

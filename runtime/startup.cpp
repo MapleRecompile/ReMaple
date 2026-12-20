@@ -640,7 +640,9 @@ static bool allowed(std::string_view name)
                api == "DefWindowProcA" || api == "PeekMessageA" || api == "TranslateMessage" ||
                api == "DispatchMessageA";
     if (dll == "oleaut32.dll")
-        return api == "VariantInit" || (continue_startup && api == "GetErrorInfo") ||
+        return api == "VariantInit" || (continue_startup &&
+               (api == "GetErrorInfo" || api == "SysAllocString" || api == "SysFreeString" ||
+                api == "SafeArrayCreate" || api == "SafeArrayDestroy")) ||
                std::any_of(std::begin(oleaut_ordinals), std::end(oleaut_ordinals),
             [&](const auto &entry) { return api == entry.first || (continue_startup && api == entry.second); });
     if (dll == "ole32.dll")

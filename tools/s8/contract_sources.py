@@ -33,6 +33,16 @@ def section(text,begin,end):
     return text[a:text.index(end,a)]
 
 
+def automation_source():
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='maple-ole-') as folder:
+        resources=ROOT/'runtime/resources'
+        subprocess.run(['cmake','-DPOP_ROOT='+str(SDK),'-P',resources/'automation.cmake'],
+                       cwd=folder,check=True)
+        return (Path(folder)/'generated/oleaut32.cpp').read_text()
+
+
 def hot_sources():
     runtime=SDK/'runtime'
     startup=(ROOT/'runtime/startup.cpp').read_text()
@@ -76,7 +86,9 @@ def hot_sources():
     math=(runtime/'crt_math.cpp').read_text()
     yield section(math,'double indefinite()', 'template <unsigned Kind> void classification(')
     yield section(math,'void ftol(', 'template <bool Wide = false, bool End = true>')
-    yield section((runtime/'oleaut32.cpp').read_text(),'constexpr uint32_t INVALID', 'const ImportShim shims[]')
+    header=(ROOT/'runtime/resources/automation.hpp').read_text()
+    yield header[header.index('inline bool s4_interface_variant'):]
+    yield section(automation_source(),'constexpr uint32_t INVALID','const ImportShim shims[]')
 
 
 def system_sources():
