@@ -63,3 +63,9 @@ Flow export includes near-return immediates and explicit unindexed stack accesse
 ## Return evidence
 
 Each named graph now exports an ABI summary with source and RVA witnesses. The 55 observed near returns across 48 entries retain individual pop immediates even when they disagree. Entry-relative stack analysis supplies 17 potential argument accesses. The existing receiver review supplies 22 ECX associations. Five returns have an inferred constant EAX value. Normal-flow SSA records entry values, constants or unknown effects per register. An unreviewed call invalidates previous values. This does not establish result types, full argument lists, caller agreement or behavior along unresolved transfers.
+
+## E2.5 static boundaries
+
+Each flow export retains incoming analyzer edges into any byte of each covered span, target source categories, calls, possible exceptional exits and unresolved or nonlocal transfers. The 48 named functions have 52,305 inbound edges, including 52,302 calls. Two common entries account for 33,780 and 10,228 edges respectively at 00403065 and 004062df. The 101 decoded call sites comprise 71 known external targets counted by site and 30 unresolved transfers. All 101 retain possible exceptional exits.
+
+The five equipment predicates at 00451987, 00460aa0, 005d07ba, 005d07d1 and 005d1b69 have 1, 46, 2, 2 and 2 inbound calls respectively and no outgoing calls in these ranges. The saddle check at 004b1113 has nine callers by site and two external calls. These are static observations. An absent CFG edge cannot rule out indirect callers. Callback retention, shared storage, unwind and thread ownership require separate review. All boundary records remain unreviewed.

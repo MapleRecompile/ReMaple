@@ -12,6 +12,7 @@ import unwind
 import typed
 import stack
 import abi
+import boundaries
 import re
 import capstone as cs
 
@@ -115,6 +116,7 @@ def reviewed():
                    code_sha256=proposal['code_sha256'], key=proposal['key'], ranges=ranges,
                    alternate_candidates=proposal['alternate_candidates'],
                    proposed_convention=proposal['convention'])
+        row['boundaries'] = boundaries.describe(row, index[0], index[1])
         unwind.attach(row,image,linked)
         yield row
 
@@ -125,6 +127,7 @@ def run(out):
     records = layouts.compile_records()
     receivers = typed.receivers(records)
     for row in reviewed():
+        stats.update(boundaries.summarize(row))
         if 'unwind' in row:
             stats['frames'] += 1
             stats['cleanup_states'] += len(row['unwind']['states'])

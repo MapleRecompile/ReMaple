@@ -184,3 +184,26 @@ class ReturnClaims(unittest.TestCase):
         self.assertEqual([r['pop']['value'] for r in abi['returns']], [0,4])
         ret, = self.describe('31 c0 e8 00 00 00 00 c3')['returns']
         self.assertTrue(all(r['status']=='unknown' for r in ret['registers'].values()))
+
+
+class Boundaries(unittest.TestCase):
+    def test_interior_and_unknown(self):
+        row = decode('ff d0 74 01 c3 c3')
+        row['ranges'] = [(BASE,BASE+6)]
+        result = flow.boundaries.describe(row, {BASE+4:{'vtable_candidate'}},
+            {BASE+4:[(BASE+2,'FALL_THROUGH'),(BASE+10,'COMPUTED_CALL')]})
+        self.assertEqual(result['incoming'], [dict(pc=BASE+4,site=BASE+10,kind='COMPUTED_CALL')])
+        self.assertEqual(result['entry_sources'], [dict(pc=BASE+4,sources=['vtable_candidate'])])
+        self.assertEqual(result['exceptions'], [BASE])
+        edge, = result['transfers']
+        self.assertTrue(edge['unresolved'])
+        self.assertFalse(result['reviewed'])
+
+    def test_recursive_and_external(self):
+        row = decode('e8 fb ff ff ff eb 00')
+        row['ranges'] = [(BASE,BASE+7)]
+        result = flow.boundaries.describe(row, {}, {})
+        call, jump = result['transfers']
+        self.assertTrue(call['internal'])
+        self.assertFalse(jump['internal'])
+        self.assertEqual(jump['target'], BASE+7)
