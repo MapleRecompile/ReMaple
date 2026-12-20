@@ -2290,6 +2290,12 @@ int main(int argc, char **argv)
         s85_report_input();
         strict_aot::report("exit");
 #endif
+#if defined(__EMSCRIPTEN__) && !defined(V083_STRICT_AOT)
+        if (std::getenv("V083_TRACE_RESOLUTIONS")) {
+            extern void s8_report_boundaries(bool);
+            s8_report_boundaries(true);
+        }
+#endif
         s5_report_scene("exit");
         return process_exited() && process_exit_code() == 0 ? 0 : 73;
     }
