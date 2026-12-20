@@ -198,6 +198,7 @@ static void host_fault(int signal, siginfo_t *info, void *)
 static thread_local uint32_t sta_references;
 static thread_local X86 *local_message_dispatch;
 static std::map<uint32_t, uint32_t> timer_periods;
+#include "guest_kernel.hpp"
 #include "guest_process.hpp"
 #include "guest_windows.hpp"
 #include "pe_resources.hpp"
@@ -751,6 +752,8 @@ static bool allowed(std::string_view name)
                              api == "OpenFileMappingA" || api == "OpenFileMappingW" || api == "FlushViewOfFile" ||
                              api == "MapViewOfFile" || api == "UnmapViewOfFile" || api == "lstrcpyA" ||
                              api == "OpenEventW" || api == "GetExitCodeThread" ||
+                             api == "SetStdHandle" || api == "IsBadCodePtr" || api == "IsDebuggerPresent" ||
+                             api == "LoadLibraryExA" || api == "LoadLibraryExW" ||
                              api == "OpenMutexA" || api == "OutputDebugStringA" || api == "GetTempPathA" ||
                              api == "FormatMessageA" || api == "LocalAlloc" || api == "LocalFree" ||
                              api == "GetVolumeInformationA" || api == "CreateToolhelp32Snapshot" ||
@@ -1235,7 +1238,9 @@ void recomp_call(X86 *c, uint32_t target)
         bool wow64_lookup = false;
         uint32_t internal_handle = 0;
         XpModule *logical_module = nullptr;
-        const bool loading = api.ends_with("!LoadLibraryA") || api.ends_with("!LoadLibraryW");
+        const bool extended = api.ends_with("!LoadLibraryExA") || api.ends_with("!LoadLibraryExW");
+        const bool loading = api.ends_with("!LoadLibraryA") || api.ends_with("!LoadLibraryW") ||
+                             (extended && guest_library_request(c, api.ends_with("W")));
         const bool releasing = api.ends_with("!FreeLibrary");
         const bool finding = api.ends_with("!GetModuleHandleA") || api.ends_with("!GetModuleHandleW");
         if ((loading || finding) && arg(c, 0)) {
@@ -2285,6 +2290,14 @@ int main(int argc, char **argv)
         {"kernel32.dll", "SizeofResource", 2, guest_sizeof_resource},
     };
     imports_register(pe_resources, std::size(pe_resources));
+    guest_streams = {};
+    const ImportShim kernel_adapters[] = {
+        {"kernel32.dll", "GetStdHandle", 1, guest_get_std},
+        {"kernel32.dll", "SetStdHandle", 2, guest_set_std},
+        {"kernel32.dll", "LoadLibraryExA", 3, guest_load_a},
+        {"kernel32.dll", "LoadLibraryExW", 3, guest_load_w},
+    };
+    imports_register(kernel_adapters, std::size(kernel_adapters));
     const ImportShim boundaries[] = {
         {"kernel32.dll", "TerminateThread", 2, end_current_guest_worker},
         {"user32.dll", "MessageBoxA", 4, guest_dialog_ansi},

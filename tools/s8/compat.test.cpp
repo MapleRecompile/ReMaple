@@ -142,6 +142,10 @@ static std::string win32_guest_path(const std::string &s){return s;}
 #pragma clang diagnostic push
 // Stream aggregate initialization uses default members for the decoder and headers.
 #pragma clang diagnostic ignored "-Wmissing-field-initializers"
+static bool loader_in_image(uint32_t p){return loader_module_containing(p)!=nullptr;}
+static bool imports_is_trampoline(uint32_t p){return p==0x70000000;}
+static std::string debug_line;
+static void capture_debug(const char *text){debug_line=text;}
 #include "compat-bodies.inc"
 #pragma clang diagnostic pop
 
@@ -359,12 +363,52 @@ static void registry_test(){
 
 static void module_test(){
     constexpr unsigned name=1024,wide=1280,output=1600,proc=0x11000;
+    const ImportShim expected[]={
+        {"kernel32.dll","GetStdHandle",1,guest_get_std},
+        {"kernel32.dll","SetStdHandle",2,guest_set_std},
+        {"kernel32.dll","LoadLibraryExA",3,guest_load_a},
+        {"kernel32.dll","LoadLibraryExW",3,guest_load_w}
+    };
+    static_assert(std::size(expected)==std::size(kernel_adapters));
+    for(unsigned i=0;i<std::size(expected);++i){
+        const auto &a=kernel_adapters[i],&b=expected[i];
+        assert(!strcmp(a.dll,b.dll) && !strcmp(a.name,b.name) && a.fn==b.fn && a.argc_stdcall==b.argc_stdcall);
+    }
     const uint32_t base=mapped_dll.base;
     gm_put_str(proc,"Data",16);
     gm_put_str(name,"D:\\Mapped.DLL",80);
     gm_put_wstr(wide,"MAPPED",80);
     assert(call(k_GetModuleHandleA,{0})==IMAGE_BASE);
     assert(!call(k_GetModuleHandleA,{name}) && last_error==126 && !mapped_dll.load_refs);
+    for(auto api:{"SetStdHandle","IsBadCodePtr","IsDebuggerPresent","OutputDebugStringA","LoadLibraryExA","LoadLibraryExW"}){
+        continue_startup=false;
+        assert(!allowed(std::string("kernel32.dll!")+api));
+        continue_startup=true;
+        assert(allowed(std::string("kernel32.dll!")+api));
+    }
+    assert(call(guest_load_a,{name,0,0})==base && call(guest_load_w,{wide,0,0})==base);
+    assert(mapped_dll.load_refs==2);
+    for(auto fn:{guest_load_a,guest_load_w}){
+        assert(!call(fn,{0,0,0}) && last_error==87);
+        assert(!call(fn,{GUEST_SIZE,0,0}) && last_error==87);
+        assert(!call(fn,{name,1,0}) && last_error==87);
+        assert(!call(fn,{name,0,2}) && last_error==87);
+    }
+    wr8(bad,1);
+    assert(!call(guest_load_a,{bad,0,0}) && last_error==87);
+    assert(!call(guest_load_w,{bad,0,0}) && last_error==87);
+    memset(g_mem+2048,'x',520);
+    assert(!call(guest_load_a,{2048,0,0}) && last_error==87);
+    assert(!call(guest_load_w,{2048,0,0}) && last_error==87);
+    assert(mapped_dll.load_refs==2 && call(k_FreeLibrary,{base}) && call(k_FreeLibrary,{base}));
+    assert(!mapped_dll.attached);
+    assert(!call(k_IsBadCodePtr,{base}) && !call(k_IsBadCodePtr,{base+4095}));
+    assert(!call(k_IsBadCodePtr,{0x70000000}) && call(k_IsBadCodePtr,{0}));
+    assert(call(k_IsBadCodePtr,{base+4096}) && call(k_IsBadCodePtr,{0x70000001}));
+    last_error=42;
+    call(k_OutputDebugStringA,{name});
+    assert(debug_line==mapped_dll.path.substr(0,3)+"Mapped.DLL" && gm_str(name)==debug_line);
+    assert(!call(k_IsDebuggerPresent,{}) && last_error==42);
     assert(call(k_LoadLibraryW,{wide})==base && call(k_LoadLibraryA,{name})==base);
     assert(call(k_GetModuleHandleA,{name})==base && mapped_dll.load_refs==2);
     assert(call(k_GetProcAddress,{base,proc})==456 && call(k_GetProcAddress,{base,1})==123);
@@ -436,7 +480,16 @@ static void xp_test(){
     assert(rd32(p)==68 && !rd32(p+64) && rd8(p+68)==123);
     call(k_GetSystemInfo,{p});
     assert(rd32(p+4)==4096 && rd32(p+20)==1 && rd32(p+28)==65536);
-    assert(call(k_GetStdHandle,{uint32_t(-11)})==7 && call(k_GetStdHandle,{uint32_t(-10)})==UINT32_MAX);
+    const uint32_t in=-10u,out=-11u,err=-12u;
+    assert(call(guest_get_std,{out})==7 && call(guest_get_std,{in})==UINT32_MAX);
+    last_error=42;
+    assert(call(guest_set_std,{in,0}) && call(guest_set_std,{out,123}) && call(guest_set_std,{err,UINT32_MAX}));
+    assert(!call(guest_get_std,{in}) && call(guest_get_std,{out})==123 && call(guest_get_std,{err})==UINT32_MAX);
+    assert(last_error==42 && handles().contains(7));
+    assert(!call(guest_set_std,{0,7}) && last_error==87);
+    assert(call(guest_get_std,{-13u})==UINT32_MAX && last_error==87 && call(guest_get_std,{out})==123);
+    guest_streams={};
+    assert(call(guest_get_std,{out})==7);
     assert(call(k_GetCPInfo,{1252,p}) && rd32(p)==1 && rd8(p+4)=='?');
     assert(call(k_IsValidCodePage,{1252}) && !call(k_IsValidCodePage,{42}));
     assert(!call(k_SetErrorMode,{17}) && call(k_SetErrorMode,{0})==17);

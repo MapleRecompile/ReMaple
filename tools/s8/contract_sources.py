@@ -345,6 +345,21 @@ def compat_sources():
     wide=(sdk/'kernel32_wide.cpp').read_text()
     yield section(wide,'void temp_path(', 'void command_line_to_argv(')
     yield section(wide,'uint32_t wstrlen(', 'void k_lstrcatW(')
+    yield body(wide,'void k_IsDebuggerPresent(')
+    yield body(k,'void k_IsBadCodePtr(')
+    yield '#undef LOGW\n#define LOGW(fmt, value) capture_debug(value)'
+    yield body(k,'void k_OutputDebugStringA(')
+    yield '#undef LOGW\n#define LOGW(...) ((void)0)'
+    yield 'static const ImportShim g_kernel32_shims[] = {'
+    for name in ('LoadLibraryA','LoadLibraryW','GetStdHandle'):
+        line='{"KERNEL32.dll", "'+name+'", 1, k_'+name+'}'
+        if k.count(line)!=1: raise ValueError(name)
+        yield line+','
+    yield '}; static constexpr size_t g_kernel32_shim_count=3;'
+    yield (ROOT/'runtime/guest_kernel.hpp').read_text().removeprefix('#pragma once')
+    if startup.count('imports_register(kernel_adapters, std::size(kernel_adapters));')!=1:
+        raise ValueError('missing kernel adapter registration')
+    yield section(startup,'const ImportShim kernel_adapters[] = {','};')+'};'
     yield body(wide,'void k_GetCommandLineW(X86 *c) {')
     yield body(wide,'void k_GetSystemDirectoryW(')
     yield body(k,'void k_GlobalMemoryStatus(')
