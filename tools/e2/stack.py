@@ -2,6 +2,11 @@
 from collections import deque
 
 
+def signed_offset(value):
+    """Represent a 32-bit displacement relative to entry ESP."""
+    return ((value + 0x80000000) & 0xffffffff) - 0x80000000
+
+
 def transfer(node, before):
     op = node['op']
     dest, _, src = node['args'].partition(', ')
@@ -12,7 +17,7 @@ def transfer(node, before):
     if any(kind=='call' for kind,_ in node['edges']):
         setup=node.get('frame_setup')
         if setup and before['esp'] is not None:
-            return {reg:before['esp']+delta for reg,delta in setup.items()}
+            return {reg:signed_offset(before['esp']+delta) for reg,delta in setup.items()}
         return dict(esp=None, ebp=None)
     if op in ('push','pop'):
         if before['esp'] is not None and not (op=='pop' and dest in ('esp','sp')):
@@ -21,6 +26,11 @@ def transfer(node, before):
     elif op=='leave' and node.get('stack_width')==4 and before['ebp'] is not None:
         after['esp']=before['ebp']+4
         after['ebp']=None
+    elif dest in after and op=='lea':
+        address = node['address']
+        base = before.get(address['base'])
+        if base is not None and not address['index'] and address['address_size']==4:
+            after[dest] = base + address['displacement']
     elif dest in after and op=='mov' and src in before:
         after[dest] = before[src]
     elif dest in after and op in ('add','sub') and before[dest] is not None:
@@ -29,7 +39,8 @@ def transfer(node, before):
         except ValueError:
             return after
         after[dest] = before[dest] + (amount if op=='add' else -amount)
-    return after
+    return {reg: signed_offset(value) if value is not None else None
+            for reg, value in after.items()}
 
 
 def analyze(graph):
@@ -60,7 +71,7 @@ def analyze(graph):
             offset = state.get(mem['base'])
             if offset is None or mem['segment'] or mem['index'] or node['op']=='pop':
                 continue
-            offset += mem['displacement']
+            offset = signed_offset(offset + mem['displacement'])
             width = mem['width']
             if offset>=4:
                 kind = 'argument_candidate'

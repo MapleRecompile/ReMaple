@@ -80,6 +80,11 @@ def graph(pc, spans, image, handlers):
                 issues.append([at, 'unverified SEH registration'])
             nodes[at] = dict(op=op.mnemonic, args=op.op_str, size=op.size, uses=uses,
                              defs=defs, memory=memory, edges=edges, flags=flag_flow.effects(op))
+            if op.mnemonic == 'lea':
+                # LEA computes an address without a memory access or fault.
+                addr = op.operands[1].mem
+                nodes[at]['address'] = dict(base=op.reg_name(addr.base), index=op.reg_name(addr.index),
+                                            displacement=addr.disp, address_size=op.addr_size)
             if op.mnemonic in ('push','pop','leave'):
                 nodes[at]['stack_width'] = 2 if 0x66 in op.prefix else 4
         if cursor != stop:

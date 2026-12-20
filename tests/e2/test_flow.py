@@ -190,6 +190,24 @@ class Graph(unittest.TestCase):
         self.assertEqual(result['observed_pop_bytes'], 4)
         self.assertEqual(result['returns'][0]['esp_offset'], 0)
 
+    def test_stack_address_calculation(self):
+        # PUSH EBP / LEA EBP,[ESP] / LEA ESP,[EBP-8] / MOV EAX,[ESP+16] / LEAVE
+        row = decode('55 8d 2c 24 8d 65 f8 8b 44 24 10 c9 c3')
+        self.assertNotIn('memory', row['nodes'][BASE+4]['uses'])
+        result = flow.stack.analyze(row)
+        self.assertEqual([a['offset'] for a in result['accesses']], [4])
+        self.assertEqual(result['returns'][0]['esp_offset'], 0)
+        for code in ('8d 24 4c', '67 8d 26 10 00', '66 8d 64 24 04'):
+            result = flow.stack.analyze(decode(code + ' c3'))
+            self.assertIsNone(result['returns'][0]['esp_offset'])
+
+    def test_stack_negative_imm32(self):
+        # ADD ESP,0xfffffff0 / MOV EAX,[ESP+4] / ADD ESP,16 / RET
+        result = flow.stack.analyze(decode('81 c4 f0 ff ff ff 8b 44 24 04 83 c4 10 c3'))
+        self.assertEqual(result['accesses'][0]['kind'], 'frame')
+        self.assertEqual(result['accesses'][0]['offset'], -12)
+        self.assertEqual(result['returns'][0]['esp_offset'], 0)
+
     def test_stack_barriers(self):
         for code in ('50 74 01 51 8b 44 24 08 c3','ff d0 8b 44 24 04 c3',
                      '5c 8b 44 24 04 c3','83 e4 f0 8b 44 24 04 c3',
