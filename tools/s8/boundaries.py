@@ -44,7 +44,6 @@ for suite,handlers,scope in [
     ('registration','adjust_rect<true> copy_rect','Copy and inflate all four edges.'),
     ('registration','open_mutex_ansi','Mock named object found or absent.'),
     ('network','cleanup','Same handler as WSACleanup, reference count only for ordinal alias.'),
-    ('network','socket_ioctl set_socket_error','Error round trip, invalid arguments and nonblocking mode.'),
 ]:
     for handler in handlers.split():
         if handler in SUPPLEMENTAL: raise ValueError('duplicate supplemental handler')
@@ -417,7 +416,18 @@ CONTRACTS.update(INPUT_CONTRACTS)
 NETWORK_CONTRACTS={
     'startup':'WSADATA bounds, version negotiation, strings and reference increments.',
     'cleanup':'Last reference clears sockets, extra cleanup fails.',
-    'byte_swap_long':'32-bit host order conversion.',
+    'set_socket_error':'Independent guest errors across cooperative thread changes.',
+    'open_extended':'Default TCP provider and legacy overlapped flag, unsupported group and provider.',
+    'connect_extended':'Existing guest endpoint policy, caller-data rejection and simulated successful channel connect.',
+    'send_buffers':'Synchronous gather with partial completion, invalid spans, count limit and unsupported callbacks.',
+    'receive_buffers':'Synchronous scatter, MSG_PEEK, exact byte count, would-block and unsupported overlapped request.',
+    'socket_ioctl':'FIONBIO, FIONREAD with pending bytes, rejected handle leaves output unchanged.',
+    'address_text':'Thread-local dotted IPv4, missing startup and guest allocation failure.',
+    'host_by_name':'Offline loopback hostent, case folding, unknown name and invalid memory.',
+    'host_by_address':'Offline reverse lookup, loopback only, unsupported family, guest hostent reuse.',
+    'service_by_name':'Case-insensitive domain/udp, network-order port, alias and protocol outputs.',
+    'service_by_port':'Offline HTTP by network-order port, protocol mismatch and buffer reuse.',
+    'byte_swap_long':'32-bit host and network order conversion.',
     'byte_swap_short':'Truncate to 16 bits and convert.',
     'ipv4_address':'Valid loopback and malformed dotted IPv4.',
     'open_socket':'Startup, family, protocol, type and allocation.',

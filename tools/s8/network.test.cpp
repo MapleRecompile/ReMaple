@@ -79,6 +79,27 @@ static int exchange_bytes(std::string_view op,int id,uint32_t ip,int port,const 
     if(op=="recv")io.incoming.erase(0,count);
     return int(count);
 }
+static unsigned active_thread=1,allocated,freed;
+static bool exhausted;
+static unsigned guest_current_thread_id(){return active_thread;}
+static unsigned heap_alloc(unsigned bytes,bool clear){
+    assert(bytes==128 && clear);
+    if(exhausted)return 0;
+    return 100000+128*allocated++;
+}
+static bool heap_free(unsigned p){
+    assert(p==100000 || p==100128);
+    ++freed;
+    return true;
+}
+struct ImportShim { const char *dll,*name; uint8_t words; void (*fn)(X86*); };
+static std::map<std::string,ImportShim> entries;
+static void imports_register(const ImportShim *rows,size_t count){
+    for(size_t i=0;i<count;i++){
+        assert(!strcmp(rows[i].dll,"ws2_32.dll"));
+        assert(entries.emplace(rows[i].name,rows[i]).second);
+    }
+}
 #define usleep tick
 #include "network-bodies.inc"
 #undef usleep
@@ -98,8 +119,56 @@ constexpr unsigned p=512,len=540,buf=1024;
 static void address(unsigned ip,unsigned port){
     wr16(p,2);wr16(p+2,htons(port));wr32(p+4,htonl(ip));
 }
+static unsigned invoke(const char *name,std::initializer_list<unsigned> args){
+    assert(allowed(std::string("WS2_32.dll!")+name));
+    const auto &shim=entries.at(name);
+    assert(args.size()==shim.words);
+    return call(shim.fn,args);
+}
+static void database(){
+    assert(invoke("htonl",{0x11223344})==0x44332211);
+    assert(invoke("htons",{0x11223344})==0x4433);
+    exhausted=true;
+    assert(!invoke("inet_ntoa",{0}) && invoke("WSAGetLastError",{})==10055);
+    exhausted=false;
+    auto ip=invoke("inet_ntoa",{0x0100007f});
+    assert(gm_str(ip,16)=="127.0.0.1");
+    gm_put_str(p,"LocalHost",16);
+    const auto host=invoke("gethostbyname",{p});
+    assert(host && gm_str(rd32(host),16)=="localhost" && !rd32(rd32(host+4)));
+    assert(rd16(host+8)==2 && rd16(host+10)==4 && !rd32(rd32(host+12)+4));
+    assert(rd32(rd32(rd32(host+12)))==0x0100007f);
+    assert(invoke("gethostbyaddr",{rd32(rd32(host+12)),4,2})==host);
+    wr32(p,0x0200007f);
+    assert(!invoke("gethostbyaddr",{p,4,2}) && invoke("WSAGetLastError",{})==11001);
+    assert(!invoke("gethostbyaddr",{p,4,23}) && invoke("WSAGetLastError",{})==10047);
+    gm_put_str(p,"missing.invalid",20);
+    assert(!invoke("gethostbyname",{p}) && invoke("WSAGetLastError",{})==11001);
+    gm_put_str(p,"DOMAIN",12);gm_put_str(buf,"UDP",8);
+    const auto svc=invoke("getservbyname",{p,buf});
+    assert(gm_str(rd32(svc),16)=="domain" && rd16(svc+8)==htons(53));
+    assert(!rd32(rd32(svc+4)) && gm_str(rd32(svc+12),12)=="udp");
+    assert(!invoke("getservbyport",{htons(80),buf}) && invoke("WSAGetLastError",{})==11004);
+    assert(invoke("getservbyport",{htons(80),0})==svc && gm_str(rd32(svc),16)=="http");
+    assert(!invoke("getservbyname",{p,sizeof arena}) && invoke("WSAGetLastError",{})==10014);
+    assert(!invoke("gethostbyname",{sizeof arena}) && invoke("WSAGetLastError",{})==10014);
+    invoke("WSASetLastError",{41});
+    active_thread=2;
+    assert(invoke("WSAGetLastError",{})==0);
+    invoke("WSASetLastError",{42});
+    const auto second=invoke("inet_ntoa",{0xffffffff});
+    assert(second!=ip && gm_str(second,16)=="255.255.255.255");
+    active_thread=1;
+    assert(gm_str(ip,16)=="127.0.0.1" && invoke("WSAGetLastError",{})==41);
+    assert(allocated==2 && !freed);
+}
 static void begin(){
     using namespace net;
+    net::register_entries(false);
+    assert(!entries.count("WSASetLastError") && !allowed("ws2_32.dll!ioctlsocket"));
+    assert(!invoke("inet_ntoa",{0}) && invoke("WSAGetLastError",{})==10093);
+    entries.clear();continue_startup=true;
+    net::register_entries(true);
     error(call(open_socket,{2,1,6}),10093);
     assert(call(startup,{0x202,0})==10014 && call(startup,{0x101,p})==10092);
     assert(!call(startup,{0x102,p}) && rd16(p)==0x102 && rd16(p+2)==0x202);
@@ -113,6 +182,7 @@ static void begin(){
     error(call(open_socket,{1,1,6}),10047);
     error(call(open_socket,{2,2,6}),10044);
     error(call(open_socket,{2,1,17}),10043);
+    database();
     handle=call(open_socket,{2,1,0});
     call(set_socket_error,{10060});
     assert(call(get_last_error,{})==10060);
@@ -153,6 +223,36 @@ static void login(){
     assert(rd32(p+4)==0x0100007f && rd16(p+2)==0xb822 && !rd32(p+8));
     error(call(query_local,{handle,p,len}),10045);
 }
+static void buffer_io(){
+    constexpr unsigned list=2048,flags=2100,out=2104,left=2112,right=2120;
+    wr32(list,2);wr32(list+4,left);
+    wr32(list+8,0);wr32(list+12,0);
+    wr32(list+16,4);wr32(list+20,right);
+    wr32(out,123);wr32(flags,0);
+    auto receive=[](){return invoke("WSARecv",{handle,list,3,out,flags,0,0});};
+    auto send=[](){return invoke("WSASend",{handle,list,3,out,0,0,0});};
+    error(receive(),10035);
+    error(invoke("WSARecv",{handle,list,3,out,flags,42,0}),10045);
+    error(invoke("WSASend",{handle,list,3,out,0,0,42}),10045);
+    error(invoke("WSASend",{handle,list,~0u,out,0,0,0}),10022);
+    error(invoke("WSARecv",{handle,list,3,out,0,0,0}),10014);
+    assert(rd32(out)==123);
+    io.incoming="12345";
+    wr32(list+20,sizeof arena-2);
+    error(receive(),10014);
+    assert(io.incoming=="12345");
+    wr32(list+20,right);wr32(right,~0u);wr32(flags,2);
+    assert(!receive() && rd32(out)==5 && !rd32(flags) && io.incoming=="12345");
+    assert(rd16(left)==0x3231 && rd32(right)==0xff353433);
+    assert(!receive() && io.incoming.empty());
+    io.outgoing.clear();
+    assert(!send() && rd32(out)==3 && io.sent==6 && io.outgoing=="123");
+    wr32(list+16,70000);
+    assert(!send() && rd32(out)==3 && io.sent==65536);
+    wr32(list+20,sizeof arena);
+    error(send(),10014);
+    assert(io.outgoing=="123123");
+}
 static void traffic(){
     using namespace net;
     for(auto fn:{receive,net::send}){
@@ -164,6 +264,9 @@ static void traffic(){
     events.clear();
     error(call(receive,{handle,buf,5,0}),10035);
     io.incoming="hello";
+    assert(!invoke("ioctlsocket",{handle,0x4004667f,len}) && rd32(len)==5);
+    error(invoke("ioctlsocket",{0,0x4004667f,len}),10038);
+    assert(rd32(len)==5);
     pump();pump();
     assert(events==std::vector<unsigned>({1}));
     assert(call(receive,{handle,buf,2,2})==2 && rd16(buf)==0x6568 && io.incoming=="hello");
@@ -178,6 +281,7 @@ static void traffic(){
     pump();pump();assert(events==std::vector<unsigned>({1,1,2}));
     assert(call(net::send,{handle,buf,67000,0})==3 && io.sent==65536 && io.outgoing=="hel");
     assert(call(net::send,{handle,buf+3,2,0})==2 && io.outgoing=="hello");
+    buffer_io();
     error(call(shutdown_socket,{handle,3}),10022);
     error(call(shutdown_socket,{handle,1}),10045);
     assert(!call(shutdown_socket,{handle,2}) && io.closes==1);
@@ -203,10 +307,15 @@ static void reconnect(){
     io.status=0;
     error(call(connect_socket,{handle,p,16}),10060);
     assert(clock_ms==10000 && !call(close_socket,{handle}));
-    handle=call(open_socket,{2,1,6});
+    error(invoke("WSASocketW",{2,1,6,1,0,0}),10045);
+    error(invoke("WSASocketW",{2,1,6,0,1,0}),10045);
+    handle=invoke("WSASocketW",{2,1,6,0,0,1});
+    assert(handle!=~0u);
     io.status=1;
-    assert(!call(connect_socket,{handle,p,16}) && io.port==7575);
+    error(invoke("WSAConnect",{handle,p,16,1,0,0,0}),10045);
+    assert(!invoke("WSAConnect",{handle,p,16,0,0,0,0}) && io.port==7575);
     assert(!call(cleanup,{}) && tcp.open_count()==0);
+    assert(freed==2);
     error(call(cleanup,{}),10093);
 }
 int main(){begin();login();traffic();reconnect();}

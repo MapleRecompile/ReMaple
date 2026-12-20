@@ -181,7 +181,16 @@ def network_sources():
     yield section(common,'void NativeTcpBackend::clear()', '#ifndef __EMSCRIPTEN__')
     yield '}'
     yield 'namespace net {'
-    yield section(shim,'v083::NativeTcpBackend tcp;', 'bool native_tcp_allow(')
+    header=(ROOT/'runtime/offline_winsock.hpp').read_text().removeprefix('#pragma once')
+    yield section(shim,'v083::NativeTcpBackend tcp;', 'bool native_tcp_allow(').replace(
+        '#include "../../runtime/offline_winsock.hpp"',header)
+    yield 'namespace net { void register_entries(bool allow_media){'
+    yield shim[shim.index('const ImportShim startup_shims[]'):]
+    yield '}'
+    startup=(ROOT/'runtime/startup.cpp').read_text()
+    yield 'static bool continue_startup;'
+    yield section(startup,'static constexpr const char *legacy_crt','static bool allowed(')
+    yield section(startup,'static bool allowed(', '\n}')+'\n}'
 
 
 def input_sources():

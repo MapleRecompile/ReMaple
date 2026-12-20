@@ -10,15 +10,18 @@
 #include <charconv>
 #include <cstdlib>
 #include <cstring>
+#include <map>
+#include <vector>
+#include <cstdio>
 
 namespace {
 v083::NativeTcpBackend tcp;
 uint32_t references;
-thread_local uint32_t last_error;
+#include "../../runtime/offline_winsock.hpp"
 
 void result(X86 *cpu, v083::SocketResult value)
 {
-    if (value.error) last_error = value.error;
+    if (value.error) socket_state().error = value.error;
     set_eax(cpu, uint32_t(value.value));
 }
 
@@ -43,7 +46,7 @@ void startup(X86 *cpu)
 void cleanup(X86 *cpu)
 {
     if (!references) return fail(cpu, 10093);
-    if (--references == 0) tcp.clear();
+    if (--references == 0) { tcp.clear(); release_socket_buffers(); }
     set_eax(cpu, 0);
 }
 
@@ -107,6 +110,68 @@ void send(X86 *cpu)
     result(cpu, tcp.send(arg(cpu, 0), size ? g_mem + buffer : nullptr, size));
 }
 
+void open_extended(X86 *cpu)
+{
+    // Default provider only. Synchronous calls also work on overlapped handles.
+    if (arg(cpu,3) || arg(cpu,4) || (arg(cpu,5)&~1u)) return fail(cpu,10045);
+    open_socket(cpu);
+}
+
+void connect_extended(X86 *cpu)
+{
+    if (arg(cpu,3) || arg(cpu,4) || arg(cpu,5) || arg(cpu,6)) return fail(cpu,10045);
+    connect_socket(cpu);
+}
+
+void transfer_buffers(X86 *cpu,bool writing)
+{
+    if (!references) return fail(cpu,10093);
+    const auto list=arg(cpu,1), count=arg(cpu,2), out=arg(cpu,3), flags=arg(cpu,4);
+    if (arg(cpu,5) || arg(cpu,6)) return fail(cpu,10045);
+    if (!count || count>1024) return fail(cpu,10022);
+    if (!list || !gm_valid(list,8*count) || !out || !gm_valid(out,4) ||
+        (!writing && (!flags || !gm_valid(flags,4)))) return fail(cpu,10014);
+    const auto mode=writing?flags:rd32(flags);
+    if (writing?mode!=0:(mode&~2u)!=0) return fail(cpu,10045);
+
+    // Snapshot descriptors before writing any guest output. The Wasm transport
+    // completes at most 64 KiB per call, including a partial final buffer.
+    struct Span { uint32_t base,size; };
+    std::vector<Span> spans;
+    uint32_t total=0;
+    for (uint32_t i=0;i<count;++i) {
+        const auto size=rd32(list+i*8), base=rd32(list+i*8+4);
+        if (!size) continue;
+        if (!base || !gm_valid(base,size)) return fail(cpu,10014);
+        const auto take=std::min(size,65536u-total);
+        if (take) spans.push_back({base,take});
+        total+=take;
+    }
+    std::vector<uint8_t> bytes(total);
+    uint32_t offset=0;
+    if (writing) for (const auto &part:spans) {
+        std::memcpy(bytes.data()+offset,g_mem+part.base,part.size);
+        offset+=part.size;
+    }
+    const auto status=writing?tcp.send(arg(cpu,0),bytes.data(),total)
+                             :tcp.receive(arg(cpu,0),bytes.data(),total,(mode&2)!=0);
+    if (status.error) return result(cpu,status);
+    if (status.value<0 || uint32_t(status.value)>total) return fail(cpu,10014);
+    if (!writing) {
+        for (const auto &part:spans) {
+            const auto n=std::min(part.size,uint32_t(status.value)-offset);
+            if (!n) break;
+            std::memcpy(g_mem+part.base,bytes.data()+offset,n);
+            offset+=n;
+        }
+        wr32(flags,0);
+    }
+    wr32(out,uint32_t(status.value));
+    set_eax(cpu,0);
+}
+void send_buffers(X86 *cpu) { transfer_buffers(cpu,true); }
+void receive_buffers(X86 *cpu) { transfer_buffers(cpu,false); }
+
 void socket_ioctl(X86 *cpu)
 {
     const auto value = arg(cpu, 2);
@@ -144,13 +209,13 @@ void query_address(X86 *cpu, bool remote)
 void query_peer(X86 *cpu) { query_address(cpu, true); }
 void query_local(X86 *cpu) { query_address(cpu, false); }
 
-void get_last_error(X86 *cpu) { set_eax(cpu, last_error); }
-void set_socket_error(X86 *cpu) { last_error = arg(cpu, 0); }
+void get_last_error(X86 *cpu) { set_eax(cpu, socket_state().error); }
+void set_socket_error(X86 *cpu) { socket_state().error = arg(cpu, 0); }
 }
 
 bool native_tcp_allow(std::string_view address, std::string_view port) { return tcp.allow(address, port); }
 void native_tcp_pump() { tcp.pump(host_post_message); }
-void native_tcp_close_all() { tcp.clear(); }
+void native_tcp_close_all() { tcp.clear(); release_socket_buffers(); }
 std::size_t native_tcp_open_count() { return tcp.open_count(); }
 
 void native_tcp_register_winsock(bool allow_media)
@@ -169,6 +234,13 @@ void native_tcp_register_winsock(bool allow_media)
         {"ws2_32.dll", "WSACleanup", 0, cleanup},
         {"ws2_32.dll", "ord115", 2, startup},
         {"ws2_32.dll", "ord116", 0, cleanup},
+        {"ws2_32.dll", "htonl", 1, byte_swap_long},
+        {"ws2_32.dll", "htons", 1, byte_swap_short},
+        {"ws2_32.dll", "inet_ntoa", 1, address_text},
+        {"ws2_32.dll", "gethostbyname", 1, host_by_name},
+        {"ws2_32.dll", "gethostbyaddr", 3, host_by_address},
+        {"ws2_32.dll", "getservbyname", 2, service_by_name},
+        {"ws2_32.dll", "getservbyport", 2, service_by_port},
         {"ws2_32.dll", "ntohl", 1, byte_swap_long},
         {"ws2_32.dll", "ntohs", 1, byte_swap_short},
         {"ws2_32.dll", "inet_addr", 1, ipv4_address},
@@ -184,6 +256,10 @@ void native_tcp_register_winsock(bool allow_media)
     imports_register(startup_shims, std::size(startup_shims));
     if (allow_media) {
         const ImportShim media_shims[] = {
+            {"ws2_32.dll", "WSASocketW", 6, open_extended},
+            {"ws2_32.dll", "WSAConnect", 7, connect_extended},
+            {"ws2_32.dll", "WSARecv", 7, receive_buffers},
+            {"ws2_32.dll", "WSASend", 7, send_buffers},
             {"ws2_32.dll", "send", 4, send},
             {"ws2_32.dll", "getsockname", 3, query_local},
             {"ws2_32.dll", "ioctlsocket", 3, socket_ioctl},

@@ -680,10 +680,15 @@ static bool allowed(std::string_view name)
                                      api == "RegOpenKeyExW" || api == "RegCreateKeyExW" ||
                                      api == "RegQueryValueExW" || api == "RegSetValueExW"));
     if (dll == "ws2_32.dll") return api == "WSAStartup" || api == "WSACleanup" || api == "ord115" || api == "ord116" ||
+               api == "htonl" || api == "htons" || api == "inet_ntoa" ||
+               api == "gethostbyname" || api == "gethostbyaddr" ||
+               api == "getservbyname" || api == "getservbyport" ||
                api == "ntohl" || api == "ntohs" || api == "inet_addr" || api == "socket" ||
                api == "closesocket" || api == "WSAAsyncSelect" || api == "connect" ||
                api == "shutdown" || api == "recv" || api == "getpeername" || api == "WSAGetLastError" ||
-               (continue_startup && (api == "send" || api == "ioctlsocket" ||
+               (continue_startup && (api == "WSASocketW" || api == "WSAConnect" ||
+                                     api == "WSARecv" || api == "WSASend" ||
+                                     api == "send" || api == "ioctlsocket" ||
                                      api == "getsockname" || api == "WSASetLastError"));
     if (dll != "kernel32.dll") return false;
     if (continue_startup && (api == "CreateFileMappingA" || api == "CreateFileMappingW" ||
