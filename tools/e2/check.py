@@ -8,6 +8,7 @@ import database as db
 
 
 REFERENCES = {
+    'archive-frame': {'boot_1005.cpp': ('1005e090',)},
     'archive-destroy': {
         'boot_1005.cpp': ('1005b8fd','1005b922','1005b954','1005b0e3',
                           '100537a7','100532a9','100544b8'),
@@ -99,7 +100,7 @@ def extract_references(out):
 
 
 STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy')
-ADAPTERS = ('subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
+ADAPTERS = ('archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'riding', 'cleanup')
 
 
