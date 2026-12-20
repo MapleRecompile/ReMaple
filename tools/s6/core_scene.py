@@ -65,8 +65,28 @@ def stage(folder,build,ports,skill=False):
     rewrite(serve,'const shutdown=online && gateway','cachePair=true\nconst shutdown=online && gateway')
 
 
+def trace_imports(folder):
+    # Only private copies are instrumented. Send one ordered report at exit
+    # instead of issuing a request for each dynamic lookup.
+    rewrite(folder/'bin/v083-startup.js','var ENV = {};','var ENV = {V083_TRACE_RESOLUTIONS:"1"};')
+    worker=folder/'worker.js'
+    shutil.copyfile(ROOT/'web/worker.js',worker)
+    rewrite(worker,'        const print = line => {',"""        const imports=[]
+        const print = line => {
+            if(/^(S8_API|S8_BOUNDARY|S11_RESOLVE) /.test(line)){
+                if(imports.length>=16384)throw Error('import trace overflow')
+                imports.push(line)
+                return
+            }""")
+    rewrite(worker,'postMessage({exit,milestones,','postMessage({exit,imports,milestones,')
+    serve=folder/'serve.mjs'
+    rewrite(serve,'if(text.length>16384)','if(text.length>2097152)')
+    rewrite(serve,'const resourceTrial=',
+            f"routes.set('/worker.js','{folder.relative_to(ROOT)}/worker.js')\nconst resourceTrial=")
+
+
 @contextmanager
-def world(build,scene):
+def world(build,scene,trace=False):
     with tempfile.TemporaryDirectory(dir=fixture.BINS,prefix='c-') as tmp, ExitStack() as stack:
         folder=Path(tmp)
         sockets={}
@@ -76,6 +96,8 @@ def world(build,scene):
             sockets[p]=sock
         ports={p:s.getsockname()[1] for p,s in sockets.items()}
         stage(folder,build,ports,scene=="fourth-job")
+        if trace:
+            trace_imports(folder)
         sock='--socket='+str(folder/'db.sock')
         sockets[33306].close()
         db=stack.enter_context(fixture.process(['mariadbd','--no-defaults','--datadir='+str(folder/'db'),
@@ -119,7 +141,7 @@ def wait(driver,path,start,marker,timeout=60):
                 text=stream.read().decode(errors='replace')
             if 'Error: ' in text or 'S3_STOP ' in text or '{"error":' in text:
                 raise RuntimeError('guest stopped before '+marker)
-            if marker in text:
+            if marker in text and (marker!='{"passes":' or '\n' in text.split(marker,1)[1]):
                 print(marker,flush=True)
                 return text
         if driver.poll() is not None:
@@ -138,9 +160,10 @@ def validate(text,mode,sha):
     wz=guest['resources']
     if (wz['imports'],wz['hits'])!=((17,0) if mode=='cold' else (0,17)):
         raise ValueError(('unexpected resource state',wz['imports'],wz['hits']))
+    return guest
 
 
-def session(folder,driver,scene,mode,sha):
+def session(folder,driver,scene,mode,sha,observe_calls=None):
     log=folder/'play.log'
     server=folder/'cosmic.log'
     offset=log.stat().st_size if mode=='warm' else 0
@@ -229,23 +252,25 @@ def session(folder,driver,scene,mode,sha):
     if scene=='audio' and sum(s.get('sound',False) for s in steps)<2:
         raise ValueError('no field audio')
     send('wait 500\nclick 710 581\nwait 900\nclick 700 535\nwait 15000\nclick 638 365')
-    validate(ready('{"passes":',90),mode,sha)
+    guest=validate(ready('{"passes":',90),mode,sha)
+    if observe_calls:
+        observe_calls(mode,guest['imports'])
     return steps
 
 
-def run(build,scene,seed,sha):
+def run(build,scene,seed,sha,*,observe_calls=None):
     if scene not in ('startup','login','inventory','map-change','audio','fourth-job','harbor-movement') or seed!=0:
         raise ValueError('unsupported fixture or seed')
     with (build/'v083-startup.wasm').open('rb') as stream:
         if hashlib.file_digest(stream,'sha256').hexdigest()!=sha:
             raise ValueError('stale candidate')
     rows=[]
-    with redirect_stdout(sys.stderr),world(build,scene) as (folder,reset_spawn),fixture.process(
+    with redirect_stdout(sys.stderr),world(build,scene,observe_calls is not None) as (folder,reset_spawn),fixture.process(
             [sys.executable,'-B',folder/'play.py'],ROOT,folder/'driver.log',True) as driver:
         for mode in ('cold','warm'):
             if mode=="warm":
                 reset_spawn()
-            for index,step in enumerate(session(folder,driver,scene,mode,sha)):
+            for index,step in enumerate(session(folder,driver,scene,mode,sha,observe_calls)):
                 rows.append(dict(**step,mode=mode,scene=scene,index=index,browser=True,passed=True,seed=seed,build=sha))
         driver.stdin.close()
         if driver.wait(timeout=30):
