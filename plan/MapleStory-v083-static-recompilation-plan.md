@@ -805,6 +805,7 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 - [x] Run T10 storage recovery with 17 cold imports and 17 warm hits in Chrome. Reject eight invalid selections and verify one-file restoration. Check Native missing-file rejection separately.
 - [x] Validate [WZ index alias rejection](../reports/e2/reader.md#index-alias-checks) before clearing the destination. Check both key widths and 40 rejected Native adapter calls across eight cache sessions.
 - [x] Check [Native cache lifetime across guest calls](../reports/e2/reader.md#cache-lifetime-across-guest-calls). Reject stale row publication and cursor writes after nested remapping, stream replacement or a changed limit in nine callback cases.
+- [x] Exercise [all nine Native index continuations](../reports/e2/reader.md#native-index-continuations) cold and after relocation. Decline ambiguous archive identity and preserve the old links on unexpected clear returns.
 - [ ] After the pilot, follow dependencies through WZ indices, resource lookup, object interfaces, Canvas and sprite operations. Compare resource identity, stream positions, decoded bytes, cache lifetimes and rendered pixels as appropriate.
 
 **Acceptance** — Deliver one reviewed reader with a reproducible differential corpus, per-target route counts and a tested disable switch. Run T01 and T06 with recovery on and off, then T10 for resource failures. Report which reads reached the candidate, stayed on AOT or used platform handling. A run with zero candidate calls cannot validate that candidate.

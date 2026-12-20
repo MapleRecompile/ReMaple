@@ -329,8 +329,12 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     if (!count || count > slots) return false;
     const auto suffix = manager_name == "skills" ? "/skill.wz.bin" : "/quest.wz.bin";
     Archive *archive = nullptr;
-    for (auto &[base, a] : archives)
-        if (a.opened && a.path.ends_with(suffix)) archive = &a;
+    for (auto &[base, a] : archives) {
+        if (!a.opened || !a.path.ends_with(suffix)) continue;
+        // The growth call supplies no stream pointer to distinguish two mappings.
+        if (archive) return false;
+        archive = &a;
+    }
     if (!archive) return false;
 
     const uint32_t id = 0x80000000u | ((map-manager_base) << 16) | slots;

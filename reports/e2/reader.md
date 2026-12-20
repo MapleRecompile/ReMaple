@@ -231,3 +231,9 @@ The independent Native and Node/Wasm tests each exercised 48 cold and warm pairs
 Each cache opening receives a generation number. After a translated miss, the Native adapter looks up the archive again and checks that generation, the archive and stream tags, stream pointer, base, size and limit before saving a row. On a hit, the adapter takes the row end by value and owns the UTF-16 payload through allocation and construction. It does not overwrite the cursor of a replacement stream. Once guest work completes the adapter returns its result without replaying the call.
 
 The Native cache fixture changes the mapping at the same base and size, replaces the stream with a copy, or shortens its limit. Each change runs inside a cold string read, BSTR allocation and smart-string construction. All nine cases preserved the replacement cursor. Nested opens left the replacement cache empty and clean. Warm cases retained the embedded zero and final Unicode code unit. This models synchronous callbacks. Concurrent access to the archive map is outside the fixture.
+
+## Native index continuations
+
+All nine growth call sites return from 00a61040. Three skill sites and two quest sites load 32-bit keys. Four quest sites zero-extend 16-bit keys. The Native adapter fixture exercised all nine return addresses in separate cold and relocated warm sessions. Narrow keys retained their low halves while their high halves changed. Each warm restore preserved the colliding chain and original free pointer.
+
+The adapter now declines when two opened archives match the manager name. The growth callback supplies no stream identity to choose between them. The fixture tests this before the clear on both cold and warm runs. An unexpected return PC or stack pointer after the clear leaves the old chain and iterator intact without invoking the callback again.

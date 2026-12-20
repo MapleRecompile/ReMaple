@@ -341,7 +341,7 @@ static void clear_table(X86* cpu) {
     cpu->r[R_ESP] += 4;
 }
 
-static void rehash(bool warm, uint32_t delta) {
+static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=false) {
     constexpr uint32_t bp=6000, map=320, sp=5600;
     const auto old=6200+delta, table=6400+delta, first=6600+delta, second=first+16;
     wr32(map+4,table);
@@ -349,12 +349,13 @@ static void rehash(bool warm, uint32_t delta) {
     wr32(map+12,2);
     wr32(old,first);
     wr32(first+4,second);
-    wr32(first+8,32);
-    wr32(second+8,160);
+    const uint32_t high = narrow ? (warm ? 0xbeef0000u : 0x12340000u) : 0;
+    wr32(first+8,high|32);
+    wr32(second+8,high|160);
     wr32(bp-8,old);
     wr32(bp-4,old+8);
     wr32(bp+8,4);
-    wr32(sp,0x76a14b);
+    wr32(sp,pc);
     wr32(sp+4,table);
     wr32(sp+12,16);
     std::memset(gm_ptr(table),0xcd,16);
@@ -379,16 +380,34 @@ static void rehash(bool warm, uint32_t delta) {
     wr32(map+4,table);
     wr32(sp+4,table);
     cpu.r[R_EBX]=table;
+    // An open second copy cannot be selected by map iteration order.
+    const auto shadow = current_base==8192 ? 16384u : 8192u;
+    wz_cache_map(shadow,128,manager_name=="skills" ? "skill.wz" : "quest.wz");
+    archives.at(shadow).opened=true;
+    assert(!wz_cache_rehash(&cpu,[](X86*) { std::abort(); }));
+    assert(archives.at(shadow).rows.empty() && !archives.at(shadow).dirty);
+    assert(!stored_indexes && !restored_indexes && !restored_nodes);
+    wz_cache_unmap(shadow);
     if (warm) {
-        wr32(first+8,33);
+        wr32(first+8,high|33);
         assert(!wz_cache_rehash(&cpu,clear_table));
         assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_ESP]==sp);
-        wr32(first+8,32);
+        wr32(first+8,high|32);
+        // A nonlocal return from the original clear must not install links.
+        for (bool change_pc : {false,true}) {
+            auto diverted=cpu;
+            auto bad_pc=[](X86* c) { clear_table(c); ++c->eip; };
+            auto bad_sp=[](X86* c) { clear_table(c); c->r[R_ESP]+=4; };
+            assert(wz_cache_rehash(&diverted,change_pc ? +bad_pc : +bad_sp));
+            assert(diverted.r[R_EDI]==old && rd32(first+4)==second && !rd32(second+4));
+            assert(!rd32(table+4) && !restored_indexes && !restored_nodes);
+            std::memset(gm_ptr(table),0xcd,16);
+        }
     }
     assert(wz_cache_rehash(&cpu,clear_table)==warm);
     assert(rd32(bp-8)==old);
     if (warm) {
-        assert(cpu.r[R_EDI]==old+8 && cpu.r[R_ESP]==sp+4 && cpu.eip==0x76a14b);
+        assert(cpu.r[R_EDI]==old+8 && cpu.r[R_ESP]==sp+4 && cpu.eip==pc);
         assert(rd32(table+4)==second && rd32(second+4)==first && !rd32(first+4));
         assert(restored_indexes==1 && restored_nodes==2);
     } else {
@@ -436,6 +455,38 @@ static void run(uint32_t base, uint32_t value, bool warm) {
     assert(archives.empty());
 }
 
+static void index_routes() {
+    struct Route { uint32_t pc; bool skill, narrow; };
+    constexpr Route routes[] = {
+        {0x76a14b,true,false}, {0x76a21a,true,false}, {0x76a2e9,true,false},
+        {0x728f72,false,true}, {0x729174,false,true}, {0x729433,false,true},
+        {0x4ec09d,false,true}, {0x72901e,false,false}, {0x7290c9,false,false}
+    };
+    for (auto route : routes) {
+        directory="index-"+std::to_string(route.pc);
+        assert(std::filesystem::create_directory(directory));
+        const auto manager=route.skill ? "skills" : "quest";
+        for (bool warm : {false,true}) {
+            std::memset(arena,0,sizeof arena);
+            current_base=warm ? 16384 : 8192;
+            wr32(archive,0x100689e8);
+            wr32(archive+28,stream);
+            wr32(archive+72,current_base+128);
+            wr32(stream,0x100689d0);
+            wr32(stream+16,current_base);
+            wr32(stream+20,128);
+            wz_cache_map(current_base,128,route.skill ? "skill.wz" : "quest.wz");
+            wz_cache_begin(manager,256);
+            string_row(current_base,warm);
+            rehash(warm,warm ? 256 : 0,route.pc,route.narrow);
+            wz_cache_end(manager);
+            wz_cache_unmap(current_base);
+            assert(archives.empty());
+        }
+    }
+    std::puts("Nine WZ index routes passed cold and relocated warm sessions");
+}
+
 int main() {
     // The runner creates a private working directory containing no user files.
     assert(std::filesystem::create_directory("cache"));
@@ -457,6 +508,7 @@ int main() {
     assert(allocations==8 && constructed==4);
     assert(original_calls==4 && lazy_reads==4 && bound==4 && destroyed==4);
     callback_lifetimes();
+    index_routes();
     assert(std::distance(std::filesystem::directory_iterator("cache"),
                          std::filesystem::directory_iterator{})==1);
     std::puts("Native WZ cache cold, warm, rebased, stale, truncated and corrupt cases passed");
