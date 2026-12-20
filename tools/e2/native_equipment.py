@@ -56,11 +56,11 @@ def login(folder,run):
                 stdout=sub.DEVNULL,stderr=sub.DEVNULL,timeout=30,check=True)
     finally:
         driver.unlink()
-    time.sleep(3.5)
+    time.sleep(6)
     send(run,'click 245 151')
-    time.sleep(1.4)
+    time.sleep(2.4)
     send(run,'dblclick 352 288')
-    time.sleep(2.5)
+    time.sleep(5)
     send(run,'dblclick 255 332')
 
 
@@ -90,7 +90,7 @@ def capture(child,frames):
     return until(child,fresh,'next complete frame',25)
 
 
-def play(folder,server,child,mode,moves,movement):
+def play(folder,server,child,mode,moves,movement,weapon=False):
     latest=folder/'latest'
     until(child,latest.is_file,'test session')
     run=Path(latest.read_text().strip()).resolve()
@@ -109,7 +109,14 @@ def play(folder,server,child,mode,moves,movement):
     time.sleep(.55)
     login(folder,run)
     log=run/'startup.log'
-    wait(child,log,'S5_FIELD_HINT_ASSETS',100)
+    def field_ready():
+        # These pre-field dumps are never sampled. Leave the newest frame
+        # alone while the guest may still be writing it.
+        for path in sorted(frames.glob('present_*.ppm'))[:-1]:
+            path.unlink()
+        return 'S5_FIELD_HINT_ASSETS' in log.read_text(errors='replace')
+    until(child,field_ready,'field hint assets',100)
+    print(mode,'field ready',flush=True)
     windows=[]
     for index,key in enumerate((None,12,12,None,8,8)):
         if key:
@@ -152,9 +159,12 @@ def play(folder,server,child,mode,moves,movement):
     reader=portal.verify('original',text,server.read_text(errors='replace'))
     if moves:
         equipment_moves.verify_calls(text)
+    weapons=equipment_scene.weapon_events(mode,text) if weapon else None
+    if weapon:
+        equipment_moves.verify_weapon_changes(text,weapons)
     counts=equipment_scene.routes(mode,text)
     print(mode,counts,flush=True)
-    return dict(motion=motion if movement else None,views=reader['map_views'],windows=windows,equipment=counts,
+    return dict(weapons=weapons,motion=motion if movement else None,views=reader['map_views'],windows=windows,equipment=counts,
                 events=equipment_scene.events(text,counts))
 
 
@@ -187,14 +197,16 @@ def stop_client(folder,child):
     child.wait(timeout=10)
 
 
-def run(mode,moves=False,movement=False):
+def run(mode,moves=False,movement=False,weapon=False):
+    if weapon and not moves:
+        raise ValueError('weapon trace requires equipment moves')
     with fixture(moves=moves,movement=movement) as (folder,server):
         env={k:v for k,v in os.environ.items() if not k.startswith('V083_')}
-        env.update(V083_E2_NAMESPACE='original',V083_E2_00460AA0='off',V083_E2_MAPLESTORY=mode,V083_E2_EQUIPMENT_TRACE='1',
+        env.update(V083_E2_NAMESPACE='original',V083_E2_00460AA0=mode if weapon else 'off',V083_E2_MAPLESTORY=mode,V083_E2_EQUIPMENT_TRACE='1',
                    V083_WZ_CACHE_DIR='',V083_FRAME_DUMP_EVERY='15')
         child=sub.Popen([*LAUNCH,'--session-dir',folder],cwd=ROOT,env=env,start_new_session=True)
         try:
-            return play(folder,server,child,mode,moves,movement)
+            return play(folder,server,child,mode,moves,movement,weapon)
         finally:
             stop_client(folder,child)
 

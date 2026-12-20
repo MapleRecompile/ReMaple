@@ -47,12 +47,14 @@ def control():
     equipment_scene.check_events(results[0],results[2])
 
 
-def main(moves=False,movement=False):
+def main(moves=False,movement=False,weapon=False):
+    moves=moves or weapon
+    weapon_reference=None
     builds=fingerprints(NATIVE+BROWSER)
     print('client SHA-256',builds,flush=True)
     reference=None
-    for name,runner,rgb in [('Native',lambda mode:native_equipment.run(mode,moves=moves,movement=movement),True),
-                            ('Chrome',lambda mode:browser_portal.run(mode,equipment=True,moves=moves,movement=movement),False)]:
+    for name,runner,rgb in [('Native',lambda mode:native_equipment.run(mode,moves=moves,movement=movement,weapon=weapon),True),
+                            ('Chrome',lambda mode:browser_portal.run(mode,equipment=True,moves=moves,movement=movement,weapon=weapon),False)]:
         print(name,flush=True)
         original=runner('original')
         verify_builds(builds)
@@ -60,8 +62,17 @@ def main(moves=False,movement=False):
         verify_builds(builds)
         if movement:
             print(name,'motion',original['motion'],recovered['motion'],flush=True)
-        category_replay.replay(original['events']+recovered['events'])
+        events=original['events']+recovered['events']
+        if weapon:
+            first,second=original['weapons'],recovered['weapons']
+            events+=first+second
+        category_replay.replay(events)
         equipment_scene.compare(original,recovered,rgb=rgb)
+        if weapon:
+            equipment_scene.check_events(first,second)
+            if weapon_reference is not None:
+                equipment_scene.check_events(weapon_reference,first)
+            weapon_reference=first
         if reference is None:
             reference=original['events']
         else:
@@ -74,6 +85,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     group=parser.add_mutually_exclusive_group()
     group.add_argument('--browser-control',action='store_true')
+    group.add_argument('--weapon',action='store_true',help='trace weapon classification during all four moves')
     group.add_argument('--moves',action='store_true')
     group.add_argument('--movement',action='store_true')
     group.add_argument('--ladder',action='store_true')
@@ -81,4 +93,4 @@ if __name__=='__main__':
     if args.browser_control:
         control()
     else:
-        main(args.moves,'ladder' if args.ladder else args.movement)
+        main(args.moves,'ladder' if args.ladder else args.movement,args.weapon)

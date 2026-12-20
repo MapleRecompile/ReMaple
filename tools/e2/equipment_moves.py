@@ -144,3 +144,31 @@ def verify_save(folder,server,prior):
             return
         time.sleep(.5)
     raise ValueError('expected all equipment rows to be saved again after the last move')
+
+
+def verify_weapon_changes(text, sequence):
+    """Check the active weapon between each pair of translated move calls."""
+    move=0
+    seen=set()
+    events=iter(sequence)
+    for line in text.splitlines():
+        if line.startswith('E2_ITEM_CALL '):
+            move+=1
+        elif line.startswith('E2_WEAPON_CALL '):
+            event=next(events,None)
+            if event is None or move>len(MOVES):
+                raise ValueError('unexpected weapon event count')
+            _,ret,item,_=event
+            if ret!='007647a2':
+                continue
+            expected=START[0][2]
+            if move:
+                source,dest,_,_,after_source,after_dest=MOVES[move-1]
+                if -11 not in (source,dest):
+                    raise ValueError('move does not involve the weapon slot')
+                expected=after_source if source==-11 else after_dest
+            if item!=expected:
+                raise ValueError(f'wrong weapon after move {move}: {item}')
+            seen.add(move)
+    if move!=len(MOVES) or seen!=set(range(len(MOVES)+1)) or next(events,None) is not None:
+        raise ValueError('missing weapon classification between moves')

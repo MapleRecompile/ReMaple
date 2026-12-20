@@ -64,7 +64,11 @@ static void dispatch(Route &route, X86 *cpu, void (*original)(X86 *)) {
         cpu->eip = pc;
         original(cpu);
     }
-    if (trace && !weapon)
+    if (trace && weapon) {
+        const bool direct = ret>=5 && gm_valid(ret-5,5) && rd8(ret-5)==0xe8 && ret+rd32(ret-4)==pc;
+        std::fprintf(stderr,"E2_WEAPON_CALL %08x %08x %08x %08x %u %u\n",
+                     ret,id,cpu->r[R_EAX],cpu->eip,cpu->r[R_ESP]-sp,unsigned(direct));
+    } else if (trace)
         std::fprintf(stderr,"E2_CATEGORY %08x %08x %08x %08x %08x %u\n",
                      pc,ret,id,cpu->r[R_EAX],cpu->eip,cpu->r[R_ESP]-sp);
 }

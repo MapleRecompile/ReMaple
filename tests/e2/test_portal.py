@@ -137,6 +137,35 @@ class PortalReplay(unittest.TestCase):
         with self.assertRaises(ValueError):
             eq.check_events(events,list(reversed(events)))
 
+    def test_weapon_events(self):
+        import equipment_scene as eq
+        call=f'E2_WEAPON_CALL 008c4716 {1322000:08x} 00000020 008c4716 4 1'
+        miss='E2_WEAPON_CALL 00950ace ffffffff 00000000 00950ace 4 1'
+        report='E2_WEAPON pc=00460aa0 recovered=1 original=1'
+        valid='\n'.join((call,miss,report))
+        self.assertEqual(eq.weapon_events('recovered',valid),
+                         [('00460aa0','008c4716',1322000,32),('00460aa0','00950ace',0xffffffff,0)])
+        for bad in (valid.replace('00000020','00000021'), valid.replace('4 1','4 0'),
+                    valid.replace('4 1','8 1'), valid.replace('008c4716','00950ace',1),
+                    valid.replace('original=1','original=0'),valid+'\n'+report,
+                    valid.replace('recovered=1','recovered=0')):
+            with self.assertRaises(ValueError):
+                eq.weapon_events('recovered',bad)
+        with self.assertRaises(ValueError):
+            eq.weapon_events('original',valid)
+
+    def test_weapon_move_order(self):
+        import equipment_moves as moves
+        trace='E2_WEAPON_CALL sample\n'+('E2_ITEM_CALL move\nE2_WEAPON_CALL sample\n'*4)
+        events=[('00460aa0','007647a2',item,kind) for item,kind in
+                [(1322000,32),(1302000,30),(1322000,32),(0,0),(1322000,32)]]
+        moves.verify_weapon_changes(trace,events)
+        for rows in (events[:-1],events+[events[-1]],events[::-1]):
+            with self.assertRaises(ValueError):
+                moves.verify_weapon_changes(trace,rows)
+        with self.assertRaises(ValueError):
+            moves.verify_weapon_changes(trace.replace('E2_ITEM_CALL move\n','',1),events)
+
     def test_event_reordering(self):
         import equipment_scene as eq
         a=('005d07ba','005cd816',1900000,True)
@@ -150,7 +179,8 @@ class PortalReplay(unittest.TestCase):
     def test_worker_order(self):
         import json
         import equipment_scene as eq
-        lines=['E2_CATEGORY one','E2_CATEGORY two','E2_ITEM_CALL move','E2_EQUIPMENT three']
+        lines=['E2_CATEGORY one','E2_CATEGORY two','E2_ITEM_CALL move','E2_EQUIPMENT three',
+               'E2_WEAPON_CALL four','E2_WEAPON five']
         def capture(rows):
             return '\n'.join(lines[::-1]+[json.dumps(dict(passes=[dict(categories=rows)]))])
         self.assertEqual(eq.worker_log(capture(lines)).splitlines(),lines)

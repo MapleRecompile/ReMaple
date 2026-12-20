@@ -101,13 +101,13 @@ def check_events(first,second):
     if delta:
         raise ValueError(f'equipment event divergence {delta}')
     print('matched events',len(first),'continuations',dict(Counter(row[1] for row in first)),
-          'positive results',sum(row[3] for row in first),flush=True)
+          'positive results',sum(bool(row[3]) for row in first),flush=True)
 
 def worker_log(client):
     report,=[json.loads(line) for line in client.splitlines() if line.startswith('{"passes":')]
     guest,=report['passes']
     ordered=guest.get('categories')
-    tags=('E2_CATEGORY ','E2_EQUIPMENT ','E2_ITEM_CALL ')
+    tags=('E2_CATEGORY ','E2_EQUIPMENT ','E2_ITEM_CALL ','E2_WEAPON ','E2_WEAPON_CALL ')
     if (not isinstance(ordered,list) or not 0<len(ordered)<=512 or
             not all(isinstance(line,str) and line.startswith(tags) and line.splitlines()==[line]
                     for line in ordered)):
@@ -119,3 +119,31 @@ def worker_log(client):
         first=next(i for i,pair in enumerate(zip(ordered,progress)) if pair[0]!=pair[1])
         print('progress arrival order differed from worker at index',first,flush=True)
     return '\n'.join(ordered)
+
+
+def weapon_events(mode, log):
+    reports = [line for line in log.splitlines() if line.startswith('E2_WEAPON ')]
+    match = re.fullmatch(r'E2_WEAPON pc=00460aa0 recovered=(\d+) original=(\d+)', reports[0]) if len(reports)==1 else None
+    if not match or mode not in ('original','recovered'):
+        raise ValueError('missing or invalid weapon route')
+    hits, original = map(int, match.groups())
+    if (mode=='original' and hits) or (mode=='recovered' and not hits):
+        raise ValueError(f'unexpected weapon route {mode} {hits} {original}')
+    sequence=[]
+    for line in log.splitlines():
+        if not line.startswith('E2_WEAPON_CALL '):
+            continue
+        event=re.fullmatch(r'E2_WEAPON_CALL ([0-9a-f]{8}) ([0-9a-f]{8}) ([0-9a-f]{8}) ([0-9a-f]{8}) 4 1',line)
+        if not event or event[1]!=event[4]:
+            raise ValueError(f'unexpected weapon return at {len(sequence)} {line}')
+        item, result = int(event[2],16), int(event[3],16)
+        kind = item//10000 % 100
+        expected = kind if 1000000<=item<2000000 and (30<=kind<=33 or 37<=kind<=49) else 0
+        if result!=expected:
+            raise ValueError(f'wrong weapon result at {len(sequence)}')
+        sequence.append(('00460aa0',event[1],item,result))
+    if not sequence or len(sequence)!=hits+original:
+        raise ValueError('weapon sequence does not match route totals')
+    print('weapon',mode,hits,original,'observed',len(sequence),
+          'sites',dict(Counter(e[1] for e in sequence)),flush=True)
+    return sequence

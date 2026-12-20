@@ -218,7 +218,8 @@ class CombinedPublication(unittest.TestCase):
             offset = pc-inventory.BASE
             self.assertEqual(image[offset:offset+len(raw)], raw)
         for pc, target in ((0x949b90, 0x8c470d), (0x8c4711, weapon.ENTRY),
-                           (0x950ac9, weapon.ENTRY), (0x9573a4, weapon.ENTRY)):
+                           (0x950ac9, weapon.ENTRY), (0x9573a4, weapon.ENTRY),
+                           (0x76479d, weapon.ENTRY), (0x96cec6, weapon.ENTRY)):
             offset = pc-inventory.BASE
             self.assertEqual(image[offset], 0xe8)
             delta = int.from_bytes(image[offset+1:offset+5], 'little', signed=True)

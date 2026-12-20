@@ -86,6 +86,8 @@ Use `python3 -B tools/e2/check.py --move-case 11` to replay the first accepted m
 
 The `--moves` check requires updated builds with the E2_ITEM_CALL observation. It compares the four actual translated return addresses, argument words and pending state as well as the server actions. It compares 25 numeric attributes per item from the disposable database immediately before the first equipment input and after a fresh save.
 
+Use `python3 -B tools/e2/equipment_pair.py --weapon` after rebuilding both clients. It adds weapon classification to the four-move scenario, checks the actual CALL encoding and return state of every event, and requires the active weapon at 007647a2 to match slot -11 before the first move and after each move. The worker keeps the original event order. Offline replay checks the recorded inputs on both targets. The final comparison includes all callers, including events after the last move. An additional call still fails the comparison.
+
 Use `python3 -B tools/e2/equipment_pair.py --movement` for the separate T03 walk, jump and release checks after the T06 round trip. It requires the same isolated setup. The test compares direction, stances, launch and landing, and prints observed coordinates. It does not assert exact simulation ticks.
 
 Use `python3 -B tools/e2/equipment_pair.py --ladder` for the separate T03 ladder check. The temporary server omits monsters on 220010300 to avoid knockback. The check requires evidence of that change, verifies the origin before input, allows up to five horizontal corrections and checks the jump, grab and both vertical directions against the ladder bounds. Only the equipment predicates switch modes.

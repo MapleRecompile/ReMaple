@@ -67,7 +67,7 @@ def stage_server(folder,moves=False,movement=False):
     sub.run([JAVA/'javac','-proc:none','-cp',JAR,'-d',folder,*handlers],check=True)
 
 
-def stage(folder, mode, scenes=False, equipment=False):
+def stage(folder, mode, scenes=False, equipment=False, weapon=False):
     if mode not in ('original','recovered'):
         raise ValueError('unknown reader mode')
     # Keep the compiled Wasm unchanged. Set the test environment before getenv
@@ -78,7 +78,9 @@ def stage(folder, mode, scenes=False, equipment=False):
     js = (build/'v083-startup.js').read_text()
     env = 'V083_E2_NAMESPACE:"'+mode+'"'
     if equipment:
-        env = 'V083_E2_NAMESPACE:"original",V083_E2_EQUIPMENT_TRACE:"1",V083_E2_00460AA0:"off",V083_E2_MAPLESTORY:"'+mode+'"'
+        weapon_mode = mode if weapon else 'off'
+        env = ('V083_E2_NAMESPACE:"original",V083_E2_EQUIPMENT_TRACE:"1",'
+               f'V083_E2_00460AA0:"{weapon_mode}",V083_E2_MAPLESTORY:"{mode}"')
     (folder/'bin/v083-startup.js').write_text(replace_once(js,'var ENV = {};',
         'var ENV = {'+env+'};'))
     serve = (ROOT/'tools/s7/serve.mjs').read_text()
@@ -102,7 +104,8 @@ const endpoints=endpointsFor(cosmic)""")
         # Preserve print order inside the worker, then send one complete result.
         worker=replace_once(worker,'const milestones=[]','const milestones=[], categories=[]')
         worker=replace_once(worker,"if(line.startsWith('S8_API ')){",
-            """if(line.startsWith('E2_EQUIPMENT ') || line.startsWith('E2_CATEGORY ') || line.startsWith('E2_ITEM_CALL ')){
+            """if(line.startsWith('E2_WEAPON ') || line.startsWith('E2_WEAPON_CALL ') ||
+               line.startsWith('E2_EQUIPMENT ') || line.startsWith('E2_CATEGORY ') || line.startsWith('E2_ITEM_CALL ')){
                 if(categories.length>=512) throw Error('too many equipment observations')
                 categories.push(line)
                 log(line)
@@ -186,13 +189,15 @@ def fixture(moves=False,movement=False):
         yield folder,server
 
 
-def run(mode,ref=None,equipment=False,moves=False,movement=False):
+def run(mode,ref=None,equipment=False,moves=False,movement=False,weapon=False):
+    if weapon and not (moves and equipment):
+        raise ValueError('weapon trace requires equipment moves')
     if movement and (not equipment or ref is not None):
         raise ValueError('movement requires the equipment scene fixture')
     if moves and not equipment:
         raise ValueError('moves require the equipment fixture')
     with fixture(moves=moves,movement=movement) as (folder,server), ExitStack() as stack:
-        stage(folder,mode,ref is not None,equipment)
+        stage(folder,mode,ref is not None,equipment,weapon)
         print(mode,'fixture staged',flush=True)
         client = folder/'play.log'
         driver = stack.enter_context(process([sys.executable,'-B',folder/'play.py'],ROOT,
@@ -212,7 +217,7 @@ def run(mode,ref=None,equipment=False,moves=False,movement=False):
             print(mode,'T01 login control matches',matches,flush=True)
             if matches!=len(portal_scene.LOGIN_PIXELS):
                 raise ValueError('unexpected login frame before synthetic input')
-        world,channel,character=(6000,2400,5000) if movement=='ladder' else (3200,1200,2300)
+        world,channel,character=(6000,2400,5000) if movement=='ladder' or weapon else (3200,1200,2300)
         send(f'click 490 245\nfixture\nwait {world}\nclick 245 151\nwait {channel}\n'
              f'double 352 288\nwait {character}\ndouble 255 332')
         if movement=='ladder':
@@ -270,6 +275,9 @@ def run(mode,ref=None,equipment=False,moves=False,movement=False):
         if equipment:
             result['windows']=equipment_scene.collect(folder)
             result['events']=equipment_scene.events(ordered,result['equipment'])
+            if weapon:
+                result['weapons']=equipment_scene.weapon_events(mode,ordered)
+                equipment_moves.verify_weapon_changes(ordered,result['weapons'])
         return result
 
 

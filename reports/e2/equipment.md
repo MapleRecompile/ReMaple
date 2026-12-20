@@ -191,3 +191,9 @@ Native and Chrome/Wasm each passed 256 more inputs in all three modes. Checks co
 ## Mixed equipment replay
 
 The offline replay accepts the weapon classifier alongside the three category predicates. Each weapon record supplies the original caller continuation and ID. It checks translated and candidate return state, the scratch word, exact budget decline and the recorded integer result. A three-event synthetic sequence passed in Native and Node/Wasm with weapon kind 32, a positive mount predicate and a signed negative ID. The two executable builds and input include were disposable.
+
+## Weapon observations during moves
+
+With equipment tracing enabled, 00460aa0 now records its caller continuation, ID, integer result, actual return, stack adjustment and whether the preceding direct CALL targets the classifier. Each run reconciles the records with the selected route counters. The move check follows the weapon slot at 007647a2 from item 1322000 to 1302000, back to 1322000, through the empty slot and back to 1322000. Independent locked-image checks verify CALLs ending at 007647a2 and 0096cecb.
+
+The first Native attempt did not reach the field. With longer waits between world, channel and character inputs both modes reached both portals, matched 166 category events and completed four verified moves with fresh saves of all 12 rows. Both runs showed the expected weapon changes. Original had 16 classifier calls and recovered had 15, all 15 through recovery. The first 15 events matched. Original had an additional final call from 0096cecb for item 1322000 returning 32. The caller at 0096ce79 checks a pending value at +2b08 and compares the client counter with +2b10 before the call. These conditions alone do not establish the reason for the discrepancy. The full sequence comparison failed and remains required.
