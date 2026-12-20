@@ -373,6 +373,9 @@ static void s5_report_scene(const char *scene)
 #ifdef V083_STRICT_AOT
     strict_aot::report("stop");
 #endif
+#ifdef __EMSCRIPTEN__
+    std::fprintf(stderr, "S3_THREAD %u\n", guest_current_thread_id());
+#endif
     std::fprintf(stderr, "S3_REG %08x %08x %08x %08x %08x %08x %08x %08x fs=%08x flags=%08x\n",
         c->r[0], c->r[1], c->r[2], c->r[3], c->r[4], c->r[5], c->r[6], c->r[7],
         c->fs_base, x86_get_eflags(c));

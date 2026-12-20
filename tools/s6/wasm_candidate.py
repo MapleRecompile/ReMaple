@@ -1,5 +1,6 @@
 """Stage a Wasm dispatch repair from S3_STOP. Never publish without game replay."""
 import argparse
+from dataclasses import asdict
 import json
 from pathlib import Path
 import re
@@ -11,7 +12,8 @@ import tempfile
 from entry_codegen import Images, ROOT, ROW, render_dispatch, st, transfers
 from recompcore.entries import recover, verify_table
 from recompcore.release import digest
-from entry_stops import STOP
+from recompcore.diagnostics import decode, last_stop, record_fault
+from recompcore.pe import Module, load_image
 
 SRC = ROOT/'generated/v083/src'
 BUILD = ROOT/'build/wasm'
@@ -108,10 +110,17 @@ def main():
     mode.add_argument('--audio-fixture',action='store_true')
     mode.add_argument('--log',type=Path)
     parser.add_argument('--wasm-sha256')
+    parser.add_argument('--scenario',default='startup')
+    parser.add_argument('--step',type=int,default=0)
+    parser.add_argument('--seed',type=int,default=0)
+    parser.add_argument('--diagnostics',type=Path,help='deduplicated fault directory outside staging')
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--link',action='store_true')
     args = parser.parse_args()
     out = args.out.resolve()
+    fault = None
+    if args.diagnostics and args.diagnostics.resolve().is_relative_to(out):
+        parser.error('keep diagnostic evidence outside the candidate')
     if out.exists() or out.is_relative_to(SRC):
         parser.error('choose a new staging directory')
     targets = set()
@@ -120,7 +129,21 @@ def main():
             parser.error('provide the SHA-256 of the Wasm observed in this run')
         with args.log.open('rb') as f:
             f.seek(max(0,args.log.stat().st_size-1024*1024))
-            targets = {int(pc,16) for _,pc in STOP.findall(f.read())}
+            raw = last_stop(f.read().decode('utf-8',errors='replace'))
+        images = Images()
+        exe = load_image(st.kit,st.OUT/'client/MapleStory.exe').core_module
+        if exe.digest!=images.digest:
+            raise ValueError('unexpected executable image')
+        modules = [exe]+[Module(name,m['sha256'],m['base'],m['size'])
+                         for name,m in images.modules.items()]
+        fault = decode(raw,modules,args.wasm_sha256,args.scenario,args.step,args.seed)
+        if fault.module and fault.image!=st.file_sha(st.OUT/'client'/fault.module):
+            raise ValueError('unexpected guest image')
+        if args.diagnostics:
+            record_fault(args.diagnostics,fault)
+        if fault.category!='candidate':
+            raise ValueError('last stop cannot be repaired: '+fault.category)
+        targets = {fault.target}
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         folder = Path(tmp)
@@ -130,6 +153,8 @@ def main():
             return
         result = dict(entries=[f'{pc:08x}' for pc in entries],fixture=args.audio_fixture,
                       original=args.wasm_sha256, status='pending-browser')
+        if fault:
+            result['observation']=asdict(fault)
         if args.link:
             if args.log and digest(HOST)!=args.wasm_sha256:
                 raise ValueError('loaded Wasm changed while staging')
