@@ -25,3 +25,5 @@ The normal-flow pass derives 30 constant register definitions or joins in the 30
 ## Bounded S2 switch
 
 At 0058e12b the unsigned comparison sends indices above seven to 0058e17b. The eight targets of 0058e134 match the locked absolute table at 0058e181 and S2 observed edges. The resolved graph reaches all 22 instructions and joins nine EAX definitions. A changed table or missing edge rejects resolution. This is an S2 analysis entry outside the current S9 linked EXE inventory.
+
+Run `python3 -B tools/e2/switches.py` with the S2 translations and local locked EXE. The generated switch returns a 32-bit field address and retains the default branch. Both targets passed 60 checks against the original S2 translated body, comparing registers, defined comparison flags, return state and instruction counts. The isolated adapter declines a mutated table. No S9 dispatch entry was installed.
