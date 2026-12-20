@@ -151,3 +151,9 @@ A second paired T06 run with `--scenes` completed both portal events and exited 
 | 220010300 return | 0.997198, 0.996750 | 0.999450, 0.999395 | 457,957 | 427,281 | 426,958 |
 
 All 12 samples matched the expected music above the diagnostic threshold of 0.7. Repeated musical passages can align at different offsets, so this does not establish uninterrupted playback. The two runs were not synchronized by simulation tick. Exact pixel parity failed, including 1,376, 144 and 323 differing pixels among those unchanged within each pair. These differences remain unattributed. The comparison reads the guest frame supplied to the browser, not a final GPU readback. All sampled data and decoded audio were discarded.
+
+### Paged scalar replay
+
+The generated reader stages up to four bytes before writing the saved registers or guest outputs. Both isolated builds compare 192 paged successes with the same translated cases as contiguous reads. Each also tests a rejected fetch after writing one byte into staging. The guest memory and CPU remain unchanged.
+
+With `python3 -B tools/e2/archive_files.py`, each target accepts 518 of 1,096 locked-file reads and declines 578. Wasm uses the production page cache with a materialized reference preserving the low address nibble for AF. Accepted reads match the translated registers, flags, saved stack bytes, instruction count, return address, cursor and output. Declines run through S7 on Wasm and the translated entry on Native. The separate S7 comparison still covers all 1,096 cases.

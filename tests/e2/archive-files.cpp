@@ -1,6 +1,6 @@
 // Exercise production file mapping and paged reads with a private guest arena.
 #ifdef __EMSCRIPTEN__
-#define GUEST_SIZE 65536u
+#define GUEST_SIZE 0x11000000u
 #else
 #define GUEST_SIZE 0x40000000u
 #define S4_NATIVE_MEDIA 1
@@ -62,7 +62,7 @@ static unsigned samples, fallbacks;
 static void compare(int fd,uint32_t base,uint32_t size,uint32_t offset,uint32_t width,
                     bool report=true) {
     const uint32_t count=std::min(width,size-offset);
-    constexpr uint32_t local=8192;
+    const uint32_t local=8192+(offset&15);
     assert(pread(fd,g_mem+local,count,offset)==ssize_t(count));
     auto prepare=[&](uint32_t cursor,uint32_t end) {
         setup({0,slot,end,dest,width,report ? written : 0u});
@@ -98,24 +98,34 @@ static void compare(int fd,uint32_t base,uint32_t size,uint32_t offset,uint32_t 
     fn_1005bb9c(&cpu);
     verify(reference);
     const auto original=cpu;
+    std::array<uint8_t,12> scratch;
+    std::memcpy(scratch.data(),g_mem+sp-12,scratch.size());
     std::array<uint8_t,6> expected;
     std::memcpy(expected.data(),g_mem+dest-1,expected.size());
     prepare(base+offset,base+size);
 #ifdef __EMSCRIPTEN__
     assert(s7_archive_read(&cpu));
+    verify(base+offset);
+    prepare(base+offset,base+size);
+    const auto cost=e2::reader::try_paged(&cpu,1000,read_view);
 #else
     const auto cost=e2::reader::try_read(&cpu,1000);
+#endif
     if (count==width && (width==1 || width==2 || width==4)) {
         assert(cost && cost==steps);
+        assert(!std::memcmp(scratch.data(),g_mem+sp-12,scratch.size()));
+        assert(!std::memcmp(cpu.r,original.r,sizeof cpu.r));
+        assert(x86_get_eflags(&cpu)==x86_get_eflags(&original));
     } else {
         assert(!cost && rd32(slot)==base+offset && rd32(written)==UINT32_MAX);
         assert(cpu.r[R_ESP]==sp && rd32(dest)==0xcccccccc);
+#ifdef __EMSCRIPTEN__
+        assert(s7_archive_read(&cpu));
+#else
         fn_1005bb9c(&cpu);
+#endif
         ++fallbacks;
     }
-    assert(!std::memcmp(cpu.r,original.r,sizeof cpu.r));
-    assert(x86_get_eflags(&cpu)==x86_get_eflags(&original));
-#endif
     verify(base+offset);
     assert(!std::memcmp(expected.data(),g_mem+dest-1,expected.size()));
     ++samples;
@@ -174,13 +184,13 @@ int main(int argc,char** argv) {
     g_mem=static_cast<uint8_t*>(mmap(nullptr,GUEST_SIZE,PROT_READ|PROT_WRITE,
                                     MAP_PRIVATE|MAP_ANONYMOUS,-1,0));
     assert(g_mem!=MAP_FAILED);
-    std::memcpy(g_mem+e2::reader::entry,e2::reader::code,sizeof e2::reader::code);
 #endif
+    std::memcpy(g_mem+e2::reader::entry,e2::reader::code,sizeof e2::reader::code);
     for (int i=1;i<argc;++i) replay(argv[i]);
 #ifdef __EMSCRIPTEN__
     std::free(g_mem);
 #else
     assert(!munmap(g_mem,GUEST_SIZE));
 #endif
-    std::printf("%d archive lifetimes, %u comparisons, %u Native fallbacks\n",argc-1,samples,fallbacks);
+    std::printf("%d archive lifetimes, %u comparisons, %u fallbacks\n",argc-1,samples,fallbacks);
 }
