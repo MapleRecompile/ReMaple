@@ -113,52 +113,115 @@ def build(graph):
     return result
 
 
-def constants(graph, values):
-    """Prove whole 32-bit register constants. Never fold guest loads or flags."""
-    known = {}
-    registers = OBSERVED - {'memory', 'eflags'}
-    mask = 0xffffffff
+FULL = 0xffffffff
+# Each register view names the SSA parent, starting bit and unshifted mask.
+VIEWS = {reg: (reg, 0, FULL) for reg in OBSERVED - {'memory', 'eflags'}}
+for parent in tuple(VIEWS):
+    VIEWS[parent[1:]] = (parent, 0, 0xffff)
+    if parent.endswith('x'):
+        VIEWS[parent[1]+'l'] = (parent, 0, 0xff)
+        VIEWS[parent[1]+'h'] = (parent, 8, 0xff)
 
-    def operand(row, text):
-        if text in registers:
-            return known.get(row['inputs'].get(text))
+
+def known_bits(graph, values):
+    """Map SSA names to (known mask, value). Unknown bits are stored as zero."""
+    known = {}
+
+    def read(row, text, mask):
+        if text in VIEWS:
+            parent, offset, width = VIEWS[text]
+            valid, bits = known.get(row['inputs'].get(parent), (0, 0))
+            return (valid >> offset) & width, (bits >> offset) & width
         try:
-            return int(text, 0) & mask
+            return mask, int(text, 0) & mask
         except ValueError:
-            return None
+            return 0, 0
+
+    def transfer(node, row):
+        dst, _, src = node['args'].partition(', ')
+        if dst not in VIEWS:
+            return
+        parent, offset, mask = VIEWS[dst]
+        name = row['outputs'].get(parent)
+        if not name:
+            return
+        op = node['op']
+        a, x = read(row, dst, mask)
+        b, y = read(row, src, mask)
+        if op == 'mov':
+            valid, bits = b, y
+        elif op in ('movzx', 'movsx'):
+            # A load contributes no known data. Only the extension itself
+            # can add facts, and the original ordered load remains in SSA.
+            if src in VIEWS:
+                source = VIEWS[src][2]
+            elif len(node['memory']) == 1:
+                source = (1 << (8*node['memory'][0]['width'])) - 1
+            else:
+                return
+            sign = (source+1) >> 1
+            upper = mask & ~source
+            valid = b | (upper if op == 'movzx' or b & sign else 0)
+            bits = y | (upper if op == 'movsx' and y & sign else 0)
+        elif op in ('xor', 'sub') and dst == src:
+            valid, bits = mask, 0
+        elif op == 'not':
+            valid, bits = a, a ^ x
+        elif op == 'and':
+            valid, bits = (a & b) | (a ^ x) | (b ^ y), x & y
+        elif op == 'or':
+            valid, bits = (a & b) | x | y, x | y
+        elif op == 'xor':
+            valid, bits = a & b, (x ^ y) & a & b
+        elif op in ('inc','dec','neg') and a == mask:
+            valid, bits = mask, {'inc': x+1, 'dec': x-1, 'neg': -x}[op] & mask
+        elif op in ('add','sub') and a == b == mask:
+            valid, bits = mask, (x+y if op == 'add' else x-y) & mask
+        elif op in ('shl','shr') and b & 31 == 31:
+            count = y & 31
+            if op == 'shl':
+                valid, bits = ((a << count) | ((1 << count)-1)) & mask, (x << count) & mask
+            else:
+                valid, bits = (a >> count) | (mask ^ (mask >> count)), x >> count
+        elif op.startswith('set') and mask == 0xff:
+            valid, bits = 0xfe, 0
+        else:
+            return
+        old, prior = read(row, parent, FULL)
+        keep = FULL ^ (mask << offset)
+        return name, ((old & keep) | (valid << offset), (prior & keep) | (bits << offset))
+
+    def merge(name, fact):
+        old = known.get(name, (0, 0))
+        if old == fact:
+            return False
+        mask, bits = fact
+        if bits & ~mask or mask & ~FULL or old[0] & ~mask or bits & old[0] != old[1]:
+            raise ValueError(f'inconsistent known bits for {name}')
+        known[name] = fact
+        return True
 
     changed = True
     while changed:
-        before = len(known)
+        changed = False
         for pc, row in values.items():
             for reg, arms in row['phis'].items():
-                if reg not in registers:
+                if reg not in VIEWS:
                     continue
                 name = row['inputs'][reg]
-                choices = {known.get(v) for v in arms.values() if v != name}
-                if len(choices) == 1 and None not in choices:
-                    known[name] = choices.pop()
-            node = graph['nodes'][pc]
-            op = node['op']
-            args = node['args'].split(', ')
-            dst = args[0]
-            if dst not in registers or dst not in row['outputs'] or node['memory']:
-                continue
-            left = operand(row, dst)
-            right = operand(row, args[1]) if len(args)==2 else None
-            result = None
-            if op=='mov':
-                result = right
-            elif op in ('xor','sub') and args==[dst,dst]:
-                result = 0
-            elif left is not None and op in ('inc','dec','neg','not'):
-                result = {'inc': left+1, 'dec': left-1, 'neg': -left, 'not': ~left}[op]
-            elif left is not None and right is not None:
-                shift = right & 31
-                result = {'add': left+right, 'sub': left-right, 'and': left & right,
-                          'or': left | right, 'xor': left ^ right,
-                          'shl': left << shift, 'shr': left >> shift}.get(op)
-            if result is not None:
-                known[row['outputs'][dst]] = result & mask
-        changed = len(known) != before
+                inputs = [known.get(v, (0, 0)) for v in arms.values() if v != name]
+                if not inputs:
+                    continue
+                mask, bits = inputs[0]
+                for other, value in inputs[1:]:
+                    mask &= other & ~(bits ^ value)
+                    bits &= mask
+                changed |= merge(name, (mask, bits))
+            result = transfer(graph['nodes'][pc], row)
+            if result:
+                changed |= merge(*result)
     return known
+
+
+def constants(graph, values):
+    return {name: bits for name, (mask, bits) in known_bits(graph, values).items() if mask == FULL}

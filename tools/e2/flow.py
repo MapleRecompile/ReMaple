@@ -17,10 +17,7 @@ import re
 import capstone as cs
 import flag_flow
 
-ALIASES = {part: full for full, parts in {
-    'eax': 'ah al ax', 'ebx': 'bh bl bx', 'ecx': 'ch cl cx', 'edx': 'dh dl dx',
-    'esi': 'si', 'edi': 'di', 'esp': 'sp', 'ebp': 'bp'
-}.items() for part in parts.split()}
+ALIASES = {part: view[0] for part, view in ssa.VIEWS.items() if part != view[0]}
 
 
 def effects(op):
@@ -149,7 +146,11 @@ def run(out):
         stats['receivers'] += bool(receiver)
         stats['typed_fields'] += len(row['types']['fields'])
         stats['typed_values'] += len(row['types']['pointers'])
-        row['constants'] = ssa.constants(row, row['ssa'])
+        facts = ssa.known_bits(row, row['ssa'])
+        row['constants'] = {k: v for k, (mask, v) in facts.items() if mask == ssa.FULL}
+        row['partial_bits'] = {k: dict(mask=mask, value=v) for k, (mask, v) in facts.items()
+                               if mask != ssa.FULL}
+        stats['partial_bits'] += len(row['partial_bits'])
         row['abi'] = abi.summarize(row, receiver)
         stats['constant_eax_returns'] += sum(
             isinstance(ret['registers']['eax']['value'], dict) for ret in row['abi']['returns'])

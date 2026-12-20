@@ -141,10 +141,53 @@ class Graph(unittest.TestCase):
 
     def test_unequal_phi_and_call_kill(self):
         for code in ('31 c0 74 01 40 89 c1 c3', '31 c0 ff d2 89 c1 c3',
-                     '31 c0 b0 ff 89 c1 c3', '31 c0 8b 02 89 c1 c3'):
+                     'b0 ff 89 c1 c3', '31 c0 8b 02 89 c1 c3'):
             row = decode(code)
             known = flow.ssa.constants(row, flow.ssa.build(row))
             self.assertFalse(any(k.startswith('ecx_') for k in known))
+
+    def return_bits(self, code, reg='eax'):
+        row = decode(code+' c3')
+        values = flow.ssa.build(row)
+        name = values[max(values)]['inputs'][reg]
+        return flow.ssa.known_bits(row, values).get(name, (0, 0))
+
+    def test_partial_register_writes(self):
+        full = flow.ssa.FULL
+        self.assertEqual(self.return_bits('31 c0 b0 ff 89 c1', 'ecx'), (full, 255))
+        self.assertEqual(self.return_bits('b4 80 b0 7f'), (0xffff, 0x807f))
+        self.assertEqual(self.return_bits('b8 78 56 34 12 66 b8 ff ff 66 40'), (full, 0x12340000))
+        self.assertEqual(self.return_bits('b8 78 56 34 12 8a 22'), (0xffff00ff, 0x12340078))
+        self.assertEqual(self.return_bits('31 c0 0f 95 c4'), (0xfffffeff, 0))
+        self.assertEqual(self.return_bits('b4 ff ff d1'), (0, 0))
+
+    def test_extensions_and_memory_order(self):
+        full = flow.ssa.FULL
+        self.assertEqual(self.return_bits('b4 80 0f be c4'), (full, 0xffffff80))
+        self.assertEqual(self.return_bits('b4 80 0f b6 c4'), (full, 128))
+        self.assertEqual(self.return_bits('0f b7 02'), (0xffff0000, 0))
+        self.assertEqual(self.return_bits('0f be 02'), (0, 0))
+        self.assertEqual(self.return_bits('0f b6 02 25 00 ff ff ff'), (full, 0))
+        row = decode('0f b6 02 25 00 ff ff ff c3')
+        values = flow.ssa.build(row)
+        self.assertEqual(values[BASE+8]['inputs']['memory'], values[BASE]['outputs']['memory'])
+
+    def test_common_phi_bits(self):
+        # Two possible low bytes, 0 and 1. The subsequent AND removes the difference.
+        self.assertEqual(self.return_bits('31 c0 74 02 b0 01'), (0xfffffffe, 0))
+        self.assertEqual(self.return_bits('31 c0 74 02 b0 01 24 fe'), (flow.ssa.FULL, 0))
+        self.assertEqual(self.return_bits('31 c0 74 02 ff d1'), (0, 0))
+
+    def test_byte_shift_counts_and_masks(self):
+        for count in (0, 1, 7, 8, 31, 32, 33, 255):
+            for opcode, shift in [('e0', int.__lshift__), ('e8', int.__rshift__)]:
+                mask, bits = self.return_bits(f'0c 40 24 ef c0 {opcode} {count:02x}')
+                results = [shift((v | 64) & 239, count & 31) & 255 for v in range(256)]
+                varying = 0
+                for result in results:
+                    varying |= result ^ results[0]
+                self.assertEqual((mask, bits), (255 ^ varying, results[0] & ~varying))
+        self.assertEqual(self.return_bits('b1 21 d3 e0'), (1, 0))
 
     def test_equal_phi(self):
         row = decode('31 c0 74 02 31 c0 89 c1 c3')
