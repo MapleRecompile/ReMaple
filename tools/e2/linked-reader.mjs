@@ -10,7 +10,7 @@ import {once} from 'node:events'
 const equipment = process.argv[2] === '--equipment'
 if (process.argv.length !== (equipment ? 3 : 2)) throw Error('usage: linked-reader.mjs [--equipment]')
 const option = equipment ? '--e2-check-equipment' : '--e2-check-reader'
-const expected = equipment ? 'E2_LINKED_EQUIPMENT samples=1536 modes=3' : 'E2_LINKED_READER samples=192'
+const expected = equipment ? 'E2_LINKED_EQUIPMENT samples=1536 modes=3' : 'E2_LINKED_READER samples=192 dispatches=576 budget_fallbacks=192'
 const bin = resolve(import.meta.dirname, '../../build/wasm/bin')
 const profile = mkdtempSync(join(tmpdir(), 'remaple-e2-'))
 const worker = String.raw`

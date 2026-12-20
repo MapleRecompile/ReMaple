@@ -18,7 +18,7 @@ The S8 synthetic archive fixture passed in Node/Wasm with NODERAWFS, including a
 
 ## Linked differential check
 
-Use `node tools/e2/linked-reader.mjs` after the Wasm build or `build/macos-arm64/bin/v083-startup --e2-check-reader --client-dir=.` after the Native build. This separate process runs before guest threads and does not load any WZ files. It dispatches directly to the linked function, restores 192 bytes of fixture storage, then compares the recovered CPU state, stack, result bytes and instruction count. The browser runner serves only the built JavaScript and Wasm on an ephemeral loopback port and removes its temporary profile on exit.
+Use `node tools/e2/linked-reader.mjs` after the Wasm build or `build/macos-arm64/bin/v083-startup --e2-check-reader --client-dir=.` after the Native build. This separate process runs before guest threads and does not load any WZ files. It calls the linked translation directly as a reference, restores the CPU and 192 fixture bytes before each trial, then exercises the production dispatcher. It compares the return PC, registers, flags, memory, instruction and backedge counts, route counters and progress threshold. The browser runner serves only the built JavaScript and Wasm on an ephemeral loopback port and removes its temporary profile on exit.
 
 The full Wasm build passed all 192 samples under headless Chrome. These results are separate from the synthetic standalone tests and from actual gameplay.
 
@@ -201,3 +201,9 @@ Generation rejects missing or duplicate C++ anchors and any incomplete partition
 The generated `scalar.hpp` accepts unsigned cursor, limit, width and count-output presence. A rejected plan has zero size, unchanged cursor and zero instruction count. An accepted plan exposes the next cursor and the instruction count derived from the corresponding translated path. Its decoder borrows a four-byte staging buffer for one call and retains no pointers. The adapter in `candidate.hpp` owns stack access, validation, alias checks, page fetches, memory effects and CPU updates.
 
 The standalone fixture tests 588 combinations of start, end, width and count presence on each target, including a wrapped end and high-bit bytes. The adapter still matches 192 translated cases and declines 2,304 variants per target. The production mapping fixtures exercised 17 locked archives and 1,096 comparisons per target with 578 fallbacks. These isolated builds do not establish parity of a rebuilt full client or independence of the whole resource module.
+
+## Linked dispatch and rollback
+
+Both the arm64 executable and the Wasm module in headless Chrome passed 576 dispatches each. For every one of the 192 inputs, original mode selected the translation, recovered mode selected the candidate with 1,000 instructions available, and recovered mode with 64 remaining selected the translation before any candidate mutation. No trial reached the progress threshold or used a paged route. The recovered last PC matched the reviewed RET.
+
+These isolated incremental links recompiled startup.cpp with the new generated scalar header and reused the local Ninja link inputs. Input modification times stayed stable during each link. The arm64 executable SHA-256 was `4cd83607e60e173cf286cd52cdf60c1eac374adc4bcec6e3e14543a4a74a42d3`. The Wasm SHA-256 was `2dd83292dce27c4c3a34f26f244f59e6a5b383c034ac630a921bb9ab2110cee3`. Both temporary builds were removed. The check precedes gameplay and does not cover page faults, progress callbacks or a clean rebuild.

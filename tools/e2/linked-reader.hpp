@@ -13,6 +13,8 @@ static int check_e2_reader() {
     if (!gm_valid(sp-16, 192) || !recomp_is_call_return(ret)) return 66;
     std::array<uint8_t, 192> before{}, expected{};
     const auto area = gm_ptr(sp-16);
+    std::array<uint8_t, 192> saved{};
+    std::memcpy(saved.data(), area, saved.size());
     unsigned samples = 0;
     for (uint32_t width : {1u, 2u, 4u}) for (bool report : {false,true})
     for (unsigned offset=0; offset<32; ++offset) {
@@ -34,22 +36,46 @@ static int check_e2_reader() {
         s3_entries[index].fn(&ref);
         const auto cost = instructions-start;
         std::memcpy(expected.data(), area, expected.size());
-        std::memcpy(area, before.data(), before.size());
-        const auto actual = try_read(&candidate, 1000);
-        if (actual) recomp_return(&candidate);
-        if (!actual || actual != cost || ref.eip != candidate.eip ||
-            std::memcmp(ref.r, candidate.r, sizeof(ref.r)) ||
-            std::memcmp(expected.data(), area, expected.size()) ||
-            ref.backedge_count != candidate.backedge_count ||
-            ref.eflags_cf != candidate.eflags_cf || ref.eflags_of != candidate.eflags_of ||
-            ref.eflags_af != candidate.eflags_af || ref.eflags_sf != candidate.eflags_sf ||
-            ref.eflags_zf != candidate.eflags_zf || ref.eflags_pf != candidate.eflags_pf) {
-            std::fprintf(stderr, "E2_MISMATCH width=%u report=%u offset=%u cost=%u/%llu\n",
-                         width, unsigned(report), offset, actual, (unsigned long long)cost);
-            return 67;
+        // Run the actual dispatcher from identical CPU and stack snapshots.
+        // A budget of 64 forces the untouched translated fallback.
+        struct Trial { const char *mode; unsigned budget; bool recovered; };
+        for (auto trial : {Trial{"original", 1000, false}, Trial{"recovered", 1000, true},
+                           Trial{"recovered", 64, false}}) {
+            std::memcpy(area, before.data(), before.size());
+            X86 cpu = candidate;
+            if (setenv("V083_E2_1005BB9C", trial.mode, 1)) return 68;
+            reader_mode = e2::archive_mode();
+            interactive_main = checked_opcodes::field_main = &cpu;
+            const auto prior = instructions;
+            const auto progress = checked_opcodes::next_progress;
+            const auto recovered = reader_recovered, original = reader_original;
+            const auto paged = reader_paged, scalar = reader_paged_scalar;
+            checked_opcodes::next_progress = prior + trial.budget;
+            recomp_call(&cpu, entry);
+            const auto actual = instructions - prior;
+            const bool crossed = checked_opcodes::next_progress != prior + trial.budget;
+            checked_opcodes::next_progress = progress;
+            interactive_main = checked_opcodes::field_main = nullptr;
+            if (crossed || actual != cost || reader_recovered - recovered != trial.recovered ||
+                reader_original - original != !trial.recovered || reader_paged != paged ||
+                reader_paged_scalar != scalar || (trial.recovered && last_pc.load() != last) ||
+                ref.eip != cpu.eip || std::memcmp(ref.r, cpu.r, sizeof(ref.r)) ||
+                std::memcmp(expected.data(), area, expected.size()) ||
+                ref.backedge_count != cpu.backedge_count ||
+                x86_get_eflags(&ref) != x86_get_eflags(&cpu)) {
+                std::fprintf(stderr, "E2_MISMATCH width=%u report=%u offset=%u mode=%s budget=%u "
+                             "cost=%llu/%llu recovered=%llu original=%llu\n",
+                             width, unsigned(report), offset, trial.mode, trial.budget,
+                             (unsigned long long)actual, (unsigned long long)cost,
+                             (unsigned long long)(reader_recovered - recovered),
+                             (unsigned long long)(reader_original - original));
+                return 67;
+            }
         }
         ++samples;
     }
-    std::fprintf(stderr, "E2_LINKED_READER samples=%u\n", samples);
+    std::memcpy(area, saved.data(), saved.size());
+    std::fprintf(stderr, "E2_LINKED_READER samples=%u dispatches=%u budget_fallbacks=%u\n",
+                 samples, samples*3, samples);
     return 0;
 }
