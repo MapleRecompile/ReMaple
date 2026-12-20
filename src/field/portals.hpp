@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-#include <optional>
+#include "../core/array-view.hpp"
 #include "../../generated/e2/layouts.hpp"
 
 namespace e2::field {
@@ -9,13 +9,11 @@ namespace e2::field {
 template<class Equal>
 std::optional<uint32_t> find_portal(uint32_t owner, uint32_t name, Equal equal) {
     if (!owner || !gm_valid(owner, 8)) return {};
-    const auto rows = rd32(owner+4);
-    if (!rows) return 0;
-    if (rows < 4 || !gm_valid(rows-4, 4)) return {};
-    auto count = rd32(rows-4);
-    if (count > UINT32_MAX/8 || !gm_valid(rows, count*8)) return {};
+    const auto rows = ArrayView<8>::borrow(owner+4);
+    if (!rows) return {};
+    auto count = rows->size();
     while (count) {
-        const auto portal = rd32(rows + (--count)*8 + layout::PortalSlot::portal_offset);
+        const auto portal = rd32(*rows->at(--count) + layout::PortalSlot::portal_offset);
         if (!portal || !gm_valid(portal, layout::Portal::minimum_extent)) return {};
         const auto match = equal(name, rd32(portal + layout::Portal::name_offset));
         if (!match) return {};
