@@ -26,6 +26,7 @@ static void backedge(X86 *cpu) {
 #define s3_instruction(cpu, pc, ...) step(cpu,pc)
 #undef RECOMP_BACKEDGE
 #define RECOMP_BACKEDGE(cpu) backedge(cpu)
+#include "table-clear-original.inc"
 #include "rehash-original.inc"
 
 static constexpr uint32_t old=1024, table=2048, nodes=4096, owner=256, bp=32000;
@@ -34,6 +35,11 @@ static uint32_t continuation;
 static const e2::wz::BucketPlan* active;
 static X86 at_release;
 static std::vector<uint32_t> assignments;
+// Force the runtime's element loop for REP STOSD in the translated clear.
+int recomp_rep_bulk(X86*, uint32_t width, int stos) {
+    assert(width==4 && stos==1);
+    return 0;
+}
 void recomp_div_error(X86*, uint32_t) { std::abort(); }
 void recomp_call(X86* c, uint32_t target) {
     const auto sp=c->r[R_ESP];
@@ -44,16 +50,19 @@ void recomp_call(X86* c, uint32_t target) {
         break;
     case 0xa61004: return fn_00a61004(c);
     case 0xa61014: return fn_00a61014(c);
-    case 0xa61040:
+    case 0xa61040: {
         assert(rd32(sp)==continuation);
         ++clears;
         assert(rd32(sp+4)==table && rd32(sp+8)==0);
-        std::memset(gm_ptr(table),0,rd32(sp+12));
-        c->r[R_ESP]+=4;
-        c->eip=rd32(sp);
+        const auto bytes=rd32(sp+12);
+        fn_00a61040(c);
+        assert(c->r[R_ESP]==sp+4 && c->eip==continuation && c->r[R_EAX]==table);
+        for (unsigned i=0; i<bytes; ++i) assert(!rd8(table+i));
+        assert(rd8(table-1)==0xcd && rd8(table+bytes)==0xcd);
         at_clear=instructions;
         restored=active && active->resume(c,rd32(bp-4),instructions,next_progress);
         return;
+    }
     case 0x4031ed:
         assert(rd32(sp+4)==old);
         at_release=*c;
@@ -110,6 +119,7 @@ int main() {
     for (uint32_t count=1; count<=slots; ++count) for (auto collide : {false,true}) {
         const auto narrow=growth.narrow;
         std::memset(arena,0,sizeof arena);
+        std::memset(arena+table-1,0xcd,slots*4+2);
         for (unsigned i=0; i<count; ++i) {
             auto node=nodes+i*16, bucket=old+4*(i%(slots/2));
             wr32(node+4, rd32(bucket));

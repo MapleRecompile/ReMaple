@@ -36,6 +36,14 @@ static uint32_t import_word(uint32_t at) {
 #include "archive-destroy-original.inc"
 #include "subarchive-original.inc"
 #undef rd32
+#include "table-clear-original.inc"
+
+// Run the runtime's scalar REP STOSD path in the isolated arena.
+int recomp_rep_bulk(X86*, uint32_t width, int stos) {
+    assert(width==4 && stos==1);
+    return 0;
+}
+void recomp_backedge_poll() { std::abort(); }
 
 void recomp_call(X86* c,uint32_t target) {
     const auto sp=c->r[R_ESP], self=c->r[R_ECX];
@@ -337,9 +345,10 @@ static void callback_lifetimes() {
 static void clear_table(X86* cpu) {
     assert(cpu->eip == 0xa61040);
     const auto sp = cpu->r[R_ESP];
-    std::memset(gm_ptr(rd32(sp+4)),0,rd32(sp+12));
-    cpu->eip = rd32(sp);
-    cpu->r[R_ESP] += 4;
+    const auto pc = rd32(sp), table = rd32(sp+4), length = rd32(sp+12);
+    fn_00a61040(cpu);
+    assert(cpu->eip==pc && cpu->r[R_ESP]==sp+4 && cpu->r[R_EAX]==table);
+    for (unsigned i=0; i<length; ++i) assert(!rd8(table+i));
 }
 
 static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=false,
@@ -371,6 +380,10 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
     auto dispatch=[&](X86 *c, void (*clear)(X86*)) {
         return wz_cache_rehash(c,clear,executed,next_progress);
     };
+    cpu.eflags_df=1;
+    assert(!dispatch(&cpu,[](X86*) { std::abort(); }));
+    assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_ESP]==sp);
+    cpu.eflags_df=0;
     for (auto site : {pc-5, pc+12, 0xa61004u, 0xa6103cu}) {
         arena[site]^=1;
         assert(!dispatch(&cpu,[](X86*) { std::abort(); }));

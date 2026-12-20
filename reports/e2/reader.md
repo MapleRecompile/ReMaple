@@ -277,3 +277,9 @@ The Native adapter validates the selected range and both helpers before collecti
 The Native hook resolves the nine generated EXE entry settings when enabling the locked cache. The per-entry setting overrides `V083_E2_MAPLESTORY`, which overrides `V083_E2`. Original bypasses plan collection. Existing mode stores an uncached order and lets the translated loop run on that miss. Recovered mode may also apply a freshly computed order when all identity, storage and checkpoint checks pass. Neither setting enables the cache on its own.
 
 The Native fixture checked all nine individual overrides against conflicting module and global settings, both cold and relocated warm behavior, and explicit bypass. The per-manager reports separate bypasses, declines, successful restorations and nonlocal clear returns. A bypass records the adapter decision only. It does not prove completion of the caller. The browser uses the translated growth route.
+
+## Translated table clear
+
+The growth and Native cache fixtures now call the translated 00a61040 function. Each starts with a nonzero table and checks the returned address, caller PC, stack adjustment and cleared bytes. The two-target growth fixture also checks both adjacent guard bytes and includes the clear instructions in checkpoint placement. The runtime's REP STOSD element loop is used with bulk handling declined. The Native adapter leaves a set direction flag on the original path because a backward fill cannot establish the required fresh array.
+
+Native and Wasm each passed 1,134 reconstructions, 6,804 checkpoint pairs and 26,714 lookup comparisons with the translated clear. The Native cache sessions passed in all three modes. The old-table deallocator remains modeled.

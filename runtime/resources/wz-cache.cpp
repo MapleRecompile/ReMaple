@@ -327,7 +327,8 @@ bool wz_cache_decode(X86 *cpu, uint32_t target, void (*original)(X86 *))
 bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
                      uint64_t &executed, const uint64_t &next_progress)
 {
-    if (!depth || directory.empty() || !cpu->r[R_EDI]) return false;
+    // The translated REP STOSD must advance through the fresh table.
+    if (!depth || directory.empty() || !cpu->r[R_EDI] || cpu->eflags_df) return false;
     const auto sp = cpu->r[R_ESP], bp = cpu->r[R_EBP];
     if (bp < 8 || sp < 8 || !gm_valid(bp-8, 24) || !gm_valid(sp-8, 24)) return false;
     const auto pc = rd32(sp);
