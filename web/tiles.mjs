@@ -70,8 +70,9 @@ fn main(@builtin(global_invocation_id) id:vec3u,@builtin(workgroup_id) tile:vec3
 }`
 
 export async function tileRenderer(device,cache) {
+    const shader=()=>device.createShaderModule({code:source})
     const create=()=>device.createComputePipelineAsync({layout:'auto',
-        compute:{module:device.createShaderModule({code:source}),entryPoint:'main'}})
+        compute:{module:cache?cache.resource('shader',source,shader):shader(),entryPoint:'main'}})
     const pipeline=await (cache?cache.request("compute",[source,"main"],create):create())
     const size=800*600*2
     const buffers=[8192*128,4*1024*1024,64*1024*1024,size].map(n=>device.createBuffer({
@@ -79,7 +80,7 @@ export async function tileRenderer(device,cache) {
     const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
         entries:buffers.map((buffer,binding)=>({binding,resource:{buffer}}))})
     const output=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
-    async function draw({heap,tris,tn,bins,bn,atlas,an,offset,dest,snapshot},prefix){
+    async function draw({heap,tris,tn,bins,bn,atlas,an,offset,dest,snapshot},prefix,commit){
         // For Present the guest may advance, but cannot reuse the batch or
         // staging pixels until the page acknowledges the completed readback.
         const pixels=snapshot ?? new Uint8Array(heap,dest,size)
@@ -101,7 +102,11 @@ export async function tileRenderer(device,cache) {
         encoder.copyBufferToBuffer(buffers[3],0,output,0,size)
         device.queue.submit([encoder.finish()])
         await output.mapAsync(GPUMapMode.READ)
-        try {pixels.set(new Uint8Array(output.getMappedRange()))}
+        try {
+            const result=new Uint8Array(output.getMappedRange())
+            if(commit)commit(pixels,result)
+            else pixels.set(result)
+        }
         finally {output.unmap()}
     }
     return draw

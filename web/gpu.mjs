@@ -238,27 +238,53 @@ export async function presenter(canvas) {
         }
         return rebuilding || active
     }
+    // One outstanding readback per output buffer. Draws and compute batches
+    // have independent resources, but share a single device replacement.
+    function ordered(operation){
+        let previous=Promise.resolve()
+        return (...args)=>{
+            const result=previous.then(async()=>{
+                for(let attempt=0;;attempt++){
+                    const target=await current()
+                    if(closed)throw Error('Presenter closed')
+                    try{return await operation(target,...args)}
+                    catch(error){
+                        if(closed||attempt||!target.lost)throw error
+                    }
+                }
+            })
+            previous=result.catch(()=>{})
+            return result
+        }
+    }
     return {
-        async draw(...args){return (await current()).draw(...args)},
-        async compute(batch){
-            const target=await current()
+        draw:ordered(async(target,...args)=>{
+            const result=await target.draw(...args)
+            if(closed||active!==target||target.lost)throw Error('Presenter closed or lost')
+            return result
+        }),
+        compute:ordered(async(target,batch)=>{
             const {offset,an}=batch
             const end=offset+an
             if(!Number.isSafeInteger(offset)||!Number.isSafeInteger(an)||offset<0||an<0||
                offset%4||an%4||!end||end>64*1024*1024||(offset!==0&&offset!==used)||!batch.heap)
                 throw Error('Invalid tile batch: full atlas upload required')
             const prefix=stale && offset ? atlas.subarray(0,offset) : null
-            await target.compute(batch,prefix)
-            if(closed||active!==target||target.lost)throw Error('Presenter closed or lost')
-            if(end>atlas.length){
-                const next=new Uint8Array(Math.min(64*1024*1024,Math.max(end,atlas.length*2)))
-                if(offset)next.set(atlas.subarray(0,offset))
-                atlas=next
-            }
-            if(an)atlas.set(new Uint8Array(batch.heap,batch.atlas,an),offset)
-            used=end
-            stale=false
-        },
+            // Commit the readback and its atlas cursor together. A retired
+            // device must never blend into the guest before a retry.
+            await target.compute(batch,prefix,(pixels,output)=>{
+                if(closed||active!==target||target.lost)throw Error('Presenter closed or lost')
+                if(end>atlas.length){
+                    const next=new Uint8Array(Math.min(64*1024*1024,Math.max(end,atlas.length*2)))
+                    if(offset)next.set(atlas.subarray(0,offset))
+                    atlas=next
+                }
+                if(an)atlas.set(new Uint8Array(batch.heap,batch.atlas,an),offset)
+                pixels.set(output)
+                used=end
+                stale=false
+            })
+        }),
         close(){if(!closed){closed=true;atlas=null;used=0;active.close()}}
     }
 }
@@ -320,6 +346,7 @@ async function configurePresenter(canvas,device,closed) {
         canvas.height=height
         depth=null
         pipeline=await getPipeline(bpp)
+        if(disposed||controller.signal.aborted)throw Error('Presenter closed or lost')
         warm.record(bpp)
         warm.save()
         texture=device.createTexture({size:[width,height],format:bpp===16?'r16uint':'bgra8unorm',
@@ -334,7 +361,8 @@ async function configurePresenter(canvas,device,closed) {
         get lost(){return controller.signal.aborted},
         compute,
         async draw({width,height,pitch,frame,bpp},verify=false){
-            if(![16,32].includes(bpp)||pitch!==width*bpp/8||frame.byteLength!==pitch*height)
+            if(![16,32].includes(bpp)||!Number.isSafeInteger(width)||width<=0||
+               !Number.isSafeInteger(height)||height<=0||pitch!==width*bpp/8||frame.byteLength!==pitch*height)
                 throw Error('Invalid framebuffer layout')
             if(depth!==bpp || width!==canvas.width || height!==canvas.height)
                 await allocate(width,height,bpp)
@@ -360,10 +388,12 @@ async function configurePresenter(canvas,device,closed) {
                 buffer=device.createBuffer({size:stride*height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
                 encoder.copyTextureToBuffer({texture:target},{buffer,bytesPerRow:stride},[width,height])
             }
-            device.queue.submit([encoder.finish()])
-            await device.queue.onSubmittedWorkDone()
-            previous=bytes
-            if(buffer) try {
+            try {
+                device.queue.submit([encoder.finish()])
+                await device.queue.onSubmittedWorkDone()
+                if(disposed||controller.signal.aborted)throw Error('Presenter closed or lost')
+                previous=bytes.slice()
+                if(!buffer)return ranges.length
                 await buffer.mapAsync(GPUMapMode.READ)
                 const actual=new Uint8Array(buffer.getMappedRange())
                 const red=format==='bgra8unorm'?2:0
@@ -375,7 +405,7 @@ async function configurePresenter(canvas,device,closed) {
                        actual[j+2-red]!== (bpp===16?Math.floor((v&31)*255/31):bytes[i]) ||
                        actual[j+3]!==255) throw Error('GPU mismatch at '+x+','+y)
                 }
-            } finally {buffer.destroy()}
+            } finally {buffer?.destroy()}
             return ranges.length
         },
         close(){
