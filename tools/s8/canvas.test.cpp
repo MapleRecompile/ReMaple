@@ -3,6 +3,7 @@
 #define GUEST_SIZE 0x11000000u
 #include "canvas-blend.hpp"
 #include "canvas-fill.hpp"
+#include "../../src/graphics/argb8888.hpp"
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -121,6 +122,31 @@ static void rows(unsigned target,unsigned width,unsigned height,unsigned opacity
     compare(c,ref);
     assert(!memcmp(final,g_mem+sp,44));
 }
+static void full_color(){
+    using namespace e2::graphics;
+    const Argb8888 blend{Argb8888::Table(g_mem+canvas_blend::colors,65536),
+                         Argb8888::Table(g_mem+canvas_blend::alpha,65536)};
+    for(uint32_t index=0;index<65536;++index){
+        auto c=initial();
+        auto d=((index&0xf800u)<<16)|(random_word()&0x07ffffffu);
+        auto s=((index&0x07c0u)<<21)|(random_word()&0x07ffffffu);
+        auto opacity=((index&63u)<<2)|(random_word()&3u);
+        c.r[R_ECX]=d;
+        c.r[R_EDX]=s;
+        wr32(sp+4,opacity);
+        fn_10107900(&c);
+        assert(c.r[R_EAX]==blend.mix(d,s,opacity) && c.r[R_ESP]==sp+8);
+        assert(c.r[R_ECX]==(c.r[R_EAX]&255) && c.r[R_EDX]==(s&0xfc));
+        auto pack=initial();
+        const auto argb=((index&0xf000u)<<16)|((index&0xf00u)<<12)|
+                        ((index&0xf0u)<<8)|((index&15u)<<4)|(random_word()&0x0f0f0f0fu);
+        pack.r[R_ECX]=argb;
+        fn_10104a0c(&pack);
+        assert(pack.r[R_EAX]==index && to_argb4444(argb)==index && pack.r[R_ESP]==sp+4);
+    }
+    std::puts("65536 ARGB8888 blends and conversions passed");
+}
+
 int main(){
     g_mem=static_cast<uint8_t*>(calloc(GUEST_SIZE,1));
     assert(g_mem);
@@ -159,5 +185,6 @@ int main(){
     unsetenv("V083_E2_CANVAS");
     capture();
     assert(pixel(&c));
+    full_color();
     free(g_mem);
 }

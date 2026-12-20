@@ -1,4 +1,5 @@
 #include "../../src/graphics/argb4444.hpp"
+#include "../../src/graphics/argb8888.hpp"
 #include <array>
 #include <cassert>
 #include <cstdio>
@@ -21,6 +22,10 @@ int main() {
     static std::array<uint8_t, 65536> colors, alpha;
     colors.fill(0xab);
     alpha.fill(0xc1);
+    static_assert(e2::graphics::to_argb4444(0x12345678)==0x1357);
+    static_assert(e2::graphics::to_argb4444(0x0f0f0f0f)==0);
+    const e2::graphics::Argb8888 full{colors,alpha};
+    assert(full.mix(0,0,255)==0xccababab);
     const e2::graphics::Argb4444 blend{colors, alpha};
     std::array<uint8_t, 12> input{}, output{};
     Surface src{input.data(), 5, 9}, dst{output.data(), 7, 11};

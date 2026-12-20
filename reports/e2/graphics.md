@@ -13,3 +13,7 @@ Native and Node/Wasm each passed 65,536 translated pixel comparisons and 63 row 
 The standalone fixture uses odd strides and checks padding, empty and oversized dimensions, truncation on either side, invalid opacity and the transparent and opaque shortcuts. Both targets also repeated the translated pixel and row corpus. Only the Wasm client currently dispatches the row shortcut. Native uses the pixel shortcut. No dispatch scope was expanded.
 
 Set `V083_E2_CANVAS=original` before Canvas capture to bypass both the ARGB4444 pixel and blit shortcuts. Other Canvas operations, including fills, retain their existing routes. Native and Node/Wasm fixtures verified both rejections without changing registers, stack arguments, destination or instruction count, then removed the override and accepted a pixel again.
+
+## Full color and conversion
+
+The [standalone ARGB8888 operation](../../src/graphics/argb8888.hpp) uses five high alpha bits per input, six opacity bits and six high bits per channel. The alpha table supplies the high nibble to expand and the low nibble for the color table. Native and Node/Wasm each matched 65,536 pixel results from 10107900 covering all alpha indices. Another 65,536 comparisons per target covered every output of 10104a0c with varying discarded nibbles. The fixture checks stack cleanup and observes the translated blue result and masked source. This is a value comparison with synthetic tables. No CPU adapter or runtime substitution was added.
