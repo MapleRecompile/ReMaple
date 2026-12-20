@@ -90,3 +90,9 @@ The [fixture](../../tests/e2/move-gate.cpp) matched 2,520 cases per target again
 [request_move](../../src/gameplay/item-move.hpp) models normal paths of 00a0900a. The translated call at 00a09039 uses the eligibility routine above. Zero destination checks bit 22 at context offset +144 before constructing a request. The warning path looks up 11ce, displays style 12 and releases its temporary string. The successful path observes a clock sample, an inventory byte and three 16-bit fields. The pending flag changes after the observer returns. A separate clock sample supplies the timestamp before the temporary buffer is released.
 
 [The offline comparison](../../tests/e2/item-move.cpp) runs the translated caller, VC6 frame setup and gate together. A local trace substitutes for external callbacks, including the entire transport. Each target matched 360 traces including 54 accepted requests. The fixture checks pending and timestamp at each callback, wraparound, cleanup state at the observer and release, restored FS, nonvolatile registers and stack cleanup. The full destination word controls the branch even when the low word is zero. No live dispatch is enabled. Exception handling, callback implementations and live linkage to this specific caller remain unverified.
+
+## Item move frame cleanup
+
+The locked stub 00ae9b94 has two independent states. State zero selects 00ae9b84, which passes EBP+16 to 004062df. State one selects 00ae9b8c, which passes EBP−32 to 00424704. Both parents are −1. A packet unwind must never release the warning string as well.
+
+The separate cleanup fixture now covers 168 valid combinations across six frames per target. In the caller comparison, copies of the CPU state also replay the translated cleanup target and receiver at six warning callbacks and 432 packet callbacks per target. Warning cleanup starts after 00406455 returns. The tests observe destructor selection without raising a real platform exception.

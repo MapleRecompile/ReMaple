@@ -15,7 +15,7 @@ struct Actions {
     uint32_t bp;
     uint32_t flags(int offset) const { return rd32(bp+offset); }
     void run(Cleanup kind,int offset) const {
-        constexpr uint32_t targets[]{0x40318b,0x4062df,0x41453d,0x53f8f1,0x766a45};
+        constexpr uint32_t targets[]{0x40318b,0x4062df,0x41453d,0x53f8f1,0x766a45,0x424704};
         events.insert(events.end(),{targets[unsigned(kind)],bp+offset});
     }
 };

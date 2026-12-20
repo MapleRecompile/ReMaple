@@ -42,3 +42,11 @@ class Unwind(unittest.TestCase):
         sites = propagate(dict(unwind=record,nodes=nodes))
         self.assertEqual(sites[3],{'0':[BASE+80],'1':[BASE+88,BASE+80]})
         self.assertEqual(sites[5],{'-1':[]})
+
+    @unittest.skipUnless((Path(__file__).resolve().parents[2]/'tools/bin/s3/client/MapleStory.exe').is_file(),
+                         'local S3 image required')
+    def test_item_move_independent_actions(self):
+        from inventory import locked_image
+        _,image=locked_image()
+        states=decode(image,0xae9b94,{0xae9b84,0xae9b8c})['states']
+        self.assertEqual(states,[dict(parent=-1,action=0xae9b84),dict(parent=-1,action=0xae9b8c)])

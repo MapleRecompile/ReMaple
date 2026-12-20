@@ -1,10 +1,11 @@
 #define GUEST_SIZE 0xc00000u
 #include "field-fixture.hpp"
+#include "cleanup-fixture.hpp"
 #include "../../src/gameplay/item-move.hpp"
 #include "move-gate-original.inc"
 #include "item-move-original.inc"
 
-constexpr uint32_t owner=256, state=12000, window=14000, context=15000, sp=32000;
+constexpr uint32_t owner=256, state=12000, window=14000, context=15000, sp=34000;
 constexpr uint32_t packet=sp-36;
 struct Trace {
     std::vector<uint32_t> events;
@@ -34,9 +35,24 @@ struct Trace {
     void release() { event(0x428cf1); }
 } trace;
 
+static unsigned cleanups[2];
 void recomp_call(X86 *c,uint32_t target) {
     const auto stack=c->r[R_ESP], self=c->r[R_ECX], arg=rd32(stack+4);
     auto &result=c->r[R_EAX];
+    // Observe each live temporary on a copy of the translated frame.
+    if (target!=0xa60b98 && target!=0x4746dd && target!=0x987257)
+        assert(c->r[R_EBP]==sp-4);
+    if (c->r[R_EBP]==sp-4 && rd32(sp-8)!=UINT32_MAX) {
+        const auto index=rd32(sp-8);
+        assert(index<=1);
+        events.clear();
+        invoke_cleanup(*c,index ? fn_00ae9b8c : fn_00ae9b84);
+        ++cleanups[index];
+        auto expected=events;
+        events.clear();
+        Actions actions{sp-4};
+        assert(cleanup_frame(Frame::item_move,index,actions) && events==expected);
+    }
     unsigned pop=0;
     switch(target) {
     case 0xa60b98: return fn_00a60b98(c);
@@ -117,6 +133,6 @@ int main() {
         accepted+=*result;
         ++count;
     }
-    assert(accepted==54);
+    assert(accepted==54 && cleanups[0]==6 && cleanups[1]==54*8);
     std::printf("item move %u comparisons, %u accepted\n",count,accepted);
 }

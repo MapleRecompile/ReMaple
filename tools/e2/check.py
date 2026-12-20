@@ -28,6 +28,7 @@ REFERENCES = {
         'boot_1005.cpp': ('1005b8a8','1005b8b9'),
     },
     'cleanup': {
+        'eh_00ae8e06.cpp': ('00ae9b84','00ae9b8c'),
         'eh_00ab1efa.cpp': ('00ab3d74',),
         'eh_00465ca6.cpp': ('00a7533c',),
         'eh_00addad4.cpp': ('00adf020', '00adf028', '00adf04c', '00adfdc4'),
