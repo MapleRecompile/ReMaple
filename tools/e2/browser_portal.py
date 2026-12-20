@@ -88,7 +88,7 @@ const endpoints=endpointsFor(cosmic)""")
         # Preserve print order inside the worker, then send one complete result.
         worker=replace_once(worker,'const milestones=[]','const milestones=[], categories=[]')
         worker=replace_once(worker,"if(line.startsWith('S8_API ')){",
-            """if(line.startsWith('E2_EQUIPMENT ') || line.startsWith('E2_CATEGORY ')){
+            """if(line.startsWith('E2_EQUIPMENT ') || line.startsWith('E2_CATEGORY ') || line.startsWith('E2_ITEM_CALL ')){
                 if(categories.length>=512) throw Error('too many equipment observations')
                 categories.push(line)
                 log(line)
@@ -227,6 +227,8 @@ def run(mode,ref=None,equipment=False,moves=False):
         result = portal.browser('original' if equipment else mode,log,server.read_text(errors='replace'))
         if equipment:
             ordered=equipment_scene.worker_log(log)
+            if moves:
+                equipment_moves.verify_calls(ordered)
             result['equipment']=equipment_scene.routes(mode,ordered)
             result['equipment_mode']=mode
         print({k:v for k,v in result.items() if k!='views'},len(result['views']),'views',flush=True)

@@ -1,5 +1,6 @@
 #pragma once
 #include "../src/gameplay/equipment-entry.hpp"
+#include "../generated/e2/layouts.hpp"
 
 namespace equipment_dispatch {
 using e2::Mode;
@@ -53,6 +54,23 @@ static void dispatch(Route &route, X86 *cpu, void (*original)(X86 *)) {
     if (trace)
         std::fprintf(stderr,"E2_CATEGORY %08x %08x %08x %08x %08x %u\n",
                      entry.pc,ret,id,cpu->r[R_EAX],cpu->eip,cpu->r[R_ESP]-sp);
+}
+
+// Observe the existing translated call once. Only the disposable equipment
+// scenario enables this trace. Never record pointers, clock values or names.
+static void observe_move(X86 *cpu, void (*original)(X86 *)) {
+    namespace owner = e2::layout::MoveOwner;
+    const auto sp=cpu->r[R_ESP], self=cpu->r[R_ECX];
+    cpu->eip=0x00a0900au;
+    if (!gm_valid(sp,20) || !self || !gm_valid(self,owner::minimum_extent))
+        return original(cpu);
+    const auto ret=rd32(sp), kind=rd32(sp+4), source=rd32(sp+8);
+    const auto dest=rd32(sp+12), quantity=rd32(sp+16);
+    const auto before=rd32(self+owner::pending_offset);
+    original(cpu);
+    std::fprintf(stderr,"E2_ITEM_CALL %08x %08x %08x %08x %08x %08x %08x %08x %u\n",
+                 ret,kind,source,dest,quantity,before,rd32(self+owner::pending_offset),
+                 cpu->eip,cpu->r[R_ESP]-sp);
 }
 
 static void report() {

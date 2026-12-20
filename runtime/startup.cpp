@@ -1062,6 +1062,8 @@ void recomp_call(X86 *c, uint32_t target)
 #endif
         if (!page->traces(target)) {
             if (c==interactive_main) {
+                if (target==0x00a0900au && equipment_dispatch::observe)
+                    return equipment_dispatch::observe_move(c,s3_entries[entry-1].fn);
                 if (auto *route=equipment_dispatch::selected(target))
                     return equipment_dispatch::dispatch(*route,c,s3_entries[entry-1].fn);
             }

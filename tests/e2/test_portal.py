@@ -150,7 +150,7 @@ class PortalReplay(unittest.TestCase):
     def test_worker_order(self):
         import json
         import equipment_scene as eq
-        lines=['E2_CATEGORY one','E2_CATEGORY two','E2_EQUIPMENT three']
+        lines=['E2_CATEGORY one','E2_CATEGORY two','E2_ITEM_CALL move','E2_EQUIPMENT three']
         def capture(rows):
             return '\n'.join(lines[::-1]+[json.dumps(dict(passes=[dict(categories=rows)]))])
         self.assertEqual(eq.worker_log(capture(lines)).splitlines(),lines)

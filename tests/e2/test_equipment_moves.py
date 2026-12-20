@@ -48,3 +48,17 @@ class Movement(unittest.TestCase):
         server.read_text.return_value+='\n'+server.read_text.return_value.splitlines()[-1]
         with self.assertRaises(ValueError):
             moves.verify_save(None,server,old)
+
+    def test_guest_calls(self):
+        equip='E2_ITEM_CALL 004f2b89 00000001 00000005 fffffff5 ffffffff 00000000 00000001 004f2b89 20'
+        remove='E2_ITEM_CALL 004f116f 00000001 fffffff5 0000000c ffffffff 00000000 00000001 004f116f 20'
+        lines=[equip,equip,remove,equip.replace('00000005','0000000c')]
+        moves.verify_calls('\n'.join(lines))
+        for bad in [lines[:-1],lines+[remove],lines[::-1]]:
+            with self.assertRaises(ValueError):
+                moves.verify_calls('\n'.join(bad))
+        for field in range(1,10):
+            changed=remove.split()
+            changed[field]='bad'
+            with self.assertRaisesRegex(ValueError,'call 3'):
+                moves.verify_calls('\n'.join([equip,equip,' '.join(changed),lines[3]]))

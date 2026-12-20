@@ -107,7 +107,7 @@ def worker_log(client):
     report,=[json.loads(line) for line in client.splitlines() if line.startswith('{"passes":')]
     guest,=report['passes']
     ordered=guest.get('categories')
-    tags=('E2_CATEGORY ','E2_EQUIPMENT ')
+    tags=('E2_CATEGORY ','E2_EQUIPMENT ','E2_ITEM_CALL ')
     if (not isinstance(ordered,list) or not 0<len(ordered)<=512 or
             not all(isinstance(line,str) and line.startswith(tags) and line.splitlines()==[line]
                     for line in ordered)):

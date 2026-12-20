@@ -132,6 +132,8 @@ def play(folder,server,child,mode,moves):
         equipment_moves.verify_save(folder,server,prior)
     text=log.read_text(errors='replace')
     reader=portal.verify('original',text,server.read_text(errors='replace'))
+    if moves:
+        equipment_moves.verify_calls(text)
     counts=equipment_scene.routes(mode,text)
     print(mode,counts,flush=True)
     return dict(views=reader['map_views'],windows=windows,equipment=counts,

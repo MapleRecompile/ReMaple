@@ -15,6 +15,20 @@ MOVES = [
 ]
 
 
+def verify_calls(text):
+    """Match the guest entry, both slot words and the return after RET 16."""
+    rows=[line for line in text.splitlines() if line.startswith('E2_ITEM_CALL ')]
+    if len(rows)!=len(MOVES):
+        raise ValueError(f'expected four translated item calls, got {len(rows)}')
+    for index,(line,(source,dest,*_)) in enumerate(zip(rows,MOVES),1):
+        ret='004f116f' if source<0 else '004f2b89'
+        expected=(f'E2_ITEM_CALL {ret} 00000001 {source&0xffffffff:08x} {dest&0xffffffff:08x} '
+                  f'ffffffff 00000000 00000001 {ret} 20')
+        if line!=expected:
+            raise ValueError(f'item call {index} diverged: {line}')
+    print('verified four translated item calls',flush=True)
+
+
 def stage(folder,source,replace):
     path='net/server/channel/handlers/ItemMoveHandler.java'
     text=(source/path).read_text()

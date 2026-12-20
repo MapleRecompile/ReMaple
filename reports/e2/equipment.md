@@ -132,3 +132,9 @@ The zero-destination path now compares the translated 00437a0c against [the borr
 The translated fragments beginning at 004f115e, 004f1932, 004f2b77, 004f3123 and 004f3868 each load ECX, push four arguments and call 00a0900a. The first four push −1 for quantity and the fifth takes EDI. The 360-case matrix uses synthetic quantities. Its first three slot examples do not establish a live quantity of one.
 
 The extractor checks the relative call encoding and continuation guard. A separate 60 comparisons per target run the actual fragments and translated callee, then replay the same arguments through the recovered adapter. The fixture checks the argument words, caller frame, 16-byte argument cleanup, pending flag, timestamp, callback order and complete observed buffer. Source and destination combinations include synthetic same-slot inputs. The tests stop at 004f116f, 004f1944, 004f2b89, 004f3136 and 004f3878. The paths leading to these fragments are outside the replay. No live double click is attributed to a particular call site.
+
+## Native call attribution
+
+After the fragment comparison, two additional Native runs with the temporary equipment trace confirmed the actual translated 00a0900a calls. Both category modes returned to 004f2b89 twice for the exchanges, 004f116f for unequip and 004f2b89 for re-equip. All four arguments matched the synthetic inventory and slot sequence with quantity −1. Pending changed from zero to one on each return. The exit PC matched the caller and ESP advanced by 20 including the return address. Both sessions saved all 12 rows after the last move.
+
+This opt-in observation calls the translated entry once and requires the locked image and main thread. It records neither pointers nor clock values. Chrome call attribution requires the updated Wasm build. The earlier four-session result predates this observation.
