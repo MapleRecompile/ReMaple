@@ -63,9 +63,10 @@ class CorePipelines {
         this.clear()
         this.device=device
         const token=this.binding={}
-        device?.lost?.then(()=>{
+        const retire=()=>{
             if(this.binding===token)this.bind(null)
-        })
+        }
+        device?.lost?.then(retire,retire)
         return this
     }
     bucket(kind){
@@ -73,6 +74,7 @@ class CorePipelines {
         return this.resources.get(kind)
     }
     resource(kind,key,create){
+        if(this.device===null)throw Error("retired resource")
         const map=this.bucket(kind)
         if(!map.has(key)){
             const generation=this.epoch
@@ -97,6 +99,7 @@ class CorePipelines {
         pending.cancel()
     }
     set(key,value){
+        if(this.device===null)throw Error("retired pipeline")
         this.cancel(key)
         this.entries.set(key,value)
         this.last={key,value}
@@ -123,6 +126,9 @@ class CorePipelines {
     }
     // Optional warmups start immediately and may be superseded by a draw.
     compile(key,create,prepare=null){
+        // A detached cache stays closed until the owner binds a replacement.
+        // A never-bound cache remains usable for device-independent callers.
+        if(this.device===null)return prepare?Promise.resolve():Promise.reject(Error("retired pipeline"))
         if(this.pending.has(key)){
             this.stats.coalesced++
             return this.pending.get(key).promise
