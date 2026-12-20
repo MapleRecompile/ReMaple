@@ -34,20 +34,28 @@ class Movement(unittest.TestCase):
                                                 for row in moves.MOVES)
         old=set(range(12))
         fresh=set(range(12,24))
+        attributes=[(0,)*len(moves.ATTRIBUTES)]*12
+        prior=old,attributes
         for rows,ids in [(moves.START,old),(moves.START,set(range(11,23))),
                          (moves.START[:-1],fresh),(moves.START,fresh-{12})]:
-            with patch.object(moves,'snapshot',return_value=(rows,ids)), patch.object(moves,'time') as clock:
+            with patch.object(moves,'snapshot',return_value=(rows,ids,attributes)), patch.object(moves,'time') as clock:
                 clock.monotonic.side_effect=[0,1,31]
                 with self.assertRaises(ValueError):
-                    moves.verify_save(None,server,old)
-        with patch.object(moves,'snapshot',side_effect=[(moves.START,old),(moves.START,fresh)]), \
+                    moves.verify_save(None,server,prior)
+        with patch.object(moves,'snapshot',side_effect=[(moves.START,old,attributes),(moves.START,fresh,attributes)]), \
                 patch.object(moves,'time') as clock:
             clock.monotonic.side_effect=[0,1,2]
-            moves.verify_save(None,server,old)
+            moves.verify_save(None,server,prior)
             clock.sleep.assert_called_once()
+        for i,name in enumerate(moves.ATTRIBUTES):
+            changed=attributes.copy()
+            changed[5]=tuple(int(j==i) for j in range(len(moves.ATTRIBUTES)))
+            with patch.object(moves,'snapshot',return_value=(moves.START,fresh,changed)):
+                with self.assertRaisesRegex(ValueError,f'slot 5: .*{name}'):
+                    moves.verify_save(None,server,prior)
         server.read_text.return_value+='\n'+server.read_text.return_value.splitlines()[-1]
         with self.assertRaises(ValueError):
-            moves.verify_save(None,server,old)
+            moves.verify_save(None,server,prior)
 
     def test_guest_calls(self):
         equip='E2_ITEM_CALL 004f2b89 00000001 00000005 fffffff5 ffffffff 00000000 00000001 004f2b89 20'

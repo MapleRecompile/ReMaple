@@ -50,16 +50,25 @@ def stage(folder,source,replace):
     return handler
 
 
+ATTRIBUTES=('flag','petid','expiration','upgradeslots','level','str','dex','int','luk','hp','mp',
+            'watk','matk','wdef','mdef','acc','avoid','hands','speed','jump','locked','vicious',
+            'itemlevel','itemexp','ringid')
+
+
 def snapshot(folder):
     socket=folder/'db.sock'
     if not socket.is_socket():
         raise ValueError('missing disposable database socket')
-    query=('SELECT inventorytype,position,itemid,quantity,inventoryitemid FROM inventoryitems '
+    fields=','.join(f'`{name}`' for name in ATTRIBUTES)
+    query=('SELECT inventorytype,position,itemid,quantity,inventoryitemid,'+fields+
+           ' FROM inventoryitems JOIN inventoryequipment USING(inventoryitemid) '
            'WHERE characterid=2 AND inventorytype IN (1,-1) ORDER BY inventorytype,position')
     rows=sub.check_output(['mariadb','--no-defaults','--socket='+str(socket),'-uroot','-BN',
                            'cosmic','-e',query],text=True)
     values=[tuple(map(int,line.split())) for line in rows.splitlines()]
-    return [row[:4] for row in values], {row[4] for row in values}
+    if any(len(row)!=5+len(ATTRIBUTES) for row in values):
+        raise ValueError('incomplete equipment attributes')
+    return [row[:4] for row in values], {row[4] for row in values}, [row[5:] for row in values]
 
 
 def observed(text):
@@ -101,6 +110,9 @@ def exercise(folder,server,toggle,double_click):
         wait(server,step)
         time.sleep(1.2)
 
+    rows,_,attributes=snapshot(folder)
+    if rows!=START:
+        raise ValueError('equipment changed before first input')
     key('i')
     move(1,48,124)
     move(2,48,124)
@@ -111,18 +123,23 @@ def exercise(folder,server,toggle,double_click):
     key('i')
     move(4,155,157)
     key('i')
-    _,ids=snapshot(folder)
+    _,ids,_=snapshot(folder)
     if len(ids)!=len(START):
         raise ValueError('unexpected number of equipment rows')
-    return ids
+    return ids,attributes
 
 
 def verify_save(folder,server,prior):
     require(server.read_text(errors='replace'),4)
+    old_ids,expected=prior
     deadline=time.monotonic()+30
     while time.monotonic()<deadline:
-        rows,ids=snapshot(folder)
-        if rows==START and len(ids)==len(START) and ids.isdisjoint(prior):
+        rows,ids,attributes=snapshot(folder)
+        if rows==START and len(ids)==len(START) and ids.isdisjoint(old_ids):
+            for row,before,after in zip(rows,expected,attributes,strict=True):
+                if before!=after:
+                    changed=[name for name,a,b in zip(ATTRIBUTES,before,after,strict=True) if a!=b]
+                    raise ValueError(f'changed equipment attributes at slot {row[1]}: {changed}')
             print('equipment saved and restored',len(rows),flush=True)
             return
         time.sleep(.5)

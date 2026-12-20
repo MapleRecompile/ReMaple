@@ -138,3 +138,7 @@ The extractor checks the relative call encoding and continuation guard. A separa
 After the fragment comparison, two additional Native runs with the temporary equipment trace confirmed the actual translated 00a0900a calls. Both category modes returned to 004f2b89 twice for the exchanges, 004f116f for unequip and 004f2b89 for re-equip. All four arguments matched the synthetic inventory and slot sequence with quantity −1. Pending changed from zero to one on each return. The exit PC matched the caller and ESP advanced by 20 including the return address. Both sessions saved all 12 rows after the last move.
 
 This opt-in observation calls the translated entry once and requires the locked image and main thread. It records neither pointers nor clock values. Chrome call attribution requires the updated Wasm build. The earlier four-session result predates this observation.
+
+## Saved equipment attributes
+
+A fresh Native pair compared the pre-input and post-save inventory rows with their equipment details. All 25 numeric attributes matched at each of the 12 positions in both modes. Tests perturb each column separately at bag slot 5 and require the diagnostic to identify that slot and column. Character names, owner text and gift text are outside this comparison. The four actual calls, server effects, portal pair, fresh row keys and 166 category events also matched. Temporary copies were removed.
