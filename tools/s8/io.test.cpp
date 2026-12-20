@@ -239,6 +239,15 @@ static void legacy_crt_test(){
     assert(!call(crt::cexit_,{}) && !call(crt::cexit_,{}));
     assert((crt::callbacks==std::vector<unsigned>{640,512}));
     crt::callbacks.clear();
+    assert(call(crt::onexit_,{512})==512 && call(crt::onexit_,{640})==640);
+    call(crt::exit_<>,{0x12345678});
+    assert(crt::process_exits==1 && crt::callbacks_at_exit==2);
+    assert(crt::exit_status==0x12345678 && crt::exits.empty());
+    assert((crt::callbacks==std::vector<unsigned>{640,512}));
+    crt::callbacks.clear();
+    call(crt::exit_<>,{0});
+    assert(crt::process_exits==2 && !crt::callbacks_at_exit);
+    assert(!crt::exit_status && crt::callbacks.empty());
     auto p=call(crt::realloc_,{0,8});
     assert(p);
     wr32(p,0xfeed);

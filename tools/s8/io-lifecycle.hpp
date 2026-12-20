@@ -57,6 +57,7 @@ unsigned guest_call(X86*,unsigned fn,const unsigned *p,int n){
 }
 uint32_t imports_alloc_trampoline(const char*,const char*,void(*)(X86*),uint8_t){return 0x345;}
 namespace crt {
+static unsigned process_exits,callbacks_at_exit;
 static unsigned trampoline_desc,exit_status,closed_handle,create_result=25;
 static unsigned dispatch_file(X86*,std::string,const unsigned*,unsigned);
 static unsigned win32_call(X86 *c,std::string fn,const unsigned *args,unsigned count){
@@ -71,6 +72,12 @@ static unsigned win32_call(X86 *c,std::string fn,const unsigned *args,unsigned c
         assert(count==1 && !closed_handle);
         closed_handle=*args;
         return 1;
+    }
+    if(fn=="ExitProcess"){
+        assert(count==1);
+        ++process_exits;callbacks_at_exit=callbacks.size();
+        exit_status=*args;
+        return 0;
     }
     assert(fn=="ExitThread" && count==1);
     exit_status=*args;

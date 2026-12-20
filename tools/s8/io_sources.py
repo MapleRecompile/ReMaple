@@ -96,7 +96,8 @@ def io_sources():
             raise ValueError('changed startup state '+signature)
         yield signature
     for sig in ['uint32_t duplicate(', 'std::string wide_text(', 'template <bool Wide = false> void getenv_(',
-                'void onexit_(', 'void cexit_(']:
+                'void onexit_(', 'void cexit_(',
+                'template <bool Clean = true, bool Thread = false, bool Zero = false> void exit_(']:
         yield body(crt,sig)
     yield section((runtime/'crt_internal.h').read_text(),'struct Args {','} // namespace crt')
     yield body(core,'double Args::f64(')

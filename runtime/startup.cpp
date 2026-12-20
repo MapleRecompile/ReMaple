@@ -201,6 +201,7 @@ static std::map<uint32_t, uint32_t> timer_periods;
 #include "guest_kernel.hpp"
 #include "guest_process.hpp"
 #include "guest_policy.hpp"
+#include "guest_crt.hpp"
 #include "offline_internet.hpp"
 #include "guest_windows.hpp"
 #include "pe_resources.hpp"
@@ -542,7 +543,7 @@ static constexpr const char *media_crt[] = {
 };
 
 static constexpr const char *vc71_crt[] = {
-    "_onexit", "getenv", "??_V@YAXPAX@Z", "_snprintf", "_vsnprintf", "fprintf", "sscanf",
+    "_onexit", "exit", "getenv", "??_V@YAXPAX@Z", "_snprintf", "_vsnprintf", "fprintf", "sscanf",
     "_CIacos", "_CIasin", "_CIpow", "_CIfmod", "_ftol",
     "malloc", "free", "realloc", "memmove", "_initterm", "??3@YAXPAX@Z",
     "_finite", "ceil", "floor", "atof", "strtod",
@@ -709,6 +710,10 @@ static bool allowed(std::string_view name)
                 api.starts_with("HGlobalStream_")));
     if (dll == "msvcr80.dll")
         return api == "__CxxFrameHandler3" || (continue_startup && api == "__recomp_crt_thread");
+    if (continue_startup && (dll == "msvcrt.dll" || dll == "msvcr71.dll")) {
+        if (api == "??1type_info@@UAE@XZ" || api == "?terminate@@YAXXZ" || api == "_purecall") return true;
+        if (dll == "msvcrt.dll" && (api == "div" || api == "_mbsstr")) return true;
+    }
     if (dll == "msvcr71.dll" && continue_startup)
         return api == "__dllonexit" || std::find(std::begin(vc71_crt), std::end(vc71_crt), api) != std::end(vc71_crt);
     if (dll == "msvcrt.dll")
@@ -2475,6 +2480,19 @@ int main(int argc, char **argv)
             {"kernel32.dll", "FormatMessageW", 7, guest_policy::message_w},
         };
         imports_register(guest_policies, std::size(guest_policies));
+    }
+    if (continue_startup) {
+        const ImportShim legacy_extensions[] = {
+            {"msvcrt.dll", "div", ARGC_CDECL, guest_crt::divide},
+            {"msvcrt.dll", "_mbsstr", ARGC_CDECL, guest_crt::find_bytes},
+            {"msvcrt.dll", "??1type_info@@UAE@XZ", 0, guest_crt::destroy_type},
+            {"msvcr71.dll", "??1type_info@@UAE@XZ", 0, guest_crt::destroy_type},
+            {"msvcrt.dll", "?terminate@@YAXXZ", ARGC_CDECL, guest_crt::fatal},
+            {"msvcr71.dll", "?terminate@@YAXXZ", ARGC_CDECL, guest_crt::fatal},
+            {"msvcrt.dll", "_purecall", ARGC_CDECL, guest_crt::fatal},
+            {"msvcr71.dll", "_purecall", ARGC_CDECL, guest_crt::fatal},
+        };
+        imports_register(legacy_extensions, std::size(legacy_extensions));
     }
     native_tcp_register_winsock(continue_startup);
     bind_code_sections(loader_sections());
