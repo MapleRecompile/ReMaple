@@ -378,6 +378,8 @@ void s3_register_nls()
 #endif
         {"kernel32.dll", "GetACP", 0, ansi_page},
         {"kernel32.dll", "GetOEMCP", 0, oem_page},
+        {"kernel32.dll", "GetConsoleCP", 0, oem_page},
+        {"kernel32.dll", "GetConsoleOutputCP", 0, oem_page},
         {"kernel32.dll", "GetUserDefaultLCID", 0, default_locale},
         {"kernel32.dll", "lstrcmpiA", 2, compare_ansi_ignore_case},
         {"kernel32.dll", "lstrcmpA", 2, compare_ansi_control_strings},

@@ -1,6 +1,48 @@
 #pragma once
 
 namespace {
+// Check the guest ranges before mutating the kit store or allocating a key.
+bool registry_name_valid(uint32_t p)
+{
+    if (!p) return true;
+    for (unsigned i = 0; i <= 16383 && gm_valid(p, 2); ++i, p += 2)
+        if (!rd16(p)) return true;
+    return false;
+}
+
+void reg_open_wide(X86 *c)
+{
+    const auto out = arg(c, 4);
+    if (!out || !gm_valid(out, 4) || arg(c, 2) || !registry_name_valid(arg(c, 1)))
+        return set_eax(c, 87);
+    a_RegOpenKeyExW(c);
+}
+
+void reg_create_wide(X86 *c)
+{
+    const auto out = arg(c, 7), disposition = arg(c, 8);
+    if (!out || !gm_valid(out, 4) || (disposition && !gm_valid(disposition, 4)) ||
+        arg(c, 2) || !arg(c, 1) || !registry_name_valid(arg(c, 1)))
+        return set_eax(c, 87);
+    a_RegCreateKeyExW(c);
+}
+
+void reg_query_wide(X86 *c)
+{
+    if (arg(c, 2) || !registry_name_valid(arg(c, 1))) return set_eax(c, 87);
+    a_RegQueryValueExW(c);
+}
+
+void reg_set_wide(X86 *c)
+{
+    const auto type = arg(c, 3), data = arg(c, 4), bytes = arg(c, 5);
+    if (arg(c, 2) || !registry_name_valid(arg(c, 1)) ||
+        (bytes && !data) || (data && !gm_valid(data, bytes ? bytes : 1)) ||
+        ((type == 4 || type == 5) && bytes != 4))
+        return set_eax(c, 87);
+    reg_set(c, gm_wstr(arg(c, 1)), true);
+}
+
 void reg_enum_value_ansi(X86 *cpu)
 {
     const auto output = arg(cpu, 2), length = arg(cpu, 3);
@@ -53,6 +95,10 @@ void reg_query_default_value_ansi(X86 *cpu)
 void s5_register_registry()
 {
     const ImportShim shims[] = {
+        {"advapi32.dll", "RegOpenKeyExW", 5, reg_open_wide},
+        {"advapi32.dll", "RegCreateKeyExW", 9, reg_create_wide},
+        {"advapi32.dll", "RegQueryValueExW", 6, reg_query_wide},
+        {"advapi32.dll", "RegSetValueExW", 6, reg_set_wide},
         {"advapi32.dll", "RegEnumValueA", 8, reg_enum_value_ansi},
         {"advapi32.dll", "RegDeleteValueA", 2, reg_delete_value_ansi},
         {"advapi32.dll", "RegQueryValueA", 4, reg_query_default_value_ansi},

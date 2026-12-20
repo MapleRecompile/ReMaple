@@ -558,6 +558,7 @@ static bool allowed(std::string_view name)
         "TlsAlloc", "TlsGetValue", "TlsSetValue", "TlsFree", "GetCurrentThreadId", "GetCurrentProcessId",
         "InitializeCriticalSection", "EnterCriticalSection", "LeaveCriticalSection", "DeleteCriticalSection",
         "InitializeCriticalSectionAndSpinCount", "GetCommandLineA", "GetCommandLineW",
+        "GetEnvironmentVariableA", "SetEnvironmentVariableA", "GetConsoleCP", "GetConsoleOutputCP",
         "GetEnvironmentStrings", "GetEnvironmentStringsW", "FreeEnvironmentStringsA", "FreeEnvironmentStringsW",
         "GetStartupInfoA", "GetStartupInfoW", "GetLastError", "SetLastError", "GetModuleHandleA",
         "GetModuleHandleW", "GetModuleFileNameA", "GetModuleFileNameW", "GetACP", "GetOEMCP",
@@ -576,7 +577,8 @@ static bool allowed(std::string_view name)
         "InterlockedIncrement", "InterlockedDecrement", "InterlockedExchange", "InterlockedExchangeAdd", "InterlockedCompareExchange",
         "LoadLibraryA", "LoadLibraryW", "FreeLibrary", "CloseHandle", "GetFileAttributesA",
         "GetFileAttributesW", "CreateFileA", "CreateFileW", "ReadFile", "GetFileSize", "SetFilePointer",
-        "GetWindowsDirectoryA", "GetSystemDirectoryA", "GetCurrentDirectoryA", "SetCurrentDirectoryA", "SetUnhandledExceptionFilter", "RaiseException", "RtlUnwind",
+        "GetWindowsDirectoryA", "GetSystemDirectoryW", "GetTempPathW", "lstrlenW", "GlobalMemoryStatus",
+        "GetSystemDirectoryA", "GetCurrentDirectoryA", "SetCurrentDirectoryA", "SetUnhandledExceptionFilter", "RaiseException", "RtlUnwind",
         "CreateEventA", "CreateEventW", "SetEvent", "ResetEvent", "CreateMutexA", "CreateMutexW", "ReleaseMutex",
         "WaitForSingleObject", "WaitForMultipleObjects", "CreateThread", "ResumeThread", "SuspendThread", "Sleep",
 #ifndef V083_LEGACY_READONLY_FILES
@@ -674,7 +676,9 @@ static bool allowed(std::string_view name)
         return api == "RegCreateKeyExA" || api == "RegOpenKeyExA" || api == "RegQueryValueExA" ||
                api == "RegSetValueExA" || api == "RegCloseKey" || api == "OpenProcessToken" ||
                (continue_startup && (api == "RegOpenKeyA" || api == "RegEnumValueA" ||
-                                     api == "RegDeleteValueA" || api == "RegQueryValueA"));
+                                     api == "RegDeleteValueA" || api == "RegQueryValueA" ||
+                                     api == "RegOpenKeyExW" || api == "RegCreateKeyExW" ||
+                                     api == "RegQueryValueExW" || api == "RegSetValueExW"));
     if (dll == "ws2_32.dll") return api == "WSAStartup" || api == "WSACleanup" || api == "ord115" || api == "ord116" ||
                api == "ntohl" || api == "ntohs" || api == "inet_addr" || api == "socket" ||
                api == "closesocket" || api == "WSAAsyncSelect" || api == "connect" ||

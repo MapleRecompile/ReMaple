@@ -8,6 +8,8 @@
 #include <array>
 #include <cassert>
 #include <cstdio>
+#include <cctype>
+#include <string_view>
 #include <map>
 #include <set>
 #include <random>
@@ -211,6 +213,86 @@ static void midi_test(){
         assert(call(m_midiOutShortMsg,{id,0})==11 && short_msg==0x643c90);
     }
     assert(closes==2 && resets==2);
+}
+
+static void wide_registry_test(){
+    constexpr unsigned root=0x80000001,sub=512,out=768,disp=772,name=800;
+    constexpr unsigned kind=832,len=836,value=840,buffer=900;
+    s5_register_registry();
+    const ImportShim expected[]={
+        {"advapi32.dll","RegOpenKeyExW",5,reg_open_wide},
+        {"advapi32.dll","RegCreateKeyExW",9,reg_create_wide},
+        {"advapi32.dll","RegSetValueExW",6,reg_set_wide},
+        {"advapi32.dll","RegQueryValueExW",6,reg_query_wide},
+        {"advapi32.dll","RegQueryValueA",4,reg_query_default_value_ansi}
+    };
+    for(auto &entry:expected){
+        auto api=entry.name;
+        auto &actual=registry_entries.at(api);
+        assert(actual.fn==entry.fn && actual.argc_stdcall==entry.argc_stdcall);
+        continue_startup=false;
+        assert(!allowed(std::string("advapi32.dll!")+api));
+        continue_startup=true;
+        assert(allowed(std::string("ADVAPI32.dll!")+api));
+    }
+    gm_put_wstr(sub,"Software\\Wide",64);
+    assert(call(reg_open_wide,{root,sub,0,0,out})==2);
+    assert(call(reg_create_wide,{root,sub,0,0,0,0,0,out,bad})==87 && regkeys().empty());
+    assert(!call(reg_create_wide,{root,sub,0,0,0,0,0,out,disp}) && rd32(disp)==1);
+    const unsigned key=rd32(out);
+    gm_put_wstr(sub,"software\\WIDE",64);
+    assert(call(reg_open_wide,{root,sub,0,0,bad})==87);
+    assert(!call(reg_open_wide,{root,sub,0,0,out}));
+    const unsigned second=rd32(out),before=flushes;
+    gm_put_wstr(name,"雪",8);
+    const auto bytes=2*(1+gm_put_wstr(value,"é雪🌐",24));
+    assert(bytes==10);
+    assert(call(reg_set_wide,{key,name,0,1,value,bytes-1})==87);
+    assert(call(reg_set_wide,{key,name,0,3,bad,6})==87);
+    assert(call(reg_set_wide,{key,name,0,3,GUEST_SIZE,0})==87);
+    assert(call(reg_set_wide,{key,name,0,4,value,2})==87);
+    assert(call(reg_set_wide,{key,bad,0,4,value,4})==87 && flushes==before);
+    assert(!call(reg_set_wide,{key,name,0,1,value,bytes}) && flushes==before+1);
+    wr32(buffer,123);wr32(len,bytes-1);
+    assert(call(reg_query_wide,{second,name,0,kind,buffer,len})==234);
+    assert(rd32(buffer)==123 && rd32(len)==bytes && rd32(kind)==1);
+    assert(!call(reg_query_wide,{second,name,0,kind,buffer,len}) && !memcmp(g_mem+buffer,g_mem+value,bytes));
+    assert(call(reg_query_wide,{second,name,0,kind,bad,len})==87);
+    gm_put_str(value,"abc",8);
+    assert(!call(a_RegSetValueExA,{key,0,0,1,value,4}));
+    assert(!call(reg_query_wide,{second,0,0,kind,buffer,len}) && gm_wstr(buffer)=="abc" && rd32(len)==8);
+    assert(!call(reg_query_default_value_ansi,{key,0,0,len}) && rd32(len)==4);
+    wr32(len,3);
+    assert(call(reg_query_default_value_ansi,{key,0,buffer,len})==234 && rd32(len)==4);
+    assert(!call(reg_query_default_value_ansi,{key,0,buffer,len}) && gm_str(buffer)=="abc");
+    for(unsigned type:{3u,4u}){
+        wr32(value,0x87654321);
+        assert(!call(reg_set_wide,{key,name,0,type,value,4}));
+        assert(!call(reg_query_wide,{second,name,0,kind,buffer,len}));
+        assert(rd32(kind)==type && rd32(buffer)==rd32(value));
+    }
+    assert(!call(a_RegCloseKey,{key}) && !call(a_RegCloseKey,{second}));
+    assert(call(reg_query_wide,{key,name,0,kind,buffer,len})==6 && regkeys().empty());
+}
+
+static void system_profile_test(){
+    for(const char *api:{"GetSystemDirectoryW","GetTempPathW","lstrlenW","GetConsoleCP","GetConsoleOutputCP",
+                         "GetEnvironmentVariableA","SetEnvironmentVariableA","GlobalMemoryStatus"})
+        assert(allowed(std::string("KERNEL32.dll!")+api));
+    assert(!allowed("user32.dll!GetTempPathW"));
+    constexpr unsigned p=1500;
+    const unsigned n=call(k_GetSystemDirectoryW,{0,0});
+    wr32(p,123);
+    assert(call(k_GetSystemDirectoryW,{p,n-1})==n && rd32(p)==123);
+    assert(call(k_GetSystemDirectoryW,{p,n})==n-1 && gm_wstr(p)=="C:\\Windows\\System32");
+    memset(g_mem+p,0xaa,36);
+    call(k_GlobalMemoryStatus,{p});
+    assert(rd32(p)==32 && rd32(p+4)==25 && rd32(p+8)==RECOMP_MEMORY_MB*1024u*1024u);
+    assert(rd32(p+12)==rd32(p+8)*3/4 && rd32(p+16)==rd32(p+8)*2);
+    assert(rd32(p+24)==0x7ffe0000 && rd32(p+28)==0x60000000 && rd32(p+32)==0xaaaaaaaa);
+    g_mem[bad]=42;
+    call(k_GlobalMemoryStatus,{bad});
+    assert(g_mem[bad]==42);
 }
 
 static void registry_test(){
@@ -432,6 +514,8 @@ int main(){
     codec_test();
     midi_test();
     registry_test();
+    system_profile_test();
+    wide_registry_test();
     module_test();
     xp_test();
     thread_test();

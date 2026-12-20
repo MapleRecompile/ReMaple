@@ -295,11 +295,20 @@ def compat_sources():
     yield section(misc,'struct RegValue {','std::vector<uint8_t> hex_to_bytes(')
     yield section(misc,'void a_RegOpenKeyEx(', 'void a_RegCreateKeyA(')
     yield section(misc,'void a_RegCloseKey(', 'void a_RegOpenKeyExW(')
-    for method in ['CreateKeyExA','QueryValueExA','SetValueExA']:
+    for method in ['CreateKeyExA','QueryValueExA','SetValueExA','OpenKeyExW','CreateKeyExW','QueryValueExW']:
         yield body(misc,'void a_Reg'+method+'(')
     reg=(ROOT/'runtime/registry-enumeration.hpp').read_text()
-    yield section(reg,'void reg_enum_value_ansi','void reg_query_default_value_ansi')
+    yield section(reg,'bool registry_name_valid','void reg_query_default_value_ansi')
     yield body(reg,'void reg_query_default_value_ansi(')
+    yield body((sdk/'imports.h').read_text(),'struct ImportShim {')+';'
+    yield 'static std::map<std::string,ImportShim> registry_entries;'
+    yield '''static void imports_register(const ImportShim *rows,size_t count){
+        for(size_t i=0;i<count;i++){
+            assert(!strcmp(rows[i].dll,"advapi32.dll"));
+            assert(registry_entries.emplace(rows[i].name,rows[i]).second);
+        }
+    }'''
+    yield body(reg,'void s5_register_registry(')
     yield body(nls,'static uint32_t input_size(')
     for name in ('compare_ansi_ignore_case','compare_ansi_control_strings'):
         yield body(nls,'static void '+name+'(')
@@ -327,6 +336,10 @@ def compat_sources():
     yield section(wide,'void temp_path(', 'void command_line_to_argv(')
     yield section(wide,'uint32_t wstrlen(', 'void k_lstrcatW(')
     yield body(wide,'void k_GetCommandLineW(X86 *c) {')
+    yield body(wide,'void k_GetSystemDirectoryW(')
+    yield body(k,'void k_GlobalMemoryStatus(')
+    yield section(startup,'static constexpr const char *legacy_crt','static bool allowed(')
+    yield body(startup,'static bool allowed(')
 
 
 if __name__=='__main__':
