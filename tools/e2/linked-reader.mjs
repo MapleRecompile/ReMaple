@@ -7,6 +7,10 @@ import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {once} from 'node:events'
 
+const equipment = process.argv[2] === '--equipment'
+if (process.argv.length !== (equipment ? 3 : 2)) throw Error('usage: linked-reader.mjs [--equipment]')
+const option = equipment ? '--e2-check-equipment' : '--e2-check-reader'
+const expected = equipment ? 'E2_LINKED_EQUIPMENT samples=1536 modes=3' : 'E2_LINKED_READER samples=192'
 const bin = resolve(import.meta.dirname, '../../build/wasm/bin')
 const profile = mkdtempSync(join(tmpdir(), 'remaple-e2-'))
 const worker = String.raw`
@@ -19,7 +23,7 @@ async function check() {
         print, printErr: print,
         onAbort: reason => postMessage({error: String(reason), lines})
     })
-    const exit = module.callMain(['--e2-check-reader', '/client/MapleStory.exe'])
+    const exit = module.callMain([${JSON.stringify(option)}, '/client/MapleStory.exe'])
     postMessage({exit, lines})
 }
 check().catch(error => postMessage({error: String(error), lines}))
@@ -64,11 +68,11 @@ try {
          '--user-data-dir='+profile,origin], {stdio:'ignore'})
     chrome.once('error', fail)
     chrome.once('close', () => fail(Error('Browser closed before reply')))
-    timer = setTimeout(() => fail(Error('Reader check timed out')), 180000)
+    timer = setTimeout(() => fail(Error(option+' timed out')), 180000)
     const result = JSON.parse(await promise)
-    if (result.exit !== 0 || !result.lines?.includes('E2_LINKED_READER samples=192'))
+    if (result.exit !== 0 || !result.lines?.includes(expected))
         throw Error(JSON.stringify(result))
-    console.log('Wasm E2_LINKED_READER samples=192')
+    console.log('Wasm',expected)
 } finally {
     clearTimeout(timer)
     server.close()

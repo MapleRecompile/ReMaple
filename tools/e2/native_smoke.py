@@ -22,7 +22,7 @@ def title(client, mode):
     with tempfile.TemporaryDirectory(dir=BINS, prefix='e2-title-') as session:
         directory = Path(session)
         env = {key: value for key, value in os.environ.items() if not key.startswith('V083_')}
-        env.update(V083_E2=mode, V083_WZ_CACHE_DIR='', V083_FRAME_DUMP_EVERY='15')
+        env.update(V083_E2_NAMESPACE=mode, V083_WZ_CACHE_DIR='', V083_FRAME_DUMP_EVERY='15')
         process = subprocess.Popen([*LAUNCH, '--session-dir', session, '--client-dir', str(client)],
                                    env=env, start_new_session=True)
         try:

@@ -792,6 +792,7 @@ static bool render_flash_without_media(X86 *c)
 #endif
 
 #include "field-rotate.hpp"
+#include "equipment-dispatch.hpp"
 
 #ifdef S4_NATIVE_MEDIA
 static uint64_t archive_calls;
@@ -892,7 +893,7 @@ void recomp_call(X86 *c, uint32_t target)
             }
             const auto page = code_page(target);
             const auto index = compiled_entry(page, target);
-            if (index && !page->traces(target)) {
+            if (index && !page->traces(target) && !equipment_dispatch::selected(target)) {
                 if (auto fn = hot_functions[index]) {
                     c->eip = target;
                     fn(c);
@@ -1060,6 +1061,10 @@ void recomp_call(X86 *c, uint32_t target)
             s5_hint_panel_call(c, target, s3_entries[entry - 1].fn)) return;
 #endif
         if (!page->traces(target)) {
+            if (c==interactive_main) {
+                if (auto *route=equipment_dispatch::selected(target))
+                    if (equipment_dispatch::recover(*route,c)) return;
+            }
             c->eip = target;
             s3_entries[entry - 1].fn(c);
             return;
@@ -1935,6 +1940,7 @@ static void bind_code_sections(const std::vector<SectionInfo> &sections)
 
 #include "../tools/s6/dispatch-check.hpp"
 #include "../tools/e2/linked-reader.hpp"
+#include "../tools/e2/linked-equipment.hpp"
 
 int main(int argc, char **argv)
 {
@@ -1945,7 +1951,8 @@ int main(int argc, char **argv)
 #endif
     const bool check_dispatch = argc == 3 && std::string_view(argv[1]) == "--s6-check-dispatch";
     const bool check_reader = argc == 3 && std::string_view(argv[1]) == "--e2-check-reader";
-    if (check_dispatch || check_reader) { --argc; ++argv; }
+    const bool check_equipment = argc == 3 && std::string_view(argv[1]) == "--e2-check-equipment";
+    if (check_dispatch || check_reader || check_equipment) { --argc; ++argv; }
     const char *miles_clip = nullptr;
     if (argc > 1 && std::string_view(argv[1]) == "--s4") {
         continue_startup = true;
@@ -2222,10 +2229,13 @@ int main(int argc, char **argv)
         code_sections.empty() || !s3_entry_count) return 65;
     strict_aot::arm();
 #endif
+    if (check_equipment) return check_e2_equipment();
     if (check_reader) return check_e2_reader();
     if (check_dispatch) return check_s6_dispatch();
     if (windowed_startup) interactive_main = checked_opcodes::field_main = loader_context();
+    if (windowed_startup && locked_maplestory) equipment_dispatch::configure();
     run_entry();
+    equipment_dispatch::report();
     std::fprintf(stderr, "S3_RETURN %u\n", process_exit_code());
     if (continue_startup) {
 #ifdef S4_NATIVE_MEDIA

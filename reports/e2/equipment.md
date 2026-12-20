@@ -29,3 +29,7 @@ The category and mask functions take only signed IDs and a mask by value. They r
 The mount, saddle and pet accessory entries share a 23-byte instruction sequence except for the comparison immediate. Each caller passes the ID at ESP +4 and reclaims it after return. The adapter sets ECX to 10000 and EDX to the signed remainder. The final INC yields one on a match. On a miss it wraps to zero while preserving the borrow from SBB.
 
 Both targets compared 3,018 CPU states for these entries, including arithmetic flags, register values, return address, stack cleanup, backedge count, instruction count and last PC. Each of the 69 single-byte code mutations declined. An eight-byte frame extending past guest memory and a budget ending at instruction nine also declined. The other two predicates retain their return-value checks.
+
+## Linked dispatch
+
+The source builds on macOS arm64 and Chrome passed 1,536 cases each in original, recovered and off modes. The six return PCs are 005cd816 and 005cf30e for mount, 005cd74d and 005cf236 for saddle, 005ccf1c and 005cd368 for pet accessory. Each pass checks the actual route counters, nine instructions, untouched stack bytes, backedge count, return address, registers and arithmetic flags. The original translated entry remains available. Only the identified EXE hash and base can enable these routes. Traces, workers, initialization and near-progress reads stay with existing execution. These are dedicated process tests with prepared stacks. They do not prove that a player invoked the actions during T04.

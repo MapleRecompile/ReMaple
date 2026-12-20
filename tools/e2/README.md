@@ -58,3 +58,9 @@ Add `--scenes` to the browser portal command with the S6 WZ reader, FFmpeg and C
 Pixel counts compare the first samples from both modes. A pixel is called stable only if it did not change between the two samples within each mode. The comparison also reports the number of stable pixels shared exactly between modes. This is a diagnostic and does not assert that the two gameplay runs are frame-synchronized. No captures are published or retained after the run.
 
 With `--scenes`, T01 checks the 800 by 600 RGB565 login frame before sending fixture input. All seven Native login control samples must match within 16 levels per channel after conversion. The runner removes the title frame immediately. Field music and frame samples remain separate.
+
+## Equipment entry replay
+
+Use `build/macos-arm64/bin/v083-startup --e2-check-equipment --client-dir=.` and `node tools/e2/linked-reader.mjs --equipment` after building. These checks run before guest startup. Each compares three dispatch modes with seed 83 at the six translated caller continuations.
+
+The three entry switches are V083_E2_005D07BA, V083_E2_005D07D1 and V083_E2_005D1B69. They override V083_E2_MAPLESTORY, then V083_E2. Use recovered for the candidate, original to force translation or off for the existing route. Unset defaults to existing. E2_EQUIPMENT reports selected untraced main-thread calls per PC on exit. The reader-only browser and Native smoke drivers set V083_E2_NAMESPACE to keep their EXE route unchanged.

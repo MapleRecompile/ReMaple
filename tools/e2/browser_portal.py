@@ -56,7 +56,7 @@ def stage(folder, mode, scenes=False):
     (folder/'bin/v083-startup.wasm').symlink_to(build/'v083-startup.wasm')
     js = (build/'v083-startup.js').read_text()
     (folder/'bin/v083-startup.js').write_text(replace_once(js,'var ENV = {};',
-        'var ENV = {V083_E2:"'+mode+'"};'))
+        'var ENV = {V083_E2_NAMESPACE:"'+mode+'"};'))
     serve = (ROOT/'tools/s7/serve.mjs').read_text()
     relative = folder.relative_to(ROOT).as_posix()
     serve = replace_once(serve,"'tools/bin/s7/build/bin'",repr(relative+'/bin'))
