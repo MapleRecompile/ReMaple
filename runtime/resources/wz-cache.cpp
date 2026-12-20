@@ -2,6 +2,7 @@
 
 #include "guest.h"
 #include "../../src/wz/index.hpp"
+#include "../../generated/e2/index-code.hpp"
 #include "../../src/wz/archive-view.hpp"
 #include "memory.h"
 #include "win32.h"
@@ -305,19 +306,19 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
     const auto sp = cpu->r[R_ESP], bp = cpu->r[R_EBP];
     if (bp < 8 || sp < 8 || !gm_valid(bp-8, 24) || !gm_valid(sp-8, 24)) return false;
     const auto pc = rd32(sp);
-    bool narrow = false;
-    switch (pc) {
-    case 0x0076a14b: case 0x0076a21a: case 0x0076a2e9:
-        if (manager_name != "skills") return false;
-        break;
-    case 0x00728f72: case 0x00729174: case 0x00729433: case 0x004ec09d:
-        narrow = true;
-        [[fallthrough]];
-    case 0x0072901e: case 0x007290c9:
-        if (manager_name != "quest") return false;
-        break;
-    default: return false;
-    }
+    const e2::wz::GrowthCode *route = nullptr;
+    for (const auto &candidate : e2::wz::growth_code)
+        if (candidate.continuation == pc && candidate.manager == manager_name) route = &candidate;
+    if (!route) return false;
+    auto matches = [](uint32_t address, std::string_view bytes) {
+        return gm_valid(address, uint32_t(bytes.size())) &&
+               !std::memcmp(gm_ptr(address), bytes.data(), bytes.size());
+    };
+    auto reviewed = [&] {
+        return matches(route->start, route->bytes) && matches(0xa61004, e2::wz::rotate_bytes);
+    };
+    if (!reviewed()) return false;
+    const bool narrow = route->narrow;
     const auto map = cpu->r[R_ESI], old = cpu->r[R_EDI], table = cpu->r[R_EBX];
     const auto slots = rd32(bp+8), end = rd32(bp-4);
     const auto index = e2::MapView::read(map);
@@ -344,7 +345,9 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
     const bool cached = it != rows.end() && it->second.kind == bucket_index &&
         it->second.end == slots && it->second.value.size() == count*8;
     auto plan = e2::wz::BucketPlan::collect(old, table, slots, count, narrow,
-        cached ? &it->second.value : nullptr, {{map,24}, {bp-8,24}, {sp-8,24}});
+        cached ? &it->second.value : nullptr,
+        {{map,24}, {bp-8,24}, {sp-8,24}, {route->start,uint32_t(route->bytes.size())},
+         {0xa61004,uint32_t(e2::wz::rotate_bytes.size())}});
     if (!plan) return false;
     if (!cached) {
         if (rows.size() < max_rows) {
@@ -360,7 +363,7 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
     // The translated continuation still owns the old-table release and epilogue.
     // The clear has already run. A declined plan resumes at its caller,
     // with EDI unchanged, so the translated traversal runs exactly once.
-    if (!plan->resume(cpu, end, executed, next_progress)) return true;
+    if (!reviewed() || !plan->resume(cpu, end, executed, next_progress)) return true;
     ++restored_indexes;
     restored_nodes += count;
     return true;

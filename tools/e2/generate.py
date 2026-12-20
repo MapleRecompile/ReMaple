@@ -6,12 +6,13 @@ import layouts
 import database as db
 import packet
 import reader_map
+import index_code
 
 sys.path.insert(0, str(db.ROOT / 'tools/vendor'))
 import capstone
 
 OUT = db.ROOT / 'build/e2'
-HEADERS = ('candidate.hpp', 'scalar.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp', 'layouts.hpp', 'equipment-entries.hpp')
+HEADERS = ('candidate.hpp', 'scalar.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp', 'index-code.hpp', 'layouts.hpp', 'equipment-entries.hpp')
 READER = 'dac87b3f7d82718b81cb71e34be0a37108f980e129936f1b92b3ee055a67eabd'
 
 
@@ -80,6 +81,7 @@ def stage(out):
     layouts.export(out)
     import growth
     growth.export(out)
+    index_code.export(out)
     (out / 'candidate.hpp').write_text(source)
     (out / 'paths.json').write_text(db.encode(dict(cfg=cfg, paths=paths,
         source_map=reader_map.build(entry, cfg, paths, source, scalar),

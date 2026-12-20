@@ -196,6 +196,29 @@ class CombinedPublication(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'instruction partition'):
             build(entry, dict(cfg, extra={}), paths, source, scalar)
 
+    @unittest.skipUnless((db.ROOT/'tools/bin/s3/client/MapleStory.exe').is_file(),
+                         'local S3 image required')
+    def test_growth_code_matches_locked_image(self):
+        import inventory
+        import index_code
+        _, image = inventory.locked_image()
+        for pc in [row[0] for row in index_code.ENTRIES] + [0xa61004, 0xa61014]:
+            raw = index_code.code(pc)
+            start = pc-inventory.BASE
+            self.assertEqual(image[start:start+len(raw)], raw, hex(pc))
+
+    def test_changed_growth_code(self):
+        from unittest.mock import patch
+        import index_code
+        code = index_code.code
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            for pc in (0x72900a, 0x728f5e, 0xa61004, 0xa61014):
+                with patch.object(index_code, 'code', lambda at: code(at)[:-1] if at == pc else code(at)):
+                    with self.assertRaisesRegex(ValueError, 'unreviewed growth'):
+                        index_code.export(out)
+            self.assertEqual(list(out.iterdir()), [])
+
     def test_late_failure_keeps_prior_export(self):
         from unittest.mock import patch
         import generate

@@ -1,5 +1,6 @@
 // Isolate the real Native cache adapter from the server and the live client.
-#define GUEST_SIZE 65536u
+#define GUEST_SIZE 0xa62000u
+constexpr unsigned fixture_size=65536;
 #include "../../runtime/resources/wz-cache.cpp"
 #include <cassert>
 
@@ -295,7 +296,7 @@ static void callback_lifetimes() {
     for (auto event : {Change::remap, Change::stream_pointer, Change::limit})
     for (auto target : {string_reader, 0x10002a35u, 0x10005e8du}) {
         change=event;
-        std::memset(arena,0,sizeof arena);
+        std::memset(arena,0,fixture_size);
         wr32(archive,0x100689e8);
         wr32(archive+28,stream);
         wr32(archive+72,current_base+128);
@@ -369,15 +370,22 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
     auto dispatch=[&](X86 *c, void (*clear)(X86*)) {
         return wz_cache_rehash(c,clear,executed,next_progress);
     };
+    for (auto site : {pc-5, pc+12, 0xa61004u, 0xa6103cu}) {
+        arena[site]^=1;
+        assert(!dispatch(&cpu,[](X86*) { std::abort(); }));
+        arena[site]^=1;
+        assert(!stored_indexes && !restored_indexes && !restored_nodes);
+        assert(cpu.r[R_ESP]==sp && rd32(table)==0xcdcdcdcdu);
+    }
     // All arguments agree on the destination, but it aliases live state.
     for (uint32_t bad : {old, first+12, map+4, bp-4, sp+4, sp-20}) {
         wr32(map+4,bad);
         wr32(sp+4,bad);
         cpu.r[R_EBX]=bad;
         const auto before=cpu;
-        const std::vector<uint8_t> bytes(arena,arena+sizeof arena);
+        const std::vector<uint8_t> bytes(arena,arena+fixture_size);
         assert(!dispatch(&cpu,[](X86*) { std::abort(); }));
-        assert(!std::memcmp(arena,bytes.data(),sizeof arena));
+        assert(!std::memcmp(arena,bytes.data(),fixture_size));
         assert(!std::memcmp(cpu.r,before.r,sizeof cpu.r) && cpu.eip==before.eip);
         assert(!stored_indexes && !restored_indexes && !restored_nodes);
     }
@@ -397,6 +405,12 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
         assert(!dispatch(&cpu,clear_table));
         assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_ESP]==sp);
         wr32(first+8,high|32);
+        auto changed=cpu;
+        assert(dispatch(&changed,[](X86* c) { clear_table(c); arena[0xa61014]^=1; }));
+        arena[0xa61014]^=1;
+        assert(changed.eip==pc && changed.r[R_ESP]==sp+4 && changed.r[R_EDI]==old);
+        assert(!restored_indexes && !restored_nodes && rd32(first+4)==second);
+        std::memset(gm_ptr(table),0xcd,16);
         // A nonlocal return from the original clear must not install links.
         for (bool change_pc : {false,true}) {
             auto diverted=cpu;
@@ -443,7 +457,7 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
 }
 
 static void run(uint32_t base, uint32_t value, bool warm) {
-    std::memset(arena, 0, sizeof arena);
+    std::memset(arena, 0, fixture_size);
     wr32(stack, 0x1000da40);
     wr32(stack+4, out);
     wr32(out, 0x10013594);
@@ -493,7 +507,7 @@ static void index_routes() {
         assert(std::filesystem::create_directory(directory));
         const auto manager=route.skill ? "skills" : "quest";
         for (bool warm : {false,true}) {
-            std::memset(arena,0,sizeof arena);
+            std::memset(arena,0,fixture_size);
             current_base=warm ? 16384 : 8192;
             wr32(archive,0x100689e8);
             wr32(archive+28,stream);
@@ -514,6 +528,9 @@ static void index_routes() {
 }
 
 int main() {
+    for (const auto &route : e2::wz::growth_code)
+        std::memcpy(arena+route.start,route.bytes.data(),route.bytes.size());
+    std::memcpy(arena+0xa61004,e2::wz::rotate_bytes.data(),e2::wz::rotate_bytes.size());
     // The runner creates a private working directory containing no user files.
     assert(std::filesystem::create_directory("cache"));
     directory="cache";

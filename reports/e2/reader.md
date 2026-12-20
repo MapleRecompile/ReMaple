@@ -265,3 +265,9 @@ The Native adapter tested both exact thresholds and the adjacent accepted case. 
 The two-target fixture compares six checkpoint placements for each growth input. It places progress at the first retained instruction, inside the traversal, at the final guarded instruction and one instruction beyond it. Polls occur on the first or last traversal backedge. The accepted neighboring case ends at 4,095 backedges. Each pair compares the event kind, instruction number, PC, stack pointer and backedge count, followed by release and tail CPU state, arena bytes and callback counts.
 
 All 6,804 pairs per target matched. Every case executed exactly one clear and one release. The test models progress and polling as observations. It does not run the live scheduler or exercise interleaved threads.
+
+## Growth code identity
+
+The generated index code table binds each manager, key width and clear continuation to a reviewed instruction range. The generator checks a combined digest, the direct call target and the narrow load form. The optional locked-image test matches all 898 bytes from nine growth fragments and the two rotate helpers against the local executable.
+
+The Native adapter validates the selected range and both helpers before collecting a plan and again after the original clear. Their ranges are excluded from writable storage. The fixture changes the clear call, traversal, wrapper and rotate return independently. Each change declines before clearing. A separate change during the callback keeps the original iterator and returns to the translated continuation without a second clear. Truncated generator inputs failed before publication. The final incremental Native link passed the reader smoke check.
