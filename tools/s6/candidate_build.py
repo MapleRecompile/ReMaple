@@ -14,6 +14,12 @@ def kernel_options(shared,trial):
     for key in ('V083_CORE_TLS','V083_CORE_WAIT'):
         enabled=trial or f'{key}:BOOL=ON' in cache
         options.append('-D'+key+('=ON' if enabled else '=OFF'))
+    # Preserve the media ABI of the observed build, including pre-option caches.
+    mode=[line.partition('=')[2].upper() for line in cache if line.startswith('V083_CORE_WINMM:BOOL=')]
+    if len(mode)>1 or (mode and mode[0] not in ('1','ON','YES','TRUE','Y','0','OFF','NO','FALSE','N','')):
+        raise ValueError('unknown WinMM build option')
+    enabled=mode and mode[0] in ('1','ON','YES','TRUE','Y')
+    options.append('-DV083_CORE_WINMM='+('ON' if enabled else 'OFF'))
     return options
 
 

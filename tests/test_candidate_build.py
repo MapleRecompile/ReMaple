@@ -4,10 +4,19 @@ import tempfile
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools/s6'))
-from candidate_build import check_compilers
+from candidate_build import check_compilers, kernel_options
 
 
 class CompilerIdentity(unittest.TestCase):
+    def test_media_profile(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for setting in ('','OFF','ON','1','True','0'):
+                (root/'CMakeCache.txt').write_text('V083_CORE_WINMM:BOOL='+setting if setting else '')
+                for trial in (False,True):
+                    self.assertIn('-DV083_CORE_WINMM=' + ('ON' if setting in ('ON','1','True') else 'OFF'),
+                                  kernel_options(root,trial))
+
     def test_reuse(self):
         with tempfile.TemporaryDirectory() as tmp:
             def write(name):
