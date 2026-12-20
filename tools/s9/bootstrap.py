@@ -60,6 +60,8 @@ def main():
         if activate():
             from recompcore.dependencies import checked_kit
             KIT = checked_kit(KIT)
+            from recompcore.runtime import x86_header
+            x86_header(KIT/'runtime/x86.h')
     if not KIT.exists() and not args.check:
         VENDOR.mkdir(parents=True, exist_ok=True)
         subprocess.run(['git','clone','--no-checkout','https://github.com/veritr1x/recomp-kit.git',KIT],check=True)
