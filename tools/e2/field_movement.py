@@ -22,8 +22,16 @@ def stage(folder,source):
 
 
 def steps(server):
-    return [tuple(map(int,line.split()[1:])) for line in server.read_text(errors='replace').splitlines()
-            if line.startswith('E2_STEP ')]
+    # printf can still be writing the last field when a browser poll reads
+    # the file. Never count that record in an offset until its newline arrives.
+    rows=[]
+    for line in server.read_bytes().split(b'\n')[:-1]:
+        if line.startswith(b'E2_STEP '):
+            row=tuple(map(int,line.split()[1:]))
+            if len(row)!=5:
+                raise ValueError('incomplete movement record')
+            rows.append(row)
+    return rows
 
 
 def run(scenario,server,hold):
