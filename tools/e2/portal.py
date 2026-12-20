@@ -1,4 +1,4 @@
-"""Check a pair of isolated Native portal captures without saving client data."""
+"""Check a pair of isolated portal captures without saving client data."""
 import argparse
 from pathlib import Path
 import re
@@ -33,11 +33,52 @@ def compare(original, recovered):
     return first, second
 
 
+def browser(mode, client, server):
+    """A browser can use the paged adapter for every file-backed read."""
+    import json
+    if mode not in ('original','recovered'):
+        raise ValueError('unknown browser mode')
+    reports = [json.loads(line) for line in client.splitlines() if line.startswith('{"passes":')]
+    if len(reports)!=1 or len(reports[0].get('passes',[]))!=1 or reports[0].get('error'):
+        raise ValueError('expected one browser game pass')
+    guest = reports[0]['passes'][0]
+    tail = guest.get('tail',[])
+    if guest.get('exit')!=0 or tail.count('S3_RETURN 0')!=1:
+        raise ValueError('unclean browser exit')
+    if not any(re.fullmatch('S7_WSS_CONNECTED port=757[56] error=0',line)
+               for line in guest.get('milestones',[])):
+        raise ValueError('missing field connection')
+    resources = guest.get('resources',{})
+    if (resources.get('imports'),resources.get('hits'),resources.get('bytes')) != (17,0,1999931236):
+        raise ValueError('expected all 17 cold WZ imports')
+    if [line for line in server.splitlines() if line.startswith('E2_PORTAL ')] != PORTALS:
+        raise ValueError('unexpected portal sequence')
+    routes = re.findall(r'^E2_READER recovered=(\d+) original=(\d+) paged=(\d+)$',
+                        '\n'.join(tail),re.M)
+    if len(routes)!=1:
+        raise ValueError('missing browser route report')
+    recovered, translated, paged = map(int,routes[0])
+    if not paged or (mode=='original' and recovered):
+        raise ValueError('unexpected browser route')
+    views = re.findall(r'^S4_WZ_MAP (\S+) (\d+) (\d+) return=([a-f0-9]+)$',client,re.M)
+    if ('map.wz','0','638428788','1005d110') not in views:
+        raise ValueError('missing browser Map.wz view')
+    return dict(mode=mode,recovered=recovered,translated=translated,paged=paged,
+                candidate_exercised=bool(recovered),views=sorted(views))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser',action='store_true')
     for mode in ('original','recovered'):
         parser.add_argument('--'+mode, type=Path, nargs=2, required=True, metavar=('STARTUP', 'COSMIC'))
     args = parser.parse_args()
-    for result in compare(*[[p.read_text(errors='replace') for p in pair]
-                            for pair in (args.original,args.recovered)]):
+    pairs = [[p.read_text(errors='replace') for p in pair] for pair in (args.original,args.recovered)]
+    if args.browser:
+        results = [browser(mode,*pair) for mode,pair in zip(('original','recovered'),pairs)]
+        if results[0]['views']!=results[1]['views']:
+            raise ValueError('browser archive mapping difference')
+    else:
+        results = compare(*pairs)
+    for result in results:
         print(result)

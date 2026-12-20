@@ -24,3 +24,19 @@ class PortalReplay(unittest.TestCase):
                     self.recovered.replace('638428788','128'),self.recovered.replace('paged=0','paged=2')):
             with self.assertRaises(ValueError):
                 portal.compare((self.original,self.server),(log,self.server))
+
+    def test_browser_paged_only(self):
+        import json
+        guest = dict(exit=0, tail=['S3_RETURN 0','E2_READER recovered=0 original=0 paged=101'],
+                     milestones=['S7_WSS_CONNECTED port=7576 error=0'],
+                     resources=dict(imports=17,hits=0,bytes=1999931236))
+        log = self.original.splitlines()[0]+'\n'+json.dumps(dict(passes=[guest]))
+        for mode in ('original','recovered'):
+            result = portal.browser(mode,log,self.server)
+            self.assertFalse(result['candidate_exercised'])
+        live = log.replace('recovered=0','recovered=3')
+        self.assertTrue(portal.browser('recovered',live,self.server)['candidate_exercised'])
+        for bad in [live, log.replace('paged=101','paged=0'),log.replace('S3_RETURN 0','S3_RETURN 1'),
+                    log.replace('7576','8484'),log.replace('1999931236','1'),log.replace('map.wz','etc.wz')]:
+            with self.assertRaises(ValueError):
+                portal.browser('original',bad,self.server)
