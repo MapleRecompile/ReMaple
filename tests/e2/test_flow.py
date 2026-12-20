@@ -56,6 +56,19 @@ class Graph(unittest.TestCase):
         self.assertEqual(ssa[BASE+6]['phis']['eax']['00400002'], 'eax_entry')
         self.assertEqual(ssa[BASE+6]['phis']['eax']['00400004'], 'eax_00400004')
 
+    def test_conditional_exit_preserves_values_killed_on_fallthrough(self):
+        # MOV EAX,7 / JZ external / XOR EAX,EAX / RET
+        row = decode('b8 07 00 00 00 74 20 31 c0 c3')
+        values = flow.ssa.build(row)
+        self.assertEqual(values[BASE+5]['inputs']['eax'], 'eax_00400000')
+        self.assertEqual(values[BASE+9]['inputs']['eax'], 'eax_00400007')
+        self.assertTrue(flow.ssa.OBSERVED <= values[BASE+5]['inputs'].keys())
+
+    def test_handler_candidate_preserves_entry_state(self):
+        row = decode('90 b8 01 00 00 00 c3', {BASE: BASE+6})
+        self.assertEqual(flow.ssa.build(row)[BASE]['inputs']['eax'], 'eax_entry')
+        self.assertNotIn('eax', flow.ssa.build(decode('90 b8 01 00 00 00 c3'))[BASE]['inputs'])
+
     def test_call_barrier(self):
         ssa = flow.ssa.build(decode('ff d0 c3'))
         self.assertEqual(ssa[BASE+2]['inputs']['ebx'], 'ebx_00400000')

@@ -23,6 +23,7 @@ def build(graph):
                 predecessors[target].add(pc)
                 successors[pc].add(target)
                 pending.append(target)
+    barriers = {pc for pc, _ in graph.get("issues", ())}
     uses, defs = {}, {}
     for pc in seen:
         node = nodes[pc]
@@ -32,8 +33,12 @@ def build(graph):
             uses[pc], defs[pc] = universe.copy(), universe.copy()
         if 'eflags' in defs[pc]:
             uses[pc].add('eflags')  # include preserved bits such as CF after DEC
-        if not successors[pc]:
-            uses[pc].update(OBSERVED)
+        # A conditional exit can expose the pre-branch state even if its
+        # local successor overwrites that state before the next use.
+        if pc in barriers or not successors[pc] or any(
+                kind not in ('next', 'taken', 'continuation') or target not in nodes
+                for kind, target in node['edges']):
+            uses[pc].update(universe)
 
     live = {pc: set(v) for pc,v in uses.items()}
     todo = set(seen)
