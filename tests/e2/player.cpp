@@ -1,4 +1,7 @@
 #include "reference-fixture.hpp"
+#include "cleanup-fixture.hpp"
+
+static unsigned observations;
 #include "../../src/field/players.hpp"
 #include "../../generated/v083/include/nls-tables.hpp"
 #define rd32 read_import
@@ -29,6 +32,15 @@ void recomp_call(X86 *c, uint32_t target) {
     assert(target == 0xbf03c4);
     const auto sp = c->r[R_ESP];
     assert(rd32(sp) == 0x97280b);
+    // Static analysis cannot assume the indirect retain callback preserves EDI.
+    const auto bp = c->r[R_EBP];
+    assert(rd32(bp-4)==0);
+    const auto node = rd32(bp-16);
+    assert(node && rd32(rd32(node+16)+0x11ac)==rd32(sp+8));
+    events.clear();
+    invoke_cleanup(*c,fn_00adfdc4);
+    assert((events==std::vector<uint32_t>{0x53f8f1,bp-20}));
+    ++observations;
     c->r[R_EAX] = !equal_name(rd32(sp+4), rd32(sp+8)).value();
     c->eip = rd32(sp);
     c->r[R_ESP] += 12;
@@ -78,5 +90,7 @@ int main() {
     wr32(2048+16, UINT32_MAX);
     assert(!e2::field::find_player(owner, query, calls, 2));
     assert(rd32(2052)==1);
+    assert(observations==312);
+    std::printf("player comparison frames: %u\n", observations);
     std::printf("player lookup comparisons: %u\n", samples);
 }
