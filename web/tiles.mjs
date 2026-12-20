@@ -69,9 +69,10 @@ fn main(@builtin(global_invocation_id) id:vec3u,@builtin(workgroup_id) tile:vec3
     pixels[idx]=lo|(hi<<16u);
 }`
 
-export async function tileRenderer(device) {
-    const pipeline=await device.createComputePipelineAsync({layout:'auto',
+export async function tileRenderer(device,cache) {
+    const create=()=>device.createComputePipelineAsync({layout:'auto',
         compute:{module:device.createShaderModule({code:source}),entryPoint:'main'}})
+    const pipeline=await (cache?cache.request("compute",[source,"main"],create):create())
     const size=800*600*2
     const buffers=[8192*128,4*1024*1024,64*1024*1024,size].map(n=>device.createBuffer({
         size:n,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC}))

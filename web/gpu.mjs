@@ -1,3 +1,72 @@
+// RecompCore: pipelines
+// Cache scope is one device. Program variants may retain keys, never authoritative values.
+class CorePipelines {
+    constructor() {
+        this.entries=new Map()
+        this.pending=new Map()
+        this.resources=new Map()
+        this.epoch=0
+        this.stats={hits:0,misses:0,coalesced:0,created:0,failed:0}
+    }
+    bucket(kind){
+        if(!this.resources.has(kind))this.resources.set(kind,new Map())
+        return this.resources.get(kind)
+    }
+    resource(kind,key,create){
+        const map=this.bucket(kind)
+        if(!map.has(key))map.set(key,create())
+        return map.get(key)
+    }
+    get size(){return this.entries.size}
+    get(key){
+        if(this.last && this.last.key===key){this.stats.hits++;return this.last.value}
+        const value=this.entries.get(key)
+        if(value!==undefined){this.stats.hits++;this.last={key,value}}
+        else this.stats.misses++
+        return value
+    }
+    set(key,value){
+        this.entries.set(key,value)
+        this.last={key,value}
+        this.stats.created++
+        return this
+    }
+    delete(key){
+        this.pending.delete(key)
+        if(this.last?.key===key)this.last=null
+        return this.entries.delete(key)
+    }
+    clear(){
+        this.epoch++
+        this.last=null
+        for(const map of this.resources.values())map.clear()
+        this.entries.clear()
+        this.pending.clear()
+    }
+    request(kind,signature,create){
+        const key=JSON.stringify([kind,signature])
+        const cached=this.get(key)
+        if(cached!==undefined)return Promise.resolve(cached)
+        if(this.pending.has(key)){
+            this.stats.coalesced++
+            return this.pending.get(key)
+        }
+        const generation=this.epoch
+        const current=()=>generation===this.epoch && this.pending.get(key)===task
+        const task=Promise.resolve().then(()=>{
+            if(!current()) throw Error('retired pipeline')
+            return create()
+        }).then(value=>{
+            if(!current())throw Error('retired pipeline')
+            this.set(key,value)
+            return value
+        }).catch(error=>{this.stats.failed++; throw error})
+          .finally(()=>{if(current())this.pending.delete(key)})
+        this.pending.set(key,task)
+        return task
+    }
+}
+// End RecompCore
 // RecompCore: pitch
 function corePitch(bytes) { return Math.ceil(bytes / 256) * 256 }
 // End RecompCore
@@ -99,6 +168,7 @@ export async function presenter(canvas) {
     const format=navigator.gpu.getPreferredCanvasFormat()
     context.configure({device,format,alphaMode:'opaque',
         usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
+    const cache=new CorePipelines()
     let texture,target,group,pipeline,depth,previous
     async function allocate(width,height,bpp){
         texture?.destroy()
@@ -106,8 +176,8 @@ export async function presenter(canvas) {
         previous=null
         canvas.width=width
         canvas.height=height
-        depth=bpp
-        const shader=device.createShaderModule({code:`
+        pipeline=await cache.request("render",[format,bpp],()=>{
+        const shader=cache.resource("shader",bpp,()=>device.createShaderModule({code:`
             @group(0) @binding(0) var tex: texture_2d<${bpp===16?'u32':'f32'}>;
             @vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
                 let vertices=array(vec2f(-1,-1),vec2f(3,-1),vec2f(-1,3));
@@ -119,9 +189,11 @@ export async function presenter(canvas) {
                 let rgb=vec3u(v.r>>11u,(v.r>>5u)&63u,v.r&31u);
                 return vec4f(vec3f(rgb*255u/vec3u(31,63,31))/255.,1);`:
                 'return vec4f(v.rgb,1);'}
-            }`})
-        pipeline=await device.createRenderPipelineAsync({layout:'auto',
+            }`}))
+        return device.createRenderPipelineAsync({layout:'auto',
             vertex:{module:shader,entryPoint:'vs'},fragment:{module:shader,entryPoint:'fs',targets:[{format}]}})
+        })
+        depth=bpp
         texture=device.createTexture({size:[width,height],format:bpp===16?'r16uint':'bgra8unorm',
             usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST})
         group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
@@ -130,7 +202,7 @@ export async function presenter(canvas) {
             usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC})
     }
     return {
-        compute:await tileRenderer(device),
+        compute:await tileRenderer(device,cache),
         async draw({width,height,pitch,frame,bpp},verify=false){
             if(![16,32].includes(bpp)||pitch!==width*bpp/8||frame.byteLength!==pitch*height)
                 throw Error('Invalid framebuffer layout')
@@ -176,6 +248,6 @@ export async function presenter(canvas) {
             } finally {buffer.destroy()}
             return ranges.length
         },
-        close(){context.unconfigure();texture?.destroy();target?.destroy();device.destroy()}
+        close(){cache.clear();context.unconfigure();texture?.destroy();target?.destroy();device.destroy()}
     }
 }
