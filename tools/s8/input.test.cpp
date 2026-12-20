@@ -32,6 +32,7 @@ static uint32_t call(void (*fn)(X86*),std::initializer_list<uint32_t> args){
     for(auto v:args){wr32(p,v);p+=4;}
     cpu.r[R_EAX]=0xdeadbeef;
     fn(&cpu);
+    assert(cpu.r[R_ESP]==64);
     return cpu.r[R_EAX];
 }
 #include <deque>
@@ -95,6 +96,21 @@ namespace user32 {using ::desktop_handle;}
 bool continue_startup;
 X86 *local_message_dispatch;
 void s3_unsupported_arguments(X86*){throw 1;}
+#define LOGW(...) ((void)0)
+unsigned g_cursor,g_main_hwnd,dc_owner,display_width=1024,display_height=768;
+void win32_display_mode(unsigned *w,unsigned *h,unsigned *depth){
+    *w=display_width;*h=display_height;*depth=32;
+}
+unsigned gdi_window_dc(unsigned hwnd){
+    assert(!dc_owner && hwnd);
+    dc_owner=hwnd;
+    return 0x4444;
+}
+unsigned gdi_release_window_dc(unsigned hwnd,unsigned dc){
+    if(!dc_owner || hwnd!=dc_owner || dc!=0x4444)return 0;
+    dc_owner=0;
+    return 1;
+}
 #include "input-bodies.inc"
 
 constexpr unsigned p=512;
@@ -161,7 +177,30 @@ void window_cases(){
     host_set_cursor_pos(-100,35);
     assert(call(u_GetCursorPos,{p}) && int32_t(rd32(p))==-100 && rd32(p+4)==35);
     assert(call(u_ScreenToClient,{2,p}) && int32_t(rd32(p))==-30 && rd32(p+4)==10);
+    assert(call(u_ClientToScreen,{2,p}) && int32_t(rd32(p))==-100 && rd32(p+4)==35);
     assert(!call(u_ScreenToClient,{3,p}));
+    assert(call(u_SetCursorPos,{119,~0u}) && call(u_GetCursorPos,{p}));
+    assert(rd32(p)==119 && int32_t(rd32(p+4))==-1);
+    const auto arrow=call(u_LoadCursorA,{0,32512}),hand=call(u_LoadCursorA,{0,32649});
+    assert(arrow && hand && arrow!=hand && arrow==call(u_LoadCursorA,{0,32512}));
+    assert(!call(u_SetCursor,{arrow}) && call(u_SetCursor,{hand})==arrow && call(u_SetCursor,{0})==hand);
+    g_main_hwnd=1;
+    assert(call(u_GetActiveWindow,{})==1 && call(u_GetForegroundWindow,{})==1);
+    assert(call(u_SetFocus,{2})==1 && !call(u_SetFocus,{3}));
+    g_main_hwnd=2;
+    assert(call(u_GetActiveWindow,{})==2 && call(u_GetForegroundWindow,{})==2);
+    assert(call(u_GetSystemMetrics,{0})==1024 && call(u_GetSystemMetrics,{1})==768);
+    display_width=800;display_height=600;
+    assert(call(u_GetSystemMetrics,{16})==800 && call(u_GetSystemMetrics,{17})==581);
+    assert(call(u_GetSystemMetrics,{80})==1 && !call(u_GetSystemMetrics,{9999}));
+    const auto dc=call(u_GetDC,{2});
+    assert(dc && !call(u_ReleaseDC,{1,dc}) && call(u_ReleaseDC,{2,dc}));
+    memset(arena+p,0xcc,65);b.update_pending=true;
+    assert(call(u_BeginPaint,{2,p})==dc && !b.update_pending);
+    assert(rd32(p)==dc && !rd32(p+4) && rd32(p+16)==800 && rd32(p+20)==600);
+    assert(rd32(p+60)==0 && rd8(p+64)==0xcc);
+    assert(!call(u_EndPaint,{2,sizeof arena-63}) && !call(u_EndPaint,{1,p}));
+    assert(call(u_EndPaint,{2,p}) && !call(u_EndPaint,{2,p}) && !dc_owner);
     assert(call(u_GetWindowRect,{2,p}) && int32_t(rd32(p))==-70 && rd32(p+4)==25 &&
            rd32(p+8)==730 && rd32(p+12)==625);
     assert(call(u_GetClientRect,{2,p}) && !rd32(p) && !rd32(p+4) && rd32(p+8)==800 && rd32(p+12)==600);
@@ -223,6 +262,22 @@ void messages(){
 }
 void composition(){
     using namespace ime_test;
+    s4_register_ime();
+    assert(registered.size()==16);
+    auto bound=[](const char* name,unsigned words,void (*expected)(X86*)){
+        auto entry=registered.at(name);
+        assert(entry.fn==expected && entry.argc_stdcall==words);
+        return entry.fn;
+    };
+    auto get_open_fn=bound("ImmGetOpenStatus",1,get_open);
+    auto set_open_fn=bound("ImmSetOpenStatus",2,set_open);
+    auto get_conversion_fn=bound("ImmGetConversionStatus",3,get_conversion);
+    auto set_conversion_fn=bound("ImmSetConversionStatus",3,set_conversion);
+    auto get_string_fn=bound("ImmGetCompositionStringA",4,get_string);
+    auto set_composition_window_fn=bound("ImmSetCompositionWindow",2,set_composition_window);
+    auto set_candidate_fn=bound("ImmSetCandidateWindow",2,set_candidate);
+    auto get_candidate_fn=bound("ImmGetCandidateWindow",3,get_candidate);
+    auto candidate_list_fn=bound("ImmGetCandidateListA",4,candidate_list);
     unsigned a=call(get_context,{1}),b=call(create_context,{});
     assert(a && b && a!=b && call(get_context,{1})==a && !call(get_context,{3}));
     assert(!call(release_context,{1,b}) && call(release_context,{1,a}));
@@ -231,21 +286,21 @@ void composition(){
     assert(!call(associate,{1,b}) && call(get_context,{1})==b);
     assert(call(property,{0,4})==0x20000 && !call(property,{0,1}));
     constexpr unsigned p=1024,q=1100,bad=sizeof arena-1;
-    assert(!call(get_open,{b}) && !call(set_open,{42,1}));
-    assert(call(set_open,{b,1}) && call(get_open,{b}));
-    assert(call(set_conversion,{b,11,22}) && !call(get_conversion,{b,bad,q}));
-    assert(call(get_conversion,{b,p,q}) && rd32(p)==11 && rd32(q)==22);
-    assert(!call(set_composition_window,{b,bad}) && call(set_composition_window,{b,p}));
+    assert(!call(get_open_fn,{b}) && !call(set_open_fn,{42,1}));
+    assert(call(set_open_fn,{b,1}) && call(get_open_fn,{b}));
+    assert(call(set_conversion_fn,{b,11,22}) && !call(get_conversion_fn,{b,bad,q}));
+    assert(call(get_conversion_fn,{b,p,q}) && rd32(p)==11 && rd32(q)==22);
+    assert(!call(set_composition_window_fn,{b,bad}) && call(set_composition_window_fn,{b,p}));
     wr32(p,2);wr32(p+28,1234);
-    assert(!call(set_candidate,{b,bad}) && call(set_candidate,{b,p}));
-    assert(!call(get_candidate,{b,1,q}) && call(get_candidate,{b,2,q}));
-    assert(!memcmp(g_mem+p,g_mem+q,32) && !call(candidate_list,{b,2,q,32}));
+    assert(!call(set_candidate_fn,{b,bad}) && call(set_candidate_fn,{b,p}));
+    assert(!call(get_candidate_fn,{b,1,q}) && call(get_candidate_fn,{b,2,q}));
+    assert(!memcmp(g_mem+p,g_mem+q,32) && !call(candidate_list_fn,{b,2,q,32}));
     context(b)->result="abc";context(b)->cursor=2;
-    assert(call(get_string,{b,0x80,0,0})==2 && call(get_string,{b,0x800,0,0})==3);
-    assert(call(get_string,{b,0x800,bad,3})==unsigned(-2));
+    assert(call(get_string_fn,{b,0x80,0,0})==2 && call(get_string_fn,{b,0x800,0,0})==3);
+    assert(call(get_string_fn,{b,0x800,bad,3})==unsigned(-2));
     wr32(p,~0u);
-    assert(call(get_string,{b,0x800,p,2})==2 && rd32(p)==0xffff6261);
-    assert(call(get_string,{b,0,0,0})==unsigned(-1));
+    assert(call(get_string_fn,{b,0x800,p,2})==2 && rd32(p)==0xffff6261);
+    assert(call(get_string_fn,{b,0,0,0})==unsigned(-1));
     context(b)->composing=true;context(b)->composition="输入";
     assert(!call(notify,{b,0,1}) && !call(notify,{b,0x15,3}));
     assert(call(notify,{b,0x15,1}) && committed=="输入");

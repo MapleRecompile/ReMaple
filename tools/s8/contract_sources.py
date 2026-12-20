@@ -209,6 +209,9 @@ def input_sources():
         yield body(user,sig)
     for name in ('GetAsyncKeyState','GetCursorPos','ScreenToClient','GetWindowRect','GetClientRect','SetWindowLongA','GetWindowLongA','ShowWindow','UpdateWindow','ValidateRect','MapVirtualKeyA','PeekMessageA','TranslateMessage','DispatchMessageA'):
         yield body(user,'void u_'+name+'(X86 *c) {')
+    for name in ('GetDC','ReleaseDC','BeginPaint','EndPaint','ClientToScreen','GetSystemMetrics',
+                 'LoadCursorA','SetCursor','SetCursorPos','GetActiveWindow','GetForegroundWindow','SetFocus'):
+        yield body(user,'void u_'+name+'(X86 *c) {')
     yield body(vcl,'std::vector<uint32_t> siblings(uint32_t parent)')
     for name in ('message_wait','message_wait_plain','get_focus','is_window','window_thread','top_window','get_window','set_timer','kill_timer'):
         yield body(vcl,'void '+name+'(X86 *c')
@@ -223,6 +226,19 @@ def input_sources():
     yield section(ime,'void get_open(', 'void set_composition_window(')
     yield section(ime,'void set_composition_window(', '#ifndef __EMSCRIPTEN__')
     yield section(ime,'#endif\n    set_eax(cpu, 1);','\n}\n\nvoid s4_set_ime_window').removeprefix('#endif')
+    if startup.count('        s4_register_ime();')!=2 or 's4_register_gdi_text();\n        s4_register_ime();' not in startup:
+        raise ValueError('unexpected IME startup profile')
+    imports=(SDK/'runtime/imports.h').read_text()
+    yield section(imports,'struct ImportShim {','\n};')+'\n};'
+    yield '''static std::map<std::string,ImportShim> registered;
+void imports_register(const ImportShim *table,size_t count){
+    for(size_t i=0;i<count;++i){
+        auto entry=table[i];
+        assert(std::string(entry.dll)=="imm32.dll" && entry.fn);
+        assert(registered.emplace(entry.name,entry).second);
+    }
+}'''
+    yield body(ime,'void s4_register_ime()')
     yield '}'
 
 
