@@ -81,3 +81,9 @@ The expanded pass covers 52 linked entries and 1,470 instructions with 649 joins
 ## VC6 stack setup
 
 The normal continuation of a direct five-byte call to 00a60b98 now records ESP at −16 and EBP at −4 relative to the stack just before the call. This requires the matching frame stub, decoded cleanup metadata and all 31 helper bytes. A changed helper leaves both offsets unknown. A 32-bit LEAVE restores ESP from known EBP plus four. Other calls still kill both offsets. The 52-entry pass now identifies 27 argument access sites, up from 18, with ten balanced returns. Argument accesses alone do not establish a prototype.
+
+## Conditional regions
+
+Run `python3 -B tools/e2/flow.py` for a disposable pass. The 52 graphs contain 134 reachable conditional branches. The pass finds 21 regions with a unique first join. A separate depth-first traversal checked all 49 arm paths to their claimed joins and matched every recorded member set. The 113 remaining branches include 106 without a proven local join, four with an additional arm entry and three with overlapping arms or a cycle.
+
+The analysis starts each instruction's guaranteed visits with only itself, then adds the intersection for its successors until stable. This prevents a loop with a possible infinite path from proving a later exit. Calls, unresolved transfers and exception candidates stop propagation. Joins may themselves be barriers. An arm cannot admit a second entry, including a known target inside an instruction. Member lists are sorted by address for deterministic export. Execution order remains in the original edges. All routes stay on AOT.

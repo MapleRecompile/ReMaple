@@ -74,6 +74,40 @@ class Graph(unittest.TestCase):
         self.assertEqual(ssa[BASE+2]['inputs']['ebx'], 'ebx_00400000')
         self.assertEqual(ssa[BASE+2]['inputs']['memory'], 'memory_00400000')
 
+    def branches(self, code, extra=None):
+        row = decode(code)
+        row.update(extra or {})
+        return flow.regions.branches(row, flow.ssa.build(row))
+
+    def test_branch_diamond_and_empty_arm(self):
+        branch, = self.branches('74 03 40 eb 01 48 90 c3')
+        self.assertEqual(branch['join'], BASE+6)
+        self.assertEqual(branch['taken_members'], [BASE+5])
+        self.assertEqual(branch['fallthrough_members'], [BASE+2, BASE+3])
+        skip, = self.branches('75 02 8b 01 c3')
+        self.assertEqual(skip['taken_members'], [])
+        self.assertEqual(skip['fallthrough_members'], [BASE+2])
+        self.assertEqual(skip['condition'], 'jne')
+
+    def test_branch_nested_joins(self):
+        outer, inner = self.branches('74 04 75 01 40 48 c3')
+        self.assertEqual(outer['join'], BASE+6)
+        self.assertEqual(inner['join'], BASE+5)
+
+    def test_branch_barriers(self):
+        for code in ('74 01 c3 c3', '74 10 40 c3', '74 02 ff d0 c3',
+                     '74 02 eb fe c3', '74 02 75 fe c3', '74 00 c3'):
+            for branch in self.branches(code):
+                self.assertIn('unresolved', branch, code)
+        remote, = self.branches('74 10 40 c3')
+        self.assertEqual(remote['taken'], BASE+18)
+        interior, = self.branches('74 02 8b 01 c3', dict(rva=0, alternate_candidates=[[3, ['label']]]))
+        self.assertEqual(interior['unresolved'], 'additional arm entry')
+        for extra in (dict(boundaries=dict(incoming=[dict(pc=BASE+2)])),
+                      dict(rva=0, alternate_candidates=[[2, ['label']]])):
+            branch, = self.branches('74 01 40 c3', extra)
+            self.assertEqual(branch['unresolved'], 'additional arm entry')
+
     def test_natural_loop(self):
         row = decode('49 75 fd c3')
         loops = flow.regions.loops(row, flow.ssa.build(row))

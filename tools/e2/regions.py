@@ -42,3 +42,85 @@ def loops(graph, reachable):
         result.append(dict(header=head, latches=sorted(latches), members=sorted(members),
                            exits=exits, unresolved=unknown))
     return result
+
+
+def branches(graph, reachable):
+    """Find single-entry, acyclic arms that must reach the same local join."""
+    nodes = graph['nodes']
+    vertices = set(reachable)
+    barriers = {pc for pc, _ in graph['issues']}
+    roots = {graph['pc']}
+    roots.update(edge['pc'] for edge in graph.get('boundaries', {}).get('incoming', ()))
+    for rva, _ in graph.get('alternate_candidates', ()):
+        roots.add(graph['pc'] - graph['rva'] + rva)
+    # An alternate target inside an instruction also invalidates its arm.
+    roots.update(pc for pc in vertices
+                 if any(pc + offset in roots for offset in range(1, nodes[pc]['size'])))
+    pred = defaultdict(set)
+    succ = {}
+    candidates = {}
+    for pc, node in nodes.items():
+        edges = node['edges']
+        for kind, dest in edges:
+            if dest in vertices:
+                pred[dest].add(pc)
+                if kind not in ('taken', 'next'):
+                    roots.add(dest)
+        if pc not in vertices:
+            continue
+        local = {kind: dest for kind, dest in edges
+                 if kind in ('taken', 'next') and dest in vertices}
+        succ[pc] = (set(local.values()) if pc not in barriers and len(local) == len(edges)
+                    else set())
+        if {kind for kind, _ in edges} >= {'taken', 'next'}:
+            candidates[pc] = dict(edges)
+
+    # Least fixed point, starting at each instruction itself. A backedge
+    # cannot prove that a loop eventually exits. Calls stop the proof too.
+    must = {pc: {pc} for pc in vertices}
+    todo = set(vertices)
+    while todo:
+        pc = todo.pop()
+        if succ[pc]:
+            extra = set.intersection(*(must[child] for child in succ[pc])) - must[pc]
+            if extra:
+                must[pc].update(extra)
+                todo.update(pred[pc] & vertices)
+
+    def arm(start, join):
+        seen = set()
+        pending = [start]
+        while pending:
+            pc = pending.pop()
+            if pc != join and pc not in seen:
+                seen.add(pc)
+                pending.extend(succ[pc])
+        return seen
+
+    result = []
+    for pc, targets in sorted(candidates.items()):
+        node = nodes[pc]
+        row = dict(pc=pc, condition=node['op'], taken=targets.get('taken'),
+                   fallthrough=targets.get('next'))
+        result.append(row)
+        common = must[pc] - {pc}
+        if len(succ[pc]) != 2 or not common:
+            row['unresolved'] = 'no distinct local arms with a proven join'
+            continue
+        # All common nodes occur on every path. The first is the only
+        # candidate that must reach every other common node before a barrier.
+        first = [dest for dest in common if common <= must[dest]]
+        if len(first) != 1:
+            row['unresolved'] = 'ambiguous join'
+            continue
+        join, = first
+        taken = arm(targets['taken'], join)
+        other = arm(targets['next'], join)
+        if taken & other or pc in taken | other:
+            row['unresolved'] = 'overlapping arms or cycle'
+        elif any(region & roots or any(pred[at] - region - {pc} for at in region)
+                 for region in (taken, other)):
+            row['unresolved'] = 'additional arm entry'
+        else:
+            row.update(join=join, taken_members=sorted(taken), fallthrough_members=sorted(other))
+    return result
