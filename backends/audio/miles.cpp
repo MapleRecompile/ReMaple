@@ -12,6 +12,10 @@
 #include <cstdlib>
 #include <cstring>
 
+#if V083_CORE_WINMM
+const ImportShim *v083_pcm_routes(unsigned &count);
+#endif
+
 namespace {
 void mixer_no_driver(X86 *cpu)
 {
@@ -113,6 +117,9 @@ void s4_start_miles_output(const char *capture_path)
     // The pinned kit models six arguments. WinMM mixerOpen has five DWORD slots.
 #if V083_CORE_WINMM
     imports_register(winmm_devices, sizeof winmm_devices / sizeof winmm_devices[0]);
+    unsigned count=0;
+    const auto *routes=v083_pcm_routes(count);
+    imports_register(routes,count);
 #else
     imports_register(winmm_devices, 1);
 #endif
