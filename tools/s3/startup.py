@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "s2"))
-from common import KIT_COMMIT, PROFILE, REPORTS, ROOT, WORKSPACE, file_sha, locked_image, read, run, use_kit, write
+from common import CORE, KIT_COMMIT, PROFILE, REPORTS, ROOT, WORKSPACE, file_sha, locked_image, read, run, use_kit, write
 from scope import cs, target
 
 use_kit()
@@ -64,7 +64,11 @@ class BootTranslator(kit.Translator):
 
 class StartGraph:
     def __init__(self, exe, functions, base=None, module=None, xp_dynamic_tls=False):
-        self.image = kit.Image(exe, base=base)
+        if CORE:
+            from recompcore.pe import load_image
+            self.image = load_image(kit, Path(exe), base)
+        else:
+            self.image = kit.Image(exe, base=base)
         self.image.md.detail = True
         self.module = module
         self.xp_dynamic_tls = xp_dynamic_tls
