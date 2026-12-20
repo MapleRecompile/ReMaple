@@ -21,7 +21,6 @@ uint32_t g_watch_len,g_watch_base,g_dirty_count;
 RecompDirty g_dirty[RECOMP_DIRTY_SLOTS];
 void recomp_watch_hit(uint32_t,uint32_t,uint64_t){assert(false);}
 static bool gm_valid(uint32_t p,uint32_t n){return p && p<GUEST_SIZE && n<=GUEST_SIZE-p;}
-static bool valid_rect(uint32_t p){return gm_valid(p,16);}
 static uint32_t arg(X86 *c,unsigned i){return rd32(c->r[R_ESP]+4+4*i);}
 static void set_eax(X86 *c,uint32_t v){c->r[R_EAX]=v;}
 static unsigned call(void(*fn)(X86*),std::initializer_list<unsigned> args){
@@ -283,39 +282,45 @@ static void sort_test(){
         catch(int code){assert(code==1);}
     }
 }
+static unsigned registered(const char *dll,const char *api,std::initializer_list<unsigned> args){
+    const auto &entry=registry().at(key_of(dll,api));
+    assert(entry.fn&&entry.argc_stdcall==args.size());
+    return call(entry.fn,args);
+}
 static void audio(){
     constexpr unsigned p=1024,w=2048;
-    assert(call(enumerate_default_sound,{})==0x80070057u);
+    assert(registered("dsound.dll","DirectSoundEnumerateA",{0,0})==0x80070057u);
     exhausted=true;
-    assert(call(enumerate_default_sound,{6,7})==0x8007000eu);
+    assert(registered("dsound.dll","DirectSoundEnumerateA",{6,7})==0x8007000eu);
     exhausted=false;
-    assert(!call(enumerate_default_sound,{6,7}) && callbacks==1 && live.empty());
+    assert(!registered("dsound.dll","DirectSoundEnumerateA",{6,7}) && callbacks==1 && live.empty());
     for(unsigned m=0;m<=7;++m)assert(call(driver_proc,{0,0,m})==(m>=1 && m<=6));
-    assert(call(driver_add,{p,1,2,0,3})==11 && call(driver_add,{p,1,1,0,3})==512);
+    assert(registered("msacm32.dll","acmDriverAddA",{p,1,2,0,3})==11 && registered("msacm32.dll","acmDriverAddA",{p,1,1,0,3})==512);
     proceed=true;
-    assert(!call(driver_add,{p,1,1,0,3}) && rd32(p)==local_driver);
+    assert(!registered("msacm32.dll","acmDriverAddA",{p,1,1,0,3}) && rd32(p)==local_driver);
     callbacks=0;
-    assert(!call(driver_enum,{7,8,0}) && callbacks==2);
+    assert(!registered("msacm32.dll","acmDriverEnum",{7,8,0}) && callbacks==2);
     callbacks=0;
-    assert(!call(driver_enum,{7,8,0x40000000}) && callbacks==1);
+    assert(!registered("msacm32.dll","acmDriverEnum",{7,8,0x40000000}) && callbacks==1);
     wr32(p,919);
-    assert(call(driver_details,{default_driver,p})==11);
+    assert(registered("msacm32.dll","acmDriverDetailsA",{default_driver,p,0})==11);
     wr32(p,920);
-    assert(!call(driver_details,{default_driver,p}) && gm_str(p+40,32)=="MPEG Layer-3");
+    assert(!registered("msacm32.dll","acmDriverDetailsA",{default_driver,p,0}) && gm_str(p+40,32)=="MPEG Layer-3");
     wr32(p,152);wr32(p+16,w);wr32(p+20,30);
     callbacks=0;
-    assert(!call(format_enum,{0,p,8,9,0}) && callbacks==20);
+    assert(!registered("msacm32.dll","acmFormatEnumA",{0,p,8,9,0}) && callbacks==20);
     assert(rd16(w)==mp3 && rd16(w+2)==2 && rd32(w+4)==48000 && rd16(w+16)==12);
     callbacks=0;
-    assert(!call(format_enum,{0,p,8,9,0x70000}) && callbacks==1);
+    assert(!registered("msacm32.dll","acmFormatEnumA",{0,p,8,9,0x70000}) && callbacks==1);
     callbacks=0;proceed=false;
-    assert(!call(format_enum,{0,p,8,9,0}) && callbacks==1 && rd16(w)==pcm);
+    assert(!registered("msacm32.dll","acmFormatEnumA",{0,p,8,9,0}) && callbacks==1 && rd16(w)==pcm);
 }
 int main(){
     aliases();
     sort_test();
     crt_alias_test();
     clipboard_bindings();
+    imports_register(project_entries,std::size(project_entries));
     audio();
     constexpr unsigned p=512,q=1024;
     gm_put_str(p,"lock",32);
@@ -324,12 +329,16 @@ int main(){
     assert(!call(format_message,{0x1100,0,0x80030002,0x400,q,0,0}) && last==87);
     try{call(format_message,{});assert(false);}catch(int e){assert(e==1);}
     wr32(p,10);wr32(p+4,20);wr32(p+8,30);wr32(p+12,40);
-    assert(call(copy_rect,{q,p}) && call(adjust_rect<true>,{q,3,4}));
+    assert(registered("user32.dll","CopyRect",{q,p}) && registered("user32.dll","InflateRect",{q,3,4}));
     assert(rd32(q)==7 && rd32(q+4)==16 && rd32(q+8)==33 && rd32(q+12)==44);
+    assert(registered("user32.dll","InflateRect",{q,-3u,-4u})&&!memcmp(g_mem+p,g_mem+q,16));
+    assert(!registered("user32.dll","InflateRect",{GUEST_SIZE-15,1,1}));
+    assert(!registered("user32.dll","CopyRect",{q,0})&&!registered("user32.dll","CopyRect",{GUEST_SIZE-15,p}));
+    assert(registered("user32.dll","CopyRect",{p+4,p})&&rd32(p+4)==10&&rd32(p+16)==40);
     gm_put_str(p,"A",8);
-    assert(call(create_ansi,{16,0,0,0,400,0,0,0,0,0,0,0,0,p})==42);
+    assert(registered("gdi32.dll","CreateFontA",{16,0,0,0,400,0,0,0,0,0,0,0,0,p})==42);
     assert(call(text_out_ansi<true>,{99,5,7,4,300,p,1,400}));
-    assert(!call(draw_text_ansi,{99,p,1,300,0x10000}));
-    assert(call(draw_text_ansi,{99,p,~0u,300,0})==16);
+    assert(!registered("user32.dll","DrawTextA",{99,p,1,300,0x10000}));
+    assert(registered("user32.dll","DrawTextA",{99,p,~0u,300,0})==16);
     assert(live.empty());
 }

@@ -64,6 +64,7 @@ def registration_sources():
     yield clipboard[clipboard.index('namespace {'):]
     yield '}'
     yield body(startup,'template <bool Inflate = false> static void adjust_rect(')
+    yield next(line for line in startup.splitlines() if line.startswith('static bool valid_rect('))
     yield body(startup,'static void copy_rect(')
     yield body((ROOT/'runtime/guest-dialog.cpp').read_text(),'void format_message(')
     yield body((SDK/'runtime/kernel32.cpp').read_text(),'void open_mutex_named(')
@@ -76,6 +77,22 @@ def registration_sources():
     yield section(acm,'constexpr uint32_t invalid_handle','void stream_open(')
     ansi=(ROOT/'backends/graphics/gdi-text.cpp').read_text()
     yield section(ansi,'constexpr uint32_t logfont_wide_size','\n}\n\nvoid s4_register')
+    records=[]
+    for source,entry in [
+        (miles,'{"dsound.dll", "DirectSoundEnumerateA", 2, enumerate_default_sound}'),
+        (acm,'{"msacm32.dll", "acmDriverAddA", 5, driver_add}'),
+        (acm,'{"msacm32.dll", "acmDriverDetailsA", 3, driver_details}'),
+        (acm,'{"msacm32.dll", "acmDriverEnum", 3, driver_enum}'),
+        (acm,'{"msacm32.dll", "acmFormatEnumA", 5, format_enum}'),
+        (ansi,'{"gdi32.dll", "CreateFontA", 14, create_ansi}'),
+        (ansi,'{"user32.dll", "DrawTextA", 5, draw_text_ansi}'),
+        (startup,'{"user32.dll", "CopyRect", 2, copy_rect}'),
+        (startup,'{"user32.dll", "InflateRect", 3, adjust_rect<true>}'),
+    ]:
+        if source.count(entry)!=1:
+            raise ValueError('changed project registration '+entry)
+        records.append(entry)
+    yield 'const ImportShim project_entries[]={'+','.join(records)+'};'
 
 
 if __name__=='__main__':
