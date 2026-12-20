@@ -27,3 +27,7 @@ The normal-flow pass derives 30 constant register definitions or joins in the 30
 At 0058e12b the unsigned comparison sends indices above seven to 0058e17b. The eight targets of 0058e134 match the locked absolute table at 0058e181 and S2 observed edges. The resolved graph reaches all 22 instructions and joins nine EAX definitions. A changed table or missing edge rejects resolution. This is an S2 analysis entry outside the current S9 linked EXE inventory.
 
 Run `python3 -B tools/e2/switches.py` with the S2 translations and local locked EXE. The generated switch returns a 32-bit field address and retains the default branch. Both targets passed 60 checks against the original S2 translated body, comparing registers, defined comparison flags, return state and instruction counts. The isolated adapter declines a mutated table. No S9 dispatch entry was installed.
+
+## VC6 frames
+
+The locked frame helper 00a60b98 installs the stub passed in EAX. Four reviewed entries use the verified MOV/JMP stub form leading to 00a60836. The metadata reader checks the VC6 tag, image bounds, decreasing parent states and linked action targets. It found five states across 00403065, 0095d88b, 0095d980 and 009727ab. Unsupported try maps are rejected. This establishes the cleanup inventory only.

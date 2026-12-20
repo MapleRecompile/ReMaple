@@ -1,0 +1,27 @@
+from pathlib import Path
+import struct
+import sys
+import unittest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'tools/e2'))
+from unwind import BASE, HANDLER, decode
+
+
+class Unwind(unittest.TestCase):
+    def setUp(self):
+        self.image = bytearray(96)
+        struct.pack_into('<BIBi',self.image,0,0xb8,BASE+16,0xe9,HANDLER-BASE-10)
+        struct.pack_into('<5I',self.image,16,0x19930520,2,BASE+48,0,0)
+        struct.pack_into('<iIiI',self.image,48,-1,BASE+80,0,BASE+88)
+        self.linked = {BASE+80,BASE+88}
+
+    def test_chain(self):
+        states = decode(self.image,BASE,self.linked)['states']
+        self.assertEqual(states,[dict(parent=-1,action=BASE+80),dict(parent=0,action=BASE+88)])
+
+    def test_invalid(self):
+        for pos,value in [(0,0),(16,0),(20,4097),(24,BASE+95),(28,1),(48,0),(56,1),(60,1)]:
+            image = self.image.copy()
+            struct.pack_into('<I',image,pos,value)
+            with self.assertRaises(ValueError):
+                decode(image,BASE,self.linked)

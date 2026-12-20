@@ -8,6 +8,8 @@ import inventory
 import layouts
 import ssa
 import regions
+import unwind
+import re
 import capstone as cs
 
 ALIASES = {part: full for full, parts in {
@@ -91,17 +93,24 @@ def reviewed():
                 db.load(inventory.ANALYSIS / 'entry-seeds.json')['seh_candidates']}
     records = layouts.compile_records()
     entries = {int(key, 16) for key in records['symbols']}
+    dispatch = (db.SOURCE / 'src/dispatch.cpp').read_bytes()
+    linked = {int(pc,16) for pc in re.findall(rb'\{0x([0-9a-f]{8})u, fn_\1\}',dispatch)}
     for pc in sorted(entries):
         ranges = spans.get(pc, [])
         raw = b''.join(image[a-inventory.BASE:b-inventory.BASE] for a,b in ranges)
-        yield dict(graph(pc, ranges, image, handlers), sha256=identity, rva=pc-inventory.BASE,
+        row = dict(graph(pc, ranges, image, handlers), sha256=identity, rva=pc-inventory.BASE,
                    code_sha256=db.digest(raw), ranges=ranges)
+        unwind.attach(row,image,linked)
+        yield row
 
 
 def run(out):
     stats = Counter()
     out.mkdir(parents=True, exist_ok=True)
     for row in reviewed():
+        if 'unwind' in row:
+            stats['frames'] += 1
+            stats['cleanup_states'] += len(row['unwind']['states'])
         row['ssa'] = ssa.build(row)
         row['constants'] = ssa.constants(row, row['ssa'])
         stats['constants'] += len(row['constants'])
