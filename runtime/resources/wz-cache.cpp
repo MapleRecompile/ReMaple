@@ -352,7 +352,8 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
                !std::memcmp(gm_ptr(address), bytes.data(), bytes.size());
     };
     auto reviewed = [&] {
-        return matches(route->start, route->bytes) && matches(0xa61004, e2::wz::rotate_bytes);
+        return matches(route->start, route->bytes) && matches(0xa61004, e2::wz::rotate_bytes) &&
+               matches(0xa61040, e2::wz::clear_bytes);
     };
     if (!reviewed()) return false;
     const bool narrow = route->narrow;
@@ -384,7 +385,7 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
     auto plan = e2::wz::BucketPlan::collect(old, table, slots, count, narrow,
         cached ? &it->second.value : nullptr,
         {{map,24}, {bp-8,24}, {sp-8,24}, {route->start,uint32_t(route->bytes.size())},
-         {0xa61004,uint32_t(e2::wz::rotate_bytes.size())}});
+         {0xa61004,uint32_t(e2::wz::rotate_bytes.size())}, {0xa61040,uint32_t(e2::wz::clear_bytes.size())}});
     if (!plan) return false;
     if (!cached) {
         if (rows.size() < max_rows) {

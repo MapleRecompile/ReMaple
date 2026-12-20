@@ -202,7 +202,7 @@ class CombinedPublication(unittest.TestCase):
         import inventory
         import index_code
         _, image = inventory.locked_image()
-        for pc in [row[0] for row in index_code.ENTRIES] + [0xa61004, 0xa61014]:
+        for pc in [row[0] for row in index_code.ENTRIES] + [0xa61004, 0xa61014, 0xa61040]:
             raw = index_code.code(pc)
             start = pc-inventory.BASE
             self.assertEqual(image[start:start+len(raw)], raw, hex(pc))
@@ -213,7 +213,7 @@ class CombinedPublication(unittest.TestCase):
         code = index_code.code
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory)
-            for pc in (0x72900a, 0x728f5e, 0xa61004, 0xa61014):
+            for pc in (0x72900a, 0x728f5e, 0xa61004, 0xa61014, 0xa61040):
                 with patch.object(index_code, 'code', lambda at: code(at)[:-1] if at == pc else code(at)):
                     with self.assertRaisesRegex(ValueError, 'unreviewed growth'):
                         index_code.export(out)

@@ -421,7 +421,7 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
     assert(!dispatch(&cpu,[](X86*) { std::abort(); }));
     assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_ESP]==sp);
     cpu.eflags_df=0;
-    for (auto site : {pc-5, pc+12, 0xa61004u, 0xa6103cu}) {
+    for (auto site : {pc-5, pc+12, 0xa61004u, 0xa6103cu, 0xa61040u, 0xa61097u}) {
         arena[site]^=1;
         assert(!dispatch(&cpu,[](X86*) { std::abort(); }));
         arena[site]^=1;
@@ -456,12 +456,16 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
         assert(!dispatch(&cpu,clear_table));
         assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_ESP]==sp);
         wr32(first+8,high|32);
-        auto changed=cpu;
-        assert(dispatch(&changed,[](X86* c) { clear_table(c); arena[0xa61014]^=1; }));
-        arena[0xa61014]^=1;
-        assert(changed.eip==pc && changed.r[R_ESP]==sp+4 && changed.r[R_EDI]==old);
-        assert(!restored_indexes && !restored_nodes && rd32(first+4)==second);
-        std::memset(gm_ptr(table),0xcd,16);
+        for (auto site : {0xa61014u, 0xa61040u}) {
+            auto changed=cpu;
+            auto rotate=[](X86* c) { clear_table(c); arena[0xa61014]^=1; };
+            auto clear=[](X86* c) { clear_table(c); arena[0xa61040]^=1; };
+            assert(dispatch(&changed,site==0xa61014 ? +rotate : +clear));
+            arena[site]^=1;
+            assert(changed.eip==pc && changed.r[R_ESP]==sp+4 && changed.r[R_EDI]==old);
+            assert(!restored_indexes && !restored_nodes && rd32(first+4)==second);
+            std::memset(gm_ptr(table),0xcd,16);
+        }
         // A nonlocal return from the original clear must not install links.
         for (bool change_pc : {false,true}) {
             auto diverted=cpu;
@@ -588,7 +592,7 @@ static void index_routes() {
             const auto &counts=growth_counts[i];
             assert(counts.resumed==(warm || recover) && !counts.bypassed);
             assert(counts.diverted==(warm ? 2 : 0));
-            assert(counts.declined==(warm ? 15u : 11u+!recover));
+            assert(counts.declined==(warm ? 18u : 13u+!recover));
             assert(stored_indexes==!warm);
             wz_cache_end(manager);
             wz_cache_unmap(current_base);
@@ -708,6 +712,7 @@ static void growth_dispatch() {
 int main() {
     for (const auto &route : e2::wz::growth_code)
         std::memcpy(arena+route.start,route.bytes.data(),route.bytes.size());
+    std::memcpy(arena+0xa61040,e2::wz::clear_bytes.data(),e2::wz::clear_bytes.size());
     std::memcpy(arena+0xa61004,e2::wz::rotate_bytes.data(),e2::wz::rotate_bytes.size());
     // The runner creates a private working directory containing no user files.
     assert(std::filesystem::create_directory("cache"));
