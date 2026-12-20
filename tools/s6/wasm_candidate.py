@@ -37,7 +37,7 @@ def checked_entries(source):
     return entries
 
 
-def stage(out, targets, fixture):
+def stage(out, targets, fixture, inherited=()):
     images = Images()
     source = (SRC/'dispatch.cpp').read_text()
     existing = checked_entries(source)
@@ -51,9 +51,16 @@ def stage(out, targets, fixture):
             source = source.replace(f'void fn_{pc:08x}(X86 *c);\n','')
     if not targets:
         raise ValueError('no supported entry stops')
-    if targets<=existing:
+    # Rebuild all supplemental owners as one shard against the unchanged
+    # Ninja base. Two rounds may expose different labels inside one owner.
+    prior = {int(pc,16) for pc in inherited}
+    if prior & existing:
+        raise ValueError('base dispatch already contains inherited entries')
+    if targets<=existing|prior:
         return []
-    entries,returns,body = recover(targets,existing,images.graph,transfers)
+    entries,returns,body = recover(targets|prior,existing,images.graph,transfers)
+    if not prior<=entries:
+        raise ValueError('incomplete inherited dispatch')
     if fixture:
         verify_table(targets,entries)
     declared = {int(pc,16) for pc in re.findall(r'^void fn_([0-9a-f]{8})\(', '\n'.join(body),re.M)}
@@ -68,10 +75,10 @@ def stage(out, targets, fixture):
     (out/'dispatch.cpp').write_text(code)
     st.emit(out/'boot_candidate.cpp',['#include "startup.hpp"','#include "intrinsics.h"',
                                      '#include "seh.h"','#include "msvc_eh.h"',*body])
-    return sorted(entries)
+    return sorted(entries-prior)
 
 
-def link(out,fixture):
+def link(out,fixture,base=HOST):
     # Use the configured target's compile/link flags and unchanged objects.
     # Do not execute the shell pipeline or write into the Ninja target directory.
     check = subprocess.check_output(['ninja','-n','v083-startup'],cwd=BUILD,text=True)
@@ -113,8 +120,8 @@ function abi(path){
     return [WebAssembly.Module.imports(mod),WebAssembly.Module.exports(mod)]
 }
 assert.deepEqual(abi(process.argv[1]),abi(process.argv[2]))
-""",HOST,wasm],check=True)
-    check_abi(HOST,wasm,grow_indirect_table=True)
+""",base,wasm],check=True)
+    check_abi(base,wasm,grow_indirect_table=True)
     if baseline!=inputs():
         raise ValueError('base objects changed during relink')
     return digest(wasm)
@@ -146,8 +153,14 @@ def main():
     if out.exists() or out.is_relative_to(SRC):
         parser.error('choose a new staging directory')
     targets = set()
+    base,inherited = HOST,[]
+    if args.release_root:
+        from recompcore.candidate import active_candidate
+        base,inherited = active_candidate(args.release_root,HOST,'v083-startup.wasm')
+        if inherited and any(path.resolve().is_relative_to(base.parent) for path in (out,args.diagnostics) if path):
+            parser.error('keep staging and diagnostics outside the active release')
     if args.log:
-        if not args.wasm_sha256 or digest(HOST)!=args.wasm_sha256:
+        if not args.wasm_sha256 or digest(base)!=args.wasm_sha256:
             parser.error('provide the SHA-256 of the Wasm observed in this run')
         with args.log.open('rb') as f:
             f.seek(max(0,args.log.stat().st_size-1024*1024))
@@ -171,7 +184,7 @@ def main():
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         folder = Path(tmp)
-        entries = stage(folder, targets, args.audio_fixture)
+        entries = stage(folder, targets, args.audio_fixture, inherited)
         if not entries:
             print('Already present in source. Check loaded Wasm and module identity.')
             return
@@ -179,10 +192,11 @@ def main():
                       original=args.wasm_sha256, status='pending-browser')
         if fault:
             result['observation']=asdict(fault)
+            result['inherited']=inherited
         if args.link:
-            if args.log and digest(HOST)!=args.wasm_sha256:
+            if args.log and digest(base)!=args.wasm_sha256:
                 raise ValueError('loaded Wasm changed while staging')
-            result['build'] = link(folder,args.audio_fixture)
+            result['build'] = link(folder,args.audio_fixture,base)
         (folder/'candidate.json').write_text(json.dumps(result,indent=2)+'\n')
         if args.release_root:
             from recompcore.candidate import browser_runner, promote
