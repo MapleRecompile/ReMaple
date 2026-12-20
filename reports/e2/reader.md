@@ -82,3 +82,9 @@ To compare another pair, emit the two server events in the format above and run 
 The deferred object fixture changes parent and name identities between the four cold and four warm sessions. A mismatched destination declines before cursor movement. On a hit the synthetic PCOM callback observes the current name, parent, length and cursor just beyond the five-byte header. The test verifies the final cursor, return state and restoration of an intentionally changed register. The child is modeled. Its real release remains unverified.
 
 The same fixture includes a six-byte UTF-16 value with an embedded zero. Each warm run injects one failed BSTR allocation and then retries through the cache on unchanged state. The instrumented allocator sees three code units. The constructor receives a fresh allocation, and the adapter restores the guest error code, EDX and stack. All four failures left the cursor and output untouched. The callbacks model allocation and construction only.
+
+## Locked file mapping replay
+
+Run `python3 -B tools/e2/archive_files.py` with the private S3 archives and Native generated headers. The harness verifies the client manifest and each of the 17 file digests, then uses the production mapping implementation in an isolated arena. Native and Node/Wasm each passed 246 scalar reads including unaligned page crossings and the final bytes of every file. A separate file descriptor supplies the expected bytes. Every read follows closure of the mapping handle. Unmapping restores Native anonymous pages or drops the Wasm view and resident pages. The next archive reuses the same address. Duplicate close and unmap calls fail.
+
+File handle resolution and cache notifications are modeled. The Native fixture installs the reviewed byte sequence in the test arena. The Wasm fixture uses NODERAWFS and the existing paged handler. No browser storage, PCOM object lifetime or game scene is implied by this check.
