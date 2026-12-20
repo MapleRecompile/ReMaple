@@ -1,5 +1,6 @@
 """Resolve a private link against the current CMake graph without updating shared targets."""
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import sys
@@ -14,6 +15,29 @@ def kernel_options(shared,trial):
         enabled=trial or f'{key}:BOOL=ON' in cache
         options.append('-D'+key+('=ON' if enabled else '=OFF'))
     return options
+
+
+def compiler_identity(build):
+    # CMake may leave older version directories beside the active one.
+    cache=(build/'CMakeCache.txt').read_text()
+    def field(pattern, text):
+        matches=re.findall(pattern,text,re.M)
+        if len(matches)!=1 or not matches[0]:
+            raise ValueError('missing or ambiguous compiler identity in '+str(build))
+        return matches[0]
+    version='.'.join(field(r'^CMAKE_CACHE_'+key+r'_VERSION:INTERNAL=([0-9]+)$',cache)
+                     for key in ('MAJOR','MINOR','PATCH'))
+    identity=[]
+    for lang in ('C','CXX'):
+        config=(build/'CMakeFiles'/version/f'CMake{lang}Compiler.cmake').read_text()
+        for suffix in ('','_ID','_VERSION'):
+            identity.append(field(r'^set\(CMAKE_'+lang+'_COMPILER'+suffix+r' "([^"]+)"\)$',config))
+    return tuple(identity)
+
+
+def check_compilers(shared, folder):
+    if compiler_identity(shared)!=compiler_identity(folder):
+        raise ValueError('changed compiler requires a fresh base build')
 
 
 def configure(folder,shared,trial):
@@ -57,6 +81,7 @@ def stale(shared,plan):
 
 def prepare(shared,folder,replace,trial=False):
     configure(folder,shared,trial)
+    check_compilers(shared,folder)
     if trial:
         kernel=(folder/'generated/s4_kernel32.cpp').read_text()
         if ('std::atomic<bool> g_tls_used[TLS_SLOTS]{};' not in kernel
