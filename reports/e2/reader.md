@@ -178,3 +178,14 @@ The two sessions differ by 180 total reads. No one-to-one correspondence between
 | Return | 0.999125, 0.999633 | 0.999395, 0.999505 | 478,866 | 433,174 | 5 | 2 |
 
 All 12 mixer windows matched Bgm06/FantasticThinking. The largest concentration of stable differences at start was the tile at (40, 400) with 1,281 pixels. At west it was (0, 400) with 25. On return all five were in the top-right two tiles. Two samples cannot distinguish transient animation from rendering errors. Tick synchronization, exact frame equivalence, uninterrupted playback and live object release remain open. The temporary databases, browser profiles, scene samples and logs were removed.
+
+## Isolated source builds
+
+The repository's `tools/s9/clean-build.sh` passed with JOBS=1 on both targets. Each invocation cloned its then-current committed source, checked the pinned kit and ran the normal source build with network and original checkout reads denied. The checks found no original input files or staging dependencies. Both temporary checkouts were removed after verification.
+
+| Target | Revision | Commands checked | Result | Artifact SHA-256 |
+|---|---|---:|---|---|
+| macOS | `541a290518c3892831d9761232ef98fdb02b840e` | 1,099 | arm64 verified | `4adefaf998625dc60601dc41335db378d6557ba239e43548e05b6b8abe1da727` |
+| Wasm | `ea77d108016c847cdbe83c18d015a84be6659068` | 1,106 | WebAssembly.validate passed | `95c0cd0a9216993b528c59a1e96cdeab7e39517c9a10c65a07b6ee04d83a96ca` |
+
+Native was checked before adding the optional item call observation. The Wasm loader digest `731735bd444abe1bba9b7d6bd6187b0b8df3381392bc93fe5ded7613c1e8ca7a` matches the [workspace replay](equipment.md#cross-client-call-and-save-evidence). The Wasm binary differs. The two clean builds used different commits and the gameplay sessions used the workspace builds. These results establish source buildability at the listed revisions. They do not establish binary reproducibility or gameplay parity for the isolated artifacts.
