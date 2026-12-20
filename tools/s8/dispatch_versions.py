@@ -5,16 +5,32 @@ import re
 
 
 def index(source,modules):
-    starts={}
+    import sys
+    from pathlib import Path
+    tools = str(Path(__file__).resolve().parents[1])
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    from core_loader import activate
     slots={k:dict(entries=[],returns=[]) for k in modules}
-    for name,info in modules.items():
-        for section in info['sections']:
-            pc=section['pc']
-            if pc in starts:raise ValueError('duplicate section')
-            starts[pc]=(pc+section['size'],name)
-    ordered=sorted(starts)
-    if any(starts[a][0]>b for a,b in zip(ordered,ordered[1:])):
-        raise ValueError('ambiguous version')
+    if activate():
+        from recompcore.sections import SectionIndex
+        owner = SectionIndex((section['pc'], section['size'], name)
+                             for name,info in modules.items()
+                             for section in info['sections']).owner
+    else:
+        starts={}
+        for name,info in modules.items():
+            for section in info['sections']:
+                pc=section['pc']
+                if pc in starts:raise ValueError('duplicate section')
+                starts[pc]=(pc+section['size'],name)
+        ordered=sorted(starts)
+        if any(starts[a][0]>b for a,b in zip(ordered,ordered[1:])):
+            raise ValueError('ambiguous version')
+        def owner(value,table):
+            pos=bisect_right(ordered,value)-1
+            if pos<0 or value>=starts[ordered[pos]][0]:raise ValueError('unmapped '+table)
+            return starts[ordered[pos]][1]
     for table,pattern in [('entries',r'    \{0x([0-9a-f]{8})u, fn_\1\},'),
                           ('returns',r'    0x([0-9a-f]{8})u,')]:
         _,rest=source.split(' s3_'+table+'[] = {\n')
@@ -25,9 +41,7 @@ def index(source,modules):
             value=int(m[1],16)
             if value<=previous:raise ValueError('unordered '+table)
             previous=value
-            pos=bisect_right(ordered,value)-1
-            if pos<0 or value>=starts[ordered[pos]][0]:raise ValueError('unmapped '+table)
-            slots[starts[ordered[pos]][1]][table].append(m[1])
+            slots[owner(value,table)][table].append(m[1])
     dlls=len(modules)-1
     if source.count('static const RecompModule ')!=dlls:raise ValueError('registration count')
     rows={}

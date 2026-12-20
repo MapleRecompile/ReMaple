@@ -35,6 +35,9 @@ def boundary(g, pc, instructions):
 
 
 def compile_missing(g, missing, known):
+    if st.CORE:
+        from recompcore.entries import compile_missing as compile_owners
+        return compile_owners(g, missing, known)
     g.selected.clear()
     g.addrs.clear()
     g.recovered.clear()
