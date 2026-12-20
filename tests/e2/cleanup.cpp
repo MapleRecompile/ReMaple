@@ -4,7 +4,7 @@
 int main() {
     unsigned samples=0;
     for (uint32_t bp : {1024,2049,8192})
-    for (auto frame : {Frame::pool,Frame::message,Frame::hint,Frame::player})
+    for (auto frame : {Frame::pool,Frame::message,Frame::hint,Frame::player,Frame::skill})
     for (int state : {-1,0,1,2})
     for (uint32_t flags : {0u,1u,2u,UINT32_MAX}) {
         wr32(bp-16,flags);
@@ -22,6 +22,7 @@ int main() {
             case Frame::pool: invoke_cleanup(cpu,fn_00a7533c); break;
             case Frame::message: invoke_cleanup(cpu,fn_00adf020); break;
             case Frame::hint: invoke_cleanup(cpu,fn_00adf04c); break;
+            case Frame::skill: invoke_cleanup(cpu,fn_00ab3d74); break;
             case Frame::player: invoke_cleanup(cpu,fn_00adfdc4); break;
             }
         }

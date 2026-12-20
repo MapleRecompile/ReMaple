@@ -1,4 +1,7 @@
 #include "reference-fixture.hpp"
+#include "cleanup-fixture.hpp"
+struct SkillFault {};
+static bool inject;
 #include "../../src/gameplay/skill-lookup.hpp"
 #define rd32 read_import
 #include "skill-original.inc"
@@ -12,7 +15,10 @@ void recomp_call(X86* c, uint32_t target) {
     case 0xa61004: return fn_00a61004(c);
     case 0xa61014: return fn_00a61014(c);
     case 0x76716a: return fn_0076716a(c);
-    case 0x766b42: return fn_00766b42(c);
+    case 0x766b42:
+        fn_00766b42(c);
+        if (inject) throw SkillFault{};
+        return;
     case 0x766ba4: return fn_00766ba4(c);
     case 0x766d3c: return fn_00766d3c(c);
     default: std::abort();
@@ -66,7 +72,7 @@ static void assignments() {
 int main() {
     assignments();
     constexpr uint32_t owner=256, table=1024, head=2048, node=4096, skill=8192, sp=32000;
-    unsigned samples=0;
+    unsigned samples=0, faults=0;
     for (int32_t id : {INT32_MIN,-1,0,1001004,20009999,20010000,20019999,20020000,
                        21999999,22000000,22110003,22999999,23000000,INT32_MAX}) {
         for (unsigned mode=0; mode<5; ++mode) {
@@ -99,8 +105,39 @@ int main() {
             assert(result && *result==cpu.r[R_EAX] && expected==backend.events);
             assert(rd32(skill-12)==count);
             assert(backend.events.size()==(*result ? 2 : 0));
+            if (!e2::gameplay::skips_skill_index(id) && mode>=2) {
+                cpu={};
+                cpu.fs_base=128;
+                cpu.r[R_ECX]=owner;
+                cpu.r[R_ESP]=sp;
+                wr32(sp,0x12345678);
+                wr32(sp+4,uint32_t(id));
+                backend.events.clear();
+                events.clear();
+                inject=true;
+                try { fn_0075c755(&cpu); std::abort(); }
+                catch (SkillFault&) {
+                    const auto bp=cpu.r[R_EBP], slot=bp-20;
+                    assert(rd32(bp-4)==0 && rd32(slot+4)==*result);
+                    invoke_cleanup(cpu,fn_00ab3d74);
+                    assert((events==std::vector<uint32_t>{0x766a45,slot}));
+                    cpu.r[R_ECX]=slot;
+                    invoke_cleanup(cpu,fn_00766a45);
+                    assert(!rd32(slot+4) && rd32(skill-12)==count);
+                    const auto cleanup_events=backend.events;
+                    backend.events.clear();
+                    assert(e2::SkillReference::assign(slot,node+12,backend));
+                    assert(e2::SkillReference::reset(slot,backend));
+                    assert(!rd32(slot+4) && rd32(skill-12)==count);
+                    assert(backend.events==cleanup_events);
+                    ++faults;
+                }
+                inject=false;
+            }
             ++samples;
         }
     }
+    assert(faults==27);
+    std::printf("skill faults: %u\n",faults);
     std::printf("skill lookup comparisons: %u\n", samples);
 }

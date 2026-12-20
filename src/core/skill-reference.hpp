@@ -31,6 +31,19 @@ struct SkillReference {
         }
     }
 
+    // 00766a45 destroys a temporary wrapper in the lookup frame.
+    template<class Backend>
+    static bool reset(uint32_t slot, Backend& backend) {
+        if (!slot || !gm_valid(slot,extent)) return false;
+        SkillReference previous{rd32(slot+offset)};
+        if (!previous.valid()) return false;
+        if (previous.payload) {
+            previous.release(backend);
+            wr32(slot+offset,0);
+        }
+        return true;
+    }
+
     // 00766b42 reads the source again after clearing the destination.
     template<class Backend>
     static bool assign(uint32_t destination, uint32_t source, Backend& backend) {

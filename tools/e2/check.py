@@ -9,6 +9,7 @@ import database as db
 
 REFERENCES = {
     'cleanup': {
+        'eh_00ab1efa.cpp': ('00ab3d74',),
         'eh_00465ca6.cpp': ('00a7533c',),
         'eh_00addad4.cpp': ('00adf020', '00adf028', '00adf04c', '00adfdc4'),
     },
@@ -29,7 +30,7 @@ REFERENCES = {
     },
     'skill': {
         'boot_0075.cpp': ('0075c755',),
-        'boot_0076.cpp': ('0076716a','00766b42','00766ba4','00766d3c'),
+        'boot_0076.cpp': ('0076716a','00766a45','00766b42','00766ba4','00766d3c'),
         'boot_00a6.cpp': ('00a60b98','00a61004','00a61014'),
     },
     'rehash': {

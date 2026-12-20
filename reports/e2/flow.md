@@ -47,3 +47,7 @@ The 90 player lookup fixtures reached 00972805 312 times per target. With the fi
 ## Skill reference expansion
 
 The 48-entry scan reached 1,348 instructions, 582 variable joins, 55 constants, 101 calls, 159 taken edges, 12 backward branches and 55 returns. 41 graphs retain open issues. Skill lookup adds a fifth VC6 frame with cleanup action 00ab3d74. There are now six states and 27 post-setup calls including the unresolved player comparison.
+
+### Skill lookup faults
+
+The expanded adapter covers 132 valid frame cases and declines 108 invalid combinations before dispatch on both targets. In 27 additional cases per target, a synthetic exception interrupts the translated skill map after assignment and before returning to the lookup. The saved state is zero. 00ab3d74 selects 00766a45 with EBP minus 20. Explicit replay of that routine and the recovered assign/reset pair agrees on ordered events, cleared payload and restored reference counts. OS unwinding and concurrent changes remain outside the fixture.

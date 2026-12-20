@@ -753,7 +753,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 - [x] Regenerate the locked scalar paths deterministically and replay them against the translated function. Scan linked EXE entries for single-load getters and verify accepted candidates on both targets.
 - [x] Build instruction graphs, normal-flow SSA and natural loop membership for the 48 named EXE entries. Generate the guarded growth loop for the output packet.
 - [x] Generate the eight-way S2 switch at 0058e12b and compare 60 inputs on each target. Keep the S9 dispatch inventory unchanged.
-- [x] Associate five cleanup states with four reviewed frames. Check 108 cleanup sequences and 88 injected draw faults on each target. One call site still has unknown state.
+- [x] Associate six cleanup states with five reviewed frames. Check 132 cleanup sequences, 88 draw faults, eight player comparison faults and 27 skill assignment faults on each target. One call site still has unknown state.
 - [ ] Start with the existing [S2 analysis and generation tools](../tools/s2/). Build a per-function CFG with call, return, exception and continuation edges. Identify stack slots, register definitions, live flags and memory effects. Preserve a mapping from each transformed region to its guest PCs.
 - [ ] Convert local values to SSA, propagate constants and reviewed types, simplify expressions and recover parameters. Preserve access order across possible aliases, calls and faults. Use explicit widths and helpers for x86 wraparound, shifts, unaligned loads and floating-point behavior.
 - [ ] Recover branches, loops and switches where the CFG supports them. Keep unresolved transfers explicit. Leave an entry on AOT if control flow, exception handling or side effects cannot be represented safely. Report the unresolved PC and reason.
@@ -765,6 +765,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 
 - [x] Exercise observed string, list, map, packet, byte array and pool operations against the fixtures listed in the core report. Keep unsupported ownership paths on AOT.
 - [x] Replay 92 array capacity getters, player reference release, 252 index reconstructions and 5,938 map lookups on both targets.
+- [x] Compare 16 repeated player reference resets and 34 skill assignments per target, including same-slot assignment and final destruction.
 - [ ] Confirm candidate types against v083 call sites and memory traces. Investigate narrow and wide `ZXString`, `ZArray`, `ZList`, `ZMap`, `ZRef`, `ZAllocEx`, and the data layouts of `CInPacket` and `COutPacket`. Treat these names as hypotheses until supported by evidence.
 - [ ] Begin with read-only views for length, indexing and iteration. Add mutation, allocation, copying, destruction and reference counting only after identifying the guest allocator, ownership transfers and error paths.
 - [ ] Test empty and shared objects, embedded zeroes, character widths, growth, aliasing, self-assignment, final release and allocation failure as applicable. For packet views, verify field widths, byte order, cursor movement and truncated input using recorded fixtures.
