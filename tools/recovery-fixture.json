@@ -1,0 +1,10 @@
+{
+  "kind": "maple",
+  "image": "tools/bin/s3/client/MapleStory.exe",
+  "lock": "runtime/v083/boot-seeds.json",
+  "field": [
+    "image_sha256"
+  ],
+  "pc": 4343106,
+  "unit": "generated/v083/src/augment_00424513_boot_0042.cpp"
+}
