@@ -73,6 +73,34 @@ class Layouts(unittest.TestCase):
             self.assertEqual(before['layouts.hpp'], (db.ROOT / 'generated/e2/layouts.hpp').read_bytes())
             self.assertEqual(len(data['symbols']), len((out / 'exe-symbols.tsv').read_text().splitlines()))
 
+    def test_packet_conflicts_leave_both_reviews_intact(self):
+        import layouts
+        for table, key in [('types', 'InputPacket'), ('symbols', '004065f3')]:
+            data = dict(types={}, symbols={})
+            data[table][key] = 'other review'
+            record = db.load(layouts.PACKET)
+            before = db.encode([data, record])
+            with self.assertRaisesRegex(ValueError, 'conflicting packet'):
+                layouts.merge_packet(data, record)
+            self.assertEqual(before, db.encode([data, record]))
+
+    def test_packet_review_before_layout_publication(self):
+        import layouts
+        for problem in ('layout', 'source', 'identity', 'duplicate'):
+            record = db.load(layouts.PACKET)
+            if problem == 'layout':
+                record['fields'][0][1] = 4
+            elif problem == 'source':
+                record['layout_source'] = ' '
+            elif problem == 'identity':
+                record['entries'][0]['code_sha256'] = '0' * 64
+            else:
+                record['entries'][1]['rva'] = record['entries'][0]['rva']
+            data = dict(types={}, symbols={})
+            with self.assertRaises(ValueError):
+                layouts.merge_packet(data, record)
+            self.assertEqual(data, dict(types={}, symbols={}))
+
     def test_equipment_records(self):
         import layouts
         import category_records

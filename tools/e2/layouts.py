@@ -1,6 +1,7 @@
 """Build validated EXE type metadata for the analyzer and the differential corpus."""
 import re
 import tomllib
+import packet
 import typed
 import category_records
 
@@ -35,6 +36,24 @@ def claims(name, layout):
                 **{key: fact(None, 'unknown') for key in ('size', 'alignment', 'bases', 'virtual_slots')})
 
 
+def merge_packet(data, record):
+    """Reject competing reviews before modifying either shared table."""
+    name = record['name'][0]
+    if name in data['types']:
+        raise ValueError(f'conflicting packet type: {name}')
+    pcs = {f"{0x400000 + row['rva']:08x}": row['width'] for row in record['entries']}
+    for pc in pcs:
+        if pc in data['symbols']:
+            raise ValueError(f'conflicting packet symbol at {pc}: {data["symbols"][pc]}')
+    packet.reviewed_sources(record)
+    data['types'][name] = dict(
+        extent=record['extent'], fields=record['fields'], witnesses=list(pcs),
+        name_source=record['name'][2], layout_source=record['layout_source'],
+        ownership='Borrow packet data. Advance only on a complete field.')
+    for pc, width in pcs.items():
+        data['symbols'][pc] = f'InputPacket_read{width*8}'
+
+
 def compile_records():
     data = tomllib.loads(LAYOUTS.read_text())
     record = db.load(PACKET)
@@ -44,12 +63,7 @@ def compile_records():
     for module in (data, record):
         if (module['module'], module['sha256']) != (entry['path'], entry['sha256']):
             raise ValueError('stale EXE identity')
-    pcs = {f"{0x400000 + row['rva']:08x}": row['width'] for row in record['entries']}
-    data['types'][record['name'][0]] = dict(
-        extent=record['extent'], fields=record['fields'], witnesses=list(pcs),
-        ownership='Borrow packet data. Advance only on a complete field.')
-    for pc, width in pcs.items():
-        data['symbols'][pc] = f'InputPacket_read{width*8}'
+    merge_packet(data, record)
     symbols = data['symbols']
     if len(set(symbols.values())) != len(symbols):
         raise ValueError('duplicate reviewed symbol')

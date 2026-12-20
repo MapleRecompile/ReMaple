@@ -2,8 +2,12 @@
 import database as db
 
 
-def export(out):
-    record = db.load(db.ROOT / 'recovery/input-packet.json')
+def reviewed_sources(record):
+    if (record['name'][1] != 'inferred' or not record['name'][2].strip()
+            or not record['layout_source'].strip()):
+        raise ValueError('missing packet review evidence')
+    if len({row['rva'] for row in record['entries']}) != len(record['entries']):
+        raise ValueError('duplicate packet entry')
     entry = db.load(db.ROOT / 'inputs.lock.json')['source']['entry']
     if record['module'] != entry['path'] or record['sha256'] != entry['sha256']:
         raise ValueError('packet module mismatch')
@@ -31,5 +35,10 @@ def export(out):
         bodies.append(body)
         header.append(f'inline constexpr uint32_t read{width*8} = {pc:#x}u;')
     header.append('}')
+    return header, bodies
+
+
+def export(out):
+    header, bodies = reviewed_sources(db.load(db.ROOT / 'recovery/input-packet.json'))
     (out / 'packet.hpp').write_text('\n'.join(header) + '\n')
     (out / 'packet-original.inc').write_text('\n'.join(bodies))
