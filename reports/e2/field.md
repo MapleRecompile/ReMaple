@@ -37,3 +37,16 @@ A scoped hold now balances the reference on early return and on C++ comparison f
 00766b42 retains the incoming payload through 00766ba4 before releasing the previous one through 00766d3c. On a final release the latter restores a count of one and calls 00402d2e with the header at payload minus 16. The wrapper reloads the source after clearing its own field. Exact self-assignment therefore leaves a null payload with unchanged count. This is an observed instruction effect, not a recommended ownership operation or evidence a caller uses it.
 
 Both targets passed 34 assignment comparisons with null, disjoint, shared and identical slots, including count transitions, callback order, stack cleanup and returned wrapper identity. The model declines invalid inputs before acquiring a reference. The 70 lookup comparisons also passed with the shared implementation.
+
+## T03 walking and jump
+
+`python3 -B tools/e2/equipment_pair.py --movement` runs a separate movement scenario after the two ordinary T06 portals. Only equipment category dispatch changes. A temporary server observer records the synthetic player's position and stance after the normal handler updates them. The replay holds Right for 470 ms, Alt for 140 ms and Left for 470 ms, with a pause after each release. All four sessions started on 220010300 at (−977, 132). They walked right, stopped, jumped in place, returned to ground level and walked left before stopping. The two walk phases required monotonic motion and the expected active and resting stances. Jump required one launch, an airborne sample above ground and a stationary landing.
+
+| Target | Mode | Right stop x | Highest sampled y | Left stop x |
+|---|---|---:|---:|---:|
+| Native | original | −912 | 53 | −980 |
+| Native | recovered | −909 | 54 | −974 |
+| Chrome | original | −909 | 54 | −966 |
+| Chrome | recovered | −913 | 53 | −974 |
+
+These are server samples, not frame-synchronized positions. A preliminary Native original run ended at −977. Final coordinates vary across runs. All four sessions matched the 166 category events in order and the client fingerprints were stable at each session boundary. Ladder and rope interaction, exact input ticks, animation, physics recovery and live movement replacement remain open. No raw character logs or server copies were retained.

@@ -47,17 +47,19 @@ def control():
     equipment_scene.check_events(results[0],results[2])
 
 
-def main(moves=False):
+def main(moves=False,movement=False):
     builds=fingerprints(NATIVE+BROWSER)
     print('client SHA-256',builds,flush=True)
     reference=None
-    for name,runner,rgb in [('Native',lambda mode:native_equipment.run(mode,moves=moves),True),
-                            ('Chrome',lambda mode:browser_portal.run(mode,equipment=True,moves=moves),False)]:
+    for name,runner,rgb in [('Native',lambda mode:native_equipment.run(mode,moves=moves,movement=movement),True),
+                            ('Chrome',lambda mode:browser_portal.run(mode,equipment=True,moves=moves,movement=movement),False)]:
         print(name,flush=True)
         original=runner('original')
         verify_builds(builds)
         recovered=runner('recovered')
         verify_builds(builds)
+        if movement:
+            print(name,'motion',original['motion'],recovered['motion'],flush=True)
         category_replay.replay(original['events']+recovered['events'])
         equipment_scene.compare(original,recovered,rgb=rgb)
         if reference is None:
@@ -73,8 +75,9 @@ if __name__=='__main__':
     group=parser.add_mutually_exclusive_group()
     group.add_argument('--browser-control',action='store_true')
     group.add_argument('--moves',action='store_true')
+    group.add_argument('--movement',action='store_true')
     args=parser.parse_args()
     if args.browser_control:
         control()
     else:
-        main(args.moves)
+        main(args.moves,args.movement)

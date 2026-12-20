@@ -16,6 +16,7 @@ import portal
 import portal_scene
 import equipment_scene
 import equipment_moves
+import field_movement
 
 BINS = ROOT/'tools/bin'
 SOURCE = BINS/'s8/timing-base-active'
@@ -30,7 +31,7 @@ def replace_once(text, original, replacement):
     return text.replace(original,replacement)
 
 
-def stage_server(folder,moves=False):
+def stage_server(folder,moves=False,movement=False):
     db = SOURCE/'db'
     if any(p.is_symlink() for p in db.rglob('*')) or (SOURCE/'sql.pid').exists():
         raise ValueError('expected a stopped private database template')
@@ -48,6 +49,8 @@ def stage_server(folder,moves=False):
                 portal.enterPortal(c);
                 System.out.printf("E2_PORTAL %d %s %d%n", previousMap, portalName, chr.getMapId());'''))
     handlers=[handler]
+    if movement:
+        handlers.append(field_movement.stage(folder,COSMIC/'src/main/java'))
     if moves:
         handlers.append(equipment_moves.stage(folder,COSMIC/'src/main/java',replace_once))
     sub.run([JAVA/'javac','-proc:none','-cp',JAR,'-d',folder,*handlers],check=True)
@@ -146,13 +149,13 @@ def wait(child, log, marker, seconds=90):
 
 
 @contextmanager
-def fixture(moves=False):
+def fixture(moves=False,movement=False):
     for port in (33306,8484,7575,7576,7577):
         with socket.socket() as test:
             test.bind(('127.0.0.1',port))
     with tempfile.TemporaryDirectory(dir=BINS,prefix='e2-web-') as name, ExitStack() as stack:
         folder = Path(name)
-        stage_server(folder,moves)
+        stage_server(folder,moves,movement)
         sock = '--socket='+str(folder/'db.sock')
         db = stack.enter_context(process(['mariadbd','--no-defaults','--datadir='+str(folder/'db'),
             '--port=33306','--bind-address=127.0.0.1',sock,'--pid-file='+str(folder/'db.pid')],
@@ -172,10 +175,12 @@ def fixture(moves=False):
         yield folder,server
 
 
-def run(mode,ref=None,equipment=False,moves=False):
+def run(mode,ref=None,equipment=False,moves=False,movement=False):
+    if movement and (not equipment or ref is not None):
+        raise ValueError('movement requires the equipment scene fixture')
     if moves and not equipment:
         raise ValueError('moves require the equipment fixture')
-    with fixture(moves=moves) as (folder,server), ExitStack() as stack:
+    with fixture(moves=moves,movement=movement) as (folder,server), ExitStack() as stack:
         stage(folder,mode,ref is not None,equipment)
         print(mode,'fixture staged',flush=True)
         client = folder/'play.log'
@@ -209,7 +214,11 @@ def run(mode,ref=None,equipment=False,moves=False):
             prior=equipment_moves.exercise(folder,server,lambda key:send('key '+key),
                                            lambda x,y:send(f'double {x} {y}'))
         for i in range(3):
-            send('wait 4500')
+            if i==2 and movement:
+                time.sleep(4.5)
+                motion=field_movement.exercise(server,lambda key,ms:send(f'hold {key} {ms}'))
+            else:
+                send('wait 4500')
             if ref is not None:
                 send(f'scene {2*i}\nwait 900\nscene {2*i+1}')
                 wait(driver,client,f'E2_SCENE {2*i+1}',35)
@@ -225,6 +234,8 @@ def run(mode,ref=None,equipment=False,moves=False):
             equipment_moves.verify_save(folder,server,prior)
         log = client.read_text(errors='replace')
         result = portal.browser('original' if equipment else mode,log,server.read_text(errors='replace'))
+        if movement:
+            result["motion"]=motion
         if equipment:
             ordered=equipment_scene.worker_log(log)
             if moves:

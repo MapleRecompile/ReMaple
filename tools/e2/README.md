@@ -80,3 +80,5 @@ Use `python3 -B tools/e2/equipment_pair.py --moves` with the same isolated fixtu
 Use `python3 -B tools/e2/check.py --move-case 11` to replay the first accepted move at the 500-tick boundary. Cases 1 through 360 are deterministic and run without clients or servers. A differing trace reports the first word index, both values and lengths, initial parameters, entry, case number and replay command. The runner prints the failed Native or Wasm binary digest before removing temporary files.
 
 The `--moves` check requires updated builds with the E2_ITEM_CALL observation. It compares the four actual translated return addresses, argument words and pending state as well as the server actions. It compares 25 numeric attributes per item from the disposable database immediately before the first equipment input and after a fresh save.
+
+Use `python3 -B tools/e2/equipment_pair.py --movement` for the separate T03 walk, jump and release checks after the T06 round trip. It requires the same isolated setup. The test compares direction, stances, launch and landing, and prints observed coordinates. It does not assert exact simulation ticks.
