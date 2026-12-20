@@ -31,6 +31,7 @@ REFERENCES = {
         'boot_0072.cpp': ('00721c65', '00725194'),
         'boot_008c.cpp': ('008c4633', '008c46ab', '008c466d'),
     },
+    'saddle-build': {'boot_005d.cpp': ('005d07ba','005dbc61'), 'boot_00a6.cpp': ('00a629e0',)},
     'saddle': {'boot_004b.cpp': ('004b1113',), 'boot_00a6.cpp': ('00a629e0',)},
     'equipment': {
         'boot_0046.cpp': ('00460aa0',),
@@ -88,6 +89,19 @@ REFERENCES = {
 }
 
 
+def saddle_fragments():
+    source = (db.SOURCE/'src/boot_005c.cpp').read_text()
+    body = source.split('void fn_005cac3d(',1)[1].split('\n}',1)[0]
+    for start,done,error in [('005cd7f8','005cd852','005cd85f'),('005cf2f0','005cf34a','005cf357')]:
+        begin = body.index(f'    s3_instruction(c, 0x{start}u,')
+        end = body.index(f'L_{done}:', begin)
+        fragment = body[begin:end]
+        if fragment.count(f'goto L_{error};')!=2 or fragment.count('CALL_FN(')!=4:
+            raise ValueError(f'unexpected saddle control flow at {start}')
+        yield (f'static void build_{start}(X86 *c) {{\n'+fragment+
+               f'    c->eip=0x{done}; return;\nL_{error}: c->eip=0x{error};\n}}')
+
+
 def extract_references(out):
     for group, files in REFERENCES.items():
         parts = []
@@ -96,12 +110,14 @@ def extract_references(out):
             for entry in entries:
                 start = source.index(f'void fn_{entry}(')
                 parts.append(source[start:source.index('\n}', start)+2])
+        if group=='saddle-build':
+            parts.extend(saddle_fragments())
         (out / f'{group}-original.inc').write_text('\n'.join(parts))
 
 
 STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy')
 ADAPTERS = ('archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
-            'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'riding', 'cleanup')
+            'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'saddle-build', 'riding', 'cleanup')
 
 
 def check(reader_case=None):
