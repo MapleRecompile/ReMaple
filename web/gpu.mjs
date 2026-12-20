@@ -1,3 +1,47 @@
+// RecompCore: warmup
+// Persist only allowlisted logical IDs. A project reconstructs the descriptor.
+class CoreWarmup {
+    constructor(storage,namespace,version,allowed) {
+        this.storage=storage
+        this.key='RecompCore:'+namespace
+        this.version=version
+        this.allowed=new Set(allowed)
+        this.counts=new Map()
+        try {
+            const raw=storage.getItem(this.key)
+            if(!raw || raw.length>65536)return
+            const data=JSON.parse(raw)
+            if(data.version!==version || !Array.isArray(data.rows))return
+            for(const [key,n] of data.rows) {
+                if(this.allowed.has(key)&&Number.isSafeInteger(n)&&n>0)this.counts.set(key,n)
+            }
+        } catch {this.counts.clear()}
+    }
+    record(id){
+        if(!this.allowed.has(id))return
+        this.counts.set(id,Math.min(1e9,(this.counts.get(id)||0)+1))
+    }
+    save(){
+        try {
+            const rows=[...this.counts].sort((a,b)=>b[1]-a[1]).slice(0,128)
+            this.storage.setItem(this.key,JSON.stringify({version:this.version,rows}))
+        } catch { /* unavailable storage only disables the next warm start */ }
+    }
+    async run(create,{limit=8,budgetMs=30,concurrency=2,signal}={}){
+        const ids=[...this.counts].sort((a,b)=>b[1]-a[1]).slice(0,Math.max(0,limit))
+        const deadline=performance.now()+budgetMs
+        const failures=[]
+        const worker=async()=>{
+            while(ids.length && !signal?.aborted && performance.now()<deadline){
+                const [id]=ids.shift()
+                try {await create(id)} catch {failures.push(id)}
+            }
+        }
+        await Promise.all(Array.from({length:Math.min(concurrency,ids.length)},worker))
+        return failures
+    }
+}
+// End RecompCore
 // RecompCore: pipelines
 // Cache scope is one device. Program variants may retain keys, never authoritative values.
 class CorePipelines {
@@ -170,13 +214,11 @@ export async function presenter(canvas) {
         usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
     const cache=new CorePipelines()
     let texture,target,group,pipeline,depth,previous
-    async function allocate(width,height,bpp){
-        texture?.destroy()
-        target?.destroy()
-        previous=null
-        canvas.width=width
-        canvas.height=height
-        pipeline=await cache.request("render",[format,bpp],()=>{
+    let storage
+    try {storage=globalThis.localStorage} catch {}
+    const warm=new CoreWarmup(storage,'presenter','v1:'+format+':'+[...(device.features||[])].sort().join(','),[16,32])
+    function getPipeline(bpp){
+        return cache.request("render",[format,bpp],()=>{
         const shader=cache.resource("shader",bpp,()=>device.createShaderModule({code:`
             @group(0) @binding(0) var tex: texture_2d<${bpp===16?'u32':'f32'}>;
             @vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
@@ -193,6 +235,18 @@ export async function presenter(canvas) {
         return device.createRenderPipelineAsync({layout:'auto',
             vertex:{module:shader,entryPoint:'vs'},fragment:{module:shader,entryPoint:'fs',targets:[{format}]}})
         })
+    }
+    let idle=globalThis.requestIdleCallback?.(()=>warm.run(getPipeline,{limit:2,budgetMs:20,concurrency:1}))
+    async function allocate(width,height,bpp){
+        texture?.destroy()
+        target?.destroy()
+        previous=null
+        canvas.width=width
+        canvas.height=height
+        depth=null
+        pipeline=await getPipeline(bpp)
+        warm.record(bpp)
+        warm.save()
         depth=bpp
         texture=device.createTexture({size:[width,height],format:bpp===16?'r16uint':'bgra8unorm',
             usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST})
@@ -248,6 +302,6 @@ export async function presenter(canvas) {
             } finally {buffer.destroy()}
             return ranges.length
         },
-        close(){cache.clear();context.unconfigure();texture?.destroy();target?.destroy();device.destroy()}
+        close(){globalThis.cancelIdleCallback?.(idle);cache.clear();context.unconfigure();texture?.destroy();target?.destroy();device.destroy()}
     }
 }
