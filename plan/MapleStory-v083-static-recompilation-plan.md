@@ -836,6 +836,7 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 - [x] Compile [move rules](../reports/e2/equipment.md#standalone-move-rules) without guest headers on both targets. Verify ten standalone scenarios and rerun eligibility and caller comparisons via the adapter.
 - [x] Export [static call boundaries](../reports/e2/flow.md#e25-static-boundaries) for the 48 named entries, including 52,305 incoming edges and 101 possible exception sites. Keep 30 unresolved transfers explicit.
 - [x] Generate [standalone scalar read planning and decoding](../reports/e2/reader.md#standalone-scalar-reads) without guest headers. Check 588 cases on each target, replay the adapter and verify both mapping paths with 17 locked archives.
+- [x] Separate [WZ bucket order](../reports/e2/reader.md#standalone-bucket-order) from guest storage. Exercise 48 cold and warm pairs per target and recheck translated growth and lookup behavior.
 - [ ] Inventory every inbound and outbound call, indirect entry, callback, shared allocation, retained guest pointer, exception and thread boundary. Define C++ interfaces with explicit ownership and error handling.
 - [ ] Move storage behind those interfaces only when no unconverted caller can observe a changed layout or lifetime. Keep conversion at the boundary and retain the compatible implementation for rollback.
 - [ ] Build and test the module without an X86 context or guest memory dependency, then replay the same scenarios through the integrated client on both targets.

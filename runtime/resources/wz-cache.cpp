@@ -324,7 +324,7 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     if (!plan) return false;
     if (!cached) {
         if (rows.size() < max_rows) {
-            rows.insert_or_assign(id, Row{slots, bucket_index, std::move(plan->encoded)});
+            rows.insert_or_assign(id, Row{slots, bucket_index, std::move(plan->order.encoded)});
             archive->dirty = true;
             ++stored_indexes;
         }

@@ -83,7 +83,7 @@ int main() {
         std::memcpy(arena,before.data(),before.size());
         const auto cold=BucketPlan::collect(old,table,slots,count,narrow,nullptr);
         assert(cold);
-        auto bytes=cold->encoded;
+        auto bytes=cold->order.encoded;
         const auto warm=BucketPlan::collect(old,table,slots,count,narrow,&bytes);
         assert(warm);
         bytes[4]^=1;
