@@ -309,6 +309,7 @@ SYSTEM_CONTRACTS={
     'k_GetCurrentProcess':'Process pseudo-handle.',
     'k_GetCurrentThreadId':'Two simulated thread identities.',
     'k_TlsAlloc':'Exhaustion, error status and recycling across two simulated TLS bases.',
+    'k_TlsFree':'Clear both bases, preserve adjacent slot and success error state, reject repeated and out-of-range free, recycle.',
     'k_TlsGetValue':'Per-base values, cleared slot and out-of-bounds index.',
     'k_TlsSetValue':'Two isolated bases and rejected out-of-bounds index.',
     'k_SetEvent':'Wrong handle type, signal transition and wake callback.',

@@ -215,7 +215,15 @@ static void threading(){
     for(unsigned i=1;i<TLS_SLOTS;++i)assert(call(k_TlsAlloc,{})==i);
     assert(call(k_TlsAlloc,{})==UINT32_MAX && last_error==8);
     assert(!call(k_TlsSetValue,{TLS_SLOTS,1}) && !call(k_TlsGetValue,{TLS_SLOTS}));
-    assert(call(k_TlsFree,{0}) && !call(k_TlsAlloc,{}) && !call(k_TlsGetValue,{0}) && !rd32(1024));
+    assert(call(k_TlsSetValue,{1,123}));
+    last_error=91;
+    assert(call(k_TlsFree,{0}) && last_error==91 && !g_tls_used[0]);
+    assert(!rd32(512) && !rd32(1024) && rd32(516)==123);
+    for(auto slot:{0u,TLS_SLOTS,UINT32_MAX}){
+        last_error=91;
+        assert(!call(k_TlsFree,{slot}) && last_error==87 && rd32(516)==123);
+    }
+    assert(!call(k_TlsAlloc,{}) && !call(k_TlsGetValue,{0}) && !rd32(1024));
     assert(call(k_ReleaseMutex,{8}) && mutex_obj.owner_tid==1 && !wakes);
     assert(call(k_ReleaseMutex,{8}) && !mutex_obj.owner_tid && wakes==1);
     assert(!call(k_SetEvent,{8}) && wakes==1);
