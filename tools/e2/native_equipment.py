@@ -150,6 +150,35 @@ def play(folder,server,child,mode,moves,movement):
                 events=equipment_scene.events(text,counts))
 
 
+def stop_client(folder,child):
+    if child.poll() is not None:
+        return
+    try:
+        run=Path((folder/'latest').read_text().strip()).resolve()
+        if run.parent==folder.resolve():
+            send(run,'quit')
+            child.wait(timeout=30)
+            return
+    except (OSError,ValueError,sub.TimeoutExpired):
+        pass
+    # The launcher waits on its native child. Keep the fixture alive until
+    # both exit so a final registry flush cannot recreate a removed folder.
+    for sig in (signal.SIGTERM,signal.SIGKILL):
+        try:
+            os.killpg(child.pid,sig)
+        except ProcessLookupError:
+            break
+        limit=time.monotonic()+10
+        while time.monotonic()<limit:
+            child.poll()
+            try:
+                os.killpg(child.pid,0)
+            except ProcessLookupError:
+                return
+            time.sleep(.1)
+    child.wait(timeout=10)
+
+
 def run(mode,moves=False,movement=False):
     with fixture(moves=moves,movement=movement) as (folder,server):
         env={k:v for k,v in os.environ.items() if not k.startswith('V083_')}
@@ -159,9 +188,7 @@ def run(mode,moves=False,movement=False):
         try:
             return play(folder,server,child,mode,moves,movement)
         finally:
-            if child.poll() is None:
-                os.killpg(child.pid,signal.SIGTERM)
-                child.wait(timeout=30)
+            stop_client(folder,child)
 
 
 if __name__=='__main__':
