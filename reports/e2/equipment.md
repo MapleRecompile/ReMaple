@@ -39,3 +39,7 @@ The source builds on macOS arm64 and Chrome passed 1,536 cases each in original,
 The six classification call sites belong to 005cac3d. Two fragments start with the parsed ID in EAX at 005cd7f8 and 005cf2f0. Both call the translated shift at 00a629e0 and the mount predicate at 005d07ba. The translated getter 005dbc61 reads the object pointer from the local wrapper. Both fragments check the two mask words, reject duplicates and merge new bits. They branch to 005cd85f or 005cf357 on an invalid category or duplicate. Suffixes 64 through 99 produce a zero bit. Even repeated zero bits take the normal continuation, leaving the mask unchanged. This does not confer compatibility at 004b1113.
 
 The fixture extracts the two linked caller fragments through their first success or error boundary. Per target, 1,224 cases compare the all-translated version to the same caller with the recovered mount predicate. They compare registers, arithmetic flags, guest stack scratch, mask bytes, calls, instruction count and continuation. The standalone add_mount model matches branch decisions and mask results. No gameplay substitution is installed for the builder. Parsing, the error handler and wrapper teardown remain outside these fragments.
+
+## Cold Native control
+
+The isolated `python3 -B tools/e2/native_smoke.py --equipment` check reached the seven-point login screen in both modes. The reader stayed on the translated route for 1,802,362 calls in each process. None of the three EXE predicates ran before the title check. A cold login is insufficient to exercise this group.

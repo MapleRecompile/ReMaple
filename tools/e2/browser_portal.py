@@ -29,9 +29,7 @@ def replace_once(text, original, replacement):
     return text.replace(original,replacement)
 
 
-def stage(folder, mode, scenes=False, equipment=False):
-    if mode not in ('original','recovered'):
-        raise ValueError('unknown reader mode')
+def stage_server(folder):
     db = SOURCE/'db'
     if any(p.is_symlink() for p in db.rglob('*')) or (SOURCE/'sql.pid').exists():
         raise ValueError('expected a stopped private database template')
@@ -50,6 +48,10 @@ def stage(folder, mode, scenes=False, equipment=False):
                 System.out.printf("E2_PORTAL %d %s %d%n", previousMap, portalName, chr.getMapId());'''))
     sub.run([JAVA/'javac','-proc:none','-cp',JAR,'-d',folder,handler],check=True)
 
+
+def stage(folder, mode, scenes=False, equipment=False):
+    if mode not in ('original','recovered'):
+        raise ValueError('unknown reader mode')
     # Keep the compiled Wasm unchanged. Set the test environment before getenv
     # first runs, in a private copy of the matching Emscripten loader.
     (folder/'bin').mkdir()
@@ -127,14 +129,14 @@ def wait(child, log, marker, seconds=90):
     raise RuntimeError(f'{log.name} did not reach {marker}')
 
 
-def run(mode,ref=None,equipment=False):
+@contextmanager
+def fixture():
     for port in (33306,8484,7575,7576,7577):
         with socket.socket() as test:
             test.bind(('127.0.0.1',port))
     with tempfile.TemporaryDirectory(dir=BINS,prefix='e2-web-') as name, ExitStack() as stack:
         folder = Path(name)
-        stage(folder,mode,ref is not None,equipment)
-        print(mode,'fixture staged',flush=True)
+        stage_server(folder)
         sock = '--socket='+str(folder/'db.sock')
         db = stack.enter_context(process(['mariadbd','--no-defaults','--datadir='+str(folder/'db'),
             '--port=33306','--bind-address=127.0.0.1',sock,'--pid-file='+str(folder/'db.pid')],
@@ -149,6 +151,13 @@ def run(mode,ref=None,equipment=False):
         game = stack.enter_context(process([JAVA/'java','-Xmx2g','-cp',f'{folder}:{JAR}',
             'net.server.Server'],folder/'instance',server))
         wait(game,server,'Cosmic is now online')
+        yield folder,server
+
+
+def run(mode,ref=None,equipment=False):
+    with fixture() as (folder,server), ExitStack() as stack:
+        stage(folder,mode,ref is not None,equipment)
+        print(mode,'fixture staged',flush=True)
         client = folder/'play.log'
         driver = stack.enter_context(process([sys.executable,'-B',folder/'play.py'],ROOT,
                                              folder/'driver.log',True))

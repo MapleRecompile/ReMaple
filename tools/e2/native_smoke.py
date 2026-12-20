@@ -18,11 +18,13 @@ BINS = db.ROOT / 'tools/bin'
 LAUNCH = [sys.executable, str(db.ROOT / 'tools/s5/run-native.py'), '--source-build', '--local-cosmic']
 
 
-def title(client, mode):
+def title(client, mode, equipment=False):
     with tempfile.TemporaryDirectory(dir=BINS, prefix='e2-title-') as session:
         directory = Path(session)
         env = {key: value for key, value in os.environ.items() if not key.startswith('V083_')}
         env.update(V083_E2_NAMESPACE=mode, V083_WZ_CACHE_DIR='', V083_FRAME_DUMP_EVERY='15')
+        if equipment:
+            env.update(V083_E2_NAMESPACE='original',V083_E2_MAPLESTORY=mode)
         process = subprocess.Popen([*LAUNCH, '--session-dir', session, '--client-dir', str(client)],
                                    env=env, start_new_session=True)
         try:
@@ -51,10 +53,16 @@ def title(client, mode):
             if process.returncode or not counters:
                 raise RuntimeError(f'No clean exit or missing route report ({process.returncode})')
             recovered, original, paged = map(int, counters.groups())
-            if paged or (mode == 'recovered' and not recovered) or (
-                    mode == 'original' and (recovered or not original)):
+            reader = env['V083_E2_NAMESPACE']
+            if paged or (reader == 'recovered' and not recovered) or (
+                    reader == 'original' and (recovered or not original)):
                 raise RuntimeError(f'Unexpected {mode} routes: {counters.group()}')
             print(f'T01 {mode} login controls matched, {counters.group()}', flush=True)
+            if equipment:
+                import equipment_scene
+                counts=equipment_scene.routes(mode,log)
+                print('T01 equipment',mode,counts,flush=True)
+                return counts
         except BaseException:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGTERM)
@@ -76,8 +84,20 @@ def missing():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--client-dir', type=Path)
+    parser.add_argument('--equipment',action='store_true')
     args = parser.parse_args()
     missing()
-    if args.client_dir:
+    if args.equipment:
+        import browser_portal
+        import equipment_scene
+        results=[]
+        for mode in ('original','recovered'):
+            with browser_portal.fixture():
+                results.append(title((args.client_dir or BINS/'s3/client').resolve(),mode,True))
+        if any(n or m for counts in results for n,m in counts.values()):
+            equipment_scene.check_coverage(*results)
+        else:
+            print('No live equipment calls before login')
+    elif args.client_dir:
         for mode in ('original', 'recovered'):
             title(args.client_dir.resolve(), mode)
