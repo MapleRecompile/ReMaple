@@ -2,6 +2,11 @@
 #include "../../src/core/map-lookup.hpp"
 #include "../../src/wz/index.hpp"
 #define TAIL_FN(pc) (c->eip = 0x##pc)
+static uint64_t instructions;
+#undef s3_instruction
+#define s3_instruction(cpu, pc, ...) (++instructions, (cpu)->eip = (pc))
+#undef RECOMP_BACKEDGE
+#define RECOMP_BACKEDGE(cpu) (++(cpu)->backedge_count)
 #include "rehash-original.inc"
 
 static constexpr uint32_t old=1024, table=2048, nodes=4096, owner=256, bp=32000;
@@ -102,11 +107,13 @@ int main() {
         cpu.r[R_EBP]=bp;
         cpu.r[R_ESP]=bp-64;
         freed=clears=0;
+        instructions=0;
         const auto initial=cpu;
         continuation=growth.after_clear;
         growth.run(&cpu);
         assert(clears==1 && freed==1 && cpu.eip==growth.exit);
         const auto original_release=at_release;
+        const auto original_cost=instructions;
         std::vector<uint8_t> expected(arena,arena+sizeof arena);
         std::memcpy(arena,before.data(),before.size());
         const auto cold=BucketPlan::collect(old,table,slots,count,narrow,nullptr);
@@ -123,6 +130,7 @@ int main() {
         bytes.clear();
         auto replay=initial;
         freed=clears=0;
+        instructions=0;
         active=&*warm;
         growth.run(&replay);
         active=nullptr;
@@ -131,6 +139,9 @@ int main() {
             assert(a.eip==b.eip && !std::memcmp(a.r,b.r,sizeof a.r));
             assert(x86_get_eflags(&a)==x86_get_eflags(&b));
         };
+        assert(cold->instructions==warm->instructions && cold->backedges==warm->backedges);
+        assert(original_cost==instructions+warm->instructions);
+        assert(cpu.backedge_count==replay.backedge_count+warm->backedges);
         same(original_release,at_release);
         same(cpu,replay);
         assert(!std::memcmp(arena,expected.data(),sizeof arena));

@@ -13,6 +13,7 @@ struct BucketPlan {
     struct Span { uint32_t address, size; };
     uint32_t table, last_key;
     bool narrow;
+    uint32_t instructions = 0, backedges = 0;
 
     static std::optional<BucketPlan> collect(uint32_t old, uint32_t table, uint32_t slots,
             uint32_t count, bool narrow, const cache::Bytes* cached,
@@ -29,11 +30,21 @@ struct BucketPlan {
         spans.push_back({old, (slots/2)*4});
         spans.push_back({table, slots*4});
         for (uint32_t i=0; i<slots/2; ++i) {
-            for (auto node=rd32(old+i*4); node;) {
+            auto node = rd32(old+i*4);
+            // Compare, branch, load, advance, test and branch per old bucket.
+            // A nonempty chain ends in a separate jump back to the outer loop.
+            plan.instructions += 6 + (node != 0);
+            plan.backedges += !node;
+            while (node) {
                 const auto item = MapNode::read(node, narrow);
                 if (!item || plan.nodes.size() >= count || !gm_valid(node,16)) return {};
                 // Both reviewed maps store a four-byte payload after the node prefix.
                 spans.push_back({node,16});
+                // 16 node instructions, six wrapper instructions, then a
+                // five-bit rotate (44 plus one OR per set low bit).
+                plan.instructions += 66 + std::popcount(item->key & 31u);
+                // Four rotate backedges plus the next node or bucket.
+                plan.backedges += 5;
                 keys.push_back(item->key);
                 plan.nodes.push_back(node);
                 node = item->next;
