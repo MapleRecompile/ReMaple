@@ -19,11 +19,17 @@ def extract(build):
     if ((ROOT/'runtime/environment-snapshots.inc').read_text() not in kernel or
             'g_environment_snapshots.clear();' not in kernel or 'k_FreeEnvironmentStrings' in kernel):
         raise ValueError('stale kernel snapshot definitions')
-    yield part(src,'uint32_t gm_put_str(', '// Arena')
+    header=(ROOT/'tools/vendor/recomp-kit/runtime/guest.h').read_text()
+    yield part(header,'std::string gm_str(', ';')+';'
+    yield part(src,'std::string gm_str(', '// Arena')
     yield part(src,'struct Blk {','} // namespace')
     yield part(src,'uint32_t heap_alloc(', '// Resize a guest heap')
     yield part(kernel,'// GetEnvironmentStrings returns an independently','void k_SetEnvironmentVariableA(')
     yield part(kernel,'uint32_t win32_environment_block_w()','void startup_info(')
+    for api,n in [('SetEnvironmentVariableA',2),('GetEnvironmentVariableA',3)]:
+        if kernel.count(f'"{api}", {n}, k_{api}}}')!=1:
+            raise ValueError('unexpected '+api)
+        yield part(kernel,'void k_'+api+'(X86 *c) {','\n}')+'\n}'
 
 
 if __name__=='__main__':

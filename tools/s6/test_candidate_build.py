@@ -74,8 +74,8 @@ build build.ninja: check always
             cache=folder/'CMakeCache.txt'
             cache.write_text('V083_CORE_TLS:BOOL=ON\nV083_CORE_WAIT:BOOL=OFF\n')
             self.assertEqual(kernel_options(folder,'defaults'),[])
-            self.assertEqual(kernel_options(folder,False),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=OFF','-DV083_CORE_WINMM=OFF','-DV083_CORE_HEAP=OFF'])
-            self.assertEqual(kernel_options(folder,True),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=ON','-DV083_CORE_WINMM=OFF','-DV083_CORE_HEAP=OFF'])
+            self.assertEqual(kernel_options(folder,False),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=OFF','-DV083_CORE_WINMM=OFF','-DV083_CORE_HEAP=OFF','-DV083_CORE_VM=OFF'])
+            self.assertEqual(kernel_options(folder,True),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=ON','-DV083_CORE_WINMM=OFF','-DV083_CORE_HEAP=OFF','-DV083_CORE_VM=OFF'])
             self.assertIn('V083_CORE_WAIT:BOOL=OFF',cache.read_text())
 
     def test_heap_profile(self):
@@ -84,6 +84,17 @@ build build.ninja: check always
             (folder/'CMakeCache.txt').write_text('V083_CORE_HEAP:BOOL=ON\nV083_CORE_WAIT:BOOL=ON')
             self.assertIn('-DV083_CORE_HEAP=ON',kernel_options(folder,False))
             self.assertEqual(kernel_options(folder,'heap'),['-DV083_CORE_HEAP=ON'])
+
+    def test_vm_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            cache=folder/'CMakeCache.txt'
+            cache.write_text('V083_CORE_VM:BOOL=ON')
+            for trial in (False,True):
+                self.assertIn('-DV083_CORE_VM=ON',kernel_options(folder,trial))
+            cache.write_text('V083_CORE_VM:BOOL=ON\nV083_CORE_VM:BOOL=OFF')
+            with self.assertRaisesRegex(ValueError,'V083_CORE_VM'):
+                kernel_options(folder,False)
 
     def test_cached_waits(self):
         with tempfile.TemporaryDirectory() as tmp:

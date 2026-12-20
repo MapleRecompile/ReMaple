@@ -39,11 +39,15 @@ if(EMSCRIPTEN)
     if(V083_CORE_HEAP AND NOT V083_CORE_WAIT)
         message(FATAL_ERROR "V083_CORE_HEAP requires checked heap handles from V083_CORE_WAIT")
     endif()
-    if(V083_CORE_TLS OR V083_CORE_WAIT)
+    option(V083_CORE_VM "Use RecompCore PAGE_READWRITE page tracking" OFF)
+    if(V083_CORE_TLS OR V083_CORE_WAIT OR V083_CORE_VM)
         execute_process(COMMAND "${Python3_EXECUTABLE}" -c
             "from core_loader import activate; print(activate() / 'runtime')"
             WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../tools"
             OUTPUT_VARIABLE core_runtime OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+        if(V083_CORE_VM)
+            include("${core_runtime}/virtual-memory.cmake")
+        endif()
         if(V083_CORE_TLS)
             include("${core_runtime}/tls.cmake")
         endif()

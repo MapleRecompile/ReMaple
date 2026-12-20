@@ -119,7 +119,7 @@ static int os_stat(const char *s,OsStat *out){
 }
 static void put_filetime(unsigned,unsigned){}
 static auto os_fd_seek(int fd,int64_t off,int origin){return lseek(fd,off,origin);}
-static int os_fd_open(const char *s,int flags){assert(fixture==s);return open(s,flags,0600);}
+static int os_fd_open(const char *s,int flags){assert(fixture==s || copy_path==s);return open(s,flags,0600);}
 static int os_unlink(const char *s){assert(fixture==s || copy_path==s);return unlink(s);}
 #define os_fd_read ::read
 #define os_fd_write ::write
@@ -146,7 +146,29 @@ static unsigned thread=1;
 static unsigned guest_current_thread_id(){return thread;}
 static unsigned heap_size(unsigned p){return allocated.contains(p)?allocated.at(p):UINT32_MAX;}
 }
+static int64_t file_read(const HObj *o,uint8_t *dst,uint32_t n){return read(o->fd,dst,n);}
+static int os_fd_fsync(int fd){return fsync(fd);}
+static int os_fd_truncate(int fd,int64_t size){return ftruncate(fd,size);}
+struct LoaderModule {unsigned base,size;};
+static const LoaderModule *loader_module(unsigned i){
+    static const LoaderModule module{0x300000,0x3000};
+    return i?nullptr:&module;
+}
 #include "io-bodies.inc"
+
+static unsigned guest_block(const char *why){
+    assert(!strcmp(why,"self-suspend") && child.suspend_count==1);
+    assert(handles().at(child.handle).thread_suspended);
+    ++blocked;
+    X86 other{};
+    other.r[R_ESP]=256;
+    wr32(260,child.handle);
+    running=&peer;
+    k_ResumeThread(&other);
+    running=&child;
+    assert(other.r[R_EAX]==1 && !child.suspend_count);
+    return 0;
+}
 
 static void clipboard_test(){
     auto h=call(clip::allocate,{2,32});
@@ -256,6 +278,16 @@ static void file_test(){
     assert(call(k_SetFilePointer,{h,UINT32_MAX,0,2})==total-1);
     auto srcw=heap_alloc(1024,true), dstw=heap_alloc(1024,true);
     gm_put_wstr(srcw,"Test.wz",32);
+    assert(call(k_GetFileAttributesW,{srcw})==32 && call(k_GetFileAttributesW,{0})==UINT32_MAX);
+    assert(call(k_CreateFileW,{0,0,0,0,3,0,0})==UINT32_MAX);
+    auto wide=call(k_CreateFileW,{srcw,0x80000000u,0,0,3,0,0});
+    assert(wide!=UINT32_MAX && call(k_SetFilePointer,{wide,total-2,0,0})==total-2);
+    wr32(out,UINT32_MAX);
+    assert(call(k_ReadFile,{wide,out,4,hi,0}) && rd32(hi)==2 && rd32(out)==0xffff0a09);
+    assert(call(k_ReadFile,{wide,out,4,hi,0}) && rd32(hi)==0 && rd32(out)==0xffff0a09);
+    assert(!call(k_ReadFile,{wide,GUEST_SIZE-1,4,hi,0}) && last_error==5);
+    assert(call(k_CloseHandle,{wide}));
+    assert(!call(k_ReadFile,{wide,out,4,hi,0}) && last_error==6);
     gm_put_wstr(dstw,"Copy.wz",32);
     assert(!call(move_readonly_wide,{srcw,dstw}) && last_error==5);
     assert(!call(move_readonly_wide,{dstw,srcw}) && last_error==2);
@@ -285,6 +317,16 @@ static void file_test(){
     assert(call(k_FindNextFileA,{h,out}) && gm_str(out+44)=="B.WZ");
     assert(!call(k_FindNextFileA,{h,out}) && last_error==18);
     assert(call(k_CloseHandle,{h}));
+    gm_put_wstr(dstw,"*.wz",16);
+    assert(call(k_FindFirstFileW,{dstw,GUEST_SIZE-591})==UINT32_MAX && last_error==87);
+    h=call(k_FindFirstFileW,{dstw,out});
+    assert(h!=UINT32_MAX && gm_wstr(out+44)=="Test.wz" && rd32(out+32)==total);
+    assert(!call(k_FindNextFileW,{h,0}) && last_error==87);
+    assert(call(k_FindNextFileW,{h,out}) && gm_wstr(out+44)=="B.WZ");
+    assert(!call(k_FindNextFileW,{h,out}) && last_error==18);
+    assert(call(k_CloseHandle,{h}));
+    assert(call(k_GetVolumeInformationW,{0,out,8,hi,hi+4,hi+8,mode,16}));
+    assert(!rd16(out) && rd32(hi+4)==255 && gm_wstr(mode)=="FAT32");
     gm_put_str(mode,"*.missing",16);
     assert(call(k_FindFirstFileA,{mode,out})==UINT32_MAX && last_error==2);
     assert(call(k_GetVolumeInformationA,{0,out,8,hi,hi+4,hi+8,mode,16}));
@@ -308,6 +350,16 @@ static void file_test(){
     assert(fread(original.data(),1,total,src)==total && fread(copied.data(),1,total,dst)==total);
     assert(original==copied && fgetc(dst)==EOF);
     assert(!fclose(src) && !fclose(dst));
+    h=call(k_CreateFileW,{out,0xc0000000u,0,0,3,0,0});
+    assert(h!=UINT32_MAX && call(k_SetFilePointer,{h,3,0,0})==3);
+    assert(call(k_WriteFile,{h,mode,4,hi,0}) && rd32(hi)==4);
+    assert(call(k_SetEndOfFile,{h}) && call(k_FlushFileBuffers,{h}));
+    assert(call(k_GetFileSize,{h,0})==7 && call(k_CloseHandle,{h}));
+    assert(!call(k_WriteFile,{h,mode,4,hi,0}) && last_error==6);
+    assert(!call(k_SetEndOfFile,{h}));
+    dst=fopen(copy_path.c_str(),"rb");
+    assert(dst && fread(copied.data(),1,total,dst)==7 && !fclose(dst));
+    assert(!memcmp(copied.data(),original.data(),3) && !memcmp(copied.data()+3,"Copy",4));
     assert(!call(k_DeleteFileW,{0}) && last_error==2);
     assert(call(k_DeleteFileW,{out}) && access(copy_path.c_str(),F_OK)!=0);
     assert(call(k_CopyFileA,{name,mode,1}));
@@ -342,14 +394,58 @@ static void lifecycle_test(){
     wr8(base,100);
     assert(call(k_VirtualAlloc,{base,4100,0x1000})==base && rd8(base)==100);
     assert(!call(k_VirtualAlloc,{0,UINT32_MAX,0}) && last_error==8);
-    vm_regions().erase(base);assert(heap_free(base));
+    assert(!call(k_VirtualFree,{base+1,0,0x8000}) && last_error==87);
+    assert(!call(k_VirtualFree,{base,4096,0x8000}) && last_error==87);
+    assert(vm_regions().contains(base) && rd8(base)==100);
+    wr8(base+4096,33);
+    assert(call(k_VirtualFree,{base+4096,4096,0x4000}) && rd8(base)==100 && !rd8(base+4096));
+    assert(call(k_VirtualFree,{base,0,0x4000}) && !vm_regions().at(base).committed && !rd8(base));
+    assert(call(k_VirtualAlloc,{base,8192,0x1000,4})==base && vm_regions().at(base).committed);
+    assert(call(k_VirtualFree,{base,0,0x8000}) && !vm_regions().contains(base) && !allocated.contains(base));
+    assert(!call(k_VirtualFree,{base,0,0x8000}) && last_error==87);
+    assert(!call(k_VirtualFree,{base,0,0x4000}) && last_error==6);
+    auto query=[](unsigned addr,unsigned allocation,unsigned end){
+        const unsigned page=addr&~4095u,prot=allocation?0x40:0;
+        wr32(out+28,33);
+        assert(call(k_VirtualQuery,{addr,out,28})==28);
+        assert(rd32(out)==page && rd32(out+4)==allocation && rd32(out+8)==prot);
+        assert(rd32(out+12)==end-page && rd32(out+16)==(allocation?0x1000:0x10000));
+        assert(rd32(out+20)==prot && rd32(out+24)==(allocation?0x1000000:0) && rd32(out+28)==33);
+    };
+    query(0x100123,0x100000,0x124000);
+    query(0x124001,0,0x300000);
+    query(0x301234,0x300000,0x303000);
+    query(0x303000,0,GUEST_SIZE);
+    assert(!call(k_VirtualQuery,{GUEST_SIZE,out,28}) && last_error==87);
+    assert(!call(k_VirtualQuery,{0,out,27}) && last_error==87);
+    assert(!call(k_VirtualQuery,{0,GUEST_SIZE-27,28}) && last_error==87);
+    assert(call(k_VirtualProtect,{0x100000,4096,4,out}) && rd32(out)==0x40);
     auto h=call(k_CreateThread,{0,0,1234,99,4,out});
     assert(h && child.handle==h && child.suspend_count==1 && rd32(out)==17);
     assert(handles()[h].thread_param==99 && handles()[h].thread_start==1234);
+    assert(call(k_GetExitCodeThread,{h,out}) && rd32(out)==STILL_ACTIVE_ && yields==1);
+    running=&peer;
+    assert(call(k_SuspendThread,{h})==1 && child.suspend_count==2 && !blocked);
+    assert(call(k_ResumeThread,{h})==2 && handles().at(h).thread_suspended && !notified);
     assert(call(k_ResumeThread,{h})==1 && !child.suspend_count && notified==1);
+    running=&child;
+    assert(call(k_SuspendThread,{h})==0 && blocked==1 && notified==2);
+    assert(!handles().at(h).thread_suspended && !child.suspend_count);
+    assert(call(k_SuspendThread,{0})==UINT32_MAX && last_error==6);
     assert(call(k_ResumeThread,{0})==UINT32_MAX && last_error==6);
     if(!setjmp(child.exit_jmp)){call(k_ExitThread,{57});assert(false);}
-    assert(child.exit_code==57 && call(k_CloseHandle,{h}));
+    assert(child.exit_code==57);
+    child.is_main=g_in_sync_thread=true;
+    g_sync_thread_handle=h;
+    if(!setjmp(g_sync_thread_jmp)){call(k_ExitThread,{61});assert(false);}
+    child.is_main=g_in_sync_thread=false;
+    assert(call(k_GetExitCodeThread,{h,out}) && rd32(out)==61 && yields==2);
+    close_during_yield=true;
+    wr32(out,99);
+    assert(!call(k_GetExitCodeThread,{h,out}) && last_error==6 && yields==3 && rd32(out)==99);
+    close_during_yield=false;
+    assert(!call(k_GetExitCodeThread,{h,out}) && last_error==6 && yields==3);
+    assert(!call(k_CloseHandle,{h}) && last_error==6);
     g_exit_jmp_valid=true;
     if(!setjmp(g_exit_jmp)){call(k_ExitProcess,{25});assert(false);}
     g_exit_jmp_valid=false;

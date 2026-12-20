@@ -72,7 +72,24 @@ static unsigned imports_resolve(const char*,const std::string& name){
 }
 static unsigned callbacks;
 static bool proceed;
-static unsigned guest_call(X86*,unsigned id,const unsigned* a,size_t n){
+static unsigned comparisons,nested;
+static void (*sort_entry)(X86*);
+static unsigned guest_call(X86* c,unsigned id,const unsigned* a,size_t n){
+    if(id==500 || id==501){
+        assert(n==2);
+        const unsigned start=id==500?512:640;
+        for(auto ptr:{a[0],a[1]})assert(ptr>=start && ptr<start+16 && !(ptr%4));
+        if(id==500 && !comparisons++){
+            const auto sp=c->r[R_ESP];
+            c->r[R_ESP]=256;
+            wr32(260,640);wr32(264,4);wr32(268,4);wr32(272,501);
+            sort_entry(c);
+            c->r[R_ESP]=sp;
+        }
+        if(id==501)++nested;
+        const auto left=rd32(a[0]),right=rd32(a[1]);
+        return (left>right)-(left<right);
+    }
     switch(id){
     case 1: assert(n==5 && a[2]==1);return proceed;
     case 2:
@@ -115,6 +132,10 @@ static std::vector<Tramp> entries;
 static auto& tramps(){return entries;}
 static void free_slot_update(unsigned,const std::string&){assert(false);}
 static void leaf_slot_update(unsigned){assert(false);}
+static uint8_t *gm_ptr(unsigned p){return g_mem+p;}
+namespace crt {
+[[noreturn]] static void fail(const char*,uint32_t,uint64_t){throw 1;}
+}
 #include "registration-bodies.inc"
 
 static void marker(X86*){}
@@ -147,6 +168,26 @@ static void aliases(){
     assert(checked==57);
 }
 
+static void sort_test(){
+    imports_register(&crt::sort_entry,1);
+    assert(s4_alias_vc71_crt("qsort"));
+    const auto &row=registry().at(key_of("msvcr71.dll","qsort"));
+    assert(row.fn==crt::qsort_ && row.argc_stdcall==ARGC_CDECL);
+    sort_entry=row.fn;
+    for(auto p:{512,640}){
+        wr32(p,5);wr32(p+4,3);wr32(p+8,5);wr32(p+12,1);
+    }
+    call(sort_entry,{512,4,4,500});
+    assert(comparisons && nested);
+    for(auto p:{512,640})
+        assert(rd32(p)==1 && rd32(p+4)==3 && rd32(p+8)==5 && rd32(p+12)==5);
+    call(sort_entry,{0,0,4,0});
+    call(sort_entry,{512,4,0,0});
+    for(auto count:{4u,UINT32_MAX}){
+        try {call(sort_entry,{GUEST_SIZE-8,count,4,500});assert(false);}
+        catch(int code){assert(code==1);}
+    }
+}
 static void audio(){
     constexpr unsigned p=1024,w=2048;
     assert(call(enumerate_default_sound,{})==0x80070057u);
@@ -177,6 +218,7 @@ static void audio(){
 }
 int main(){
     aliases();
+    sort_test();
     audio();
     constexpr unsigned p=512,q=1024;
     gm_put_str(p,"lock",32);

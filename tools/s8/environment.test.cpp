@@ -46,11 +46,15 @@ static std::vector<std::string> environment(){
     return values;
 }
 #include "environment-bodies.inc"
-static uint32_t call(void (*fn)(X86*),uint32_t ptr=0){
+static uint32_t call(void (*fn)(X86*),uint32_t ptr=0,uint32_t value=0,uint32_t size=0){
     X86 cpu{};
     cpu.r[R_ESP]=64;
-    wr32(68,ptr);
+    for(unsigned i=1;i<8;++i)if(i!=R_ESP)cpu.r[i]=0xabc0+i;
+    wr32(64,0x401200);
+    wr32(68,ptr);wr32(72,value);wr32(76,size);
     fn(&cpu);
+    assert(cpu.r[R_ESP]==64 && rd32(64)==0x401200 && rd32(68)==ptr && rd32(72)==value && rd32(76)==size);
+    for(unsigned i=1;i<8;++i)if(i!=R_ESP)assert(cpu.r[i]==0xabc0+i);
     return cpu.r[R_EAX];
 }
 int main(){
@@ -78,6 +82,11 @@ int main(){
     assert(gm_wstr(changed+12,32)=="Y=map" && rd32(changed+22)==0);
     assert(gm_wstr(c,32)=="X=map" && call(freeW,c) && call(freeA,a));
     assert(win32_environment_block_w()!=changed && call(freeW,changed));
+    const auto ansi=call(getA),another=call(getA);
+    assert(ansi && another && ansi!=another);
+    assert(!call(freeA,ansi+1) && last_error==87 && !call(freeA,0) && last_error==87);
+    assert(call(freeA,ansi) && !call(freeA,ansi) && last_error==87);
+    assert(heap_owns(another) && call(freeA,another));
     const auto live=g_total_allocs-g_total_frees;
     assert(live==1); // only the internal wide cache
     for(unsigned i=0;i<10000;++i){
@@ -88,7 +97,22 @@ int main(){
     std::vector<uint32_t> blocks;
     while(auto block=call(getA)) blocks.push_back(block);
     assert(!blocks.empty() && last_error==8 && g_environment_snapshots.size()==blocks.size());
+    assert(!call(getW) && last_error==8 && g_environment_snapshots.size()==blocks.size());
     for(auto block:blocks)assert(call(freeA,block));
     assert(g_environment_snapshots.empty() && g_total_allocs-g_total_frees==live);
     assert(call(freeA,call(getA)));
+    constexpr unsigned key=128,value=192,out=256;
+    gm_put_str(key,"bad=name",32);
+    gm_put_str(value,"map",32);
+    assert(!call(k_SetEnvironmentVariableA,key,value));
+    gm_put_str(key,"Name",32);
+    assert(call(k_SetEnvironmentVariableA,key,value));
+    gm_put_str(key,"nAME",32);
+    assert(call(k_GetEnvironmentVariableA,key,0,0)==4);
+    wr32(out,0xaaaaaaaa);
+    assert(call(k_GetEnvironmentVariableA,key,out,3)==4 && rd32(out)==0xaaaaaaaa);
+    assert(call(k_GetEnvironmentVariableA,key,out,4)==3 && gm_str(out)=="map");
+    assert(call(k_SetEnvironmentVariableA,key,0));
+    assert(!call(k_GetEnvironmentVariableA,key,out,4) && last_error==203);
+    assert(gm_str(out)=="map" && g_environment_snapshots.empty());
 }

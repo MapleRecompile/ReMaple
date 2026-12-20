@@ -17,7 +17,7 @@ def kernel_options(shared,trial):
     cache=(shared/'CMakeCache.txt').read_text().splitlines()
     # Preserve the existing ABI choices, including pre-option caches.
     truth=('1','ON','YES','TRUE','Y')
-    for key in ('V083_CORE_TLS','V083_CORE_WAIT','V083_CORE_WINMM','V083_CORE_HEAP'):
+    for key in ('V083_CORE_TLS','V083_CORE_WAIT','V083_CORE_WINMM','V083_CORE_HEAP','V083_CORE_VM'):
         mode=[line.partition('=')[2].upper() for line in cache if line.startswith(key+':BOOL=')]
         if len(mode)>1 or (mode and mode[0] not in truth+('0','OFF','NO','FALSE','N','')):
             raise ValueError('unknown build option '+key)
@@ -99,7 +99,7 @@ def prepare(shared,folder,replace,trial=False):
                 or 'core_allocate_in(' not in memory or 'V083_CORE_HEAP:BOOL=ON' not in cache):
             raise ValueError('unexpected private heap configuration')
         if (not all('V083_CORE_'+setting in cache for setting in
-                    ('WAIT:BOOL=ON','TLS:BOOL=OFF','WINMM:BOOL=ON'))
+                    ('WAIT:BOOL=ON','TLS:BOOL=OFF','WINMM:BOOL=ON','VM:BOOL=OFF'))
                 or 'core_tls_mutex' in kernel or kernel.count('core_try_wait(')!=2
                 or 'void core_signal_waiters(uint32_t h) {' not in kernel):
             raise ValueError('unexpected fresh Wasm wait, TLS or WinMM profile')

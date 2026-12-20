@@ -35,7 +35,7 @@ include(scheduler.cmake)
             override=env.pop('RECOMP_CORE_ROOT',None)
             core=Path(override) if override else ROOT/'third_party/RecompCore'
 
-            def check(folder,enabled,*args,heap=False):
+            def check(folder,enabled,*args,heap=False,vm=False):
                 build=root/folder
                 subprocess.run(['cmake','-S',runtime,'-B',build,
                                 '-DPOP_ROOT='+str(ROOT/'tools/vendor/recomp-kit'),
@@ -45,6 +45,10 @@ include(scheduler.cmake)
                 self.assertEqual(source.count('core_try_wait('),2 if enabled else 0)
                 self.assertEqual('void core_signal_waiters(uint32_t h) {' in source,enabled)
                 self.assertNotIn('core_tls_mutex',source)
+                self.assertEqual('core_vm_change(' in source,vm)
+                self.assertEqual('bool committed = false;' in source,not vm)
+                self.assertEqual(source.count('void k_VirtualAlloc(X86 *c) {'),1)
+                self.assertEqual(source.count('void k_VirtualFree(X86 *c) {'),1)
                 memory=(build/'generated/memory.cpp').read_text()
                 self.assertEqual('core_heap_reserve(' in source,heap)
                 self.assertEqual('core_allocate_in(' in memory,heap)
@@ -61,6 +65,10 @@ include(scheduler.cmake)
                 (root/'third_party/RecompCore').symlink_to(core,target_is_directory=True)
             check('fresh',True,heap=True)
             check('fresh',True,heap=True)
+            check('vm',True,'-DV083_CORE_VM=ON',heap=True,vm=True)
+            check('vm',True,heap=True,vm=True)
+            check('vm',True,'-DV083_CORE_VM=OFF',heap=True)
+            check('vm-only',False,'-DV083_CORE_WAIT=OFF','-DV083_CORE_VM=ON',vm=True)
             check('disabled',True,'-DV083_CORE_HEAP=OFF')
             check('disabled',True)
             check('no-wait',False,'-DV083_CORE_WAIT=OFF')

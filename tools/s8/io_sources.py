@@ -25,11 +25,17 @@ def io_sources():
                  'k_GetVolumeInformationA','k_CreateEventA','k_CreateMutexA','k_SetUnhandledExceptionFilter']:
         yield body(kernel,'void '+name+'(X86 *c'+(') {' if name.startswith('k_') else ','))
     wide=(runtime/'kernel32_wide.cpp').read_text()
+    yield body(kernel,'static bool file_promote_for_write(')
+    for name in ('CreateFileW','GetFileAttributesW','FindFirstFileW','FindNextFileW','GetVolumeInformationW',
+                 'VirtualProtect','VirtualQuery'):
+        if name=='VirtualQuery':
+            yield body(wide,'uint32_t virtual_query(')
+        yield body(wide,'void k_'+name+'(')
     yield body(wide,'void k_CreateEventW(')
     yield body(wide,'void k_DeleteFileW(')
     yield section(kernel,'struct VmRegion {','// Pseudo module handles.')
     yield body(kernel,'std::map<uint32_t, VmRegion>::iterator vm_find(')
-    for name in ['VirtualAlloc','CreateThread','ResumeThread','ExitThread','ExitProcess','RaiseException']:
+    for name in ['VirtualAlloc','VirtualFree','ReadFile','WriteFile','SetEndOfFile','FlushFileBuffers','CreateThread','ResumeThread','SuspendThread','GetExitCodeThread','ExitThread','ExitProcess','RaiseException']:
         sig='void k_'+name+'(X86 *c) {'
         code=body(kernel,sig)
         if code not in (ROOT/'tools/bin/s8/current-guard/build/generated/s4_kernel32.cpp').read_text():

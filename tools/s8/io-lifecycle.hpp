@@ -15,9 +15,10 @@ struct GuestThread {
     int suspend_count=0;
     jmp_buf exit_jmp;
 };
-static GuestThread child;
+static GuestThread child,peer;
+static GuestThread *running=&child;
 static std::vector<GuestThread*> &threads(){static std::vector<GuestThread*> list{&child};return list;}
-static GuestThread *cur_thread(){return &child;}
+static GuestThread *cur_thread(){return running;}
 static unsigned thread_stack_bytes(unsigned requested){return requested?requested:65536;}
 static bool thread_spawn(unsigned h,unsigned bytes){assert(bytes==65536);child.handle=h;return true;}
 static void run_thread_body(X86*,unsigned){std::abort();}
@@ -26,12 +27,20 @@ static bool g_in_sync_thread,g_exited,g_exit_jmp_valid;
 static unsigned g_exit_code,g_sync_thread_handle,notified,published,raised;
 static jmp_buf g_exit_jmp,g_sync_thread_jmp;
 static void sched_notify_all_locked(){++notified;}
+static unsigned blocked,yields;
+static bool close_during_yield;
+static bool guest_yield(){
+    ++yields;
+    if(close_during_yield)handles().erase(child.handle);
+    return true;
+}
+static unsigned guest_block(const char *why);
 static bool request_process_exit(unsigned){return false;}
 static void publish_process_exit(unsigned code){published=code;}
 static std::vector<unsigned> win32_return_chain(unsigned,unsigned){return {};}
 static std::vector<unsigned> win32_stack_return_candidates(unsigned,unsigned,unsigned,unsigned,unsigned){return {};}
-static unsigned loader_image_base(){return 0;}
-static unsigned loader_image_limit(){return 0;}
+static unsigned loader_image_base(){return 0x100000;}
+static unsigned loader_image_limit(){return 0x124000;}
 static std::string win32_describe_pointer(unsigned){return {};}
 static std::string win32_describe_cxx_throw(unsigned,unsigned,unsigned){return {};}
 static bool recomp_seh_raise(X86*,unsigned code,unsigned flags,unsigned count,unsigned args){

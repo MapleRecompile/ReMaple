@@ -17,6 +17,14 @@ def registration_sources():
     policy=(ROOT/'runtime/import-policy.cpp').read_text()
     yield policy[policy.index('static bool alias_import('):]
     yield section(startup,'static constexpr const char *legacy_crt[]','static bool allowed(')
+    crt=(SDK/'runtime/crt_core.cpp').read_text()
+    entry='{"msvcr80.dll", "qsort", ARGC_CDECL, qsort_}'
+    if crt.count(entry)!=1:
+        raise ValueError('changed CRT comparator binding')
+    yield 'namespace crt {'
+    yield body(crt,'void range(uint32_t address,')
+    yield section(crt,'int32_t compare(X86 *c,','void bsearch_(')
+    yield 'const ImportShim sort_entry='+entry+'; }'
     yield body(startup,'template <bool Inflate = false> static void adjust_rect(')
     yield body(startup,'static void copy_rect(')
     yield body((ROOT/'runtime/guest-dialog.cpp').read_text(),'void format_message(')
