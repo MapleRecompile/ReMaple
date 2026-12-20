@@ -21,6 +21,7 @@ struct Backend {
 static Backend backend;
 void recomp_div_error(X86*,uint32_t) { std::abort(); }
 void recomp_call(X86* cpu,uint32_t target) {
+    if (target==0x8c46ab) return fn_008c46ab(cpu);
     if (target==0x725194) return fn_00725194(cpu);
     if (target==0x403166) backend.acquire(cpu->r[R_ECX]);
     else cpu->r[R_EAX]=backend.active(target,cpu->r[R_ECX]);
@@ -35,7 +36,7 @@ int main() {
     wr32(state,table);
     wr32(table+4,0x1234);
     auto compare=[&](auto fn,RidingQuery query) {
-        for (auto id : {-1,1899999,1900000,1909999,1910000,1929999,1930000,1939999,1940000})
+        for (auto id : {-1,1899999,1900000,1909999,1910000,1929999,1930000,1932000,1932001,1932005,1932006,1932007,1932011,1932012,1939999,1940000})
         for (auto enabled : {0,1,256,257})
         for (auto depth : {0,1,3}) {
             auto reset=[&] {
@@ -64,6 +65,7 @@ int main() {
     compare(fn_00721c65,RidingQuery::mount_only);
     compare(fn_008c46ab,RidingQuery::category_193);
     compare(fn_008c4633,RidingQuery::either);
+    compare(fn_008c466d,RidingQuery::selected_193);
     wr32(state,UINT32_MAX);
     assert(!riding(actor,RidingQuery::either,backend));
     std::printf("riding queries: %u comparisons\n",samples);
