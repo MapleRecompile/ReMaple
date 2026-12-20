@@ -36,7 +36,21 @@ static uint32_t import_word(uint32_t at) {
 #include "archive-destroy-original.inc"
 #include "subarchive-original.inc"
 #undef rd32
+static uint64_t growth_steps, growth_progress;
+static unsigned clear_calls, release_calls, rotate_calls;
+static X86 release_cpu;
+#undef TAIL_FN
+#define TAIL_FN(address) (c->eip=0x##address)
+#undef s3_instruction
+#define s3_instruction(c,pc,...) (++growth_steps,(c)->eip=(pc))
 #include "table-clear-original.inc"
+#include "rehash-original.inc"
+void recomp_div_error(X86*,uint32_t) { std::abort(); }
+
+static void growth_clear(X86 *c) {
+    ++clear_calls;
+    fn_00a61040(c);
+}
 
 // Run the runtime's scalar REP STOSD path in the isolated arena.
 int recomp_rep_bulk(X86*, uint32_t width, int stos) {
@@ -49,6 +63,20 @@ void recomp_call(X86* c,uint32_t target) {
     const auto sp=c->r[R_ESP], self=c->r[R_ECX];
     unsigned bytes=4;
     switch (target) {
+    case 0xa61040:
+        if (!wz_cache_rehash(c,growth_clear,growth_steps,growth_progress))
+            growth_clear(c);
+        return;
+    case 0xa61004:
+        ++rotate_calls;
+        return fn_00a61004(c);
+    case 0xa61014: return fn_00a61014(c);
+    case 0x4031ed:
+        assert(rd32(sp+4)==rd32(c->r[R_EBP]-8));
+        ++release_calls;
+        release_cpu=*c;
+        bytes+=4;
+        break;
     case 0x1000ec01: return fn_1000ec01(c);
     case 0x1005e090: return fn_1005e090(c);
     case 0x1005af92: return fn_1005af92(c);
@@ -576,6 +604,85 @@ static void index_routes() {
     std::puts("Nine WZ index routes passed existing, recovered and original selection");
 }
 
+static void growth_dispatch() {
+    constexpr void (*fragments[])(X86*) = {
+        fn_0076a137,fn_0076a206,fn_0076a2d5,fn_00728f5e,fn_00729160,
+        fn_0072941f,fn_004ec089,fn_0072900a,fn_007290b5
+    };
+    static_assert(std::size(fragments)==growth_count);
+    constexpr uint32_t map=320, bp=6000, old=6200, table=6400, first=6600;
+    auto equal=[](X86 a, X86 b) {
+        assert(a.eip==b.eip && !std::memcmp(a.r,b.r,sizeof a.r));
+        assert(x86_get_eflags(&a)==x86_get_eflags(&b) && a.backedge_count==b.backedge_count);
+    };
+    for (size_t i=0; i<growth_count; ++i) {
+        const auto &code=e2::wz::growth_code[i];
+        directory="dispatch-"+std::to_string(code.start);
+        assert(std::filesystem::create_directory(directory));
+        std::memset(arena,0,fixture_size);
+        current_base=8192;
+        wr32(archive,0x100689e8);
+        wr32(archive+28,stream);
+        wr32(archive+72,current_base+128);
+        wr32(stream,0x100689d0);
+        wr32(stream+16,current_base);
+        wr32(stream+20,128);
+        wz_cache_map(current_base,128,code.manager=="skills" ? "skill.wz" : "quest.wz");
+        wz_cache_begin(code.manager,256);
+        string_row(current_base,false);
+        wr32(map+8,8);
+        wr32(map+12,3);
+        wr32(bp-8,old);
+        wr32(bp-4,old+16);
+        wr32(bp+8,8);
+        wr32(old,first);
+        wr32(old+12,first+32);
+        wr32(first+4,first+16);
+        for (unsigned n=0; n<3; ++n) wr32(first+16*n+8,0x1234001fu+n*256);
+        std::memset(gm_ptr(table),0xcd,32);
+        const std::vector<uint8_t> initial(arena,arena+fixture_size);
+        auto trial=[&](const char* mode,uint64_t budget,unsigned hashes) {
+            std::memcpy(arena,initial.data(),initial.size());
+            assert(!setenv(code.setting,mode,1));
+            configure_growth();
+            growth_steps=clear_calls=release_calls=rotate_calls=0;
+            growth_progress=budget;
+            X86 cpu{};
+            cpu.r[R_EAX]=table;
+            cpu.r[R_ESI]=map;
+            cpu.r[R_EDI]=old;
+            cpu.r[R_EBP]=bp;
+            cpu.r[R_ESP]=bp-64;
+            fragments[i](&cpu);
+            assert(clear_calls==1 && release_calls==1 && rotate_calls==hashes);
+            assert(cpu.eip==code.start+code.bytes.size());
+            return cpu;
+        };
+        const auto expected=trial("original",1000,3);
+        const auto expected_release=release_cpu;
+        const auto cost=growth_steps;
+        assert(archives.at(current_base).rows.size()==1);
+        const std::vector<uint8_t> bytes(arena,arena+fixture_size);
+        auto compare=[&](const char* mode,uint64_t budget,unsigned hashes) {
+            equal(expected,trial(mode,budget,hashes));
+            equal(expected_release,release_cpu);
+            assert(growth_steps==cost && !std::memcmp(bytes.data(),arena,fixture_size));
+        };
+        compare("recovered",1000,0);
+        assert(archives.at(current_base).rows.size()==2 && stored_indexes==1);
+        compare("off",1000,0);
+        compare("original",1000,3);
+        compare("recovered",100,3);
+        compare("recovered",1000,0);
+        const auto &counts=growth_counts[i];
+        assert(counts.bypassed==2 && counts.resumed==3 && counts.declined==1 && !counts.diverted);
+        assert(!unsetenv(code.setting));
+        wz_cache_end(code.manager.data());
+        wz_cache_unmap(current_base);
+    }
+    std::puts("54 Native growth dispatches matched translated release and tail states");
+}
+
 int main() {
     for (const auto &route : e2::wz::growth_code)
         std::memcpy(arena+route.start,route.bytes.data(),route.bytes.size());
@@ -601,6 +708,7 @@ int main() {
     assert(original_calls==4 && lazy_reads==4 && bound==4 && destroyed==4);
     callback_lifetimes();
     index_routes();
+    growth_dispatch();
     assert(std::distance(std::filesystem::directory_iterator("cache"),
                          std::filesystem::directory_iterator{})==1);
     std::puts("Native WZ cache cold, warm, rebased, stale, truncated and corrupt cases passed");

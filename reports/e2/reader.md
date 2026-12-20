@@ -283,3 +283,9 @@ The Native fixture checked all nine individual overrides against conflicting mod
 The growth and Native cache fixtures now call the translated 00a61040 function. Each starts with a nonzero table and checks the returned address, caller PC, stack adjustment and cleared bytes. The two-target growth fixture also checks both adjacent guard bytes and includes the clear instructions in checkpoint placement. The runtime's REP STOSD element loop is used with bulk handling declined. The Native adapter leaves a set direction flag on the original path because a backward fill cannot establish the required fresh array.
 
 Native and Wasm each passed 1,134 reconstructions, 6,804 checkpoint pairs and 26,714 lookup comparisons with the translated clear. The Native cache sessions passed in all three modes. The old-table deallocator remains modeled.
+
+## Native growth dispatch replay
+
+The Native fixture now runs each of the nine translated growth fragments through the production cache adapter and translated clear. Each fragment starts six times from the same 64 KiB guest snapshot. Original mode runs the traversal before and after caching. Recovered mode runs a cold order, a checkpoint fallback and a warm order. Existing mode uses the warm order. Cache rows survive between trials so the reference also proves bypass on a hit.
+
+All 54 runs executed one clear and one modeled release. The three-node traversal called the rotate wrapper three times in both original runs and on checkpoint fallback. The other three runs skipped it. Per-entry counters recorded two bypasses, one decline and three restorations. The test compared guest bytes, instruction counts, return PCs, registers, flags and backedge counts at release and tail transfer. A separate Native incremental link passed the reader smoke check. No full manager startup or real deallocation is inferred from the fixture.
