@@ -1,20 +1,28 @@
 #pragma once
-#include <cstdint>
-#include <optional>
+#include "move-policy.hpp"
 
 namespace e2::inventory {
-// 00485bf7. The caller at 00a09039 requests a 500 tick interval and
-// checks the signed low word. Keep both callbacks lazy and ordered.
+// 00485bf7. Borrow the owner and defer reads until after preceding callbacks.
 template<class Backend>
-std::optional<bool> can_move(uint32_t owner, int32_t interval, bool skip_status, Backend& calls) {
-    if (!owner || !gm_valid(owner,0x20bc)) return {};
-    if (rd32(owner+0x20a4)) return false;
-    if (!skip_status) {
+struct MoveGate {
+    uint32_t owner;
+    Backend& calls;
+
+    bool valid() const { return owner && gm_valid(owner,0x20bc); }
+    bool pending() const { return rd32(owner+0x20a4)!=0; }
+    uint32_t last_move() const { return rd32(owner+0x20a8); }
+    uint32_t ticks() { return calls.ticks(); }
+    std::optional<int16_t> status() {
         const auto state=rd32(owner+0x20b8);
         if (!state || !gm_valid(state,0x69)) return {};
-        if (int16_t(calls.status(state+0x61,rd32(state+0x65)))<=0) return false;
+        return int16_t(calls.status(state+0x61,rd32(state+0x65)));
     }
-    const uint32_t now=calls.ticks();
-    return int32_t(now-rd32(owner+0x20a8))>=interval;
+};
+
+template<class Backend>
+std::optional<bool> can_move(uint32_t owner, int32_t interval, bool skip_status, Backend& calls) {
+    MoveGate<Backend> gate{owner,calls};
+    if (!gate.valid()) return {};
+    return eligible(gate,interval,skip_status);
 }
 }

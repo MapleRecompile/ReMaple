@@ -817,6 +817,7 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 - [x] Separate the hint refresh decision from guest memory and test the adapter with the translated fallback forced in a separate process.
 - [x] Separate Canvas pixel arithmetic and bounded row operations from guest register handling. Test standalone surfaces and force both substitutions to decline through the Canvas override.
 - [x] Compile equipment predicates without guest headers and check every mask bit against all 100 mount suffixes on both targets.
+- [x] Compile [move rules](../reports/e2/equipment.md#standalone-move-rules) without guest headers on both targets. Verify ten standalone scenarios and rerun eligibility and caller comparisons via the adapter.
 - [x] Export [static call boundaries](../reports/e2/flow.md#e25-static-boundaries) for the 48 named entries, including 52,305 incoming edges and 101 possible exception sites. Keep 30 unresolved transfers explicit.
 - [ ] Inventory every inbound and outbound call, indirect entry, callback, shared allocation, retained guest pointer, exception and thread boundary. Define C++ interfaces with explicit ownership and error handling.
 - [ ] Move storage behind those interfaces only when no unconverted caller can observe a changed layout or lifetime. Keep conversion at the boundary and retain the compatible implementation for rollback.
