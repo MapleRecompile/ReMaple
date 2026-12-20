@@ -64,9 +64,11 @@ With `--scenes`, T01 checks the 800 by 600 RGB565 login frame before sending fix
 
 ## Equipment entry replay
 
-Use `build/macos-arm64/bin/v083-startup --e2-check-equipment --client-dir=.` and `node tools/e2/linked-reader.mjs --equipment` after building. These checks run before guest startup. Each compares three dispatch modes with seed 83 at the six translated caller continuations.
+Use `build/macos-arm64/bin/v083-startup --e2-check-equipment --client-dir=.` and `node tools/e2/linked-reader.mjs --equipment` after building. These checks run before guest startup. Each compares three dispatch modes with seed 83 at six equipment and two weapon caller continuations. Require both E2_LINKED_EQUIPMENT (1,536 inputs) and E2_LINKED_WEAPON (512 inputs).
 
-The three entry switches are V083_E2_005D07BA, V083_E2_005D07D1 and V083_E2_005D1B69. They override V083_E2_MAPLESTORY, then V083_E2. Use recovered for the candidate, original to force translation or off for the existing route. Unset defaults to existing. E2_EQUIPMENT reports selected untraced main-thread calls per PC on exit. The reader-only browser and Native smoke drivers set V083_E2_NAMESPACE to keep their EXE route unchanged.
+The three category entry switches are V083_E2_005D07BA, V083_E2_005D07D1 and V083_E2_005D1B69. They override V083_E2_MAPLESTORY, then V083_E2. Use recovered for the candidate, original to force translation or off for the existing route. Unset defaults to existing. E2_EQUIPMENT reports selected untraced main-thread calls per PC on exit. The reader-only browser and Native smoke drivers set V083_E2_NAMESPACE to keep their EXE route unchanged.
+
+Use `V083_E2_00460AA0` for weapon classification with the same precedence and modes. `E2_WEAPON` reports actual recovered and translated calls separately. Existing category-only scene drivers explicitly set the weapon override to `off` to preserve their comparison scope.
 
 Run `python3 -B tools/e2/browser_portal.py --equipment` with the same local fixtures as the portal replay. This keeps the archive reader in original mode. It switches the EXE between original and recovered, opens and closes inventory and equipment using I and E before the portal pair, and reports the pixels that changed on open and returned to their previous value on close. The check requires all three predicates to run through recovery and equal per-entry totals across modes. The 10,000 shared matching pixel floor is a diagnostic for a visible change, not an exact frame comparison. This variant takes no audio samples.
 

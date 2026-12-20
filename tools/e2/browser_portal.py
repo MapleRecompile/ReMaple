@@ -78,7 +78,7 @@ def stage(folder, mode, scenes=False, equipment=False):
     js = (build/'v083-startup.js').read_text()
     env = 'V083_E2_NAMESPACE:"'+mode+'"'
     if equipment:
-        env = 'V083_E2_NAMESPACE:"original",V083_E2_EQUIPMENT_TRACE:"1",V083_E2_MAPLESTORY:"'+mode+'"'
+        env = 'V083_E2_NAMESPACE:"original",V083_E2_EQUIPMENT_TRACE:"1",V083_E2_00460AA0:"off",V083_E2_MAPLESTORY:"'+mode+'"'
     (folder/'bin/v083-startup.js').write_text(replace_once(js,'var ENV = {};',
         'var ENV = {'+env+'};'))
     serve = (ROOT/'tools/s7/serve.mjs').read_text()

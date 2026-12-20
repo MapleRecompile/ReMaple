@@ -175,3 +175,9 @@ Native and Wasm each matched 1,006 translated return values and instruction coun
 The isolated adapter checks all 60 bytes, requires a valid stack separate from the code and declines an armed write watch. It reproduces the temporary PUSH of 100 below ESP only on the equipment path. The final comparison supplies AF even when the translation clears EAX with XOR. The dispatcher retains responsibility for the instruction counter, final PC and return hook.
 
 All 1,006 inputs per target passed register, flags, backedge, return and 20-byte stack comparisons. Each case declines untouched at the exact path cost and succeeds with one extra instruction available. The fixture flips each code byte separately and checks both ends of stack/code overlap, invalid stack bounds and the write watch. This raises the equipment fixture to 4,024 complete CPU comparisons per target.
+
+## Linked weapon dispatch
+
+The locked EXE now resolves `V083_E2_00460AA0` before the EXE and global settings. The untraced main-thread dispatcher preserves the translated handler on rejection and reports weapon totals separately. The existing category-only scenarios pin this entry to off. The linked check verifies the two CALL encodings ending at 008c4716 and 00950ace before using their return addresses.
+
+An incremental arm64 link and a separate Wasm link in headless Chrome each passed 512 weapon inputs in original, recovered and off modes. Each continuation covers both endpoints of all 100 equipment categories, INT32_MIN and 55 seeded words. Every invocation starts with a fresh scratch slot. The test compares the actual route counters, instruction count, restored PC, eight registers, flags, backedges and 16 stack bytes. All 1,536 previous category inputs per target also passed in three modes. Temporary binaries and browser profiles were removed. These are isolated calls before startup. A live weapon scenario has not been established by this check.

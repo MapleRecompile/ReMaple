@@ -24,7 +24,7 @@ def title(client, mode, equipment=False):
         env = {key: value for key, value in os.environ.items() if not key.startswith('V083_')}
         env.update(V083_E2_NAMESPACE=mode, V083_WZ_CACHE_DIR='', V083_FRAME_DUMP_EVERY='15')
         if equipment:
-            env.update(V083_E2_NAMESPACE='original',V083_E2_MAPLESTORY=mode)
+            env.update(V083_E2_NAMESPACE='original',V083_E2_00460AA0='off',V083_E2_MAPLESTORY=mode)
         process = subprocess.Popen([*LAUNCH, '--session-dir', session, '--client-dir', str(client)],
                                    env=env, start_new_session=True)
         try:

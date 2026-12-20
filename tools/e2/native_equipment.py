@@ -190,7 +190,7 @@ def stop_client(folder,child):
 def run(mode,moves=False,movement=False):
     with fixture(moves=moves,movement=movement) as (folder,server):
         env={k:v for k,v in os.environ.items() if not k.startswith('V083_')}
-        env.update(V083_E2_NAMESPACE='original',V083_E2_MAPLESTORY=mode,V083_E2_EQUIPMENT_TRACE='1',
+        env.update(V083_E2_NAMESPACE='original',V083_E2_00460AA0='off',V083_E2_MAPLESTORY=mode,V083_E2_EQUIPMENT_TRACE='1',
                    V083_WZ_CACHE_DIR='',V083_FRAME_DUMP_EVERY='15')
         child=sub.Popen([*LAUNCH,'--session-dir',folder],cwd=ROOT,env=env,start_new_session=True)
         try:
