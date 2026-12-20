@@ -169,3 +169,9 @@ The following SHA-256 values matched before and after the run. The runner now al
 The generator checks all 60 bytes at 00460aa0, verifies two preserved entry ESP+4 loads and follows six branch sequences through 25 instructions. The first two IDIV divisors are constants in normal-flow SSA. The locked PUSH and POP supply the third. The generated decision exposes the category, final divisor and remainder, last comparison operands and path length. The source map in `weapon.json` associates each return line with its ordered PCs and records the code and header hashes.
 
 Native and Wasm each matched 1,006 translated return values and instruction counts against the generated decision and the existing independent weapon rule. Path costs are 8, 19, 20, 23, 24 and 25 instructions. A changed input fails before replacing the header. This check does not install a live entry.
+
+## Weapon entry adapter
+
+The isolated adapter checks all 60 bytes, requires a valid stack separate from the code and declines an armed write watch. It reproduces the temporary PUSH of 100 below ESP only on the equipment path. The final comparison supplies AF even when the translation clears EAX with XOR. The dispatcher retains responsibility for the instruction counter, final PC and return hook.
+
+All 1,006 inputs per target passed register, flags, backedge, return and 20-byte stack comparisons. Each case declines untouched at the exact path cost and succeeds with one extra instruction available. The fixture flips each code byte separately and checks both ends of stack/code overlap, invalid stack bounds and the write watch. This raises the equipment fixture to 4,024 complete CPU comparisons per target.
