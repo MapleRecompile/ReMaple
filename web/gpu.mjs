@@ -55,11 +55,14 @@ class CorePipelines {
         this.entries=new Map()
         this.pending=new Map()
         this.resources=new Map()
+        this.deviceWaiters=new Set()
         this.epoch=0
         this.stats={hits:0,misses:0,coalesced:0,created:0,failed:0}
     }
     bind(device){
         if(this.device===device)return this
+        for(const cancel of this.deviceWaiters)cancel()
+        this.deviceWaiters.clear()
         this.clear()
         this.device=device
         const token=this.binding={}
@@ -68,6 +71,25 @@ class CorePipelines {
         }
         device?.lost?.then(retire,retire)
         return this
+    }
+    // A pending map or queue fence may never settle after device loss.
+    // Remove completed waiters immediately, even on a long-lived device.
+    async waitForDevice(device,start){
+        const token=this.binding
+        const check=()=>{
+            if(!device||device!==this.device||token!==this.binding)throw Error('GPU device closed or lost')
+        }
+        check()
+        let cancel
+        const retired=new Promise((_,reject)=>{
+            cancel=()=>reject(Error('GPU device closed or lost'))
+            this.deviceWaiters.add(cancel)
+        })
+        try{
+            const value=await Promise.race([retired,Promise.resolve().then(()=>{check();return start()})])
+            check()
+            return value
+        }finally{this.deviceWaiters.delete(cancel)}
     }
     bucket(kind){
         if(!this.resources.has(kind))this.resources.set(kind,new Map())
@@ -382,7 +404,8 @@ async function configurePresenter(canvas,device,closed) {
         })
     }
     const controller=new AbortController()
-    device.lost?.then(()=>controller.abort())
+    const retire=()=>controller.abort()
+    device.lost?.then(retire,retire)
     // Complete fallible asynchronous initialization before owning the canvas.
     const compute=await tileRenderer(device,cache)
     if(closed()||controller.signal.aborted)throw Error('Presenter closed')
@@ -413,6 +436,7 @@ async function configurePresenter(canvas,device,closed) {
         get lost(){return controller.signal.aborted},
         compute,
         async draw({width,height,pitch,frame,bpp},verify=false){
+            if(disposed||controller.signal.aborted)throw Error('Presenter closed or lost')
             if(![16,32].includes(bpp)||!Number.isSafeInteger(width)||width<=0||
                !Number.isSafeInteger(height)||height<=0||pitch!==width*bpp/8||frame.byteLength!==pitch*height)
                 throw Error('Invalid framebuffer layout')
@@ -442,11 +466,11 @@ async function configurePresenter(canvas,device,closed) {
             }
             try {
                 device.queue.submit([encoder.finish()])
-                await device.queue.onSubmittedWorkDone()
+                await cache.waitForDevice(device,()=>device.queue.onSubmittedWorkDone())
                 if(disposed||controller.signal.aborted)throw Error('Presenter closed or lost')
                 previous=bytes.slice()
                 if(!buffer)return ranges.length
-                await buffer.mapAsync(GPUMapMode.READ)
+                await cache.waitForDevice(device,()=>buffer.mapAsync(GPUMapMode.READ))
                 const actual=new Uint8Array(buffer.getMappedRange())
                 const red=format==='bgra8unorm'?2:0
                 for(let y=0;y<height;y++) for(let x=0;x<width;x++){

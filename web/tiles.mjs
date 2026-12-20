@@ -101,7 +101,8 @@ export async function tileRenderer(device,cache) {
         pass.end()
         encoder.copyBufferToBuffer(buffers[3],0,output,0,size)
         device.queue.submit([encoder.finish()])
-        await output.mapAsync(GPUMapMode.READ)
+        const map=()=>output.mapAsync(GPUMapMode.READ)
+        await (cache?cache.waitForDevice(device,map):map())
         try {
             const result=new Uint8Array(output.getMappedRange())
             if(commit)commit(pixels,result)
