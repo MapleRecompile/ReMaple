@@ -1,7 +1,28 @@
 importScripts('/v083-startup.js')
+// /progress requests can arrive out of order. Emit a single bounded
+// diagnostic packet in the guest's print order, including the loaded hash.
+function entryReport(log,build){
+    let pending
+    function flush(){
+        if(pending)log(pending.join('\n'))
+        pending=null
+    }
+    function observe(line){
+        if(line.startsWith('S3_STOP ')){
+            flush()
+            pending=[line.slice(0,256),'S3_BUILD '+build]
+        }else if(pending && /^S3_(THREAD|REG|STACK|COUNTER) /.test(line)){
+            pending.push(line.slice(0,256))
+            if(line.startsWith('S3_COUNTER ')||pending.length>=8)flush()
+        }else return false
+        return true
+    }
+    return {observe,flush}
+}
+
 onmessage = async ({data}) => {
     const log = line => postMessage({log:line})
-    let mount, rows, cppTag
+    let mount, rows, cppTag, entry
     const lines=[]
     try {
         const {prepare,mountClient,propertyStore,checkImage} = await import('/resources.mjs')
@@ -44,6 +65,7 @@ onmessage = async ({data}) => {
             wasmBinary=new Uint8Array(await response.arrayBuffer())
             const digest=await crypto.subtle.digest('SHA-256',wasmBinary)
             entryBuild=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
+            entry=entryReport(log,entryBuild)
         }
         const print = line => {
             if(line.startsWith('S8_API ')){
@@ -59,12 +81,8 @@ onmessage = async ({data}) => {
             trace.set(encoder.encode(line).subarray(0,255))
             if (lines.length>2000) lines.splice(0,1000)
             lines.push(line)
-            if(entryBuild&&line.startsWith('S3_STOP ')){
-                log(line)
-                log('S3_BUILD '+entryBuild)
-                return
-            }
-            if(entryBuild&&/^S3_(THREAD|REG|STACK|COUNTER) /.test(line))return log(line)
+            if(entry?.observe(line))return
+            if(entry && line.startsWith('S3_COUNTER '))return log(line)
             if (data.strict && data.auto && /^(?:S3_(REG|STACK|EXCEPTION)|MSVC C\+\+ EH:)|heap_alloc:/.test(line)) return log(line)
             if (line.startsWith('S5_WZ_') || line.startsWith('S6_WZ_') || line.startsWith('S4_WZ_MAP') || line.startsWith('S4_DISPLAY') || line.startsWith('S8_') || line.startsWith('S7_') || line.includes('thread pool') || lines.length < 2 || /^S3_(STOP|MILESTONE|LOAD_FAILED|DLL_ATTACHED)/.test(line)) log(line) }
         // Compile concurrently with the import. No guest runs before verification.
@@ -87,6 +105,7 @@ onmessage = async ({data}) => {
             log('enter guest')
             const args=endpoints.flatMap(e=>[e.host,String(e.port)])
             const exit=module.callMain(['--s4','/client/MapleStory.exe','--wss',...args])
+            entry?.flush()
             if(api.length) postMessage({api})
             return postMessage({exit,milestones,resources:stats,tail:lines.slice(-6),...(entryBuild?{sha:entryBuild}:{})})
         }
@@ -106,6 +125,7 @@ onmessage = async ({data}) => {
         if (code !== 0 || !lines.some(s=>s.includes('S6_ATAN2'))) throw Error('dispatch exit '+code)
         postMessage({gpu,io,audioCheck,network,dispatch:code, isolated:crossOriginIsolated, resources:stats, checks:lines.filter(s=>s.startsWith('S6_'))})
     } catch(e) {
+        entry?.flush()
         const type=cppTag && e instanceof WebAssembly.Exception ?
             (e.is(cppTag)?'C++ exception':'non-C++ Wasm exception') : ''
         const tail=data.strict && data.auto ? lines.slice(-10) : []

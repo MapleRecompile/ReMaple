@@ -90,7 +90,7 @@ const server = createServer(cert,(req,res)=>{
     if(test && route==='/progress' && req.method==='POST' && req.headers.origin===origin){
         let line=''
         req.on('data',chunk=>{if(line.length<8192) line+=chunk})
-        req.on('end',()=>console.log(line.slice(0,line.startsWith('S8_')?8192:160)))
+        req.on('end',()=>console.log(line.slice(0,line.startsWith('S8_')?8192:line.startsWith('S3_STOP ')?2048:160)))
         return res.end()
     }
     if(strict && test && route==='/api-counts' && req.method==='POST' && req.headers.origin===origin){
