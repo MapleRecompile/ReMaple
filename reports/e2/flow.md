@@ -91,3 +91,9 @@ The analysis starts each instruction's guaranteed visits with only itself, then 
 ## Stack address arithmetic
 
 The stack pass now recognizes 32-bit LEA from a known ESP or EBP with a constant displacement and no index. LEA records an address expression without introducing a guest read. An indexed operand, truncated destination or 16-bit address leaves the result unknown. ESP-relative offsets wrap at 32 bits and use the signed representation. A synthetic ADD ESP,0xfffffff0 followed by a load at ESP+4 now identifies a local at −12. The locked pass still has 27 candidate argument accesses and ten balanced returns.
+
+## Exception path origins
+
+The six frame records expose 46 possible paths at 44 calls after setup. Each path carries the call PC, normal continuation, state and ordered cleanup actions. Eighteen paths have an empty action list, 19 have one or more actions and nine have unknown actions. The store at 00a0909f uses esi_00a0909a after a call and accounts for eight unknown paths. The store at 009727ff uses edi_phi_009727f6 and accounts for the remaining one. Unknown actions are null. They cannot justify skipping a cleanup.
+
+The analysis assumes the frame remains installed on normal continuations. A changed setup helper invalidates the inferred state throughout the frame. A detected overlapping EBP store invalidates the state until a known write restores it. A comparison alone leaves it unchanged. This does not prove alias freedom, register preservation by calls or execution of any particular path at fault time.

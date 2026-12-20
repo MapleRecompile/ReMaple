@@ -67,20 +67,34 @@ def propagate(graph):
     nodes = graph['nodes']
     setup = record['setup']
     start = dict(nodes[setup]['edges'])['continuation']
-    pending = [(start,-1)]
+    verified = 'frame_setup' in nodes[setup]
+    pending = [(start, -1, None) if verified else (start, None, setup)]
+    paths = []
     seen = set()
     sites = {}
     while pending:
-        pc, state = pending.pop()
-        if (pc,state) in seen or pc not in nodes:
+        pc, state, origin = pending.pop()
+        if (pc,state,origin) in seen or pc not in nodes:
             continue
-        seen.add((pc,state))
+        seen.add((pc,state,origin))
         node = nodes[pc]
         edges = node['edges']
         if any(kind=='call' for kind,_ in edges):
-            sites.setdefault(pc,{})[str(state)] = None if state is None else chain(states,state)
+            actions = None if state is None else chain(states,state)
+            sites.setdefault(pc,{})[str(state)] = actions
+            path = dict(site=pc, state=state, actions=actions, continuation=dict(edges).get('continuation'))
+            if state is None:
+                path['unresolved'] = dict(pc=origin, reason=(
+                    'unverified frame setup' if not verified else 'unknown cleanup state write'))
+                inputs = graph.get('ssa', {}).get(origin, {}).get('inputs', {})
+                operand = nodes[origin]['args'].partition(', ')[2]
+                if operand in inputs:
+                    path['unresolved']['ssa'] = inputs[operand]
+            paths.append(path)
         dest, _, source = node['args'].partition(', ')
-        if dest.endswith('ptr [ebp - 4]'):
+        writes = [mem for mem in node.get('memory', ()) if mem['access'] & 2]
+        if (verified and dest.endswith('ptr [ebp - 4]')
+                and ('memory' not in node or writes)):
             op = node['op']
             if op=='and' and source=='0' and dest.startswith('dword'):
                 state = 0
@@ -102,8 +116,17 @@ def propagate(graph):
                 state = None
             if state is not None and not -1<=state<len(states):
                 state = None
+            origin = pc if state is None else None
+        elif verified and any(mem['base']=='ebp'
+                              and (mem['index'] or (mem['displacement'] < 0 and
+                                   mem['displacement'] + mem['width'] > -4))
+                              for mem in writes):
+            # An overlapping store can change the state without naming its low byte.
+            state, origin = None, pc
         for kind,target in edges:
             if kind in ('next','taken','continuation'):
-                pending.append((target,state))
+                pending.append((target,state,origin))
+    record['exception_paths'] = sorted(paths, key=lambda p: (
+        p['site'], p['state'] is None, p['state'], p.get('unresolved', {}).get('pc')))
     record['call_states'] = sites
     return sites

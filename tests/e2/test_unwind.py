@@ -32,6 +32,7 @@ class Unwind(unittest.TestCase):
         def node(at, op, args, edges):
             nodes[at]=dict(op=op,args=args,edges=edges)
         node(0,'call','',[['continuation',1]])
+        nodes[0]['frame_setup']=dict(esp=-16,ebp=-4)
         node(1,'and','dword ptr [ebp - 4], 0',[['next',2],['taken',3]])
         node(2,'mov','byte ptr [ebp - 4], 1',[['next',3]])
         node(3,'call','',[['call',99],['continuation',4]])
@@ -42,6 +43,39 @@ class Unwind(unittest.TestCase):
         sites = propagate(dict(unwind=record,nodes=nodes))
         self.assertEqual(sites[3],{'0':[BASE+80],'1':[BASE+88,BASE+80]})
         self.assertEqual(sites[5],{'-1':[]})
+
+        self.assertEqual([path['actions'] for path in record['exception_paths']],
+                         [[BASE+80], [BASE+88, BASE+80], []])
+        self.assertEqual(record['exception_paths'][0]['continuation'], 4)
+
+    def test_state_compare_does_not_clear_action(self):
+        import flow
+        from unwind import propagate
+        code = bytes.fromhex('e800000000 8365fc00 837dfc00 ffd0 c3')
+        graph = flow.graph(BASE, [(BASE, BASE+len(code))], code, {})
+        graph['unwind'] = dict(decode(self.image,BASE,self.linked), setup=BASE)
+        graph['nodes'][BASE]['frame_setup'] = dict(esp=-16, ebp=-4)
+        self.assertEqual(propagate(graph)[BASE+13], {'0':[BASE+80]})
+
+    def test_unresolved_exception_origins(self):
+        import flow
+        from unwind import propagate
+        # CALL setup / AND state,0 / MOV [EBP-2],AL / CALL / MOV state,ESI / CALL
+        code = bytes.fromhex('e800000000 8365fc00 8845fe ffd0 8975fc ffd1 c3')
+        graph = flow.graph(BASE, [(BASE, BASE+len(code))], code, {})
+        record = decode(self.image,BASE,self.linked)
+        record['setup'] = BASE
+        graph.update(unwind=record, ssa=flow.ssa.build(graph), constants={})
+        propagate(graph)
+        for path in record['exception_paths']:
+            self.assertIsNone(path['actions'])
+            self.assertEqual(path['unresolved']['pc'], BASE)
+        graph['nodes'][BASE]['frame_setup'] = dict(esp=-16, ebp=-4)
+        propagate(graph)
+        first, second = record['exception_paths']
+        self.assertEqual(first['unresolved']['pc'], BASE+9)
+        self.assertEqual(second['unresolved']['pc'], BASE+14)
+        self.assertEqual(second['unresolved']['ssa'], 'esi_0040000c')
 
     @unittest.skipUnless((Path(__file__).resolve().parents[2]/'tools/bin/s3/client/MapleStory.exe').is_file(),
                          'local S3 image required')
