@@ -115,4 +115,15 @@ std::map<uint32_t,uint32_t> large_free;]=])
     for (; free_block != index.end(); ++free_block) {]=])
 endif()
 
+if(EMSCRIPTEN)
+    option(V083_CORE_HEAP "Track private heap ownership in guest allocation blocks" OFF)
+    if(V083_CORE_HEAP)
+        execute_process(COMMAND "${Python3_EXECUTABLE}" -B -c
+            "from core_loader import activate; print(activate() / 'runtime')"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../tools"
+            OUTPUT_VARIABLE core_runtime OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+        include("${core_runtime}/heap-owner.cmake")
+    endif()
+endif()
+
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/memory.cpp" CONTENT "${HEAP_CODE}" @ONLY)

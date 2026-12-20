@@ -22,7 +22,7 @@ def check(folder,browser,kernel,scenes):
     data=json.loads((out/'candidate.json').read_text())
     build=digest(out/'v083-startup.wasm')
     if kernel:
-        assert data['kernel']==('fresh-wait-winmm' if kernel=='--fresh-kernel' else 'core-tls-wait')
+        assert data['kernel']=={'--fresh-kernel':'fresh-wait-winmm','--core-kernel':'core-tls-wait','--heap-kernel':'fresh-heap'}[kernel]
     assert data['fixture'] and data['status']=='pending-browser'
     assert data['build']==build and len(set(data['entries']))==23
     assert checked_entries((out/'dispatch.cpp').read_text())==checked_entries((SRC/'dispatch.cpp').read_text())
@@ -43,7 +43,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--browser',action='store_true')
     profile=parser.add_mutually_exclusive_group()
-    for flag in ('--core-kernel','--fresh-kernel'):
+    for flag in ('--core-kernel','--fresh-kernel','--heap-kernel'):
         profile.add_argument(flag,dest='kernel',action='store_const',const=flag)
     parser.add_argument('--scene',choices=['audio','fourth-job'],action='append')
     args=parser.parse_args()

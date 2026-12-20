@@ -9,17 +9,19 @@ ROOT=Path(__file__).resolve().parents[2]
 
 
 def kernel_options(shared,trial):
+    if trial=='heap':
+        return ['-DV083_CORE_HEAP=ON']
     if trial=='defaults':
         return []  # exercise fresh CMake defaults, never inherit the shared cache
     options=[]
     cache=(shared/'CMakeCache.txt').read_text().splitlines()
-    # Preserve all three ABI choices, including pre-option caches.
+    # Preserve the existing ABI choices, including pre-option caches.
     truth=('1','ON','YES','TRUE','Y')
-    for key in ('V083_CORE_TLS','V083_CORE_WAIT','V083_CORE_WINMM'):
+    for key in ('V083_CORE_TLS','V083_CORE_WAIT','V083_CORE_WINMM','V083_CORE_HEAP'):
         mode=[line.partition('=')[2].upper() for line in cache if line.startswith(key+':BOOL=')]
         if len(mode)>1 or (mode and mode[0] not in truth+('0','OFF','NO','FALSE','N','')):
             raise ValueError('unknown build option '+key)
-        enabled=(trial and key!='V083_CORE_WINMM') or (mode and mode[0] in truth)
+        enabled=(trial and key in ('V083_CORE_TLS','V083_CORE_WAIT')) or (mode and mode[0] in truth)
         options.append('-D'+key+('=ON' if enabled else '=OFF'))
     return options
 
@@ -89,9 +91,13 @@ def stale(shared,plan):
 def prepare(shared,folder,replace,trial=False):
     configure(folder,shared,trial)
     check_compilers(shared,folder)
-    if trial=='defaults':
+    if trial in ('defaults','heap'):
         kernel=(folder/'generated/s4_kernel32.cpp').read_text()
         cache=(folder/'CMakeCache.txt').read_text().splitlines()
+        memory=(folder/'generated/memory.cpp').read_text()
+        if (('core_heap_claim(' in kernel)!=(trial=='heap')
+                or ('core_heap_member(' in memory)!=(trial=='heap')):
+            raise ValueError('unexpected private heap configuration')
         if (not all('V083_CORE_'+setting in cache for setting in
                     ('WAIT:BOOL=ON','TLS:BOOL=OFF','WINMM:BOOL=ON'))
                 or 'core_tls_mutex' in kernel or kernel.count('core_try_wait(')!=2
