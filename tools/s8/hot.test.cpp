@@ -244,6 +244,23 @@ static void arithmetic(){
     // Rounded reference values at one radian. Allow one double precision unit near 1.
     assert(std::abs(fp(unary<Unary::Sin>,1)-0.8414709848078965)<=std::numeric_limits<double>::epsilon());
     assert(std::abs(fp(unary<Unary::Cos>,1)-0.5403023058681398)<=std::numeric_limits<double>::epsilon());
+    auto intrinsic=[&](void(*fn)(X86*),std::initializer_list<double> operands){
+        cpu.fpu_sw=0;crt_error=0;
+        fpush(&cpu,123.);
+        for(double value:operands)fpush(&cpu,value);
+        fn(&cpu);
+        double result=fpop(&cpu);
+        assert(fpop(&cpu)==123. && cpu.fpu_top==0 && cpu.r[R_ESP]==64);
+        return result;
+    };
+    assert(intrinsic(unary<Unary::Acos,true>,{1})==0);
+    assert(std::isnan(intrinsic(unary<Unary::Acos,true>,{2})) && (cpu.fpu_sw&1) && crt_error==33);
+    assert(std::signbit(intrinsic(unary<Unary::Asin,true>,{-0.})));
+    assert(std::isnan(intrinsic(unary<Unary::Asin,true>,{2})) && (cpu.fpu_sw&1) && crt_error==33);
+    assert(intrinsic(binary<Binary::Pow,true>,{2,3})==8);
+    assert(std::isnan(intrinsic(binary<Binary::Pow,true>,{-2,.5})) && (cpu.fpu_sw&1) && crt_error==33);
+    assert(intrinsic(binary<Binary::Fmod,true>,{-7.5,2})==-1.5);
+    assert(std::isnan(intrinsic(binary<Binary::Fmod,true>,{1,0})) && (cpu.fpu_sw&1) && crt_error==33);
     cpu.fpu_sw=0;
     fpush(&cpu,-3.75);ftol(&cpu);
     assert(cpu.r[R_EAX]==-3u && cpu.r[R_EDX]==UINT32_MAX && (cpu.fpu_sw&32));
