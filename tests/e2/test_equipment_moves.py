@@ -70,3 +70,20 @@ class Movement(unittest.TestCase):
             changed[field]='bad'
             with self.assertRaisesRegex(ValueError,'call 3'):
                 moves.verify_calls('\n'.join([equip,equip,' '.join(changed),lines[3]]))
+
+    def test_changed_client(self):
+        import tempfile
+        import equipment_pair as pair
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name)
+            paths=pair.NATIVE+pair.BROWSER
+            for path in paths:
+                (root/path).parent.mkdir(parents=True,exist_ok=True)
+                (root/path).write_bytes(b'abc')
+            baseline=pair.fingerprints(paths,root)
+            pair.verify_builds(baseline,root)
+            for path in paths:
+                (root/path).write_bytes(b'abd')
+                with self.assertRaisesRegex(ValueError,path):
+                    pair.verify_builds(baseline,root)
+                (root/path).write_bytes(b'abc')

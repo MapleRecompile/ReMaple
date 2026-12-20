@@ -142,3 +142,24 @@ This opt-in observation calls the translated entry once and requires the locked 
 ## Saved equipment attributes
 
 A fresh Native pair compared the pre-input and post-save inventory rows with their equipment details. All 25 numeric attributes matched at each of the 12 positions in both modes. Tests perturb each column separately at bag slot 5 and require the diagnostic to identify that slot and column. Character names, owner text and gift text are outside this comparison. The four actual calls, server effects, portal pair, fresh row keys and 166 category events also matched. Temporary copies were removed.
+
+## Cross-client call and save evidence
+
+The updated Native and Chrome clients completed a fresh four-session run. All four recorded the same sequence of 004f2b89, 004f2b89, 004f116f and 004f2b89. They matched the inventory, source, destination, quantity −1, pending transition, return PC and 20-byte stack delta at each call. Both server-side item identities matched before and after all four actions. Each session matched all 300 numeric attributes after fresh storage, returned through both ordinary portals and exited normally. All 166 classification events matched in order with eight positives per session. HTTP transport order diverged from the Chrome worker at indices 12 and 114 without any missing or extra events.
+
+| Target | Inventory equal / common | Equipment equal / common |
+|---|---:|---:|
+| Native | 50,149 / 51,066 | 46,520 / 47,746 |
+| Chrome | 53,789 / 54,064 | 46,927 / 47,907 |
+
+The window samples precede the actions. They do not establish full-frame parity. Both builds replayed the 664 captured category inputs in isolation. Only the three category predicates were switched. The item move caller remained translated in all sessions.
+
+The following SHA-256 values matched before and after the run. The runner now also checks after each session and includes tiles.mjs. A unit test changes each file separately with a same-size replacement.
+
+| File | SHA-256 |
+|---|---|
+| Native | `c6a4d9c02541c9a880203753b1d47d3dfaee95d9794c10ab4c5e43b19cc9185b` |
+| Wasm loader | `731735bd444abe1bba9b7d6bd6187b0b8df3381392bc93fe5ded7613c1e8ca7a` |
+| Wasm | `1e2e18921f5de09e21e94bbc6f23b14c746244457ea40498da0bb9ecabe24426` |
+| gpu.mjs | `7e4c1822239c6c4bf1a1d0d7806d6c6aa3cbc7ebd990d47ccb3f59d0390eeeb5` |
+| worker.js | `15afa40c9f8039ef1ccc81973d6032bd90c321b38e2f71f0e463755aa3e1e27b` |
