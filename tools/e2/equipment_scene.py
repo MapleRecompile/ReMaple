@@ -1,5 +1,6 @@
 """Compare the portions of each window that restore the prior field pixels."""
 import re
+from struct import iter_unpack
 
 
 def routes(mode,log):
@@ -25,18 +26,19 @@ def collect(folder):
     return frames
 
 
-def restored(before,opened,closed):
+def restored(before,opened,closed,rgb=False):
     if not before or not len(before)==len(opened)==len(closed):
         raise ValueError('inconsistent window frames')
-    frames=[memoryview(frame).cast('H') for frame in (before,opened,closed)]
+    frames=[iter_unpack('3s',frame) if rgb else memoryview(frame).cast('H')
+            for frame in (before,opened,closed)]
     return {i:b for i,(a,b,c) in enumerate(zip(*frames)) if a==c and a!=b}
 
 
-def compare(first,second):
+def compare(first,second,rgb=False):
     if first['views']!=second['views']:
         raise ValueError('different WZ views')
     for start,name in [(0,'inventory'),(3,'equipment')]:
-        a,b=[restored(*record['windows'][start:start+3]) for record in (first,second)]
+        a,b=[restored(*record['windows'][start:start+3],rgb=rgb) for record in (first,second)]
         keys=a.keys() & b.keys()
         same=sum(a[i]==b[i] for i in keys)
         print(name,'restored',len(a),len(b),'common',len(keys),'equal',same,flush=True)

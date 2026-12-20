@@ -114,3 +114,10 @@ class PortalReplay(unittest.TestCase):
         for pair in [(0,6),(6,1),(5,0)]:
             with self.assertRaises(ValueError):
                 equipment_scene.check_coverage(original,{'005d07ba':pair})
+
+    def test_native_window_triplets(self):
+        import equipment_scene
+        before=b'\x12\x34\x56'*3
+        opened=b'\x12\x34\x57'+b'\x12\x34\x56'+b'\x12\x34\x77'
+        closed=before[:6]+b'\x12\x34\x76'
+        self.assertEqual(set(equipment_scene.restored(before,opened,closed,rgb=True)),{0})

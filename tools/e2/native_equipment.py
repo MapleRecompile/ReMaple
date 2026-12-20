@@ -1,0 +1,152 @@
+"""Run the local synthetic T04 and T06 inputs through the Native SDL fixture."""
+import os
+from pathlib import Path
+import signal
+import stat
+import subprocess as sub
+import sys
+import time
+
+from browser_portal import BINS, ROOT, fixture, replace_once, wait
+from native_smoke import LAUNCH
+from login_frame import HEADER, find_login_frame
+import equipment_scene
+import portal
+
+
+def send(run,*commands):
+    data=('\n'.join(commands)+'\n').encode()
+    fd=os.open(run/'input',os.O_WRONLY|os.O_NONBLOCK|os.O_NOFOLLOW)
+    try:
+        if not stat.S_ISFIFO(os.fstat(fd).st_mode) or len(data)>os.fpathconf(fd,'PC_PIPE_BUF'):
+            raise ValueError('invalid test input endpoint')
+        if os.write(fd,data)!=len(data):
+            raise ValueError('incomplete SDL input')
+    finally:
+        os.close(fd)
+
+
+def fixture_input(run):
+    # Use the existing synthetic input driver with the Native test FIFO as
+    # transport. Never echo keystrokes or put fixture text in process arguments.
+    for line in sys.stdin:
+        command,_,arg=line.strip().partition(' ')
+        if command=='wait' and arg in ('350','115'):
+            time.sleep(int(arg)/1000)
+        elif command=='key' and arg in ('Tab','Enter'):
+            send(run,'key 43' if arg=='Tab' else 'click 642 242')
+        elif command=='key' and len(arg)==1 and arg.isascii() and arg.isalnum():
+            send(run,'text '+arg)
+        else:
+            raise ValueError('unexpected synthetic command')
+
+
+def login(folder,run):
+    source=(BINS/'s9-wnew2/play.py').read_text()
+    transport=repr([sys.executable,'-B',str(Path(__file__).resolve()),'--input',str(run)])
+    source=replace_once(source,"['node',",transport+" + [")
+    source=replace_once(source,'tools/bin/s9-wnew2/play.log',str(folder/'driver.log'))
+    driver=folder/'login.py'
+    driver.write_text(source)
+    send(run,'click 490 244')
+    try:
+        sub.run([sys.executable,'-B',driver],cwd=ROOT,input='fixture\n',text=True,
+                stdout=sub.DEVNULL,stderr=sub.DEVNULL,timeout=30,check=True)
+    finally:
+        driver.unlink()
+    time.sleep(3.5)
+    send(run,'click 245 151')
+    time.sleep(1.4)
+    send(run,'dblclick 352 288')
+    time.sleep(2.5)
+    send(run,'dblclick 255 332')
+
+
+def until(child,condition,description,timeout=60):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end and child.poll() is None:
+        value=condition()
+        if value:
+            return value
+        time.sleep(.2)
+    raise RuntimeError('Native did not reach '+description)
+
+
+def capture(child,frames):
+    after=time.time_ns()
+    def fresh():
+        for path in sorted(frames.glob('present_*.ppm')):
+            info=path.stat()
+            if info.st_mtime_ns<=after:
+                path.unlink()
+            elif info.st_size==len(HEADER)+800*600*3:
+                data=path.read_bytes()
+                path.unlink()
+                if not data.startswith(HEADER):
+                    raise ValueError('unexpected guest frame header')
+                return data[len(HEADER):]
+    return until(child,fresh,'next complete frame',25)
+
+
+def play(folder,server,child,mode):
+    latest=folder/'latest'
+    until(child,latest.is_file,'test session')
+    run=Path(latest.read_text().strip()).resolve()
+    if run.parent!=folder.resolve():
+        raise ValueError('unexpected session directory')
+    frames=run/'frames'
+    checked=set()
+    def title():
+        found=find_login_frame(frames,checked)
+        for path in checked:
+            path.unlink(missing_ok=True)
+        checked.clear()
+        return found
+    until(child,title,'login controls',420)
+    print(mode,'login controls matched',flush=True)
+    time.sleep(.55)
+    login(folder,run)
+    log=run/'startup.log'
+    wait(child,log,'S5_FIELD_HINT_ASSETS',100)
+    windows=[]
+    for index,key in enumerate((None,12,12,None,8,8)):
+        if key:
+            send(run,f'key {key}')
+        time.sleep(5 if index==0 else 1.4)
+        windows.append(capture(child,frames))
+    for marker in portal.PORTALS:
+        time.sleep(4.5)
+        send(run,'key 82 down')
+        time.sleep(.22)
+        send(run,'key 82 up')
+        wait(child,server,marker,45)
+    time.sleep(4.5)
+    send(run,'quit')
+    if child.wait(timeout=60):
+        raise RuntimeError('unclean Native exit')
+    text=log.read_text(errors='replace')
+    reader=portal.verify('original',text,server.read_text(errors='replace'))
+    counts=equipment_scene.routes(mode,text)
+    print(mode,counts,flush=True)
+    return dict(views=reader['map_views'],windows=windows,equipment=counts)
+
+
+def run(mode):
+    with fixture() as (folder,server):
+        env={k:v for k,v in os.environ.items() if not k.startswith('V083_')}
+        env.update(V083_E2_NAMESPACE='original',V083_E2_MAPLESTORY=mode,
+                   V083_WZ_CACHE_DIR='',V083_FRAME_DUMP_EVERY='15')
+        child=sub.Popen([*LAUNCH,'--session-dir',folder],cwd=ROOT,env=env,start_new_session=True)
+        try:
+            return play(folder,server,child,mode)
+        finally:
+            if child.poll() is None:
+                os.killpg(child.pid,signal.SIGTERM)
+                child.wait(timeout=30)
+
+
+if __name__=='__main__':
+    if sys.argv[1:2]==['--input']:
+        fixture_input(Path(sys.argv[2]))
+    else:
+        equipment_scene.compare(run('original'),run('recovered'),rgb=True)

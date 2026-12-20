@@ -43,3 +43,9 @@ The fixture extracts the two linked caller fragments through their first success
 ## Cold Native control
 
 The isolated `python3 -B tools/e2/native_smoke.py --equipment` check reached the seven-point login screen in both modes. The reader stayed on the translated route for 1,802,362 calls in each process. None of the three EXE predicates ran before the title check. A cold login is insufficient to exercise this group.
+
+## Native window and portal pair
+
+Two disposable Native sessions used the same synthetic character on 220010300, with the NameSpace reader forced to original in both. The I and E keys each opened and closed a window before west00 and east00. The server recorded both portal transitions in the expected order. Both clients exited normally. Original mode counted 6 mount, 80 saddle and 80 pet accessory calls on AOT. Recovered mode counted the same 166 calls on the adapters with zero recorded fallback. Counts cover the whole run. The precise point of each classification relative to the key events was not captured.
+
+For each window, compare RGB pixels that differed while open and returned to the previous color on close. The inventory had 51,893 such positions in common between processes, of which 50,541 matched while open. Equipment had 48,158 in common and 46,762 matched. The remaining 1,352 and 1,396 differing pixels are unresolved. Motion and field state were not synchronized. No item was equipped or removed. All captures, database copies and test sessions were discarded.
