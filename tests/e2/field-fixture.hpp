@@ -1,4 +1,6 @@
+#ifndef GUEST_SIZE
 #define GUEST_SIZE 65536u
+#endif
 #include "guest.h"
 #include <cassert>
 #include <cstdio>

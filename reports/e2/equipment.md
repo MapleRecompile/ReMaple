@@ -23,3 +23,9 @@ Four additional cases replace the actor's state during the first acquisition. Th
 ## Standalone predicates
 
 The category and mask functions take only signed IDs and a mask by value. They retain no pointers and perform no calls into the guest. Both targets compiled the header without guest headers and checked all 100 suffixes against each individual mask bit, including invalid item and mount classes. Caller-side ID acquisition, riding state and dispatch remain outside this boundary. Integrated inventory parity is still required for L4.
+
+## Category entry adapters
+
+The mount, saddle and pet accessory entries share a 23-byte instruction sequence except for the comparison immediate. Each caller passes the ID at ESP +4 and reclaims it after return. The adapter sets ECX to 10000 and EDX to the signed remainder. The final INC yields one on a match. On a miss it wraps to zero while preserving the borrow from SBB.
+
+Both targets compared 3,018 CPU states for these entries, including arithmetic flags, register values, return address, stack cleanup, backedge count, instruction count and last PC. Each of the 69 single-byte code mutations declined. An eight-byte frame extending past guest memory and a budget ending at instruction nine also declined. The other two predicates retain their return-value checks.
