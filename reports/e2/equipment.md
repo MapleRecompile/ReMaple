@@ -11,3 +11,7 @@ Native and Node/Wasm each passed 5,030 comparisons over decimal boundaries and s
 ## Saddle compatibility
 
 0090407a calls 004b1113. Its ID provider is modeled at the call boundary. The translated 00a629e0 shift helper checks CL before shifting the two halves of the mask at +0x240 and +0x244. Both targets passed 2,448 comparisons including indices 31, 32, 63, 64 and 99. Indices beyond the 64-bit mask do not wrap.
+
+## Riding state
+
+00967376, 0096726b and 0094d682 call 00721c65, 008c46ab and 008c4633 respectively. These entries test the low byte from virtual slot +4 on the state at actor +0xcbc. The translated helper 00725194 releases the lock at +24 before the caller reads the ID at +12. Both targets passed 324 comparisons checking the result, callback order, lock owner and depth. Acquisition and virtual dispatch use synthetic callbacks. Contention and concurrent mutation remain untested.
