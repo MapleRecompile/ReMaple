@@ -9,7 +9,74 @@ uint32_t g_watch_len, g_watch_base, g_dirty_count;
 RecompDirty g_dirty[RECOMP_DIRTY_SLOTS];
 void recomp_watch_hit(uint32_t, uint32_t, uint64_t) { std::abort(); }
 static uint32_t current_parent, current_name, current_base;
-static unsigned bound, lazy_reads, allocations, constructed;
+static unsigned bound, lazy_reads, allocations, constructed, destroyed;
+constexpr uint32_t child=30000, vtable=31000, frame=40000;
+const int recomp_resumable_stacks=1;
+void recomp_callback_return(X86*) { std::abort(); }
+int recomp_is_call_return(uint32_t) { std::abort(); }
+int recomp_module_is_call_return(uint32_t) { std::abort(); }
+int32_t recomp_index_of(uint32_t) { std::abort(); }
+int32_t recomp_module_lookup(uint32_t) { std::abort(); }
+static uint32_t import_word(uint32_t at) {
+    if (at==0x10067000 || at==0x10067004) return at;
+    if (at==0x100689e8+64) return 0x1005af92;
+    return rd32(at);
+}
+#define rd32 import_word
+#define CALL_FN(address) recomp_call(c,0x##address)
+#define TAIL_FN(address) fn_##address(c)
+#define s3_instruction(c,pc,...) ((c)->eip=(pc))
+#define s3_verify_return(c,pc) assert((c)->eip==(pc))
+#include "archive-count-original.inc"
+#include "subarchive-original.inc"
+#undef rd32
+
+void recomp_call(X86* c,uint32_t target) {
+    const auto sp=c->r[R_ESP], self=c->r[R_ECX];
+    unsigned bytes=4;
+    switch (target) {
+    case 0x1000ec01: return fn_1000ec01(c);
+    case 0x1005e090: return fn_1005e090(c);
+    case 0x1005af92: return fn_1005af92(c);
+    case 0x1005b8a8: return fn_1005b8a8(c);
+    case 0x1005b8b9: return fn_1005b8b9(c);
+    case 0x1005b1af:
+        wr32(child,vtable);
+        wr32(child+4,vtable+32);
+        wr32(vtable+4,0x1005b8a8);
+        wr32(vtable+8,0x1005b8b9);
+        wr32(vtable+32,0x1005b8fd);
+        c->r[R_EAX]=child;
+        break;
+    case 0x10053d00:
+        assert(rd32(sp+4)==current_name && rd32(sp+8)==1);
+        wr32(self,current_name);
+        bytes+=8;
+        break;
+    case 0x1005a8dd:
+        assert(self==child && rd32(rd32(sp+4))==current_name);
+        assert(rd32(sp+8)==current_parent && rd32(sp+12)==7);
+        assert(rd32(current_parent+64)==current_base+37);
+        bytes+=12;
+        break;
+    case 0x100540b6: assert(self==current_name); break;
+    case 0x10067000:
+    case 0x10067004:
+        assert(rd32(sp+4)==child+12);
+        c->r[R_EAX]=rd32(child+12)+(target==0x10067000 ? 1u : UINT32_MAX);
+        wr32(child+12,c->r[R_EAX]);
+        bytes+=4;
+        break;
+    case 0x1005b8fd:
+        assert(self==child+4 && rd32(sp+4)==1 && rd32(child+12)==0);
+        ++destroyed;
+        bytes+=4;
+        break;
+    default: std::abort();
+    }
+    c->eip=rd32(sp);
+    c->r[R_ESP]=sp+bytes;
+}
 static uint32_t error_code;
 static bool fail_string;
 constexpr uint32_t bstr=26000, output_string=27000;
@@ -34,7 +101,13 @@ uint32_t guest_call(X86* cpu, uint32_t target, const uint32_t* args, int argc) {
     assert(target==0x1000aa98 && argc==3);
     assert(args[0]==current_name && args[1]==current_parent && args[2]==7);
     assert(rd32(current_parent+64)==current_base+37);
-    wr32(cpu->r[R_ECX]+24, current_parent);
+    cpu->r[R_ESP]=frame;
+    cpu->fs_base=128;
+    wr32(frame,12345);
+    for (int i=0;i<argc;++i) wr32(frame+4+4*i,args[i]);
+    fn_1000aa98(cpu);
+    assert(cpu->eip==12345 && cpu->r[R_ESP]==frame+16 && !rd32(128));
+    assert(rd32(current_parent+64)==current_base+44 && rd32(child+12)==1);
     cpu->r[R_ESI]=0xdeadc0de;
     ++bound;
     return 0;
@@ -91,8 +164,19 @@ static void lazy(uint32_t base, bool warm) {
     assert(wz_cache_decode(&cpu,value_reader,lazy_original));
     assert(lazy_reads==previous_reads+!warm && bound==previous_bound+warm);
     assert(cpu.r[R_ESI]==0x1234 && cpu.r[R_EAX]==entry+16 && cpu.eip==rd32(stack));
-    assert(cpu.r[R_ESP]==stack+4 && rd32(entry+32)==current_parent);
+    assert(cpu.r[R_ESP]==stack+4 && rd32(entry+32)==(warm ? child : current_parent));
     assert(rd32(current_parent+64)==base+44 && objects==warm);
+    if (warm) {
+        const auto before=destroyed;
+        X86 release{};
+        release.r[R_ECX]=entry+32;
+        release.r[R_ESP]=frame;
+        wr32(frame,12345);
+        wr32(frame+4,0);
+        fn_1000ec01(&release);
+        assert(release.eip==12345 && release.r[R_ESP]==frame+8);
+        assert(!rd32(entry+32) && destroyed==before+1 && !rd32(child+12));
+    }
 }
 
 static void string_original(X86* cpu) {
@@ -199,6 +283,7 @@ static void run(uint32_t base, uint32_t value, bool warm) {
     wr32(archive+64, base+17);
     wr32(archive+72, base+128);
     wr32(stream, 0x100689d0);
+    wr8(stream+8,0x44);
     wr32(stream+16, base);
     wr32(stream+20, 128);
     wr8(base+17, 3);
@@ -242,7 +327,7 @@ int main() {
     run(8192, 0xabcdef12, false);
     run(16384, 0xabcdef12, true);
     assert(allocations==8 && constructed==4);
-    assert(original_calls==4 && lazy_reads==4 && bound==4);
+    assert(original_calls==4 && lazy_reads==4 && bound==4 && destroyed==4);
     assert(std::distance(std::filesystem::directory_iterator("cache"),
                          std::filesystem::directory_iterator{})==1);
     std::puts("Native WZ cache cold, warm, rebased, stale, truncated and corrupt cases passed");

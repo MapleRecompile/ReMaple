@@ -106,3 +106,7 @@ Slot +0x40 in the same archive table selects 1005af92. The method checks output 
 ### Deferred binding
 
 The joined replay follows 1000aa98 through 1000ec01 and the archive slot into 1005af92. It compares 48 bindings per target with fresh, occupied and reentrantly repopulated slots. A release callback can publish another child after the slot is cleared. The nonzero-length branch checks the slot again and releases the replacement. The zero-length branch and negative HRESULTs call the eager decoder, modeled at its entry. Both targets agreed on callback order, slot contents, parent cursor and child count.
+
+### Native warm-cache ownership replay
+
+The four warm runs of `native_cache.py` now call translated 1000aa98, 1000ec01, 1005af92, 1005b8a8 and 1005b8b9. The old placeholder that wrote the parent directly to the child slot is gone on hits. The assertion inside the guest call observes cursor advancement before the outer cache restores the final cursor. Each run publishes a distinct child from its parent, holds one reference and reaches exactly one deleting destructor call when the wrapper is cleared. Guest allocation, name handling, child initialization, interlocked imports and the destructor body remain simulated. The cold producer still models an original read on a synthetic stream.
