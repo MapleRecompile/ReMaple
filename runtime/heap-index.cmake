@@ -116,7 +116,16 @@ std::map<uint32_t,uint32_t> large_free;]=])
 endif()
 
 if(EMSCRIPTEN)
-    option(V083_CORE_HEAP "Track private heap ownership in guest allocation blocks" OFF)
+    # This runs before scheduler.cmake. Only a new Core-backed build with
+    # checked handles can adopt the private heap without changing cached ABIs.
+    set(heap_default OFF)
+    if(NOT EXISTS "${CMAKE_BINARY_DIR}/CMakeCache.txt" AND
+       (NOT DEFINED V083_CORE_WAIT OR V083_CORE_WAIT) AND
+       (DEFINED ENV{RECOMP_CORE_ROOT} OR EXISTS "${CMAKE_CURRENT_LIST_DIR}/../third_party/RecompCore/runtime/heap-owner.cmake"))
+        set(heap_default ON)
+    endif()
+    option(V083_CORE_HEAP "Track private heap ownership in guest allocation blocks" ${heap_default})
+    unset(heap_default)
     if(V083_CORE_HEAP)
         execute_process(COMMAND "${Python3_EXECUTABLE}" -B -c
             "from core_loader import activate; print(activate() / 'runtime')"

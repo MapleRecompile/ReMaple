@@ -22,7 +22,7 @@ def check(folder,browser,kernel,scenes):
     data=json.loads((out/'candidate.json').read_text())
     build=digest(out/'v083-startup.wasm')
     if kernel:
-        assert data['kernel']=={'--fresh-kernel':'fresh-wait-winmm','--core-kernel':'core-tls-wait','--heap-kernel':'fresh-heap'}[kernel]
+        assert data['kernel']=={'--fresh-kernel':'fresh-wait-winmm-heap','--core-kernel':'core-tls-wait','--heap-kernel':'fresh-heap'}[kernel]
     assert data['fixture'] and data['status']=='pending-browser'
     assert data['build']==build and len(set(data['entries']))==23
     assert checked_entries((out/'dispatch.cpp').read_text())==checked_entries((SRC/'dispatch.cpp').read_text())

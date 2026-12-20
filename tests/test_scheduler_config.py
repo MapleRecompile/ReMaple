@@ -16,7 +16,7 @@ class WaitConfiguration(unittest.TestCase):
             root=Path(tmp)
             runtime=root/'runtime'
             runtime.mkdir()
-            for name in ('scheduler.cmake','environment-snapshots.cmake','environment-snapshots.inc'):
+            for name in ('heap-index.cmake','scheduler.cmake','environment-snapshots.cmake','environment-snapshots.inc'):
                 shutil.copyfile(ROOT/'runtime'/name,runtime/name)
             (root/'tools').mkdir()
             shutil.copyfile(ROOT/'tools/core_loader.py',root/'tools/core_loader.py')
@@ -27,6 +27,7 @@ set(EMSCRIPTEN ON)
 set(Python3_EXECUTABLE "${TEST_PYTHON}")
 add_custom_target(recomp_runtime SOURCES kernel32.cpp)
 add_custom_target(recomp_runtime_testing SOURCES kernel32.cpp)
+include(heap-index.cmake)
 include(scheduler.cmake)
 ''')
             (runtime/'kernel32.cpp').touch()
@@ -34,7 +35,7 @@ include(scheduler.cmake)
             override=env.pop('RECOMP_CORE_ROOT',None)
             core=Path(override) if override else ROOT/'third_party/RecompCore'
 
-            def check(folder,enabled,*args):
+            def check(folder,enabled,*args,heap=False):
                 build=root/folder
                 subprocess.run(['cmake','-S',runtime,'-B',build,
                                 '-DPOP_ROOT='+str(ROOT/'tools/vendor/recomp-kit'),
@@ -44,6 +45,11 @@ include(scheduler.cmake)
                 self.assertEqual(source.count('core_try_wait('),2 if enabled else 0)
                 self.assertEqual('void core_signal_waiters(uint32_t h) {' in source,enabled)
                 self.assertNotIn('core_tls_mutex',source)
+                memory=(build/'generated/memory.cpp').read_text()
+                self.assertEqual('core_heap_reserve(' in source,heap)
+                self.assertEqual('core_allocate_in(' in memory,heap)
+                cache=(build/'CMakeCache.txt').read_text().splitlines()
+                self.assertIn('V083_CORE_HEAP:BOOL='+('ON' if heap else 'OFF'),cache)
 
             check('standalone',False)
             if not core.is_dir():
@@ -53,12 +59,16 @@ include(scheduler.cmake)
             else:
                 (root/'third_party').mkdir()
                 (root/'third_party/RecompCore').symlink_to(core,target_is_directory=True)
-            check('fresh',True)
-            check('fresh',True)
-            check('fresh',False,'-DV083_CORE_WAIT=OFF')
+            check('fresh',True,heap=True)
+            check('fresh',True,heap=True)
+            check('disabled',True,'-DV083_CORE_HEAP=OFF')
+            check('disabled',True)
+            check('no-wait',False,'-DV083_CORE_WAIT=OFF')
+            check('fresh',False,'-DV083_CORE_WAIT=OFF','-DV083_CORE_HEAP=OFF')
             check('fresh',False)
             check('standalone',False,'-U','V083_CORE_WAIT')
-            check('standalone',True,'-DV083_CORE_WAIT=ON')
+            check('standalone',True,'-DV083_CORE_WAIT=ON','-U','V083_CORE_HEAP')
+            check('standalone',True,'-DV083_CORE_HEAP=ON',heap=True)
 
 
 if __name__=='__main__':

@@ -95,8 +95,8 @@ def prepare(shared,folder,replace,trial=False):
         kernel=(folder/'generated/s4_kernel32.cpp').read_text()
         cache=(folder/'CMakeCache.txt').read_text().splitlines()
         memory=(folder/'generated/memory.cpp').read_text()
-        if (('core_heap_claim(' in kernel)!=(trial=='heap')
-                or ('core_heap_member(' in memory)!=(trial=='heap')):
+        if ('core_heap_reserve(' not in kernel or 'core_heap_member(' not in memory
+                or 'core_allocate_in(' not in memory or 'V083_CORE_HEAP:BOOL=ON' not in cache):
             raise ValueError('unexpected private heap configuration')
         if (not all('V083_CORE_'+setting in cache for setting in
                     ('WAIT:BOOL=ON','TLS:BOOL=OFF','WINMM:BOOL=ON'))

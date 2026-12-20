@@ -217,7 +217,7 @@ def main():
             if args.heap_kernel:
                 result['kernel']='fresh-heap'
             elif args.fresh_kernel:
-                result['kernel']='fresh-wait-winmm'
+                result['kernel']='fresh-wait-winmm-heap'
             elif args.core_kernel:
                 result['kernel']='core-tls-wait'
         (folder/'candidate.json').write_text(json.dumps(result,indent=2)+'\n')
