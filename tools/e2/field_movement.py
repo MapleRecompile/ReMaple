@@ -26,6 +26,14 @@ def steps(server):
             if line.startswith('E2_STEP ')]
 
 
+def run(scenario,server,hold):
+    if scenario=='ladder':
+        return ladder(server,hold)
+    if scenario is not True:
+        raise ValueError('unknown movement scenario')
+    return exercise(server,hold)
+
+
 def exercise(server,hold):
     result=[]
     for key,ms in [('ArrowRight',470),('AltLeft',140),('ArrowLeft',470)]:
@@ -66,3 +74,57 @@ def verify(phases):
     if not air:
         raise ValueError('no airborne position')
     return dict(start=-977,right=x,highest_sample=min(air),left=left[-1][2])
+
+
+def ladder(server,hold):
+    def phase(key,ms):
+        offset=len(steps(server))
+        hold(key,ms)
+        time.sleep(3)
+        rows=steps(server)[offset:]
+        if not rows or any(len(row)!=5 or row[0]!=220010300 for row in rows):
+            raise ValueError(f'missing ladder phase or unexpected map at {key}')
+        print(key,ms,rows[0],rows[-1],flush=True)
+        return rows
+
+    if 'E2_LADDER omitted monster on 220010300' not in server.read_text(errors='replace'):
+        raise ValueError('missing controlled ladder map')
+    before=steps(server)
+    if not before or before[-1][0]!=220010300 or before[-1][2:4]!=(-977,132):
+        raise ValueError(f'wrong ladder starting position before input: {before[-1:]}')
+    print('ladder origin',before[-1],flush=True)
+    approach=phase('ArrowRight',2030)
+    corrections=0
+    while abs(approach[-1][2]+693)>7:
+        if corrections==5:
+            raise ValueError('could not reach ladder')
+        delta=-693-approach[-1][2]
+        approach=phase('ArrowRight' if delta>0 else 'ArrowLeft',max(45,min(abs(delta)*7,400)))
+        corrections+=1
+    if approach[-1][3]!=132:
+        raise ValueError('unexpected ladder approach height')
+    grab=phase('Climb',900)
+    up=phase('ArrowUp',500)
+    down=phase('ArrowDown',1350)
+    result=verify_ladder(grab,up,down)
+    result['corrections']=corrections
+    return result
+
+
+def verify_ladder(grab,up,down):
+    # The map's first ladder runs from y=-166 to 96. Stance bit zero is facing.
+    first=next((i for i,row in enumerate(grab) if row[4] in (14,15)),None)
+    if first is None or not any(row[1]==1 and row[4] in (6,7) for row in grab[:first]):
+        raise ValueError('jump did not precede ladder grab')
+    if not up or not down:
+        raise ValueError('missing ladder direction')
+    climbing=grab[first:]+up
+    if any(op!=0 or x!=-693 or not -166<=y<=96 or pose not in (14,15)
+           for _,op,x,y,pose in climbing+down):
+        raise ValueError('left the ladder')
+    if up[-1][3]>=grab[-1][3] or down[-1][3]<=up[-1][3]:
+        raise ValueError('no vertical movement')
+    for rows,direction in ((climbing,-1),([up[-1]]+down,1)):
+        if any((b[3]-a[3])*direction<0 for a,b in zip(rows,rows[1:])):
+            raise ValueError('unexpected reversal on ladder')
+    return dict(grab=grab[-1][3],up=up[-1][3],down=down[-1][3])

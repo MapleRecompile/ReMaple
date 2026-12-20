@@ -35,3 +35,25 @@ class Movement(unittest.TestCase):
                 rows[phase][index]=tuple(row)
                 with self.assertRaises(ValueError):
                     field_movement.verify(rows)
+
+
+class Ladder(unittest.TestCase):
+    jump=(220010300,1,-688,131,6)
+    grab=(220010300,0,-693,-24,14)
+    high=(220010300,0,-693,-75,14)
+    low=(220010300,0,-693,45,14)
+
+    def test_both_directions(self):
+        self.assertEqual(field_movement.verify_ladder([self.jump,self.grab],[self.high],[self.low]),
+                         dict(grab=-24,up=-75,down=45))
+
+    def test_reject(self):
+        grab=[self.jump,self.grab]
+        for parts in [([self.grab],[self.high],[self.low]),(grab,[],[self.low]),
+                      (grab,[self.high],[]),(grab,[self.low],[self.high]),
+                      (grab,[self.high],[self.high]),(grab,[self.low,self.high],[self.low]),
+                      (grab,[(220010300,0,-692,-75,14)],[self.low]),
+                      (grab,[(220010300,0,-693,-167,14)],[self.low]),
+                      (grab,[self.high],[(220010300,0,-693,45,6)])]:
+            with self.assertRaises(ValueError):
+                field_movement.verify_ladder(*parts)

@@ -128,13 +128,21 @@ def play(folder,server,child,mode,moves,movement):
     time.sleep(4.5)
     if movement:
         def hold(key,ms):
-            code={'ArrowRight':79,'AltLeft':226,'ArrowLeft':80}[key]
+            if key=='Climb':
+                send(run,'key 82 down')
+                try:
+                    hold('AltLeft',140)
+                    time.sleep(ms/1000)
+                finally:
+                    send(run,'key 82 up')
+                return
+            code={'ArrowRight':79,'AltLeft':226,'ArrowLeft':80,'ArrowUp':82,'ArrowDown':81}[key]
             send(run,f'key {code} down')
             try:
                 time.sleep(ms/1000)
             finally:
                 send(run,f'key {code} up')
-        motion=field_movement.exercise(server,hold)
+        motion=field_movement.run(movement,server,hold)
     send(run,'quit')
     if child.wait(timeout=60):
         raise RuntimeError('unclean Native exit')

@@ -51,6 +51,17 @@ def stage_server(folder,moves=False,movement=False):
     handlers=[handler]
     if movement:
         handlers.append(field_movement.stage(folder,COSMIC/'src/main/java'))
+    if movement=='ladder':
+        # Exclude knockback only for the ladder approach in the disposable map.
+        factory=folder/'MapFactory.java'
+        factory.write_text(replace_once((COSMIC/'src/main/java/server/maps/MapFactory.java').read_text(),
+            'if (myLife instanceof Monster monster) {',
+            '''if (myLife instanceof Monster monster) {
+            if (map.getId()==220010300) {
+                System.out.println("E2_LADDER omitted monster on 220010300");
+                return;
+            }'''))
+        handlers.append(factory)
     if moves:
         handlers.append(equipment_moves.stage(folder,COSMIC/'src/main/java',replace_once))
     sub.run([JAVA/'javac','-proc:none','-cp',JAR,'-d',folder,*handlers],check=True)
@@ -201,8 +212,12 @@ def run(mode,ref=None,equipment=False,moves=False,movement=False):
             print(mode,'T01 login control matches',matches,flush=True)
             if matches!=len(portal_scene.LOGIN_PIXELS):
                 raise ValueError('unexpected login frame before synthetic input')
-        send('click 490 245\nfixture\nwait 3200\nclick 245 151\nwait 1200\n'
-             'double 352 288\nwait 2300\ndouble 255 332')
+        world,channel,character=(6000,2400,5000) if movement=='ladder' else (3200,1200,2300)
+        send(f'click 490 245\nfixture\nwait {world}\nclick 245 151\nwait {channel}\n'
+             f'double 352 288\nwait {character}\ndouble 255 332')
+        if movement=='ladder':
+            wait(driver,client,'S7_TIME channel',60)
+            wait(driver,client,'S7_TIME fade',60)
         wait(driver,client,'S7_TIME field',120)
         if equipment:
             for i,key in enumerate(('', 'i', 'i', '', 'e', 'e')):
@@ -216,7 +231,14 @@ def run(mode,ref=None,equipment=False,moves=False,movement=False):
         for i in range(3):
             if i==2 and movement:
                 time.sleep(4.5)
-                motion=field_movement.exercise(server,lambda key,ms:send(f'hold {key} {ms}'))
+                def hold(key,ms):
+                    if key=='Climb':
+                        send(f'down ArrowUp\nhold AltLeft 140\nwait {ms}\nup ArrowUp')
+                        time.sleep(.14)
+                    else:
+                        send(f'hold {key} {ms}')
+                    time.sleep(ms/1000)
+                motion=field_movement.run(movement,server,hold)
             else:
                 send('wait 4500')
             if ref is not None:

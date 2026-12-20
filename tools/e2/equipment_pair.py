@@ -76,8 +76,9 @@ if __name__=='__main__':
     group.add_argument('--browser-control',action='store_true')
     group.add_argument('--moves',action='store_true')
     group.add_argument('--movement',action='store_true')
+    group.add_argument('--ladder',action='store_true')
     args=parser.parse_args()
     if args.browser_control:
         control()
     else:
-        main(args.moves,args.movement)
+        main(args.moves,'ladder' if args.ladder else args.movement)

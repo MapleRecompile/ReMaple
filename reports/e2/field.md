@@ -50,3 +50,11 @@ Both targets passed 34 assignment comparisons with null, disjoint, shared and id
 | Chrome | recovered | −913 | 53 | −974 |
 
 These are server samples, not frame-synchronized positions. A preliminary Native original run ended at −977. Final coordinates vary across runs. All four sessions matched the 166 category events in order and the client fingerprints were stable at each session boundary. Ladder and rope interaction, exact input ticks, animation, physics recovery and live movement replacement remain open. No raw character logs or server copies were retained.
+
+## T03 controlled ladder
+
+A monster knocked the player away during a preliminary approach. The ladder fixture therefore omits monsters on 220010300 in its temporary server only. It requires the omission log and the last pre-input position (−977, 132) after T06. A movement sample after pressing Right can already show a changed x. The replay approaches the ladder at x = −693, holds Up while jumping, releases, climbs higher and then descends. The server must observe the jump before stance 14 or 15, a fixed x and monotonic movement within y = −166 through 96 in each direction.
+
+Native and Chrome each passed in both equipment category modes. The Native stops after grab, ascent and descent were (−23, −74, 61) in original mode and (−20, −71, 64) in recovered mode. Chrome was checked separately in recovered then original order after earlier login timeouts. Both passed the directional checks. The final original run stopped at (−21, −72, 63). The Chrome pair matched 166 ordered category events and replayed 332 inputs on each target. Window pixels still differed.
+
+Only equipment categories changed dispatch. The approach uses position feedback and the clients run on unfrozen clocks. These checks leave knockback, exact frame parity, ropes and recovered movement code unverified.
