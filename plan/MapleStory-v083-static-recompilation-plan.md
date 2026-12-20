@@ -858,6 +858,7 @@ Use [the rotate helper](../runtime/field-rotate.hpp) and [S6 dispatch checks](..
 - [ ] Select modes globally, per module and per entry. Preserve existing platform handlers where AOT cannot consume the input representation. Keep internal entries, return continuations and exception handlers addressable even when the main entry is replaced.
 - [ ] Snapshot registers, memory, allocator state, thread context, time and relevant runtime counters. Replay external effects from fixtures or isolated backends so a comparison cannot send a second packet, write a second file or apply a second server action.
 - [ ] Compare return PC, stack cleanup, registers, defined flags, memory writes, exceptions, callbacks and external results. Check instruction counts, backedges, polls and progress boundaries where the runtime observes them. Document any excluded undefined state.
+- [x] Save [offline reader mismatch snapshots](../reports/e2/reader.md#failure-snapshots-and-isolated-replay) and replay accepted inputs through the translation in fresh processes. Verify direct and paged output corruption and an incorrect budget acceptance on both targets.
 - [ ] Save the entry identity, build, seed, initial state, first divergence and replay command on failure. Disable the affected candidate and rerun from clean state. Never retry the original function on a partially mutated state.
 
 #### Source layout and delivery

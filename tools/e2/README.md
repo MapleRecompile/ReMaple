@@ -7,11 +7,14 @@ Run from the repository root. The normal client build uses committed headers and
 ```sh
 python3 -B -m unittest discover -s tests/e2
 python3 -B tools/e2/check.py
+python3 -B tools/e2/reader_failure.py
 python3 -B tools/e2/arrays.py
 python3 -B tools/e2/accessors.py
 node tests/e2/resources.mjs
 python3 -B tools/e2/native_smoke.py
 ```
+
+The reader failure check injects three errors in disposable builds and verifies the diagnostics. The ordinary runner retains a JSON snapshot under `build/e2/failures/` for an explicit scalar mismatch. Use the recorded replay command with the same sources. Accepted cases automatically run the translation again in a separate process.
 
 The first two commands verify reviewed layouts, deterministic generation, SSA and fixture replay. The replay builds isolated Native and Node/Wasm executables. For an individual reader input use `python3 -B tools/e2/check.py --reader-case 1` through case 192. The two discovery commands scan the linked EXE shards independently. The final two commands use synthetic or missing resources without logging in.
 

@@ -111,8 +111,9 @@ int main(int argc, char **argv) {
         assert(e2::archive_mode() == e2::Mode::existing);
     }
     using namespace e2::reader;
-    const auto selected = argc == 2 ? std::strtoul(argv[1], nullptr, 10) : 0;
-    if (argc > 2 || (argc == 2 && (!selected || selected > 192))) return 2;
+    const bool reference = argc == 3 && std::strcmp(argv[2], "--reference") == 0;
+    const auto selected = argc >= 2 ? std::strtoul(argv[1], nullptr, 10) : 0;
+    if ((argc > 2 && !reference) || (argc >= 2 && (!selected || selected > 192))) return 2;
     unsigned sample = 0;
     static_assert(sizeof code == text.size());
     std::memcpy(text.data(), code, sizeof code);
@@ -122,12 +123,18 @@ int main(int argc, char **argv) {
     for (unsigned cursor = 768; cursor < 800; ++cursor) {
         ++sample;
         if (selected && selected != sample) continue;
-        auto mismatch = [&](int scenario) {
+        X86 initial{};
+        auto mismatch = [&](int scenario, const auto &snapshot) {
+            // This isolated arena contains only deterministic synthetic bytes.
+            std::fprintf(stderr, "E2_INITIAL ");
+            for (auto value : initial.r) std::fprintf(stderr, "%08x", value);
+            std::fputc(' ', stderr);
+            for (auto byte : snapshot) std::fprintf(stderr, "%02x", unsigned(byte));
+            std::fputc('\n', stderr);
             std::fprintf(stderr, "archive-scalar-v1 module=%s entry=%08x n=%u written=%u "
                          "cursor=%u scenario=%d\npython3 tools/e2/check.py --reader-case %u\n",
                          module_hash, entry, n, written, cursor, scenario, sample);
         };
-        X86 initial{};
         for (unsigned i=0; i<8; ++i) initial.r[i] = 0xaabb0000u + cursor + i;
         initial.r[R_ESP] = sp;
         for (unsigned i=0; i<memory.size(); ++i) memory[i] = uint8_t(i*13 + cursor);
@@ -142,12 +149,20 @@ int main(int argc, char **argv) {
         X86 ref = initial, candidate = initial;
         instructions = 0;
         fn_1005bb9c(&ref);
+        if (reference) {
+            if (ref.returns != 1 || ref.eip != 0x12345678 || ref.r[R_ESP] != sp+28 ||
+                ref.r[R_EAX] || ref.r[R_ECX] != out || rd32(slot) != cursor+n ||
+                (written && rd32(written) != n) || std::memcmp(gm_ptr(cursor), gm_ptr(out), n))
+                return 3;
+            std::printf("E2_REFERENCE case=%u instructions=%u\n", sample, instructions);
+            return 0;
+        }
         const auto after = memory;
         memory = before;
         const auto cost = try_read(&candidate, 1000);
         if (cost) recomp_return(&candidate);
         if (!cost || cost != instructions || last != last_pc || candidate != ref || memory != after) {
-            mismatch(-1);
+            mismatch(-1, before);
             if (cost != instructions) difference("instructions", 0, instructions, cost);
             else if (last != last_pc) difference("last_pc", 0, last_pc, last);
             else compare_state(ref, candidate, after);
@@ -168,13 +183,25 @@ int main(int argc, char **argv) {
         assert(!try_paged(&candidate, 64, fetch) && !reads);
         assert(!try_paged(&candidate, 1000, fetch) && reads == 1);
         assert(candidate == initial && memory == mapped);
-        assert(try_paged(&candidate, 1000, fetch) == cost && reads == 2);
+        const auto paged_cost = try_paged(&candidate, 1000, fetch);
+        if (paged_cost != cost || reads != 2) {
+            mismatch(-2, mapped);
+            if (paged_cost != cost) difference("instructions", 0, cost, paged_cost);
+            else difference("fetches", 0, 2, reads);
+            return 1;
+        }
         recomp_return(&candidate);
-        assert(rd32(slot) == view+cursor+n && rd32(sp+12) == view+cursor+n);
+        for (auto at : {slot, sp+12}) {
+            if (rd32(at) != view+cursor+n) {
+                mismatch(-2, mapped);
+                difference("paged_address", at, view+cursor+n, rd32(at));
+                return 1;
+            }
+        }
         wr32(slot, cursor+n);
         wr32(sp+12, cursor+n);
         if (candidate != ref || memory != after) {
-            mismatch(-2);
+            mismatch(-2, mapped);
             compare_state(ref, candidate, after);
             return 1;
         }
@@ -199,7 +226,7 @@ int main(int argc, char **argv) {
             const auto untouched = memory;
             const auto rejected_cost = try_read(&cpu, scenario == 10 ? 1 : 1000);
             if (rejected_cost || cpu != initial || memory != untouched) {
-                mismatch(scenario);
+                mismatch(scenario, untouched);
                 if (rejected_cost) difference("declined_cost", 0, 0, rejected_cost);
                 else compare_state(initial, cpu, untouched);
                 return 1;

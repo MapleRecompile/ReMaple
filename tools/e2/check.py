@@ -1,5 +1,6 @@
 """Rebuild and replay the pilot on Native and Wasm without modifying either build."""
 import argparse
+import re
 import sys
 from pathlib import Path
 import subprocess
@@ -162,6 +163,46 @@ ADAPTERS = ('move-context', 'packet-init', 'packet-release', 'item-move', 'move-
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'saddle-build', 'riding', 'cleanup')
 
 
+def run_reader(command, args, artifact, out, target, failure_dir):
+    """Retain a deterministic fixture recipe. Only materialized valid reads can run on AOT."""
+    result = subprocess.run([*command, *args], capture_output=True, text=True)
+    sys.stdout.write(result.stdout)
+    snapshot = re.search(r'^E2_INITIAL ([0-9a-f]{64}) ([0-9a-f]{8192})\n', result.stderr, re.M)
+    sys.stderr.write(result.stderr.replace(snapshot[0], '') if snapshot else result.stderr)
+    if not result.returncode:
+        return
+    match = re.search(r'archive-scalar-v1 module=([0-9a-f]+) entry=([0-9a-f]+) n=(\d+) '
+                      r'written=(\d+) cursor=(\d+) scenario=(-?\d+)\n'
+                      r'python3 tools/e2/check.py --reader-case (\d+)\n([^\n]+)', result.stderr)
+    if match:
+        module, entry = match.group(1, 2)
+        width, written, cursor, scenario, sample = map(int, match.group(3, 4, 5, 6, 7))
+        record = dict(fixture='archive-scalar-v1', target=target, module=module, entry=entry,
+                      case=sample, scenario=scenario, seed=cursor, width=width, written=written,
+                      artifact_sha256=db.digest(artifact.read_bytes()),
+                      fixture_sha256=db.digest((db.ROOT/'tests/e2/reader.cpp').read_bytes()),
+                      headers={name:db.digest((out/name).read_bytes()) for name in generate.HEADERS},
+                      first_difference=match[8],
+                      replay=f'python3 -B tools/e2/check.py --reader-case {sample}')
+        if snapshot:
+            record['initial'] = dict(registers=[int(snapshot[1][i:i+8],16) for i in range(0,64,8)],
+                                     eip=0, flags=0, returns=0, memory_hex=snapshot[2],
+                                     budget=1 if scenario == 10 else 1000, changed_code=scenario == 9)
+        if scenario in (-1, -2):
+            # The paged case uses its equivalent materialized bytes for AOT.
+            clean = subprocess.run([*command, str(sample), '--reference'], capture_output=True, text=True)
+            record['reference'] = dict(exit=clean.returncode, output=clean.stdout.strip(),
+                                       materialized=True)
+        else:
+            record['reference'] = dict(skipped='rejection input outside translated scalar contract')
+        failure_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile('w', dir=failure_dir, prefix='reader-', suffix='.json',
+                                         delete=False) as report:
+            report.write(db.encode(record))
+        print(f'E2 reader failure: {report.name}', file=sys.stderr)
+    result.check_returncode()
+
+
 def check(reader_case=None, move_case=None):
     with tempfile.TemporaryDirectory() as temp:
         out = Path(temp)
@@ -188,6 +229,10 @@ def check(reader_case=None, move_case=None):
                 subprocess.run([compiler, *flags, str(source), '-o', program], check=True)
                 case = reader_case or move_case
                 args = [str(case)] if case else []
+                if test == 'reader':
+                    artifact = Path(program).with_suffix('.wasm') if runner else Path(program)
+                    run_reader([*runner, program], args, artifact, out, compiler, db.ROOT/'build/e2/failures')
+                    continue
                 try:
                     subprocess.run([*runner, program, *args], check=True)
                 except subprocess.CalledProcessError:
