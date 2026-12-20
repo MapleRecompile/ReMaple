@@ -2,6 +2,8 @@
 from contextlib import ExitStack, contextmanager, redirect_stdout
 import hashlib
 import json
+import mmap
+import re
 from math import isfinite
 from pathlib import Path
 import shutil
@@ -11,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from maple_routes import ROUTES
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/e2'))
@@ -133,6 +136,7 @@ def world(build,scene,trace=False):
 
 
 def wait(driver,path,start,marker,timeout=60):
+    text=''
     deadline=time.monotonic()+timeout
     while time.monotonic()<deadline:
         if path.exists():
@@ -147,7 +151,10 @@ def wait(driver,path,start,marker,timeout=60):
         if driver.poll() is not None:
             break
         time.sleep(.3)
-    raise RuntimeError('missing '+marker)
+    # Keep the last bounded milestones after the private world is removed.
+    # Do not echo credentials, console payloads or player input.
+    milestones=re.findall(r'^(?:S7_TIME [a-z_]+|S8_HTTP|E2_SCENE [0-9]+|S3_MILESTONE [a-z_]+|Present [0-9]+)',text,re.M)
+    raise RuntimeError(f'missing {marker}; driver={driver.poll()} milestones={milestones[-8:]}')
 
 
 def validate(text,mode,sha):
@@ -255,15 +262,28 @@ def session(folder,driver,scene,mode,sha,observe_calls=None):
     guest=validate(ready('{"passes":',90),mode,sha)
     if observe_calls:
         observe_calls(mode,guest['imports'])
+    if [step['state'] for step in steps]!=ROUTES[scene]:
+        raise ValueError('unexpected scene order')
     return steps
 
 
+def require_import_trace(stream):
+    # A release binary may predate the trace hooks. Reject it before starting
+    # a private world rather than failing at the end of the first session.
+    with mmap.mmap(stream.fileno(),0,access=mmap.ACCESS_READ) as wasm:
+        for marker in (b'S8_API ',b'S8_BOUNDARY ',b'S11_RESOLVE '):
+            if wasm.find(marker)<0:
+                raise ValueError('missing import trace marker '+marker.decode().strip())
+
+
 def run(build,scene,seed,sha,*,observe_calls=None):
-    if scene not in ('startup','login','inventory','map-change','audio','fourth-job','harbor-movement') or seed!=0:
+    if scene not in ROUTES or type(seed) is not int or seed!=0:
         raise ValueError('unsupported fixture or seed')
     with (build/'v083-startup.wasm').open('rb') as stream:
         if hashlib.file_digest(stream,'sha256').hexdigest()!=sha:
             raise ValueError('stale candidate')
+        if observe_calls is not None:
+            require_import_trace(stream)
     rows=[]
     with redirect_stdout(sys.stderr),world(build,scene,observe_calls is not None) as (folder,reset_spawn),fixture.process(
             [sys.executable,'-B',folder/'play.py'],ROOT,folder/'driver.log',True) as driver:

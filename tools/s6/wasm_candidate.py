@@ -8,6 +8,7 @@ import shlex
 import sys
 import subprocess
 import tempfile
+from maple_routes import ROUTES
 
 from entry_codegen import Images, ROOT, render_dispatch, st, transfers
 from recompcore.entries import recover, verify_table
@@ -154,6 +155,9 @@ def main():
         parser.error('specify both --browser-runner and --release-root')
     if args.release_root and (not args.link or args.audio_fixture):
         parser.error('only a linked, observed fault may be published')
+    if args.release_root and (args.seed!=0 or args.scenario not in ROUTES
+                              or not 0<=args.step<len(ROUTES[args.scenario])):
+        parser.error('unsupported replay scenario, checkpoint or seed')
     out = args.out.resolve()
     fault = None
     if args.diagnostics and args.diagnostics.resolve().is_relative_to(out):
@@ -201,6 +205,8 @@ def main():
         if fault:
             result['observation']=asdict(fault)
             result['inherited']=inherited
+            if args.release_root:
+                result['routes']=ROUTES
         if args.link:
             if args.log and digest(base)!=args.wasm_sha256:
                 raise ValueError('loaded Wasm changed while staging')
@@ -212,7 +218,7 @@ def main():
             from recompcore.candidate import browser_runner, promote
             release = promote(folder,args.release_root,HOST,
                 'v083-startup.wasm',['v083-startup.js','dispatch.cpp','boot_candidate.cpp'],
-                ['startup','login','harbor-movement','inventory','map-change','fourth-job','audio'],
+                list(ROUTES),
                 browser_runner(args.browser_runner,timeout=1800))
             print(len(entries),'entries verified',release)
         else:
