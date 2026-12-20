@@ -176,6 +176,23 @@ static unsigned heap_realloc(unsigned p,unsigned n){
     return next;
 }
 }
+static void pulse_event(HObj*){assert(false);}
+static void (*completion_hook)();
+static unsigned completion_timeout;
+static unsigned guest_wait_objects(const unsigned *ids,unsigned count,bool all,unsigned ms){
+    assert(count==1 && !all && ms && handle_get(*ids,H_EVENT));
+    completion_timeout=ms;
+    if(auto hook=completion_hook){
+        completion_hook=nullptr;
+        unsigned saved=last_error;
+        hook();
+        last_error=saved;
+    }
+    auto event=handle_get(*ids,H_EVENT);
+    if(!event)return UINT32_MAX;
+    assert(!event->manual_reset);
+    return event->signalled?0:258;
+}
 #include "io-bodies.inc"
 static unsigned crt::dispatch_file(X86 *c,std::string name,const unsigned *args,unsigned count){
     auto esp=c->r[R_ESP];
@@ -874,6 +891,51 @@ static void lifecycle_test(){
             }
             std::abort();
         };
+        static unsigned port;
+        auto before=handles().size();
+        port=invoke("CreateIoCompletionPort",{UINT32_MAX,0,0,0});
+        const auto second=invoke("CreateIoCompletionPort",{UINT32_MAX,0,17,1});
+        assert(port && second && second!=port && last_error==0xabcd);
+        assert(!invoke("CreateIoCompletionPort",{123,port,0,1}) && last_error==50);
+        assert(!invoke("CreateIoCompletionPort",{UINT32_MAX,port,0,1}) && last_error==87);
+        auto get=[&](unsigned id,unsigned timeout){
+            return invoke("GetQueuedCompletionStatus",{id,out,out+4,out+8,timeout});
+        };
+        wr32(out,17);wr32(out+4,19);wr32(out+8,20);wr32(out+12,77);
+        assert(!get(port,0) && last_error==258 && !rd32(out+8) && !completion_timeout);
+        assert(!get(port,35) && last_error==258 && completion_timeout==35);
+        assert(rd32(out)==17 && rd32(out+4)==19 && rd32(out+12)==77);
+        assert(invoke("PostQueuedCompletionStatus",{port,UINT32_MAX,0x87654321,0xf0000000}));
+        assert(invoke("PostQueuedCompletionStatus",{port,0,5,0}));
+        assert(!get(second,0) && last_error==258);
+        for(auto bad:{0u,GUEST_SIZE-3}){
+            assert(!invoke("GetQueuedCompletionStatus",{port,bad,out+4,out+8,0}) && last_error==998);
+            assert(!invoke("GetQueuedCompletionStatus",{port,out,bad,out+8,0}) && last_error==998);
+            assert(!invoke("GetQueuedCompletionStatus",{port,out,out+4,bad,0}) && last_error==998);
+        }
+        assert(get(port,0) && last_error==0xabcd && rd32(out)==UINT32_MAX);
+        assert(rd32(out+4)==0x87654321 && rd32(out+8)==0xf0000000);
+        assert(get(port,0) && !rd32(out) && rd32(out+4)==5 && !rd32(out+8));
+        // Two waits on one port. Wake the newest first, reserve its packet
+        // against a third polling consumer, then wake the original waiter.
+        completion_hook=[]{
+            completion_hook=[]{
+                assert(call(post_guest_completion,{port,11,22,33}));
+                assert(!call(get_guest_completion,{port,out+32,out+36,out+40,0}) && last_error==258);
+                assert(call(post_guest_completion,{port,44,55,66}));
+            };
+            assert(call(get_guest_completion,{port,out+16,out+20,out+24,9}));
+            assert(rd32(out+16)==11 && rd32(out+20)==22 && rd32(out+24)==33);
+        };
+        assert(get(port,UINT32_MAX) && last_error==0xabcd);
+        assert(rd32(out)==44 && rd32(out+4)==55 && rd32(out+8)==66);
+        completion_hook=[]{assert(guest_process.close(port));};
+        assert(!get(port,UINT32_MAX) && last_error==735 && !rd32(out+8));
+        assert(completion_timeout==UINT32_MAX && !guest_process.close(port));
+        assert(!invoke("PostQueuedCompletionStatus",{port,1,2,3}) && last_error==6);
+        assert(!get(port,0) && last_error==6);
+        assert(invoke("PostQueuedCompletionStatus",{second,4,5,6}) && guest_process.close(second));
+        assert(handles().size()==before && guest_process.ports.empty() && guest_process.delivered.empty());
         wr32(out,65);
         for(auto box:{"MessageBoxA","MessageBoxW"}){
             for(unsigned type=0;type<8;type++)for(unsigned button=0;button<4;button++){

@@ -578,6 +578,7 @@ static bool allowed(std::string_view name)
         "GetThreadLocale", "IsValidLocale", "LCMapStringA", "LCMapStringW", "GetUserDefaultLCID", "lstrcmpiA", "lstrcatA", "lstrlenA",
         "GetStdHandle", "GetFileType", "GetTickCount", "QueryPerformanceCounter",
         "FindResourceA", "FindResourceW", "FindResourceExW", "LoadResource", "LockResource", "SizeofResource",
+        "CreateIoCompletionPort", "PostQueuedCompletionStatus", "GetQueuedCompletionStatus",
         "TerminateThread", "FatalAppExitA", "OpenProcess", "GetExitCodeProcess", "TerminateProcess", "SetConsoleCtrlHandler",
         "QueryPerformanceFrequency", "GetCurrentProcess", "SetHandleCount", "ExitProcess",
         "VirtualAlloc", "VirtualFree", "VirtualProtect", "VirtualQuery",
@@ -2299,6 +2300,9 @@ int main(int argc, char **argv)
     };
     imports_register(kernel_adapters, std::size(kernel_adapters));
     const ImportShim boundaries[] = {
+        {"kernel32.dll", "CreateIoCompletionPort", 4, create_guest_port},
+        {"kernel32.dll", "PostQueuedCompletionStatus", 4, post_guest_completion},
+        {"kernel32.dll", "GetQueuedCompletionStatus", 5, get_guest_completion},
         {"kernel32.dll", "TerminateThread", 2, end_current_guest_worker},
         {"user32.dll", "MessageBoxA", 4, guest_dialog_ansi},
         {"user32.dll", "MessageBoxW", 4, guest_dialog_wide},

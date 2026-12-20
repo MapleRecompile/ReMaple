@@ -59,12 +59,15 @@ def io_sources():
     if (startup.count('#include "guest_process.hpp"')!=1 or
             startup.count('imports_register(boundaries, std::size(boundaries));')!=1):
         raise ValueError('missing guest process registration')
-    for api in ('OpenProcess','GetExitCodeProcess','TerminateProcess','TerminateThread',
+    for api in ('CreateIoCompletionPort','PostQueuedCompletionStatus','GetQueuedCompletionStatus',
+                'OpenProcess','GetExitCodeProcess','TerminateProcess','TerminateThread',
                 'FatalAppExitA','SetConsoleCtrlHandler','MessageBoxA','MessageBoxW'):
         label='"'+api+'"'
         routed='api == '+label in startup if api.startswith('MessageBox') else label in approved
         if segment.count(label)!=1 or not routed:
             raise ValueError('missing guest process route '+api)
+    yield body(kernel,'uint32_t win32_create_event(')
+    yield body(kernel,'bool win32_signal_event(')
     yield '#include "guest_process.hpp"'
     yield segment.replace('boundaries[]','process_entries[]')+'};'
     for name in ['format_log_message','create_child_process']:
