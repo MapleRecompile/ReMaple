@@ -8,6 +8,12 @@ import database as db
 
 
 REFERENCES = {
+    'packet-init': {
+        'boot_00a6.cpp': ('00a60b98',),
+        'boot_006e.cpp': ('006ec9ce','006ecaa9','006ecacb'),
+        'boot_0042.cpp': ('00428cf1','00427f74'),
+        'boot_0040.cpp': ('00406567',),
+    },
     'packet-release': {
         'boot_0042.cpp': ('00428cf1','00424704'),
         'boot_0040.cpp': ('004031ed',),
@@ -121,13 +127,18 @@ def extract_references(out, groups=None):
             for entry in entries:
                 start = source.index(f'void fn_{entry}(')
                 parts.append(source[start:source.index('\n}', start)+2])
+        if group=='packet-init':
+            source=(db.SOURCE/'src/boot_0049.cpp').read_text()
+            start=source.index('static void body_00496ca9(')
+            continuation=source.index('void fn_00496cce(',start)
+            parts.append(source[start:source.index('\n}',continuation)+2])
         if group=='saddle-build':
             parts.extend(saddle_fragments())
         (out / f'{group}-original.inc').write_text('\n'.join(parts))
 
 
 STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy', 'move-policy')
-ADAPTERS = ('packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
+ADAPTERS = ('packet-init', 'packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'saddle-build', 'riding', 'cleanup')
 
 

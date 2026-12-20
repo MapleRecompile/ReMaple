@@ -76,3 +76,9 @@ Running `python3 -B tools/e2/arrays.py` compares both paths across four alignmen
 ## Borrowed array traversal
 
 ArrayView validates the slot, header, stride multiplication and entire guest range before exposing a checked index. Null payloads form empty views. A view is usable only while the allocation stays in place. The caller supplies the observed stride independently of a type's minimum extent. The portal model uses eight bytes in reverse order and the quest filter uses two bytes in forward order. Replays on both targets passed 306 portal cases and 364 quest cases. The standalone checks cover the last valid guest byte, one element past the end, invalid slots and count overflow.
+
+## Fresh output construction
+
+The 006ec9ce constructor sets the data slot to zero before allocating 260 bytes including the capacity word. It reaches 006ecacb through 006ecaa9 with two zero arguments. The stores at 006ecadf and 006ecafe establish a minimum extent of 16 bytes. The first and last words remain semantically unnamed. Existing append operations require only the first 12 bytes. The special code 0x7fffffff leaves the cursor at zero. Other values write the low 16 bits and advance by two.
+
+Both targets matched 126 [constructor cases](../../tests/e2/packet-init.cpp) comparing all 16 object bytes and the entire 260-byte allocation on success and allocation failure. The translated replay includes the shared 00496ca9 body, 00496cce continuation, reserve and scalar writer. The allocator supplies private storage or throws. Reconstructing over a live object, alternate initialization modes and platform exception dispatch are outside the tested contract.

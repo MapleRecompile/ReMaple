@@ -13,9 +13,9 @@ witnesses = ["00416674", "0041671f", "0041ce3f", "0041cedd"]
 ownership = "Guest allocator selected by unit width. Final release through guest callbacks."
 
 [types.OutputPacket]
-extent = 12
-fields = [["data", 4, 4], ["cursor", 8, 4]]
-witnesses = ["00406549", "00427f74", "004065a6", "0046c00c"]
+extent = 16
+fields = [["initial_word", 0, 4], ["data", 4, 4], ["cursor", 8, 4], ["trailing_word", 12, 4]]
+witnesses = ["00406549", "00427f74", "004065a6", "0046c00c", "006ecadf", "006ecafe"]
 ownership = "Reload the array after reserve."
 
 [types.ByteArrayHeader]

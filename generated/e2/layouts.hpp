@@ -38,9 +38,11 @@ inline constexpr uint32_t minimum_extent = 105;
 inline constexpr uint32_t word_offset = 101, word_width = 4;
 }
 namespace OutputPacket {
-inline constexpr uint32_t minimum_extent = 12;
+inline constexpr uint32_t minimum_extent = 16;
+inline constexpr uint32_t initial_word_offset = 0, initial_word_width = 4;
 inline constexpr uint32_t data_offset = 4, data_width = 4;
 inline constexpr uint32_t cursor_offset = 8, cursor_width = 4;
+inline constexpr uint32_t trailing_word_offset = 12, trailing_word_width = 4;
 }
 namespace PacketBuffer {
 inline constexpr uint32_t minimum_extent = 4;

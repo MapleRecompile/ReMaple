@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <type_traits>
 #include "../../generated/e2/growth.hpp"
+#include "../../generated/e2/layouts.hpp"
 
 namespace e2 {
 // Observed byte-array specialization. Storage belongs to the guest. Resizing
@@ -44,6 +45,27 @@ class OutputPacket {
 
 public:
     explicit OutputPacket(uint32_t address) : object(address) {}
+
+    // 006ec9ce constructs a fresh object. Allocation returns a disjoint guest
+    // block including the count word or throws. Never retry after allocation.
+    template<class Allocate>
+    bool construct(uint32_t code, Allocate allocate) const {
+        if (!object || !gm_valid(object,layout::OutputPacket::minimum_extent)) return false;
+        wr32(object+4,0);
+        constexpr uint32_t capacity=256;
+        const auto block=allocate(capacity+4);
+        if (!block || !gm_valid(block,capacity+4)) return false;
+        wr32(object+4,block+4);
+        wr32(block,capacity);
+        wr32(object+8,0);
+        wr32(object,0);
+        if (code!=0x7fffffffu) {
+            wr16(block+4,uint16_t(code));
+            wr32(object+8,2);
+        }
+        wr32(object+layout::OutputPacket::trailing_word_offset,0);
+        return true;
+    }
 
     template<class Resize>
     bool append(uint32_t count, Resize resize, auto write) const {
