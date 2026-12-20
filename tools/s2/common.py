@@ -16,6 +16,12 @@ GENERATED = ROOT / "generated"
 REPORTS = ROOT / "reports"
 PROFILE = ROOT / "profiles/retro-img-v083"
 KIT = VENDOR / "recomp-kit"
+sys.path.insert(0, str(ROOT / 'tools'))
+from core_loader import activate
+CORE = activate()
+if CORE:
+    from recompcore.dependencies import checked_kit
+    KIT = checked_kit(KIT)
 KIT_COMMIT = "4a7da07447e59f02491484c17e4b35543f50f3dd"
 GHIDRA_NAME = "ghidra_12.0.4_PUBLIC"
 GHIDRA_ARCHIVE = f"{GHIDRA_NAME}_20260303.zip"

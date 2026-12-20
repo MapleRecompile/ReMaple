@@ -1,5 +1,6 @@
 """Prepare pinned source dependencies. --check never accesses the network."""
 import argparse
+import sys
 import hashlib
 from pathlib import Path
 import shutil
@@ -44,13 +45,21 @@ def inflate_sources(check):
 
 
 def main():
+    global KIT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('target', choices=['macos-arm64','wasm'])
+    parser.add_argument('--print-kit', action='store_true')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     for tool in ['git','cmake','ninja'] + (['emcmake','em++'] if args.target=='wasm' else ['xcrun']):
         if not shutil.which(tool):
             raise SystemExit(f"Missing tool: {tool}")
+    if args.target == 'wasm':
+        sys.path.insert(0, str(ROOT/'tools'))
+        from core_loader import activate
+        if activate():
+            from recompcore.dependencies import checked_kit
+            KIT = checked_kit(KIT)
     if not KIT.exists() and not args.check:
         VENDOR.mkdir(parents=True, exist_ok=True)
         subprocess.run(['git','clone','--no-checkout','https://github.com/veritr1x/recomp-kit.git',KIT],check=True)
@@ -62,6 +71,8 @@ def main():
         raise SystemExit(f"Expected an unmodified recomp-kit at {REV}")
     if args.target=='wasm':
         inflate_sources(args.check)
+    if args.print_kit:
+        print(KIT)
 
 
 if __name__ == '__main__':
