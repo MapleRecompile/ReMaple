@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import Mock, patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'tools/e2'))
 import equipment_moves as moves
@@ -26,3 +27,24 @@ class Movement(unittest.TestCase):
                     line.replace('-11','-10'),line[:-1]+'1'):
             with self.assertRaises(ValueError):
                 moves.require(bad,1)
+
+    def test_save_requires_fresh_complete_rows(self):
+        server=Mock()
+        server.read_text.return_value='\n'.join('E2_MOVE 2 1 '+' '.join(map(str,row))
+                                                for row in moves.MOVES)
+        old=set(range(12))
+        fresh=set(range(12,24))
+        for rows,ids in [(moves.START,old),(moves.START,set(range(11,23))),
+                         (moves.START[:-1],fresh),(moves.START,fresh-{12})]:
+            with patch.object(moves,'snapshot',return_value=(rows,ids)), patch.object(moves,'time') as clock:
+                clock.monotonic.side_effect=[0,1,31]
+                with self.assertRaises(ValueError):
+                    moves.verify_save(None,server,old)
+        with patch.object(moves,'snapshot',side_effect=[(moves.START,old),(moves.START,fresh)]), \
+                patch.object(moves,'time') as clock:
+            clock.monotonic.side_effect=[0,1,2]
+            moves.verify_save(None,server,old)
+            clock.sleep.assert_called_once()
+        server.read_text.return_value+='\n'+server.read_text.return_value.splitlines()[-1]
+        with self.assertRaises(ValueError):
+            moves.verify_save(None,server,old)

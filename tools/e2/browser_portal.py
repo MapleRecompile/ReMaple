@@ -163,7 +163,7 @@ def fixture(moves=False):
         query += 'SELECT id,map,spawnpoint FROM characters WHERE accountid=3'
         if sub.check_output([*sql,query],text=True).strip()!='2\t220010300\t3':
             raise ValueError('unexpected synthetic character')
-        if moves and equipment_moves.snapshot(folder)!=equipment_moves.START:
+        if moves and equipment_moves.snapshot(folder)[0]!=equipment_moves.START:
             raise ValueError('unexpected initial equipment fixture')
         server = folder/'cosmic.log'
         game = stack.enter_context(process([JAVA/'java','-Xmx2g','-cp',f'{folder}:{JAR}',
@@ -172,8 +172,10 @@ def fixture(moves=False):
         yield folder,server
 
 
-def run(mode,ref=None,equipment=False):
-    with fixture() as (folder,server), ExitStack() as stack:
+def run(mode,ref=None,equipment=False,moves=False):
+    if moves and not equipment:
+        raise ValueError('moves require the equipment fixture')
+    with fixture(moves=moves) as (folder,server), ExitStack() as stack:
         stage(folder,mode,ref is not None,equipment)
         print(mode,'fixture staged',flush=True)
         client = folder/'play.log'
@@ -203,6 +205,9 @@ def run(mode,ref=None,equipment=False):
                     send('key '+key)
                 send(f'wait {5000 if i==0 else 1400}\nscene {i}')
                 wait(driver,client,f'E2_SCENE {i}',35)
+        if moves:
+            prior=equipment_moves.exercise(folder,server,lambda key:send('key '+key),
+                                           lambda x,y:send(f'double {x} {y}'))
         for i in range(3):
             send('wait 4500')
             if ref is not None:
@@ -216,6 +221,8 @@ def run(mode,ref=None,equipment=False):
         driver.stdin.close()
         if driver.wait(timeout=30):
             raise RuntimeError('browser runner failed')
+        if moves:
+            equipment_moves.verify_save(folder,server,prior)
         log = client.read_text(errors='replace')
         result = portal.browser('original' if equipment else mode,log,server.read_text(errors='replace'))
         if equipment:

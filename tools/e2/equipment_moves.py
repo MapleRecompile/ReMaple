@@ -40,11 +40,12 @@ def snapshot(folder):
     socket=folder/'db.sock'
     if not socket.is_socket():
         raise ValueError('missing disposable database socket')
-    query=('SELECT inventorytype,position,itemid,quantity FROM inventoryitems '
+    query=('SELECT inventorytype,position,itemid,quantity,inventoryitemid FROM inventoryitems '
            'WHERE characterid=2 AND inventorytype IN (1,-1) ORDER BY inventorytype,position')
     rows=sub.check_output(['mariadb','--no-defaults','--socket='+str(socket),'-uroot','-BN',
                            'cosmic','-e',query],text=True)
-    return [tuple(map(int,line.split())) for line in rows.splitlines()]
+    values=[tuple(map(int,line.split())) for line in rows.splitlines()]
+    return [row[:4] for row in values], {row[4] for row in values}
 
 
 def observed(text):
@@ -74,3 +75,41 @@ def wait(server,count,timeout=12):
             return
         time.sleep(.15)
     raise RuntimeError(f'no equipment move at step {count}')
+
+
+def exercise(folder,server,toggle,double_click):
+    def key(window):
+        toggle(window)
+        time.sleep(1.1)
+
+    def move(step,x,y):
+        double_click(x,y)
+        wait(server,step)
+        time.sleep(1.2)
+
+    key('i')
+    move(1,48,124)
+    move(2,48,124)
+    key('i')
+    key('e')
+    move(3,166,198)
+    key('e')
+    key('i')
+    move(4,155,157)
+    key('i')
+    _,ids=snapshot(folder)
+    if len(ids)!=len(START):
+        raise ValueError('unexpected number of equipment rows')
+    return ids
+
+
+def verify_save(folder,server,prior):
+    require(server.read_text(errors='replace'),4)
+    deadline=time.monotonic()+30
+    while time.monotonic()<deadline:
+        rows,ids=snapshot(folder)
+        if rows==START and len(ids)==len(START) and ids.isdisjoint(prior):
+            print('equipment saved and restored',len(rows),flush=True)
+            return
+        time.sleep(.5)
+    raise ValueError('expected all equipment rows to be saved again after the last move')

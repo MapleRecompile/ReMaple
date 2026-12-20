@@ -11,6 +11,7 @@ from browser_portal import BINS, ROOT, fixture, replace_once, wait
 from native_smoke import LAUNCH
 from login_frame import HEADER, find_login_frame
 import equipment_scene
+import equipment_moves
 import portal
 
 
@@ -88,7 +89,7 @@ def capture(child,frames):
     return until(child,fresh,'next complete frame',25)
 
 
-def play(folder,server,child,mode):
+def play(folder,server,child,mode,moves):
     latest=folder/'latest'
     until(child,latest.is_file,'test session')
     run=Path(latest.read_text().strip()).resolve()
@@ -114,6 +115,9 @@ def play(folder,server,child,mode):
             send(run,f'key {key}')
         time.sleep(5 if index==0 else 1.4)
         windows.append(capture(child,frames))
+    if moves:
+        prior=equipment_moves.exercise(folder,server,lambda key:send(run,'key 12' if key=='i' else 'key 8'),
+                                       lambda x,y:send(run,f'dblclick {x} {y}'))
     for marker in portal.PORTALS:
         time.sleep(4.5)
         send(run,'key 82 down')
@@ -124,6 +128,8 @@ def play(folder,server,child,mode):
     send(run,'quit')
     if child.wait(timeout=60):
         raise RuntimeError('unclean Native exit')
+    if moves:
+        equipment_moves.verify_save(folder,server,prior)
     text=log.read_text(errors='replace')
     reader=portal.verify('original',text,server.read_text(errors='replace'))
     counts=equipment_scene.routes(mode,text)
@@ -132,14 +138,14 @@ def play(folder,server,child,mode):
                 events=equipment_scene.events(text,counts))
 
 
-def run(mode):
-    with fixture() as (folder,server):
+def run(mode,moves=False):
+    with fixture(moves=moves) as (folder,server):
         env={k:v for k,v in os.environ.items() if not k.startswith('V083_')}
         env.update(V083_E2_NAMESPACE='original',V083_E2_MAPLESTORY=mode,V083_E2_EQUIPMENT_TRACE='1',
                    V083_WZ_CACHE_DIR='',V083_FRAME_DUMP_EVERY='15')
         child=sub.Popen([*LAUNCH,'--session-dir',folder],cwd=ROOT,env=env,start_new_session=True)
         try:
-            return play(folder,server,child,mode)
+            return play(folder,server,child,mode,moves)
         finally:
             if child.poll() is None:
                 os.killpg(child.pid,signal.SIGTERM)

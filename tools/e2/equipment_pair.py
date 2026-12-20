@@ -24,10 +24,10 @@ def control():
     equipment_scene.check_events(results[0],results[2])
 
 
-def main():
+def main(moves=False):
     reference=None
-    for name,runner,rgb in [('Native',native_equipment.run,True),
-                            ('Chrome',lambda mode:browser_portal.run(mode,equipment=True),False)]:
+    for name,runner,rgb in [('Native',lambda mode:native_equipment.run(mode,moves=moves),True),
+                            ('Chrome',lambda mode:browser_portal.run(mode,equipment=True,moves=moves),False)]:
         print(name,flush=True)
         original=runner('original')
         recovered=runner('recovered')
@@ -43,8 +43,11 @@ def main():
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--browser-control',action='store_true')
-    if parser.parse_args().browser_control:
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument('--browser-control',action='store_true')
+    group.add_argument('--moves',action='store_true')
+    args=parser.parse_args()
+    if args.browser_control:
         control()
     else:
-        main()
+        main(args.moves)
