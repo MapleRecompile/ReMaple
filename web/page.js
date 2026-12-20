@@ -311,7 +311,7 @@ async function run() {
                     else if(data.error) reject(Error(data.error))
                     else resolve(data)
                 }
-                worker.postMessage({late:deferred?.buffer,trace,inputs,pendingFrame,boot,diagnose,strict,packed,buffered,split,files:[...document.querySelector('#files').files],auto,online})
+                worker.postMessage({entryDiagnostics:params.has('entryDiagnostics'),late:deferred?.buffer,trace,inputs,pendingFrame,boot,diagnose,strict,packed,buffered,split,files:[...document.querySelector('#files').files],auto,online})
             })
             if(strict && boot && (stopped || !armed || !counted))
                 throw Error('S8 strict execution stopped or missing coverage')

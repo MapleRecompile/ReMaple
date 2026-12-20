@@ -170,3 +170,11 @@ test('wrong field version wakes waiters without publishing bytes',async t=>{
     assert.equal(Atomics.load(new Int32Array(field.buffer),0),-1)
     assert.deepEqual(new Uint8Array(field.buffer,8),new Uint8Array(8))
 })
+
+test('diagnostic module reuses the hashed bytes without fetching a second copy',async t=>{
+    t.mock.method(globalThis,'fetch',async()=>{throw Error('unexpected second fetch')})
+    for(const buffered of [true,false]){
+        const result=await startWasm(create,{wasmBinary:wasm},buffered,()=>{})
+        assert(result.instance instanceof WebAssembly.Instance)
+    }
+})

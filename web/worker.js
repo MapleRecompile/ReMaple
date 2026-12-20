@@ -37,6 +37,14 @@ onmessage = async ({data}) => {
         const trace = new Uint8Array(data.trace)
         const encoder = new TextEncoder()
         const api=[]
+        let wasmBinary,entryBuild
+        if(data.entryDiagnostics&&data.boot){
+            const response=await fetch('/v083-startup.wasm')
+            if(!response.ok)throw Error('Wasm HTTP '+response.status)
+            wasmBinary=new Uint8Array(await response.arrayBuffer())
+            const digest=await crypto.subtle.digest('SHA-256',wasmBinary)
+            entryBuild=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')
+        }
         const print = line => {
             if(line.startsWith('S8_API ')){
                 if(data.strict && data.auto && data.boot) api.push(line)
@@ -51,11 +59,17 @@ onmessage = async ({data}) => {
             trace.set(encoder.encode(line).subarray(0,255))
             if (lines.length>2000) lines.splice(0,1000)
             lines.push(line)
+            if(entryBuild&&line.startsWith('S3_STOP ')){
+                log(line)
+                log('S3_BUILD '+entryBuild)
+                return
+            }
+            if(entryBuild&&/^S3_(THREAD|REG|STACK|COUNTER) /.test(line))return log(line)
             if (data.strict && data.auto && /^(?:S3_(REG|STACK|EXCEPTION)|MSVC C\+\+ EH:)|heap_alloc:/.test(line)) return log(line)
             if (line.startsWith('S5_WZ_') || line.startsWith('S6_WZ_') || line.startsWith('S4_WZ_MAP') || line.startsWith('S4_DISPLAY') || line.startsWith('S8_') || line.startsWith('S7_') || line.includes('thread pool') || lines.length < 2 || /^S3_(STOP|MILESTONE|LOAD_FAILED|DLL_ATTACHED)/.test(line)) log(line) }
         // Compile concurrently with the import. No guest runs before verification.
         const [{blobs,stats},module]=await Promise.all([checked ?? resources(),
-            (data.strict ? options=>startWasm(createV083,options,data.buffered,log,data.split,data.late) : createV083)({transport,inputs:data.inputs,pendingFrame:data.pendingFrame,mainScriptUrlOrBlob:location.origin+'/v083-startup.js',
+            (data.strict ? options=>startWasm(createV083,options,data.buffered,log,data.split,data.late) : createV083)({...(wasmBinary?{wasmBinary}:{}),transport,inputs:data.inputs,pendingFrame:data.pendingFrame,mainScriptUrlOrBlob:location.origin+'/v083-startup.js',
             print, printErr:print, onAbort:reason=>postMessage({error:String(reason)+" "+lines.slice(-8).join(" ")+new Error().stack})})])
         cppTag=module.s8CppTag
         const beforeMount=performance.now()
@@ -74,7 +88,7 @@ onmessage = async ({data}) => {
             const args=endpoints.flatMap(e=>[e.host,String(e.port)])
             const exit=module.callMain(['--s4','/client/MapleStory.exe','--wss',...args])
             if(api.length) postMessage({api})
-            return postMessage({exit,milestones,resources:stats,tail:lines.slice(-6)})
+            return postMessage({exit,milestones,resources:stats,tail:lines.slice(-6),...(entryBuild?{sha:entryBuild}:{})})
         }
         log('worker IO')
         const audioCheck=module._s7_audio_check()

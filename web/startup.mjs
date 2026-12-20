@@ -19,7 +19,9 @@ export async function startWasm(create,options,buffered,log,split=false,late){
     const field=split?secondary():null
     field?.catch(failed)
     async function instantiate(imports,receive){
-        const response=await fetch('/v083-startup.wasm')
+        const response=options.wasmBinary
+            ?new Response(options.wasmBinary,{headers:{'Content-Type':'application/wasm'}})
+            :await fetch('/v083-startup.wasm')
         if(!response.ok) throw Error('Wasm HTTP '+response.status)
         stage('headers',{encoding:response.headers.get('content-encoding')||'identity',
             bytes:Number(response.headers.get('content-length'))})
