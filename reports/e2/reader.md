@@ -135,3 +135,7 @@ The local S9 Wasm client completed two fresh browser sessions via `python3 -B to
 | recovered | 0 | 0 | 1,780,485 | 0 |
 
 Both disposable Cosmic instances reported the ordinary west00 portal from 220010300 to 220010200, then east00 back to 220010300. Each client returned to login and exited normally. The counts cover the whole process. No contiguous reader calls occurred. This verifies preservation of paged handling during play. The 192 linked Chrome samples remain the evidence for the candidate itself. The two T06 runs do not prove identical guest frame contents, BGM playback or per-object release. The server overlays, database copies, profiles and logs were removed.
+
+### T06 music reference
+
+`node tools/e2/portal_music.mjs` checks the locked Map.wz and Sound.wz digests and v083 metadata. Both map images name Bgm06/FantasticThinking. The corresponding sound contains 1,482,710 bytes. This verifies resource selection metadata only. The local matcher compares a 32,768-sample mono window against a 48 kHz reference using normalized correlation. A deterministic fixture finds a shifted, scaled track with added noise and rejects silence and unrelated noise.
