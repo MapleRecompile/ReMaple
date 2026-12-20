@@ -20,3 +20,9 @@ struct Actions {
     }
 };
 
+static void invoke_cleanup(X86 cpu, void (*fn)(X86*)) {
+    cpu.r[R_ESP]=32000;
+    wr32(32000,12345);
+    fn(&cpu);
+    assert(cpu.eip==12345 && cpu.r[R_ESP]==32004);
+}

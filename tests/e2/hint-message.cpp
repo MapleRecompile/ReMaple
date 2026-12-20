@@ -141,14 +141,8 @@ int main() {
                     assert(state == unsigned(selector==0));
                     assert((rd32(bp-16)&1) == state);
                     events.clear();
-                    auto invoke = [&](auto fn) {
-                        c.r[R_ESP] = 32000;
-                        wr32(32000, 12345);
-                        fn(&c);
-                        assert(c.eip == 12345 && c.r[R_ESP] == 32004);
-                    };
-                    if (state) invoke(fn_00adf028);
-                    invoke(fn_00adf020);
+                    if (state) invoke_cleanup(c, fn_00adf028);
+                    invoke_cleanup(c, fn_00adf020);
                     const auto expected = events;
                     events.clear();
                     Actions actions{bp};
