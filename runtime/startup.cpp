@@ -1158,6 +1158,7 @@ void recomp_call(X86 *c, uint32_t target)
                 if (!loader_module_named(leaf.c_str())) stop(c, "unmapped_dynamic_dll", target, leaf.c_str());
             }
         }
+        std::string resolution;
         if (api.ends_with("!GetProcAddress")) {
             const uint32_t handle = arg(c, 0), address = arg(c, 1);
             const auto mapped = loader_module_containing(handle);
@@ -1189,6 +1190,10 @@ void recomp_call(X86 *c, uint32_t target)
                 }
             } else if (!(mapped && mapped->base == handle)) {
                 stop(c, "unreviewed_dynamic_export", target, symbol.c_str());
+            }
+            if (std::getenv("V083_TRACE_RESOLUTIONS")) {
+                const auto xp = xp_module(handle);
+                resolution = (xp ? std::string(xp->name) : mapped->name) + "!" + symbol;
             }
             std::fprintf(stderr, "S3_PROC %08x %s\n", handle, symbol.c_str());
         }
@@ -1363,6 +1368,8 @@ void recomp_call(X86 *c, uint32_t target)
             if (c->r[R_EAX]) stop(c, "xp_export_mismatch", target, name);
             set_last_error(127);
         }
+        if (!resolution.empty() && resolution.find_first_of(" \r\n\t") == std::string::npos)
+            std::fprintf(stderr, "S11_RESOLVE %s %u\n", resolution.c_str(), unsigned(c->r[R_EAX] != 0));
         if (c->r[R_EAX] && read_count_ptr) trace_wz_read(resource_read, rd32(read_count_ptr), c->eip);
         return;
     }
