@@ -102,8 +102,9 @@ def saddle_fragments():
                f'    c->eip=0x{done}; return;\nL_{error}: c->eip=0x{error};\n}}')
 
 
-def extract_references(out):
-    for group, files in REFERENCES.items():
+def extract_references(out, groups=None):
+    for group in (REFERENCES if groups is None else groups):
+        files=REFERENCES[group]
         parts = []
         for filename, entries in files.items():
             source = (db.SOURCE / 'src' / filename).read_text()
