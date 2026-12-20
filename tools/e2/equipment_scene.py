@@ -1,4 +1,5 @@
 """Compare the portions of each window that restore the prior field pixels."""
+import json
 import re
 from collections import Counter
 from struct import iter_unpack
@@ -101,3 +102,20 @@ def check_events(first,second):
         raise ValueError(f'equipment event divergence {delta}')
     print('matched events',len(first),'continuations',dict(Counter(row[1] for row in first)),
           'positive results',sum(row[3] for row in first),flush=True)
+
+def worker_log(client):
+    report,=[json.loads(line) for line in client.splitlines() if line.startswith('{"passes":')]
+    guest,=report['passes']
+    ordered=guest.get('categories')
+    tags=('E2_CATEGORY ','E2_EQUIPMENT ')
+    if (not isinstance(ordered,list) or not 0<len(ordered)<=512 or
+            not all(isinstance(line,str) and line.startswith(tags) and line.splitlines()==[line]
+                    for line in ordered)):
+        raise ValueError('missing or invalid worker equipment observations')
+    progress=[line for line in client.splitlines() if line.startswith(tags)]
+    if Counter(ordered)!=Counter(progress):
+        raise ValueError('worker and progress event contents differ')
+    if ordered!=progress:
+        first=next(i for i,pair in enumerate(zip(ordered,progress)) if pair[0]!=pair[1])
+        print('progress arrival order differed from worker at index',first,flush=True)
+    return '\n'.join(ordered)

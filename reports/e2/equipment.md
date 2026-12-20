@@ -61,3 +61,20 @@ The replay captures the return PC and ID, the only stack words read by these lea
 ## Builder and reader round trip
 
 The mixed fixture reuses the mask written by the translated building fragments as the input to the translated compatibility reader at 004b1113. The ID provider at 00416563 supplies the synthetic saddle ID 1912000. The six permutations of 1902000, 1902001 and 1902002 yield 7 in both builders, with either mount classification route. After building the three-bit mask, independent probes check a duplicate, suffix 64 and an invalid category. Each partial or rejected update is read for all 100 suffixes. Both targets passed 14,400 comparisons. The error continuation is checked at its boundary and does not run an actual exception handler. This test does not establish order independence of any other observable effects.
+
+## Worker order and four-session replay
+
+A subsequent Chrome pair differed at four positions in the HTTP progress logs, starting at index 106. Both contained the same multiset. The test page posts a separate request for each progress line and the local server logs request completion. This is not an ordered event channel.
+
+The disposable worker now appends each observation synchronously inside its print handler and sends the ordered list with its final result. The parser also requires identical contents and multiplicity in the independent progress log. No event sorting is used for the ordered comparison. In the recovered Chrome run the HTTP order differed from the worker at index 105, directly demonstrating transport reordering. Earlier progress-only logs cannot establish the original guest order.
+
+With this capture path, `python3 -B tools/e2/equipment_pair.py` completed all four fresh sessions. The 166 events matched in order across Native original, Native recovered, Chrome original and Chrome recovered. Each checked all six caller continuations, actual return PC, ID, result and four-byte cleanup. Eight results were positive. Both offline builds replayed the 332 Native and 332 Chrome inputs. Every session matched the title controls, opened and closed both windows, completed west00 and east00 and exited normally.
+
+| Target | Window | Common restored positions | Equal while open | Different |
+|---|---|---:|---:|---:|
+| Native | Inventory | 52,125 | 51,351 | 774 |
+| Native | Equipment | 47,447 | 46,786 | 661 |
+| Chrome | Inventory | 54,515 | 51,349 | 3,166 |
+| Chrome | Equipment | 49,953 | 47,945 | 2,008 |
+
+These are within-target comparisons from the final run. Exact frame parity and item changes are still unverified. The default route stays unchanged. Temporary worker and server copies, databases, media, profiles and replay executables were removed.

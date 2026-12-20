@@ -80,8 +80,20 @@ const endpoints=endpointsFor(cosmic)""")
         serve=portal_scene.stage(folder,serve,replace_once,frames_only=equipment)
     if equipment:
         worker = (ROOT/'web/worker.js').read_text()
-        (folder/'worker.js').write_text(replace_once(worker, "if(line.startsWith('S8_API ')){",
-            "if(line.startsWith('E2_EQUIPMENT ') || line.startsWith('E2_CATEGORY ')) log(line)\n            if(line.startsWith('S8_API ')){"))
+        # The /progress requests are independent and can finish out of order.
+        # Preserve print order inside the worker, then send one complete result.
+        worker=replace_once(worker,'const milestones=[]','const milestones=[], categories=[]')
+        worker=replace_once(worker,"if(line.startsWith('S8_API ')){",
+            """if(line.startsWith('E2_EQUIPMENT ') || line.startsWith('E2_CATEGORY ')){
+                if(categories.length>=512) throw Error('too many equipment observations')
+                categories.push(line)
+                log(line)
+            }
+            if(line.startsWith('S8_API ')){""")
+        worker=replace_once(worker,'{exit,milestones,resources:stats,tail:',
+                            '{exit,milestones,categories,resources:stats,tail:')
+        (folder/'worker.js').write_text(worker)
+        serve=replace_once(serve,'if(text.length>16384)', 'if(text.length>65536)')
         serve=replace_once(serve,'const resourceTrial=',
             f"routes.set('/worker.js','{relative}/worker.js')\nconst resourceTrial=")
     (folder/'serve.mjs').write_text(serve)
@@ -201,14 +213,15 @@ def run(mode,ref=None,equipment=False):
         log = client.read_text(errors='replace')
         result = portal.browser('original' if equipment else mode,log,server.read_text(errors='replace'))
         if equipment:
-            result['equipment']=equipment_scene.routes(mode,log)
+            ordered=equipment_scene.worker_log(log)
+            result['equipment']=equipment_scene.routes(mode,ordered)
             result['equipment_mode']=mode
         print({k:v for k,v in result.items() if k!='views'},len(result['views']),'views',flush=True)
         if ref is not None:
             result["scenes"]=portal_scene.collect(folder,ref)
         if equipment:
             result['windows']=equipment_scene.collect(folder)
-            result['events']=equipment_scene.events(log,result['equipment'])
+            result['events']=equipment_scene.events(ordered,result['equipment'])
         return result
 
 

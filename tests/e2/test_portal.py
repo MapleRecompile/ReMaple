@@ -146,3 +146,14 @@ class PortalReplay(unittest.TestCase):
         self.assertEqual(diff['changed'],2)
         self.assertEqual(eq.differences([a],[a,b])['index'],1)
         self.assertIsNone(eq.differences([a],[a]))
+
+    def test_worker_order(self):
+        import json
+        import equipment_scene as eq
+        lines=['E2_CATEGORY one','E2_CATEGORY two','E2_EQUIPMENT three']
+        def capture(rows):
+            return '\n'.join(lines[::-1]+[json.dumps(dict(passes=[dict(categories=rows)]))])
+        self.assertEqual(eq.worker_log(capture(lines)).splitlines(),lines)
+        for rows in (None,[],lines[:-1],lines+[lines[0]],lines+['E2_CATEGORY four\nother']):
+            with self.assertRaises(ValueError):
+                eq.worker_log(capture(rows))
