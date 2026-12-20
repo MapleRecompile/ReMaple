@@ -271,3 +271,9 @@ All 6,804 pairs per target matched. Every case executed exactly one clear and on
 The generated index code table binds each manager, key width and clear continuation to a reviewed instruction range. The generator checks a combined digest, the direct call target and the narrow load form. The optional locked-image test matches all 898 bytes from nine growth fragments and the two rotate helpers against the local executable.
 
 The Native adapter validates the selected range and both helpers before collecting a plan and again after the original clear. Their ranges are excluded from writable storage. The fixture changes the clear call, traversal, wrapper and rotate return independently. Each change declines before clearing. A separate change during the callback keeps the original iterator and returns to the translated continuation without a second clear. Truncated generator inputs failed before publication. The final incremental Native link passed the reader smoke check.
+
+## Growth mode selection
+
+The Native hook resolves the nine generated EXE entry settings when enabling the locked cache. The per-entry setting overrides `V083_E2_MAPLESTORY`, which overrides `V083_E2`. Original bypasses plan collection. Existing mode stores an uncached order and lets the translated loop run on that miss. Recovered mode may also apply a freshly computed order when all identity, storage and checkpoint checks pass. Neither setting enables the cache on its own.
+
+The Native fixture checked all nine individual overrides against conflicting module and global settings, both cold and relocated warm behavior, and explicit bypass. The per-manager reports separate bypasses, declines, successful restorations and nonlocal clear returns. A bypass records the adapter decision only. It does not prove completion of the caller. The browser uses the translated growth route.

@@ -342,7 +342,8 @@ static void clear_table(X86* cpu) {
     cpu->r[R_ESP] += 4;
 }
 
-static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=false) {
+static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=false,
+                   bool recover=false) {
     constexpr uint32_t bp=6000, map=320, sp=5600;
     const auto old=6200+delta, table=6400+delta, first=6600+delta, second=first+16;
     wr32(map+4,table);
@@ -440,10 +441,11 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
     }
     next_progress=executed+cost+6;
     cpu.backedge_count=4095-edges;
-    assert(dispatch(&cpu,clear_table)==warm);
-    assert(executed==100+warm*cost && cpu.backedge_count==4095-edges+warm*edges);
+    const bool resume=warm || recover;
+    assert(dispatch(&cpu,clear_table)==resume);
+    assert(executed==100+resume*cost && cpu.backedge_count==4095-edges+resume*edges);
     assert(rd32(bp-8)==old);
-    if (warm) {
+    if (resume) {
         assert(cpu.r[R_EDI]==old+8 && cpu.r[R_ESP]==sp+4 && cpu.eip==pc);
         assert(rd32(table+4)==second && rd32(second+4)==first && !rd32(first+4));
         assert(rd32(sp-8)==0xa61011 && rd32(sp-4)==160 && rd32(sp)==5);
@@ -502,8 +504,22 @@ static void index_routes() {
         {0x728f72,false,true}, {0x729174,false,true}, {0x729433,false,true},
         {0x4ec09d,false,true}, {0x72901e,false,false}, {0x7290c9,false,false}
     };
-    for (auto route : routes) {
-        directory="index-"+std::to_string(route.pc);
+    for (const auto &code : e2::wz::growth_code) unsetenv(code.setting);
+    unsetenv("V083_E2_MAPLESTORY");
+    setenv("V083_E2","recovered",1);
+    configure_growth();
+    for (auto mode : growth_modes) assert(mode==e2::Mode::recovered);
+    setenv("V083_E2_MAPLESTORY","original",1);
+    for (bool recover : {false,true}) for (size_t i=0; i<std::size(routes); ++i) {
+        const auto route=routes[i];
+        const auto &code=e2::wz::growth_code[i];
+        assert(route.pc==code.continuation && code.narrow==route.narrow);
+        setenv(code.setting,recover ? "recovered" : "off",1);
+        configure_growth();
+        for (size_t j=0; j<growth_count; ++j)
+            assert(growth_modes[j]==(i!=j ? e2::Mode::original :
+                   recover ? e2::Mode::recovered : e2::Mode::existing));
+        directory=std::string(recover ? "recovered-" : "index-")+std::to_string(route.pc);
         assert(std::filesystem::create_directory(directory));
         const auto manager=route.skill ? "skills" : "quest";
         for (bool warm : {false,true}) {
@@ -518,13 +534,33 @@ static void index_routes() {
             wz_cache_map(current_base,128,route.skill ? "skill.wz" : "quest.wz");
             wz_cache_begin(manager,256);
             string_row(current_base,warm);
-            rehash(warm,warm ? 256 : 0,route.pc,route.narrow);
+            rehash(warm,warm ? 256 : 0,route.pc,route.narrow,recover);
+            const auto &counts=growth_counts[i];
+            assert(counts.resumed==(warm || recover) && !counts.bypassed);
+            assert(counts.diverted==(warm ? 2 : 0));
+            assert(counts.declined==(warm ? 15u : 11u+!recover));
+            assert(stored_indexes==!warm);
             wz_cache_end(manager);
             wz_cache_unmap(current_base);
             assert(archives.empty());
         }
+        unsetenv(code.setting);
+        configure_growth();
+        assert(growth_modes[i]==e2::Mode::original);
+        wz_cache_begin(manager,256);
+        X86 bypass{};
+        bypass.r[R_ESP]=5600;
+        bypass.r[R_EBP]=6000;
+        bypass.r[R_EDI]=6200;
+        wr32(5600,route.pc);
+        uint64_t executed=0;
+        const std::vector<uint8_t> saved(arena,arena+fixture_size);
+        assert(!wz_cache_rehash(&bypass,[](X86*) { std::abort(); },executed,1000));
+        assert(growth_counts[i].bypassed==1 && !growth_counts[i].resumed);
+        assert(!executed && !std::memcmp(arena,saved.data(),fixture_size));
+        wz_cache_end(manager);
     }
-    std::puts("Nine WZ index routes passed cold and relocated warm sessions");
+    std::puts("Nine WZ index routes passed existing, recovered and original selection");
 }
 
 int main() {

@@ -87,3 +87,7 @@ The `--moves` check requires updated builds with the E2_ITEM_CALL observation. I
 Use `python3 -B tools/e2/equipment_pair.py --movement` for the separate T03 walk, jump and release checks after the T06 round trip. It requires the same isolated setup. The test compares direction, stances, launch and landing, and prints observed coordinates. It does not assert exact simulation ticks.
 
 Use `python3 -B tools/e2/equipment_pair.py --ladder` for the separate T03 ladder check. The temporary server omits monsters on 220010300 to avoid knockback. The check requires evidence of that change, verifies the origin before input, allows up to five horizontal corrections and checks the jump, grab and both vertical directions against the ladder bounds. Only the equipment predicates switch modes.
+
+### Native WZ index selection
+
+The locked Native client requires a configured `V083_WZ_CACHE_DIR` and an active skill or quest manager. Use `V083_E2_0076A137=original` to bypass index restoration at that growth entry or `recovered` to allow a validated cold or warm order. Use `off` to keep the previous cold-store and warm-restore behavior. See `generated/e2/index-code.hpp` for all nine entry settings. They override `V083_E2_MAPLESTORY` and then `V083_E2`. Selected entries report `E2_WZ_GROWTH` at manager exit. The Native fixture uses a temporary cache and removes it on exit.

@@ -1,6 +1,7 @@
 #include "wz-cache.hpp"
 
 #include "guest.h"
+#include "../../src/core/entry-mode.hpp"
 #include "../../src/wz/index.hpp"
 #include "../../generated/e2/index-code.hpp"
 #include "../../src/wz/archive-view.hpp"
@@ -44,6 +45,19 @@ thread_local unsigned objects, restored_indexes, restored_nodes, stored_indexes;
 thread_local CC_SHA256_CTX audit_hash;
 thread_local unsigned audit_rows;
 thread_local unsigned hits, misses, strings, numbers;
+
+constexpr auto growth_count = std::size(e2::wz::growth_code);
+std::array<e2::Mode, growth_count> growth_modes{};
+struct GrowthCounts {
+    unsigned bypassed{}, declined{}, resumed{}, diverted{};
+};
+thread_local std::array<GrowthCounts, growth_count> growth_counts;
+
+void configure_growth()
+{
+    for (size_t i=0; i<growth_count; ++i)
+        growth_modes[i] = e2::entry_mode(e2::wz::growth_code[i].setting, "V083_E2_MAPLESTORY");
+}
 
 Digest digest(const void *data, size_t length)
 {
@@ -102,6 +116,7 @@ bool restore_string(X86 *cpu, uint32_t output, Bytes bytes)
 void wz_cache_enable(bool locked)
 {
     if (!locked) return;
+    configure_growth();
     audit = std::getenv("V083_TRACE_WZ_ROWS") != nullptr;
     if (std::getenv("V083_NO_WZ_CACHE")) return;
     const char *dir = std::getenv("V083_WZ_CACHE_DIR");
@@ -122,6 +137,7 @@ void wz_cache_begin(std::string_view manager, uint32_t receiver)
     if (depth++) return;
     manager_name = manager;
     manager_base = receiver;
+    growth_counts = {};
     objects = restored_indexes = restored_nodes = stored_indexes = 0;
     hits = misses = strings = numbers = audit_rows = 0;
     if (audit) CC_SHA256_Init(&audit_hash);
@@ -148,6 +164,15 @@ void wz_cache_end(const char *manager)
         // Only the guest's reconstructed indexes need to survive initialization.
         Rows{}.swap(a.rows);
         a.opened = a.dirty = false;
+    }
+    for (size_t i=0; i<growth_count; ++i) {
+        const auto &counts = growth_counts[i];
+        if (growth_modes[i] == e2::Mode::existing ||
+            !(counts.bypassed || counts.declined || counts.resumed || counts.diverted)) continue;
+        std::fprintf(stderr, "E2_WZ_GROWTH pc=%08x mode=%s bypassed=%u declined=%u resumed=%u diverted=%u\n",
+                     e2::wz::growth_code[i].start,
+                     growth_modes[i] == e2::Mode::original ? "original" : "recovered",
+                     counts.bypassed, counts.declined, counts.resumed, counts.diverted);
     }
     std::fprintf(stderr, "S6_WZ_RESTORE %s objects=%u indexes=%u nodes=%u stored=%u\n",
                  manager, objects, restored_indexes, restored_nodes, stored_indexes);
@@ -310,6 +335,15 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
     for (const auto &candidate : e2::wz::growth_code)
         if (candidate.continuation == pc && candidate.manager == manager_name) route = &candidate;
     if (!route) return false;
+    const auto index_id = route - e2::wz::growth_code;
+    const auto mode = growth_modes[index_id];
+    auto &counts = growth_counts[index_id];
+    if (mode == e2::Mode::original) {
+        ++counts.bypassed;
+        return false;
+    }
+    // Count every matching call once, including early validation failures.
+    ++counts.declined;
     auto matches = [](uint32_t address, std::string_view bytes) {
         return gm_valid(address, uint32_t(bytes.size())) &&
                !std::memcmp(gm_ptr(address), bytes.data(), bytes.size());
@@ -355,15 +389,22 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
             archive->dirty = true;
             ++stored_indexes;
         }
-        return false;
+        // Existing mode populates the cache on a miss and runs the guest loop.
+        if (mode != e2::Mode::recovered) return false;
     }
     cpu->eip = 0x00a61040u;
     original(cpu);
-    if (cpu->eip != pc || cpu->r[R_ESP] != sp+4) return true;
+    if (cpu->eip != pc || cpu->r[R_ESP] != sp+4) {
+        --counts.declined;
+        ++counts.diverted;
+        return true;
+    }
     // The translated continuation still owns the old-table release and epilogue.
     // The clear has already run. A declined plan resumes at its caller,
     // with EDI unchanged, so the translated traversal runs exactly once.
     if (!reviewed() || !plan->resume(cpu, end, executed, next_progress)) return true;
+    --counts.declined;
+    ++counts.resumed;
     ++restored_indexes;
     restored_nodes += count;
     return true;
