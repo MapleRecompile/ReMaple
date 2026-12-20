@@ -32,6 +32,30 @@ class ReaderReview(unittest.TestCase):
             self.assertEqual(first[key], second[key])
         self.assertIn('RenamedRead', (self.output / 'symbols.tsv').read_text())
 
+    def test_reviewed_stack_accesses(self):
+        slots = db.load(self.output / 'dispatch.json')['stack_claims']
+        self.assertEqual(slots[0]['load_width']['status'], 'unknown')
+        self.assertEqual(slots[0]['entry_esp_offset']['status'], 'inferred')
+        for i, slot in enumerate(slots[1:], 2):
+            self.assertEqual(slot['entry_esp_offset']['value'], i*4)
+            self.assertEqual(slot['load_width']['status'], 'evidenced')
+            self.assertEqual(slot['load_width']['value'], 4)
+            self.assertEqual(slot['name']['status'], 'inferred')
+        code = {pc-0x10050000: raw for pc, raw in db.instructions(0x1005bb9c)}
+        code[0xbbff] = code[0xbb9f]
+        with self.assertRaisesRegex(ValueError, 'unexpected reader load'):
+            db.stack_claims(self.record, code)
+
+    def test_incomplete_review(self):
+        before = self.snapshot()
+        for edit in (lambda r: r.update(history=[' ']), lambda r: r['claims'].pop('effects'),
+                     lambda r: r['stack'][0].__setitem__(slice(2,4), ['owner','evidenced'])):
+            record = db.load(db.REVIEW)
+            edit(record)
+            with self.assertRaises(ValueError):
+                db.publish(record, self.output)
+            self.assertEqual(before, self.snapshot())
+
     def test_rejection_preserves_publication(self):
         before = self.snapshot()
         for key in ('sha256', 'code_sha256', 'stack', 'claims'):

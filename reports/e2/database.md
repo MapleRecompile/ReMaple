@@ -55,3 +55,9 @@ Four new EXE labels cover 00485bf7, 00a0900a, 00424704 and 00428cf1. Both dispos
 The analysis command stages the complete stream before replacing proposals.jsonl. The companion proposals.manifest.json records source filenames, SHA-256 digests, per-table counts, expected module and output digest. Verify the stream digest before consuming the pair since two file renames are not a single atomic transaction. An ordinary manifest replacement error restores the prior stream. A late parse error leaves both files intact.
 
 Two fresh passes each yielded 98,088 functions, 293,908 blocks, 585,027 CFG edges, 42,006 globals, 2,832 imports, 192 indirect-target observations and 855 vtables. The 1,022,908 rows had SHA-256 `9052f723773294ee75823b955c47a39eb381e5827d0f2ecf96dde1e27bd3d375`. The manifest marks provenance unverified because the source tables cannot establish the identity of their input executable.
+
+## Reader stack evidence
+
+The reader dispatch manifest retains its stack rows and adds `stack_claims`. The prologue saves EBP and sets EBP to entry ESP minus four. The exporter checks that prologue and the dword MOV instructions at RVAs bba3, bb9f, bbff, bba9 and bc04. Their displacements identify entry ESP offsets 8, 12, 16, 20 and 24. Argument names remain inferred. RET 0x18 supports a proposed slot at offset 4 but does not establish a load width or an owner there.
+
+Negative tests substitute a different load displacement, remove a required claim, supply a blank history and assign a role to the unused slot. Invalid reviews leave the last publication intact.

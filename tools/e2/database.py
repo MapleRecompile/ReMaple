@@ -94,6 +94,31 @@ def instructions(pc):
         pc += int(size)
 
 
+def stack_claims(record, code):
+    """Separate observed 32-bit loads from interpretations of the loaded values."""
+    start = record['rva']
+    if code.get(start) != b'\x55' or code.get(start+1) != b'\x8b\xec':
+        raise ValueError('unexpected reader frame')
+    slots = []
+    for row, site in zip(record['stack'], (None, 0xbba3, 0xbb9f, 0xbbff, 0xbba9, 0xbc04), strict=True):
+        offset, width, label, status, source = row
+        if site is None:
+            if status != 'unknown':
+                raise ValueError('unsupported interpretation of unused reader slot')
+            location = dict(value=offset, status='inferred', source='RET 0x18 at RVA bc14')
+            access = dict(value=None, status='unknown', source='no reviewed load')
+        else:
+            ins = code.get(site, b'')
+            # MOV r32, [EBP+disp8] after PUSH EBP. Entry ESP is EBP+4.
+            if len(ins) != 3 or ins[0] != 0x8b or ins[1] & 0xc7 != 0x45 or ins[2] != offset+4:
+                raise ValueError(f'unexpected reader load at {site:x}')
+            location = dict(value=offset, status='evidenced', witness_rvas=[start,start+1,site])
+            access = dict(value=width, status='evidenced', witness_rvas=[site])
+        slots.append(dict(entry_esp_offset=location, load_width=access,
+                          name=dict(value=label, status=status, source=source)))
+    return slots
+
+
 def validate(record):
     lock = load(ROOT / 'inputs.lock.json')['files_manifest']
     files = ROOT / lock['path']
@@ -106,24 +131,29 @@ def validate(record):
     if modules[1] != module or module['sha256'] != record['sha256']:
         raise ValueError('inconsistent target module')
     pc = module['base'] + record['rva']
-    raw = b''.join(data for _, data in instructions(pc))
+    code = {address-module['base']: data for address, data in instructions(pc)}
+    raw = b''.join(code.values())
     if len(raw) != record['size'] or digest(raw) != record['code_sha256']:
         raise ValueError('stale code version')
     claims = record['claims']
     if record['schema'] != 1 or not record['history'] or raw[-3:] != b'\xc2\x18\x00':
         raise ValueError('unsupported reader schema or return')
+    if (not isinstance(record['history'], list)
+            or any(not isinstance(note, str) or not note.strip() for note in record['history'])
+            or not {'name','abi','cleanup','result','effects','owner'} <= claims.keys()):
+        raise ValueError('incomplete reader review')
     if claims['cleanup'][0] != 24 or len(record['stack']) != 6:
         raise ValueError('incompatible cleanup')
     for index, (offset, width, *claim) in enumerate(record['stack'], 1):
         if offset != index * 4 or width != 4:
             raise ValueError(f'overlap or incompatible offset at slot {index}')
     for value, status, source in [*claims.values(), *(row[2:] for row in record['stack'])]:
-        if (status not in ('unknown', 'inferred', 'evidenced') or not source
+        if (status not in ('unknown', 'inferred', 'evidenced') or not isinstance(source, str) or not source.strip()
                 or (value is None) != (status == 'unknown')):
             raise ValueError('invalid claim')
     if not re.fullmatch('[A-Za-z_][A-Za-z_0-9]*', claims['name'][0]):
         raise ValueError('invalid symbol')
-    return dict(record, pc=pc, key=f"{record['sha256']}:{record['rva']:08x}")
+    return dict(record, pc=pc, stack_claims=stack_claims(record, code), key=f"{record['sha256']}:{record['rva']:08x}")
 
 
 def publish(record, output):
