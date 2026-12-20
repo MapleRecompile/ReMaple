@@ -136,6 +136,11 @@ static uint8_t *gm_ptr(unsigned p){return g_mem+p;}
 namespace crt {
 [[noreturn]] static void fail(const char*,uint32_t,uint64_t){throw 1;}
 }
+namespace clip {
+static unsigned guest_current_thread_id(){return 1;}
+static unsigned heap_size(unsigned p){return live.contains(p)?16:UINT32_MAX;}
+static bool heap_free(unsigned p){return live.erase(p)!=0;}
+}
 #include "registration-bodies.inc"
 
 static void marker(X86*){}
@@ -168,6 +173,29 @@ static void aliases(){
     assert(checked==57);
 }
 
+static void clipboard_bindings(){
+    const ImportShim expected[]={
+        {"kernel32.dll","GlobalAlloc",2,clip::allocate},
+        {"kernel32.dll","GlobalFree",1,clip::free_block},
+        {"kernel32.dll","GlobalLock",1,clip::lock_block},
+        {"kernel32.dll","GlobalUnlock",1,clip::unlock_block},
+        {"user32.dll","OpenClipboard",1,clip::open},
+        {"user32.dll","CloseClipboard",0,clip::close},
+        {"user32.dll","EmptyClipboard",0,clip::empty},
+        {"user32.dll","SetClipboardData",2,clip::set_text},
+        {"user32.dll","GetClipboardData",1,clip::get_text},
+        {"user32.dll","IsClipboardFormatAvailable",1,clip::available},
+    };
+    for(auto entry:expected){
+        entry.fn=marker;
+        imports_register(&entry,1);
+    }
+    clip::s6_register_clipboard();
+    for(auto entry:expected){
+        auto &binding=registry().at(key_of(entry.dll,entry.name));
+        assert(binding.fn==entry.fn && binding.argc_stdcall==entry.argc_stdcall);
+    }
+}
 static void sort_test(){
     imports_register(&crt::sort_entry,1);
     assert(s4_alias_vc71_crt("qsort"));
@@ -219,6 +247,7 @@ static void audio(){
 int main(){
     aliases();
     sort_test();
+    clipboard_bindings();
     audio();
     constexpr unsigned p=512,q=1024;
     gm_put_str(p,"lock",32);

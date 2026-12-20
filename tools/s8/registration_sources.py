@@ -25,6 +25,14 @@ def registration_sources():
     yield body(crt,'void range(uint32_t address,')
     yield section(crt,'int32_t compare(X86 *c,','void bsearch_(')
     yield 'const ImportShim sort_entry='+entry+'; }'
+    clipboard=(ROOT/'runtime/clipboard.cpp').read_text()
+    if startup.count('        s6_register_clipboard();')!=1 or not (
+            startup.index('    if (continue_startup) {',startup.index('    s3_register_nls();')) <
+            startup.index('        s6_register_clipboard();') < startup.index('        trace_miles_exports();')):
+        raise ValueError('clipboard startup profile changed')
+    yield 'namespace clip {'
+    yield clipboard[clipboard.index('namespace {'):]
+    yield '}'
     yield body(startup,'template <bool Inflate = false> static void adjust_rect(')
     yield body(startup,'static void copy_rect(')
     yield body((ROOT/'runtime/guest-dialog.cpp').read_text(),'void format_message(')
