@@ -768,6 +768,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 - [ ] Convert local values to SSA, propagate constants and reviewed types, simplify expressions and recover parameters. Preserve access order across possible aliases, calls and faults. Use explicit widths and helpers for x86 wraparound, shifts, unaligned loads and floating-point behavior.
 - [x] Identify [21 conditional regions](../reports/e2/flow.md#conditional-regions) and independently traverse all 49 arm paths. Keep the other 113 branches explicit, with target addresses and rejection reasons.
 - [ ] Recover branches, loops and switches where the CFG supports them. Keep unresolved transfers explicit. Leave an entry on AOT if control flow, exception handling or side effects cannot be represented safely. Report the unresolved PC and reason.
+- [x] Bind the [reader source map](../reports/e2/reader.md#scalar-source-map) to the code and generated header hashes. Account for all 57 decoded PCs and verify the six supported paths on Native and Wasm.
 - [ ] Emit a typed function body, a separate guest entry adapter, a source map and a list of unresolved assumptions. Compile candidates for Native and Wasm. Keep reviewed handwritten code outside generator output and retain the original AOT entry.
 
 **Acceptance** — Regenerate the pilot deterministically, compile both targets and compare the candidate with the forced AOT path. An unsupported fixture must remain executable through its previous route without a stub or a fabricated return.

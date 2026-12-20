@@ -153,6 +153,45 @@ class Layouts(unittest.TestCase):
 
 
 class CombinedPublication(unittest.TestCase):
+    def test_reader_instruction_partition(self):
+        import generate
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            generate.generate(out)
+            data = db.load(out/'paths.json')
+            mapping = data['source_map']
+            source = (out/mapping['file']).read_bytes()
+            self.assertEqual(mapping['source_sha256'], db.digest(source))
+            mapped, excluded = mapping['mapped'], mapping['excluded']
+            self.assertFalse(mapped.keys() & excluded.keys())
+            self.assertEqual(mapped.keys() | excluded.keys(), data['cfg'].keys())
+            self.assertEqual(excluded[str(0x1005bbcc)], 'bulk copy')
+            for width, variants in data['paths'].items():
+                for written, variant in enumerate(variants):
+                    pcs = variant['pcs']
+                    self.assertEqual(0x1005bc0b in pcs, bool(written))
+                    copies = [mapped[str(pc)] for pc in pcs
+                              if mapped[str(pc)]['region'].startswith('copy')]
+                    self.assertTrue(copies)
+                    for copy in copies:
+                        self.assertEqual(copy['region'], 'copy'+width)
+                        line = source.splitlines()[copy['lines'][-1]-1]
+                        self.assertIn(f'case {width}:'.encode(), line)
+
+    def test_stale_reader_map(self):
+        import generate
+        entry = db.validate(db.load(db.REVIEW))
+        cfg = generate.graph(entry)
+        paths = {w:[generate.specialize(cfg, entry['pc'], w, flag) for flag in (False, True)]
+                 for w in (1, 2, 4)}
+        source = (db.ROOT/'generated/e2/candidate.hpp').read_text()
+        build = generate.reader_map.build
+        for changed in (source.replace('switch (n)', 'switch (width)'), source+source):
+            with self.assertRaisesRegex(ValueError, 'reader anchor'):
+                build(entry, cfg, paths, changed)
+        with self.assertRaisesRegex(ValueError, 'instruction partition'):
+            build(entry, dict(cfg, extra={}), paths, source)
+
     def test_late_failure_keeps_prior_export(self):
         from unittest.mock import patch
         import generate

@@ -189,3 +189,9 @@ The repository's `tools/s9/clean-build.sh` passed with JOBS=1 on both targets. E
 | Wasm | `ea77d108016c847cdbe83c18d015a84be6659068` | 1,106 | WebAssembly.validate passed | `95c0cd0a9216993b528c59a1e96cdeab7e39517c9a10c65a07b6ee04d83a96ca` |
 
 Native was checked before adding the optional item call observation. The Wasm loader digest `731735bd444abe1bba9b7d6bd6187b0b8df3381392bc93fe5ded7613c1e8ca7a` matches the [workspace replay](equipment.md#cross-client-call-and-save-evidence). The Wasm binary differs. The two clean builds used different commits and the gameplay sessions used the workspace builds. These results establish source buildability at the listed revisions. They do not establish binary reproducibility or gameplay parity for the isolated artifacts.
+
+## Scalar source map
+
+Run `python3 -B tools/e2/generate.py` to emit `build/e2/paths.json`. The source_map object identifies the DLL entry and its code hash, the candidate header and its SHA-256. Each mapped guest PC names a region with one-based C++ line numbers. A region can combine instructions or span several statements. The six scalar paths cover 43 distinct PCs. The 14 remaining PCs are the short-read adjustment, bulk copy and three-byte sequence. The fallback reasons also include constraints on inputs reaching shared instructions.
+
+Generation rejects missing or duplicate C++ anchors and any incomplete partition of the decoded instructions. Repeated generation matched byte for byte. The Native and Wasm reader fixtures each accepted 192 inputs and declined 2,304 variants. The three-byte case still executed through the translated routine.

@@ -5,6 +5,7 @@ import tempfile
 import layouts
 import database as db
 import packet
+import reader_map
 
 sys.path.insert(0, str(db.ROOT / 'tools/vendor'))
 import capstone
@@ -79,7 +80,9 @@ def stage(out):
     growth.export(out)
     (out / 'candidate.hpp').write_text(source)
     (out / 'paths.json').write_text(db.encode(dict(cfg=cfg, paths=paths,
-        unresolved=['other sizes', 'short reads', 'aliasing', 'paged addresses'])))
+        source_map=reader_map.build(entry, cfg, paths, source),
+        unresolved=['other sizes', 'short reads', 'aliasing', 'unavailable paged bytes',
+                    'invalid ranges', 'changed code', 'insufficient instruction budget'])))
     # The isolated test calls the original body directly, bypassing both dispatch shortcuts.
     body = (db.SOURCE / 'src/boot_1005.cpp').read_text()
     start = body.index('void fn_1005bb9c(')
