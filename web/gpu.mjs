@@ -295,17 +295,39 @@ function bands(bytes,previous,pitch) {
 // End RecompCore
 export {bands}
 
+// RecompCore: gpu_request
+// WebGPU acquisition cannot be aborted. Release the caller immediately,
+// but retain a cleanup path for a device that arrives after cancellation.
+function coreGpuRequest(signal,start,discard){
+    return new Promise((resolve,reject)=>{
+        if(signal.aborted){reject(signal.reason);return}
+        const cancel=()=>reject(signal.reason)
+        signal.addEventListener('abort',cancel,{once:true})
+        const finish=()=>signal.removeEventListener('abort',cancel)
+        let request
+        try{request=start()}catch(error){finish();reject(error);return}
+        Promise.resolve(request).then(value=>{
+            finish()
+            if(signal.aborted)discard?.(value)
+            else resolve(value)
+        },error=>{finish();reject(error)})
+    })
+}
+// End RecompCore
+
 export async function presenter(canvas) {
-    let active=await createPresenter(canvas), rebuilding, closed=false, stale=false
+    const lifetime=new AbortController()
+    let active=await createPresenter(canvas,lifetime.signal), rebuilding, closed=false, stale=false
     // The guest releases uploads after acknowledgement. Keep the current
     // epoch's contiguous prefix on the CPU until the cursor wraps to zero.
     let atlas=new Uint8Array(0),used=0
     async function current(){
         if(closed) throw Error('Presenter closed')
-        if(active.lost && !rebuilding){
-            active.close()
+        if(!rebuilding && (!active||active.lost)){
+            active?.close()
+            active=null
             stale=true
-            rebuilding=createPresenter(canvas,()=>closed).then(next=>{
+            rebuilding=createPresenter(canvas,lifetime.signal).then(next=>{
                 if(closed){next.close();throw Error('Presenter closed')}
                 return active=next
             }).finally(()=>{rebuilding=null})
@@ -359,24 +381,32 @@ export async function presenter(canvas) {
                 stale=false
             })
         }),
-        close(){if(!closed){closed=true;atlas=null;used=0;active.close()}}
+        close(){
+            if(closed)return
+            closed=true
+            lifetime.abort(Error('Presenter closed'))
+            atlas=null
+            used=0
+            active?.close()
+            active=null
+        }
     }
 }
 
-async function createPresenter(canvas,closed=()=>false) {
-    const adapter=await navigator.gpu?.requestAdapter()
+async function createPresenter(canvas,signal) {
+    const adapter=await coreGpuRequest(signal,()=>navigator.gpu?.requestAdapter())
     if(!adapter) throw Error('WebGPU unavailable')
-    const device=await adapter.requestDevice()
+    const device=await coreGpuRequest(signal,()=>adapter.requestDevice(),late=>late.destroy())
     try {
-        if(closed())throw Error('Presenter closed')
-        return await configurePresenter(canvas,device,closed)
+        signal.throwIfAborted()
+        return await configurePresenter(canvas,device,signal)
     } catch(error) {
         device.destroy()
         throw error
     }
 }
 
-async function configurePresenter(canvas,device,closed) {
+async function configurePresenter(canvas,device,signal) {
     const context=canvas.getContext('webgpu')
     const format=navigator.gpu.getPreferredCanvasFormat()
     const cache=new CorePipelines().bind(device)
@@ -407,8 +437,17 @@ async function configurePresenter(canvas,device,closed) {
     const retire=()=>controller.abort()
     device.lost?.then(retire,retire)
     // Complete fallible asynchronous initialization before owning the canvas.
-    const compute=await tileRenderer(device,cache)
-    if(closed()||controller.signal.aborted)throw Error('Presenter closed')
+    const cancel=()=>cache.bind(null)
+    signal.addEventListener('abort',cancel,{once:true})
+    let compute
+    try{
+        compute=await tileRenderer(device,cache)
+    }catch(error){
+        signal.throwIfAborted()
+        throw error
+    }finally{signal.removeEventListener('abort',cancel)}
+    signal.throwIfAborted()
+    if(controller.signal.aborted)throw Error('Presenter closed')
     context.configure({device,format,alphaMode:'opaque',
         usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
     let disposed=false

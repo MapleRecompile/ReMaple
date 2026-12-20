@@ -41,6 +41,15 @@ def stage(folder,build,ports,skill=False):
         path.write_text(replace_once(text,'bootstrap.bind("127.0.0.1", port)',
             'bootstrap.bind("127.0.0.1", switch(port){'+cases+' default -> throw new IllegalArgumentException();})'))
         sources.append(path)
+    # Only the private server emits these markers. No account or character data.
+    # A ready login screen does not imply the next selection list was delivered.
+    for handler,packet,marker in (
+            ('ServerlistRequestHandler','c.sendPacket(PacketCreator.sendRecommended(server.worldRecommendedList()));','WORLDS'),
+            ('CharlistRequestHandler','c.sendCharList(world);','CHARACTERS')):
+        path=folder/(handler+'.java')
+        source=(fixture.COSMIC/'src/main/java/net/server/handlers/login'/path.name).read_text()
+        path.write_text(replace_once(source,packet,packet+f'\n        System.out.println("CORE_LIST {marker}");'))
+        sources.append(path)
     if skill:
         handler=folder/'SpecialMoveHandler.java'
         source=fixture.COSMIC/'src/main/java/net/server/channel/handlers'/handler.name
@@ -210,7 +219,13 @@ def session(folder,driver,scene,mode,sha,observe_calls=None):
     title=capture(6,'login')
     if fixture.portal_scene.login_controls(title)!=len(fixture.portal_scene.LOGIN_PIXELS):
         raise ValueError('unexpected login controls')
-    send('click 490 245\nfixture\nwait 5000\nclick 245 151\nwait 2400\ndouble 352 288\nwait 4000\ndouble 255 332')
+    send('click 490 245\nfixture')
+    wait(driver,server,initial,'CORE_LIST WORLDS',60)
+    send('wait 6000\nclick 245 151\nwait 2400\ndouble 352 288')
+    wait(driver,server,initial,'CORE_LIST CHARACTERS',60)
+    send('wait 5000\ndouble 255 332')
+    ready('S7_TIME channel',60)
+    ready('S7_TIME fade',60)
     ready('S7_TIME field',120)
     send('wait 9000' if scene in ('harbor-movement','fourth-job') else 'wait 5000')
     before=capture(0,'field')
