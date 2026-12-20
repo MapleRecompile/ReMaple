@@ -73,3 +73,7 @@ The five equipment predicates at 00451987, 00460aa0, 005d07ba, 005d07d1 and 005d
 ## Arithmetic flags
 
 The normal-flow export records input bits, definite overwrites and possibly undefined results for CF, PF, AF, ZF, SF and OF. Backward propagation keeps all six at returns, calls and unresolved boundaries. Only a restricted set of unconditional arithmetic and logical instructions removes previous values. A shift with a register count can preserve every bit. The analysis retains whole EFLAGS in SSA and never deletes an instruction. Among 1,348 decoded instructions, 296 require a nonempty proper subset of incoming arithmetic flags. Guest faults and asynchronous observers are outside this normal-flow analysis.
+
+## Move and buffer graphs
+
+The expanded pass covers 52 linked entries and 1,470 instructions with 649 joins, 58 constants, 26 receiver seeds, 50 typed pointer values and 28 exact field accesses. Static boundaries include 53,359 inbound edges, 122 possible exception sites and 30 unresolved transfers. Six frames expose eight cleanup states. Nine of 44 post-setup call sites have unknown state. Eight come from the item move path where ESI supplies the packet lifetime state across a call barrier. The dynamic fixture verifies the observed paths separately. No inferred register preservation was added.

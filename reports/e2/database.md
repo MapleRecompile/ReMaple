@@ -45,3 +45,7 @@ The 48 named EXE graphs now consume the same sorted ranges, module digest, RVA k
 ## Equipment opt-in records
 
 The three category entries now carry a code digest, nine instruction RVAs, caller RVA, two continuation RVAs, sample family, setting and adapter path in the EXE export. Their default route remains existing. The publisher checks the complete instruction sequence and verifies each of the six relative CALL encodings, pushed return addresses and translated return checks in 005cac3d. The generated equipment table feeds both the dispatcher and linked replay. The separate scenario expectations guard against accidental changes to this table. Unit tests reject a mismatched continuation and category.
+
+## Move and buffer records
+
+Four new EXE labels cover 00485bf7, 00a0900a, 00424704 and 00428cf1. Both disposable headless imports verified all 52 EXE labels and the DLL label twice. The 19 observed prefixes include the move owner, borrowed status and buffer field. The adapters consume generated owner and status offsets. The numeric fixtures remain independent. No complete class size or inheritance is inferred.

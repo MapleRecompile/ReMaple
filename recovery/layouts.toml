@@ -42,7 +42,29 @@ fields = [["next", 4, 4], ["key", 8, 4]]
 witnesses = ["0076a160", "0076a172", "0076a17c"]
 ownership = "Skill map specialization. Quest keys can be narrower."
 
+[types.MoveOwner]
+extent = 0x20bc
+fields = [["pending", 0x20a4, 4], ["last_tick", 0x20a8, 4], ["status", 0x20b8, 4]]
+witnesses = ["00485bf7", "00a0900a"]
+ownership = "Borrow the status object. Record pending and the second request tick after observation."
+
+[types.MoveStatus]
+extent = 0x69
+fields = [["word", 0x65, 4]]
+witnesses = ["00485bf7"]
+ownership = "Pass the address at +0x61 and the word at +0x65 to the synchronous callback."
+
+[types.PacketBuffer]
+extent = 4
+fields = [["data", 0, 4]]
+witnesses = ["00428cf1", "00424704"]
+ownership = "Release data minus four through the block pool before clearing the field."
+
 [symbols]
+"00485bf7" = "MoveOwner_canMove"
+"00a0900a" = "MoveOwner_requestMove"
+"00428cf1" = "PacketBuffer_release"
+"00424704" = "OutputPacket_destroy"
 "0053f8f1" = "PlayerReference_reset"
 "0075c755" = "SkillIndex_find"
 "0076716a" = "SkillMap_lookup"
@@ -145,8 +167,10 @@ ownership = "Header starts 16 bytes before the skill. Final release passes the h
 
 # Inferred ECX receiver types at reviewed entry points only.
 [receivers]
+MoveOwner = ["00485bf7", "00a0900a"]
+PacketBuffer = ["00428cf1"]
 InputPacket = ["004065f3", "0042470c", "00406629"]
-OutputPacket = ["00406549", "00427f74", "004065a6", "0046c00c", "00406567"]
+OutputPacket = ["00424704", "00406549", "00427f74", "004065a6", "0046c00c", "00406567"]
 HintList = ["00961d15", "00961e65"]
 RidingActor = ["00721c65", "008c46ab", "008c4633", "008c466d"]
 RidingState = ["00725194"]
@@ -155,6 +179,7 @@ SkillReference = ["00766a45", "00766b42", "00766ba4", "00766d3c"]
 Saddle = ["004b1113"]
 
 [pointers]
+"MoveOwner.status" = "MoveStatus"
 "RidingActor.state" = "RidingState"
 "PlayerReference.node" = "PlayerNode"
 

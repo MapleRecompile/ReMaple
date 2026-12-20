@@ -712,8 +712,8 @@ E2 is an optional workstream. It does not gate S9 or S10. Preserve the S9 clean 
 
 | Stage | Verified scope | Remaining work |
 |---|---|---|
-| [E2.0 database](../reports/e2/database.md) | Seven analysis tables, 98,088 function proposals, 3,380 alternate candidates, 16 EXE layout prefixes, 49 EXE/DLL labels verified twice | Verify candidate entries, inheritance and ownership across more classes |
-| [E2.1 generation](../reports/e2/accessors.md) | Scalar reader, 232 getters, [normal-flow SSA](../reports/e2/flow.md) for 48 EXE functions, 55 constants, packet growth loop, one S2 switch and five VC6 frame maps | Broader type propagation, linked switches, exception dispatch and continuation recovery |
+| [E2.0 database](../reports/e2/database.md) | Seven analysis tables, 98,088 function proposals, 3,380 alternate candidates, 19 EXE layout prefixes, 53 EXE/DLL labels verified twice | Verify candidate entries, inheritance and ownership across more classes |
+| [E2.1 generation](../reports/e2/accessors.md) | Scalar reader, 232 getters, [normal-flow SSA](../reports/e2/flow.md) for 52 EXE functions, 58 constants, packet growth loop, one S2 switch and six VC6 frame maps | Broader type propagation, linked switches, exception dispatch and continuation recovery |
 | [E2.2 core](../reports/e2/views.md) | Strings, packets, array capacity, list and map operations, player references and block pool | Generalize the observed specializations, verify concurrent ownership and unwind |
 | [E2.3 resources](../reports/e2/reader.md) | Opt-in scalar reader, 192 linked comparisons and 1,096 file reads per target, Native cache files, child teardown, [Canvas ARGB4444 pixels and sprite rows](../reports/e2/graphics.md) | Full archive and PCOM lifetimes, graphics device, continuous audio and frame parity |
 | [E2.4 gameplay](../reports/e2/field.md) | [UI hints](../reports/e2/hints.md), portal and player lookup, skill lookup, quest filtering, reference lifetimes and [equipment predicates](../reports/e2/equipment.md) | Broader dispatch parity, movement, character and monster behavior, inventory mutations, equip actions and casting |
@@ -756,6 +756,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 - [x] Generate the eight-way S2 switch at 0058e12b and compare 60 inputs on each target. Keep the S9 dispatch inventory unchanged.
 - [x] Associate six cleanup states with five reviewed frames. Check 132 cleanup sequences, 88 draw faults, eight player comparison faults and 27 skill assignment faults on each target. One call site still has unknown state.
 - [x] Seed 22 inferred receiver types. Follow 43 SSA pointer values and annotate 24 exact field accesses. Record 55 near returns and 17 candidate argument accesses at known stack offsets.
+- [x] Extend [flow analysis](../reports/e2/flow.md#move-and-buffer-graphs) to 52 entries and 1,470 instructions including the move caller and buffer cleanup. Record nine unknown call states separately.
 - [x] Track normal-flow liveness of the six arithmetic flags at 1,348 instructions. Retain all flags at unresolved boundaries and keep whole EFLAGS in SSA.
 - [ ] Start with the existing [S2 analysis and generation tools](../tools/s2/). Build a per-function CFG with call, return, exception and continuation edges. Identify stack slots, register definitions, live flags and memory effects. Preserve a mapping from each transformed region to its guest PCs.
 - [ ] Convert local values to SSA, propagate constants and reviewed types, simplify expressions and recover parameters. Preserve access order across possible aliases, calls and faults. Use explicit widths and helpers for x86 wraparound, shifts, unaligned loads and floating-point behavior.

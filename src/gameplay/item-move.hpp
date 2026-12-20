@@ -31,8 +31,8 @@ struct MoveAdapter : MoveGate<Backend> {
         calls.write16(uint16_t(move.quantity));
         calls.observe(rd32(0xbe7914));
     }
-    void mark_pending() { wr32(owner+0x20a4,1); }
-    void set_last_move(uint32_t now) { wr32(owner+0x20a8,now); }
+    void mark_pending() { wr32(owner+layout::MoveOwner::pending_offset,1); }
+    void set_last_move(uint32_t now) { wr32(owner+layout::MoveOwner::last_tick_offset,now); }
     void release() { calls.release(); }
 };
 

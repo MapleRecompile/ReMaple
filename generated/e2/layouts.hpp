@@ -27,10 +27,24 @@ inline constexpr uint32_t minimum_extent = 12;
 inline constexpr uint32_t next_offset = 4, next_width = 4;
 inline constexpr uint32_t key_offset = 8, key_width = 4;
 }
+namespace MoveOwner {
+inline constexpr uint32_t minimum_extent = 8380;
+inline constexpr uint32_t pending_offset = 8356, pending_width = 4;
+inline constexpr uint32_t last_tick_offset = 8360, last_tick_width = 4;
+inline constexpr uint32_t status_offset = 8376, status_width = 4;
+}
+namespace MoveStatus {
+inline constexpr uint32_t minimum_extent = 105;
+inline constexpr uint32_t word_offset = 101, word_width = 4;
+}
 namespace OutputPacket {
 inline constexpr uint32_t minimum_extent = 12;
 inline constexpr uint32_t data_offset = 4, data_width = 4;
 inline constexpr uint32_t cursor_offset = 8, cursor_width = 4;
+}
+namespace PacketBuffer {
+inline constexpr uint32_t minimum_extent = 4;
+inline constexpr uint32_t data_offset = 0, data_width = 4;
 }
 namespace PlayerNode {
 inline constexpr uint32_t minimum_extent = 20;
