@@ -66,3 +66,9 @@ Native and Node/Wasm each passed 252 cases against both fragments and the origin
 0076716a and 0072615f compute a bucket and follow node +4 links until a key matches. Both return node +12, calling the respective assignment operation only when a destination is requested. The recovered lookup treats the map count as a traversal bound and delegates assignment to the caller. It stays offline.
 
 Each target passed 5,938 lookups after the 252 reconstruction cases, including a missing table, absent keys, optional destination, duplicate keys and differing high words for 16-bit comparisons. The original rotate and lookup routines ran with modeled assignment callbacks. Return identity, callback target, receiver, payload and translated stack cleanup were checked. Actual assignment ownership remains outside this lookup.
+
+## Payload count word
+
+The exact encodings at 00444fd4, 007f26e1, 00538a76, 005dbb92, 0085bc71 and 009ad2a0 read the payload pointer at ECX and return zero for a null payload. Otherwise they read the dword at payload minus four. The second accepted branch encoding explicitly clears EAX on the null path. This value does not establish an element width or prove the owner is an array. It remains separate from the allocation size at minus eight.
+
+Running `python3 -B tools/e2/arrays.py` compares both paths across four alignments and seven count words, including signed boundaries. Each target passed 336 count comparisons and 8,832 existing capacity comparisons. Invalid guest ranges decline. This read-only model does not install a runtime replacement.

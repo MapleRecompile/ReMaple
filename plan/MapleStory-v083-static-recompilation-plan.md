@@ -767,6 +767,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 #### E2.2 — Recover foundational types
 
 - [x] Exercise observed string, list, map, packet, byte array and pool operations against the fixtures listed in the core report. Keep unsupported ownership paths on AOT.
+- [x] Compare six raw payload count getters at payload minus four across 336 cases per target. Keep the unit opaque.
 - [x] Replay 92 array capacity getters, player reference release, 252 index reconstructions and 5,938 map lookups on both targets.
 - [x] Compare 16 repeated player reference resets and 34 skill assignments per target, including same-slot assignment and final destruction.
 - [ ] Confirm candidate types against v083 call sites and memory traces. Investigate narrow and wide `ZXString`, `ZArray`, `ZList`, `ZMap`, `ZRef`, `ZAllocEx`, and the data layouts of `CInPacket` and `COutPacket`. Treat these names as hypotheses until supported by evidence.
