@@ -116,8 +116,11 @@ void recomp_call(X86* c,uint32_t target) {
 }
 static uint32_t error_code;
 static bool fail_string;
+static uint32_t replace_at;
+static void replace_archive();
 constexpr uint32_t bstr=26000, output_string=27000;
 uint32_t guest_call(X86* cpu, uint32_t target, const uint32_t* args, int argc) {
+    if (target==replace_at) replace_archive();
     if (target==0x10002a35) {
         assert(argc==2 && args[0]==0 && args[1]==3);
         ++allocations;
@@ -260,6 +263,76 @@ static void string_row(uint32_t base, bool warm) {
     }
 }
 
+enum class Change { remap, stream_pointer, limit };
+static Change change;
+static void replace_archive() {
+    replace_at=0;
+    if (change==Change::remap) {
+        const auto prior=archives.at(current_base).generation;
+        wz_cache_unmap(current_base);
+        wz_cache_map(current_base,128,"quest.wz");
+        // Open the replacement through an independent nested call. Its
+        // unchanged cursor prevents the miss from recording a row.
+        wr32(archive+64,current_base+60);
+        X86 nested{};
+        nested.r[R_ESP]=stack;
+        assert(wz_cache_decode(&nested,string_reader,[](X86* cpu) {
+            cpu->r[R_ESP]+=4;
+            cpu->eip=rd32(stack);
+        }));
+        assert(archives.at(current_base).generation!=prior);
+    } else if (change==Change::stream_pointer) {
+        std::memcpy(gm_ptr(stream+128),gm_ptr(stream),24);
+        wr32(archive+28,stream+128);
+    } else {
+        wr32(archive+72,current_base+100);
+    }
+    wr32(archive+64,current_base+61);
+}
+
+static void callback_lifetimes() {
+    current_base=8192;
+    for (auto event : {Change::remap, Change::stream_pointer, Change::limit})
+    for (auto target : {string_reader, 0x10002a35u, 0x10005e8du}) {
+        change=event;
+        std::memset(arena,0,sizeof arena);
+        wr32(archive,0x100689e8);
+        wr32(archive+28,stream);
+        wr32(archive+72,current_base+128);
+        wr32(stream,0x100689d0);
+        wr32(stream+16,current_base);
+        wr32(stream+20,128);
+        wz_cache_map(current_base,128,"quest.wz");
+        wz_cache_begin("quest",256);
+        if (target!=string_reader) string_row(current_base,false);
+        wr32(archive+64,current_base+48);
+        wr32(stack,0x1000d512);
+        wr32(stack+4,output_string);
+        wr32(stack+8,archive);
+        wr32(output_string,0);
+        X86 cpu{};
+        cpu.r[R_ESP]=stack;
+        replace_at=target;
+        assert(wz_cache_decode(&cpu,string_reader,[](X86* c) {
+            assert(replace_at==string_reader);
+            string_original(c);
+            replace_archive();
+        }));
+        assert(!replace_at && cpu.eip==rd32(stack) && cpu.r[R_ESP]==stack+4);
+        assert(cpu.r[R_EAX]==output_string && rd32(archive+64)==current_base+61);
+        if (target!=string_reader) {
+            assert(rd32(output_string)==bstr && rd16(bstr)==0x41);
+            assert(!rd16(bstr+2) && rd16(bstr+4)==0x4e2d);
+        }
+        const auto &active=archives.at(current_base);
+        if (event==Change::remap || target==string_reader)
+            assert(active.rows.empty() && !active.dirty);
+        wz_cache_unmap(current_base);
+        wz_cache_end("quest");
+    }
+    std::puts("Nine WZ callback lifetime cases passed");
+}
+
 static void clear_table(X86* cpu) {
     assert(cpu->eip == 0xa61040);
     const auto sp = cpu->r[R_ESP];
@@ -383,6 +456,7 @@ int main() {
     run(16384, 0xabcdef12, true);
     assert(allocations==8 && constructed==4);
     assert(original_calls==4 && lazy_reads==4 && bound==4 && destroyed==4);
+    callback_lifetimes();
     assert(std::distance(std::filesystem::directory_iterator("cache"),
                          std::filesystem::directory_iterator{})==1);
     std::puts("Native WZ cache cold, warm, rebased, stale, truncated and corrupt cases passed");

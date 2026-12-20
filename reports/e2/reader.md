@@ -225,3 +225,9 @@ Native and Wasm each passed 252 translated growth comparisons and 5,938 lookups.
 The C++20 `BucketOrder` interface borrows keys in old-table traversal order and optional cache bytes for one call. It returns owned bucket and predecessor ordinals. The guest adapter retains the validated addresses, runs the original clear and translates each ordinal back to its node address. Neither cache rows nor host pointers survive in the guest. The cache file format is unchanged.
 
 The independent Native and Node/Wasm tests each exercised 48 cold and warm pairs, including all-colliding keys, odd capacities and the 65,535-slot limit. They verified the links after dropping the input vectors and rejected a changed last bucket and truncated records. The integrated adapter passed all 252 translated growth and 5,938 lookup comparisons per target and eight Native cache sessions. This is component evidence. The guest still owns map storage and node lifetimes.
+
+## Cache lifetime across guest calls
+
+Each cache opening receives a generation number. After a translated miss, the Native adapter looks up the archive again and checks that generation, the archive and stream tags, stream pointer, base, size and limit before saving a row. On a hit, the adapter takes the row end by value and owns the UTF-16 payload through allocation and construction. It does not overwrite the cursor of a replacement stream. Once guest work completes the adapter returns its result without replaying the call.
+
+The Native cache fixture changes the mapping at the same base and size, replaces the stream with a copy, or shortens its limit. Each change runs inside a cold string read, BSTR allocation and smart-string construction. All nine cases preserved the replacement cursor. Nested opens left the replacement cache empty and clean. Warm cases retained the embedded zero and final Unicode code unit. This models synchronous callbacks. Concurrent access to the archive map is outside the fixture.

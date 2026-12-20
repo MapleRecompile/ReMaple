@@ -30,8 +30,10 @@ struct Archive {
     Digest source{};
     Rows rows;
     bool opened = false, dirty = false;
+    uint64_t generation = 0;
 };
 std::map<uint32_t, Archive> archives;
+uint64_t next_generation;
 std::string directory;
 bool audit;
 thread_local unsigned depth;
@@ -79,7 +81,7 @@ bool write_cache(const Archive &a)
 
 // PCOM's own BSTR allocator and smart-string constructor preserve the original
 // release path. Only the payload is copied, never a saved reference count.
-bool restore_string(X86 *cpu, uint32_t output, const Bytes &bytes)
+bool restore_string(X86 *cpu, uint32_t output, Bytes bytes)
 {
     const X86 saved = *cpu;
     const auto error = get_last_error();
@@ -213,13 +215,28 @@ bool wz_cache_decode(X86 *cpu, uint32_t target, void (*original)(X86 *))
     if (!a.opened) {
         a.source = digest(gm_ptr(base), a.size);
         a.opened = true;
+        a.generation = ++next_generation;
         const bool ok = read_cache(a);
         std::fprintf(stderr, "S6_WZ_CACHE_%s %s rows=%zu\n", ok ? "LOAD" : "MISS",
                      a.path.c_str(), a.rows.size());
     }
+    // Guest callbacks may close a cache or reopen another archive at this base.
+    // Neither an iterator nor a row reference can establish identity on return.
+    const auto generation = a.generation;
+    const auto stream = rd32(archive+28);
+    auto current_archive = [&]() -> Archive* {
+        auto current = archives.find(base);
+        if (current == archives.end() || !current->second.opened ||
+            current->second.generation != generation || rd32(archive) != 0x100689e8 ||
+            rd32(archive+28) != stream || rd32(stream) != 0x100689d0 ||
+            rd32(stream+16) != base || rd32(stream+20) != size_bytes ||
+            rd32(archive+72) != limit) return nullptr;
+        return &current->second;
+    };
     const auto offset = view->offset();
     auto row = a.rows.find(offset);
     if (row != a.rows.end() && row->second.kind == kind && row->second.end <= limit-base) {
+        const auto next = base+row->second.end;
         const auto &value = row->second.value;
         if (kind == lazy_object) {
             // Rebind the cached subarchive to this session's parent and name.
@@ -244,7 +261,7 @@ bool wz_cache_decode(X86 *cpu, uint32_t target, void (*original)(X86 *))
             if (!restore_string(cpu, destination, value)) return false;
             ++strings;
         }
-        wr32(pos, base+row->second.end);
+        if (current_archive()) wr32(pos, next);
         cpu->r[R_ESP] = stack+4;
         cpu->eip = caller;
         ++hits;
@@ -253,9 +270,11 @@ bool wz_cache_decode(X86 *cpu, uint32_t target, void (*original)(X86 *))
     ++misses;
     cpu->eip = target;
     original(cpu);
+    if (cpu->eip != caller || cpu->r[R_ESP] != stack+4) return true;
+    auto current = current_archive();
+    if (!current || current->rows.size() >= max_rows) return true;
     const auto next = rd32(pos);
-    if (cpu->eip != caller || cpu->r[R_ESP] != stack+4 || next <= cursor || next > limit ||
-        a.rows.size() >= max_rows) return true;
+    if (next <= cursor || next > limit) return true;
     uint32_t ptr = destination+8, size = width(kind);
     if (kind == lazy_object) {
         if (!rd32(destination+16) || rd16(destination) || next-cursor != 5+rd32(cursor+1)) return true;
@@ -271,8 +290,8 @@ bool wz_cache_decode(X86 *cpu, uint32_t target, void (*original)(X86 *))
         if (!value || !gm_valid(ptr, value->length + 2)) return true;
         size = value->length;
     }
-    a.rows.emplace(offset, Row{next-base, kind, Bytes(gm_ptr(ptr), gm_ptr(ptr)+size)});
-    a.dirty = true;
+    current->rows.emplace(offset, Row{next-base, kind, Bytes(gm_ptr(ptr), gm_ptr(ptr)+size)});
+    current->dirty = true;
     return true;
 }
 
