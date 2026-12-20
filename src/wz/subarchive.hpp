@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "archive-reference.hpp"
 
 namespace e2::wz {
 // 1005af92, NameSpace archive slot +0x40. The adapter supplies valid guest
@@ -21,5 +22,21 @@ uint32_t open_child(uint32_t parent,uint32_t name,uint32_t length,uint32_t out,C
     wr32(out,child);
     calls.retain(rd32(rd32(child)+4),child);
     return 0;
+}
+
+// 1000aa98. Keep the second release check because the first Release can
+// reenter the owner and populate the slot. A zero length requests eager work.
+template<class Calls>
+void bind_child(uint32_t owner,uint32_t name,uint32_t parent,uint32_t length,Calls& calls) {
+    const auto slot=owner+24;
+    assign_interface(slot,0,calls);
+    if (length) {
+        const auto current=rd32(slot);
+        if (current) calls.invoke(rd32(rd32(current)+8),current);
+        wr32(slot,0);
+        const auto status=calls.open(rd32(rd32(parent)+64),parent,name,length,slot);
+        if (!(status&0x80000000u)) return;
+    }
+    calls.eager(owner,parent);
 }
 }

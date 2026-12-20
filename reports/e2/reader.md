@@ -102,3 +102,7 @@ Both targets passed 27 combinations of null, distinct and identical interfaces a
 ### Opening a child
 
 Slot +0x40 in the same archive table selects 1005af92. The method checks output availability, stream flags and, in bounded mode, the parent limit. It initializes the child before advancing the cursor, publishing the child and calling AddRef. The model assumes valid nonwrapping ranges and successful callbacks. Each target passed 180 comparisons, including 34 accepted cases. The original executes its translated frame setup and epilogue. Allocation, name handling, child initialization and AddRef are callback boundaries. This model stays offline.
+
+### Deferred binding
+
+The joined replay follows 1000aa98 through 1000ec01 and the archive slot into 1005af92. It compares 48 bindings per target with fresh, occupied and reentrantly repopulated slots. A release callback can publish another child after the slot is cleared. The nonzero-length branch checks the slot again and releases the replacement. The zero-length branch and negative HRESULTs call the eager decoder, modeled at its entry. Both targets agreed on callback order, slot contents, parent cursor and child count.
