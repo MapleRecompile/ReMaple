@@ -81,7 +81,7 @@ def extract_references(out):
         (out / f'{group}-original.inc').write_text('\n'.join(parts))
 
 
-STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh')
+STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy')
 ADAPTERS = ('hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'riding', 'cleanup')
 

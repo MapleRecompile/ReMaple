@@ -19,3 +19,7 @@ Native and Node/Wasm each passed 5,030 comparisons over decimal boundaries and s
 008c466d first calls 008c46ab then reloads the state pointer and repeats the locked access. The second ID must lie in 1932001 through 1932011 excluding 1932006. The expanded four-entry matrix passed 768 comparisons per target, superseding the earlier count.
 
 Four additional cases replace the actor's state during the first acquisition. The translated and recovered functions both acquire the replacement on the second read and leave both locks clear. The matrix now has 772 comparisons per target. The replacement is synchronous and does not model a data race.
+
+## Standalone predicates
+
+The category and mask functions take only signed IDs and a mask by value. They retain no pointers and perform no calls into the guest. Both targets compiled the header without guest headers and checked all 100 suffixes against each individual mask bit, including invalid item and mount classes. Caller-side ID acquisition, riding state and dispatch remain outside this boundary. Integrated inventory parity is still required for L4.
