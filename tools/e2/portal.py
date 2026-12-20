@@ -1,5 +1,6 @@
 """Check a pair of isolated portal captures without saving client data."""
 import argparse
+import json
 from pathlib import Path
 import re
 
@@ -33,9 +34,16 @@ def compare(original, recovered):
     return first, second
 
 
+def archive_views():
+    # List.wz has a separate record format and is never mapped as PKG1.
+    index = Path(__file__).resolve().parents[2]/'web/wz-index.json'
+    return sorted((name.lower(),'0',str(meta['bytes']),'1005d110')
+                  for name,meta in json.loads(index.read_bytes())['files'].items()
+                  if name.endswith('.wz') and name!='List.wz')
+
+
 def browser(mode, client, server):
     """A browser can use the paged adapter for every file-backed read."""
-    import json
     if mode not in ('original','recovered'):
         raise ValueError('unknown browser mode')
     reports = [json.loads(line) for line in client.splitlines() if line.startswith('{"passes":')]
@@ -61,8 +69,8 @@ def browser(mode, client, server):
     if not paged or (mode=='original' and recovered):
         raise ValueError('unexpected browser route')
     views = re.findall(r'^S4_WZ_MAP (\S+) (\d+) (\d+) return=([a-f0-9]+)$',client,re.M)
-    if ('map.wz','0','638428788','1005d110') not in views:
-        raise ValueError('missing browser Map.wz view')
+    if sorted(views)!=archive_views():
+        raise ValueError('browser views do not match the 16 mapped WZ files')
     return dict(mode=mode,recovered=recovered,translated=translated,paged=paged,
                 candidate_exercised=bool(recovered),views=sorted(views))
 

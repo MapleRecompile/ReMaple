@@ -30,13 +30,19 @@ class PortalReplay(unittest.TestCase):
         guest = dict(exit=0, tail=['S3_RETURN 0','E2_READER recovered=0 original=0 paged=101'],
                      milestones=['S7_WSS_CONNECTED port=7576 error=0'],
                      resources=dict(imports=17,hits=0,bytes=1999931236))
-        log = self.original.splitlines()[0]+'\n'+json.dumps(dict(passes=[guest]))
+        views = portal.archive_views()
+        self.assertEqual(len(views),16)
+        self.assertIn(('map.wz','0','638428788','1005d110'),views)
+        self.assertIn(('sound.wz','0','363261964','1005d110'),views)
+        header = ''.join(f'S4_WZ_MAP {name} {start} {length} return={pc}\n'
+                         for name,start,length,pc in reversed(views))
+        log = header+json.dumps(dict(passes=[guest]))
         for mode in ('original','recovered'):
             result = portal.browser(mode,log,self.server)
             self.assertFalse(result['candidate_exercised'])
         live = log.replace('recovered=0','recovered=3')
         self.assertTrue(portal.browser('recovered',live,self.server)['candidate_exercised'])
-        for bad in [live, log.replace('paged=101','paged=0'),log.replace('S3_RETURN 0','S3_RETURN 1'),
+        for bad in [live, header+log, log.replace('sound.wz','list.wz'), log.replace('paged=101','paged=0'),log.replace('S3_RETURN 0','S3_RETURN 1'),
                     log.replace('7576','8484'),log.replace('1999931236','1'),log.replace('map.wz','etc.wz')]:
             with self.assertRaises(ValueError):
                 portal.browser('original',bad,self.server)
