@@ -78,3 +78,9 @@ With this capture path, `python3 -B tools/e2/equipment_pair.py` completed all fo
 | Chrome | Equipment | 49,953 | 47,945 | 2,008 |
 
 These are within-target comparisons from the final run. Exact frame parity and item changes are still unverified. The default route stays unchanged. Temporary worker and server copies, databases, media, profiles and replay executables were removed.
+
+## Item move eligibility
+
+The translated item move caller at 00a09039 passes 500 and zero to 00485bf7. The [offline method](../../src/gameplay/move-gate.hpp) first checks the pending word at +20a4. Unless the second argument is nonzero, it follows +20b8 and requires a positive signed low word from 004746dd. The clock callback precedes the read of +20a8. Unsigned tick subtraction wraps before the signed interval comparison.
+
+The [fixture](../../tests/e2/move-gate.cpp) matched 2,520 cases per target against the translated function. It changes the timestamp during the clock callback, checks callback order, passes null state on skipped paths and probes both signed boundaries and wraparound. Invalid guest ranges decline separately. The two callbacks are fixture implementations. No live substitution or status field identity is claimed.
