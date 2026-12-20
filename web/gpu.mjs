@@ -1,3 +1,6 @@
+// RecompCore: pitch
+function corePitch(bytes) { return Math.ceil(bytes / 256) * 256 }
+// End RecompCore
 import {tileRenderer} from './tiles.mjs'
 // One render pass per target. Upload, scissored draws and readback share a
 // submission. No Wasm view survives the first asynchronous operation.
@@ -71,7 +74,8 @@ export async function render(module) {
 
 // Consecutive dirty rows share one scissored draw. Compare raw pixels,
 // including the last row, without relying on a collision-prone checksum.
-export function bands(bytes,previous,pitch) {
+// RecompCore: bands
+function bands(bytes,previous,pitch) {
     if(!previous) return [[0,bytes.length/pitch]]
     const ranges=[]
     for(let i=0;i<bytes.length;i+=pitch){
@@ -84,6 +88,8 @@ export function bands(bytes,previous,pitch) {
     }
     return ranges
 }
+// End RecompCore
+export {bands}
 
 export async function presenter(canvas) {
     const adapter=await navigator.gpu?.requestAdapter()
@@ -146,7 +152,7 @@ export async function presenter(canvas) {
                 pass.end()
             }
             encoder.copyTextureToTexture({texture:target},{texture:context.getCurrentTexture()},[width,height])
-            const stride=Math.ceil(width/64)*256
+            const stride=corePitch(width*4)
             let buffer
             if(verify){
                 buffer=device.createBuffer({size:stride*height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
