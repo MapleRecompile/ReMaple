@@ -291,6 +291,21 @@ static void rehash(bool warm, uint32_t delta) {
     cpu.r[R_ESI]=map;
     cpu.r[R_EDI]=old;
     cpu.r[R_EBX]=table;
+    // All arguments agree on the destination, but it aliases live state.
+    for (uint32_t bad : {old, first+12, map+4, bp-4, sp+4}) {
+        wr32(map+4,bad);
+        wr32(sp+4,bad);
+        cpu.r[R_EBX]=bad;
+        const auto before=cpu;
+        const std::vector<uint8_t> bytes(arena,arena+sizeof arena);
+        assert(!wz_cache_rehash(&cpu,[](X86*) { std::abort(); }));
+        assert(!std::memcmp(arena,bytes.data(),sizeof arena));
+        assert(!std::memcmp(cpu.r,before.r,sizeof cpu.r) && cpu.eip==before.eip);
+        assert(!stored_indexes && !restored_indexes && !restored_nodes);
+    }
+    wr32(map+4,table);
+    wr32(sp+4,table);
+    cpu.r[R_EBX]=table;
     if (warm) {
         wr32(first+8,33);
         assert(!wz_cache_rehash(&cpu,clear_table));

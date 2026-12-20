@@ -319,8 +319,8 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     const auto it = rows.find(id);
     const bool cached = it != rows.end() && it->second.kind == bucket_index &&
         it->second.end == slots && it->second.value.size() == count*8;
-    auto plan = e2::wz::BucketPlan::collect(old, slots, count, narrow,
-                                               cached ? &it->second.value : nullptr);
+    auto plan = e2::wz::BucketPlan::collect(old, table, slots, count, narrow,
+        cached ? &it->second.value : nullptr, {{map,24}, {bp-8,24}, {sp,16}});
     if (!plan) return false;
     if (!cached) {
         if (rows.size() < max_rows) {
@@ -333,7 +333,7 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     cpu->eip = 0x00a61040u;
     original(cpu);
     if (cpu->eip != pc || cpu->r[R_ESP] != sp+4) return true;
-    plan->restore(table);
+    plan->restore();
     // Advance the original iterator to its end. The original free still uses
     // [EBP-8], and the normal epilogue restores the caller's EDI.
     cpu->r[R_EDI] = end;

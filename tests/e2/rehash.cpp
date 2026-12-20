@@ -81,16 +81,19 @@ int main() {
         assert(freed==1 && cpu.eip==(narrow ? 0x728fbcu : 0x76a194u));
         std::vector<uint8_t> expected(arena+old,arena+8192);
         std::memcpy(arena,before.data(),before.size());
-        const auto cold=BucketPlan::collect(old,slots,count,narrow,nullptr);
+        const auto cold=BucketPlan::collect(old,table,slots,count,narrow,nullptr);
         assert(cold);
         auto bytes=cold->encoded;
-        const auto warm=BucketPlan::collect(old,slots,count,narrow,&bytes);
+        const auto warm=BucketPlan::collect(old,table,slots,count,narrow,&bytes);
         assert(warm);
+        bytes[4]^=1;
+        assert(!BucketPlan::collect(old,table,slots,count,narrow,&bytes));
+        bytes[4]^=1;
         bytes[0]^=1;
-        assert(!BucketPlan::collect(old,slots,count,narrow,&bytes));
+        assert(!BucketPlan::collect(old,table,slots,count,narrow,&bytes));
         assert(!std::memcmp(arena,before.data(),before.size()));
         bytes.clear();
-        warm->restore(table);
+        warm->restore();
         assert(!std::memcmp(arena+old,expected.data(),expected.size()));
         wr32(owner+4,table);
         wr32(owner+8,slots);
@@ -110,6 +113,26 @@ int main() {
     std::printf("map payload comparisons: %u\n",lookups);
     wr32(old,nodes);
     wr32(nodes+4,nodes);
-    assert(!BucketPlan::collect(old,8,2,false,nullptr));
+    assert(!BucketPlan::collect(old,table,8,2,false,nullptr));
+    for (bool narrow : {false,true}) {
+        std::memset(arena,0,sizeof arena);
+        wr32(old,nodes);
+        wr32(old+4,nodes);
+        const std::vector<uint8_t> shared(arena,arena+sizeof arena);
+        assert(!BucketPlan::collect(old,table,4,2,narrow,nullptr));
+        const e2::wz::cache::Bytes duplicate(16);
+        assert(!BucketPlan::collect(old,table,4,2,narrow,&duplicate));
+        assert(!std::memcmp(arena,shared.data(),shared.size()));
+        wr32(old+4,nodes+12);
+        assert(!BucketPlan::collect(old,table,4,2,narrow,nullptr));
+        wr32(old+4,0);
+        const std::vector<uint8_t> single(arena,arena+sizeof arena);
+        for (auto bad : {0u, old+4, nodes-15, nodes+15, GUEST_SIZE-15})
+            assert(!BucketPlan::collect(old,bad,4,1,narrow,nullptr));
+        for (auto at : {old, table, nodes+12})
+            assert(!BucketPlan::collect(old,table,4,1,narrow,nullptr,{{at,4}}));
+        assert(BucketPlan::collect(old,nodes+16,4,1,narrow,nullptr));
+        assert(!std::memcmp(arena,single.data(),single.size()));
+    }
     std::printf("skill and quest index comparisons: %u\n",samples);
 }
