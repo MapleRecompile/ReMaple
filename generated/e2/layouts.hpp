@@ -65,6 +65,14 @@ inline constexpr uint32_t minimum_extent = 584;
 inline constexpr uint32_t mask_low_offset = 576, mask_low_width = 4;
 inline constexpr uint32_t mask_high_offset = 580, mask_high_width = 4;
 }
+namespace SkillHeader {
+inline constexpr uint32_t minimum_extent = 16;
+inline constexpr uint32_t references_offset = 4, references_width = 4;
+}
+namespace SkillReference {
+inline constexpr uint32_t minimum_extent = 8;
+inline constexpr uint32_t payload_offset = 4, payload_width = 4;
+}
 namespace StringHeader {
 inline constexpr uint32_t minimum_extent = 12;
 inline constexpr uint32_t references_offset = 0, references_width = 4;

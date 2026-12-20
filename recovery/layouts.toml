@@ -43,6 +43,13 @@ witnesses = ["0076a160", "0076a172", "0076a17c"]
 ownership = "Skill map specialization. Quest keys can be narrower."
 
 [symbols]
+"0053f8f1" = "PlayerReference_reset"
+"0075c755" = "SkillIndex_find"
+"0076716a" = "SkillMap_lookup"
+"00766a45" = "SkillReference_reset"
+"00766b42" = "SkillReference_assign"
+"00766ba4" = "SkillReference_retain"
+"00766d3c" = "SkillReference_release"
 "00460aa0" = "Equipment_weaponKind"
 "005d07ba" = "Equipment_isMount"
 "005d07d1" = "Equipment_isSaddle"
@@ -123,3 +130,15 @@ extent = 584
 fields = [["mask_low", 576, 4], ["mask_high", 580, 4]]
 witnesses = ["004b1113"]
 ownership = "Borrow the two mask words for the compatibility check."
+
+[types.SkillReference]
+extent = 8
+fields = [["payload", 4, 4]]
+witnesses = ["00766a45", "00766b42", "00766ba4", "00766d3c"]
+ownership = "Retain before assignment. Reset releases and clears the wrapper."
+
+[types.SkillHeader]
+extent = 16
+fields = [["references", 4, 4]]
+witnesses = ["00766ba4", "00766d3c"]
+ownership = "Header starts 16 bytes before the skill. Final release passes the header to the guest."

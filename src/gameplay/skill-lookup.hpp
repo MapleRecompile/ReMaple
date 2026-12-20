@@ -18,8 +18,8 @@ std::optional<uint32_t> find_skill(uint32_t owner, int32_t id, Backend& backend)
     const auto payload = lookup_payload(owner+4, uint32_t(id), false, 0,
                                         [](uint32_t,uint32_t){});
     if (!payload || !*payload) return payload;
-    if (!gm_valid(*payload, 8)) return {};
-    const SkillReference skill{rd32(*payload+4)};
+    if (!gm_valid(*payload, SkillReference::extent)) return {};
+    const SkillReference skill{rd32(*payload+SkillReference::offset)};
     if (!skill.valid()) return {};
     skill.retain(backend);
     skill.release(backend);

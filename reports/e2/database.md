@@ -33,3 +33,7 @@ The latest export contains 11 EXE layout prefixes and 30 EXE names. Both Ghidra 
 ## Equipment expansion
 
 The riding actor, riding state and saddle prefixes bring the total to 14. The two Ghidra passes verified 41 EXE names and one DLL name. The helper at 00725194 returns the address of the ID after releasing the lock. Callers load the value. The riding model now uses generated offsets and minimum extents while the translated tests retain the original numeric addresses.
+
+## Skill reference expansion
+
+The skill wrapper and header bring the total to 16 EXE layout prefixes. Both headless passes verified 48 EXE labels and one DLL label. The header distance comes from the two translated arithmetic sequences in 00766ba4 and 00766d3c. The model keeps this distance separate from the reviewed minimum extent.

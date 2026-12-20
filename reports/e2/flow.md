@@ -43,3 +43,7 @@ Fault injection stops the translated 0095d88b at the draw callback for all 88 co
 With the 11 equipment entries the scan covers 41 functions, 1,200 reachable instructions, 493 variable joins, 49 constants, 88 calls, 144 taken edges, 10 backward branches and 48 returns. 34 graphs have unresolved issues. The frame counts above are unchanged.
 
 The 90 player lookup fixtures reached 00972805 312 times per target. With the fixture's interlocked retain callback, each visit observed state 0. The saved node matched the name argument through the player pointer. Replaying 00adfdc4 on a copy of the registers selected 0053f8f1 with receiver EBP minus 20. The recorder stops at that boundary. The general static result remains unknown because other indirect callees have no verified register contract.
+
+## Skill reference expansion
+
+The 48-entry scan reached 1,348 instructions, 582 variable joins, 55 constants, 101 calls, 159 taken edges, 12 backward branches and 55 returns. 41 graphs retain open issues. Skill lookup adds a fifth VC6 frame with cleanup action 00ab3d74. There are now six states and 27 post-setup calls including the unresolved player comparison.
