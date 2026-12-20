@@ -71,6 +71,12 @@ def link(out,fixture):
     if Path(args[0]).name!='em++' or Path(flags[0]).name!='em++':
         raise ValueError('unexpected toolchain')
     args[args.index('-o')+1] = str(out/'v083-startup.js')
+    # A parallel incremental build may replace identical objects. Compare
+    # contents so we reject actual changes without depending on mtimes.
+    inputs_used = [HOST, *(BUILD/name for name in args if name.endswith(('.o','.a')))]
+    def inputs():
+        return [digest(path) for path in inputs_used]
+    baseline = inputs()
     for name in ('dispatch.cpp','boot_candidate.cpp'):
         obj = str(out/(name+'.o'))
         subprocess.run([*flags,'-c',out/name,'-o',obj],cwd=BUILD,check=True)
@@ -91,6 +97,8 @@ function abi(path){
 }
 assert.deepEqual(abi(process.argv[1]),abi(process.argv[2]))
 """,HOST,wasm],check=True)
+    if baseline!=inputs():
+        raise ValueError('base objects changed during relink')
     return digest(wasm)
 
 
@@ -123,6 +131,8 @@ def main():
         result = dict(entries=[f'{pc:08x}' for pc in entries],fixture=args.audio_fixture,
                       original=args.wasm_sha256, status='pending-browser')
         if args.link:
+            if args.log and digest(HOST)!=args.wasm_sha256:
+                raise ValueError('loaded Wasm changed while staging')
             result['build'] = link(folder,args.audio_fixture)
         (folder/'candidate.json').write_text(json.dumps(result,indent=2)+'\n')
         folder.rename(out)
