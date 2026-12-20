@@ -33,6 +33,7 @@ void s6_register_guest_dialog();
 #include "resources/wz-trace.hpp"
 #include "imports.h"
 #include "kernel32_internal.h"
+#include "crt_internal.h"
 #include "seh.h"
 #include "user32_internal.h"
 #include "win32.h"
@@ -589,6 +590,19 @@ static bool allowed(std::string_view name)
         "WaitForSingleObject", "WaitForMultipleObjects", "CreateThread", "ResumeThread", "SuspendThread", "Sleep",
 #ifndef V083_LEGACY_READONLY_FILES
         "MoveFileW", "SetFileTime",
+        "GetPrivateProfileStringW",
+        "OpenFile",
+        "_lopen",
+        "SetEndOfFile",
+        "FlushFileBuffers",
+        "WriteFile",
+        "WriteConsoleA",
+        "WriteConsoleW",
+        "GetConsoleMode",
+        "GetVolumeInformationW",
+        "GetDiskFreeSpaceExW",
+        "GetTempFileNameA",
+        "GetPrivateProfileIntW",
         "CreateDirectoryA",
         "CreateDirectoryW",
         "RemoveDirectoryA",
@@ -625,6 +639,9 @@ static bool allowed(std::string_view name)
                    api == "GetTextExtentPoint32A" || api == "GetTextExtentPoint32W" ||
                    api == "TextOutA" || api == "ExtTextOutA" || api == "ExtTextOutW";
 #ifndef V083_LEGACY_READONLY_FILES
+        if (dll == "shell32.dll" && api == "SHGetSpecialFolderPathW") return true;
+        if (dll == "shfolder.dll" && api == "SHGetFolderPathW") return true;
+        if (dll == "shlwapi.dll" && (api == "PathFileExistsW" || api == "UrlEscapeW")) return true;
         if (dll == "winmm.dll" && (api == "mmioOpenA" || api == "mmioRead" || api == "mmioSeek" ||
                 api == "mmioClose" || api == "mmioDescend" || api == "mmioAscend")) return true;
 #endif
@@ -1581,6 +1598,7 @@ static void format_log_message(X86 *c)
 
 #ifndef V083_LEGACY_READONLY_FILES
 #include "readonly_files.hpp"
+#include "legacy_files.hpp"
 #include "readonly_mmio.hpp"
 #endif
 
@@ -2277,6 +2295,22 @@ int main(int argc, char **argv)
         {"kernel32.dll", "TerminateProcess", 2, end_guest_process},
         {"kernel32.dll", "SetConsoleCtrlHandler", 2, guest_console_handler},
 #ifndef V083_LEGACY_READONLY_FILES
+        {"kernel32.dll", "OpenFile", 3, legacy_files::open_file},
+        {"kernel32.dll", "_lopen", 2, legacy_files::lopen},
+        {"kernel32.dll", "SetEndOfFile", 1, legacy_files::truncate_file},
+        {"kernel32.dll", "FlushFileBuffers", 1, legacy_files::flush},
+        {"kernel32.dll", "WriteFile", 5, legacy_files::write_file},
+        {"kernel32.dll", "WriteConsoleA", 5, legacy_files::console_a},
+        {"kernel32.dll", "WriteConsoleW", 5, legacy_files::console_w},
+        {"kernel32.dll", "GetConsoleMode", 2, legacy_files::console_mode},
+        {"kernel32.dll", "GetVolumeInformationW", 8, legacy_files::volume},
+        {"kernel32.dll", "GetDiskFreeSpaceExW", 4, legacy_files::space},
+        {"kernel32.dll", "GetTempFileNameA", 4, legacy_files::temp_name},
+        {"shell32.dll", "SHGetSpecialFolderPathW", 4, legacy_files::special_folder},
+        {"shfolder.dll", "SHGetFolderPathW", 5, legacy_files::folder_path},
+        {"shlwapi.dll", "UrlEscapeW", 4, legacy_files::url_escape},
+        {"shlwapi.dll", "PathFileExistsW", 1, legacy_files::exists},
+        {"kernel32.dll", "GetPrivateProfileIntW", 4, legacy_files::profile_int},
         {"kernel32.dll", "MoveFileW", 2, move_readonly_wide},
         {"kernel32.dll", "SetFileTime", 4, set_readonly_file_time},
         {"winmm.dll", "mmioOpenA", 3, readonly_mmio::open_file},

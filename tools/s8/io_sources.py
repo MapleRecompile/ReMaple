@@ -114,12 +114,23 @@ def io_sources():
         if stdio.count('E("'+name+'", '+handler+')')!=1:
             raise ValueError('unexpected stdio registration '+name)
     yield (ROOT/'runtime/readonly_files.hpp').read_text().removeprefix('#pragma once')
+    yield body(kernel,'void k_GetStdHandle(')
+    yield body(wide,'uint32_t wide_units(')
+    yield section(wide,'struct ProfileFile {','void k_WritePrivateProfileStringW(')
+    if wide.count('{"KERNEL32.dll", "GetPrivateProfileStringW", 6, k_GetPrivateProfileStringW}')!=1 or '"GetPrivateProfileStringW"' not in approved:
+        raise ValueError('unexpected profile reader')
+    yield (ROOT/'runtime/legacy_files.hpp').read_text().removeprefix('#pragma once')
     yield (ROOT/'runtime/readonly_mmio.hpp').read_text().removeprefix('#pragma once')
     mount=section(startup,'const ImportShim boundaries[] = {','};').split('#ifndef V083_LEGACY_READONLY_FILES')[1].split('#endif')[0]
     for name in ('CreateDirectoryA','CreateDirectoryW','RemoveDirectoryA','RemoveDirectoryW',
                  'SetFileAttributesA','SetFileAttributesW','GetFileAttributesExA','GetFileInformationByHandle'):
         if mount.count('"'+name+'"')!=1 or '"'+name+'"' not in approved:
             raise ValueError('missing file route '+name)
+    for line in mount.splitlines():
+        if 'legacy_files::' in line:
+            api=line.split('"')[3]
+            if '"'+api+'"' not in approved and 'api == "'+api+'"' not in startup:
+                raise ValueError('missing legacy route '+api)
     for api in ('mmioOpenA','mmioRead','mmioSeek','mmioClose','mmioDescend','mmioAscend'):
         if mount.count('"'+api+'"')!=1 or 'api == "'+api+'"' not in startup:
             raise ValueError('missing MMIO route '+api)

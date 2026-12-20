@@ -24,6 +24,7 @@ uint32_t g_watch_len,g_watch_base,g_dirty_count;
 RecompDirty g_dirty[RECOMP_DIRTY_SLOTS];
 void recomp_watch_hit(uint32_t,uint32_t,uint64_t){assert(false);}
 static uint32_t last_error;
+static unsigned get_last_error(){return last_error;}
 static void set_last_error(uint32_t v){last_error=v;}
 [[noreturn]] static void s3_unsupported_arguments(X86*){std::abort();}
 static uint32_t call(void(*fn)(X86*),std::initializer_list<uint32_t> args){
@@ -176,6 +177,17 @@ static unsigned heap_realloc(unsigned p,unsigned n){
 }
 }
 #include "io-bodies.inc"
+static unsigned crt::dispatch_file(X86 *c,std::string name,const unsigned *args,unsigned count){
+    auto esp=c->r[R_ESP];
+    assert(count<=7 && esp>=32);
+    c->r[R_ESP]-=32;
+    for(unsigned i=0;i<count;i++)wr32(esp-28+4*i,args[i]);
+    if(name=="CreateFileA"){assert(count==7);k_CreateFileA(c);}
+    else if(name=="GetStdHandle"){assert(count==1);k_GetStdHandle(c);}
+    else {assert(count==6 && name=="GetPrivateProfileStringW");k_GetPrivateProfileStringW(c);}
+    c->r[R_ESP]=esp;
+    return c->r[R_EAX];
+}
 
 static void legacy_crt_test(){
     constexpr unsigned dst=384,fmt=512,txt=640,va=768;
@@ -499,6 +511,123 @@ static void mmio_test(){
     }
     assert(readonly_mmio::streams.empty()&&!unlink(path)&&heap_free(ptr));
     copy_path.clear();
+}
+static void legacy_files_test(){
+    auto invoke=[](const char *api,std::initializer_list<unsigned> args){
+        for(const auto &entry:readonly_entries)if(!strcmp(entry.name,api)){
+            assert(entry.argc_stdcall==args.size());
+            return call(entry.fn,args);
+        }
+        std::abort();
+    };
+    constexpr unsigned info=3072,path=3400,key=3550,section=3700,scratch=4000;
+    wr8(info+136,77);
+    assert(invoke("OpenFile",{name,info,0x4000})==1 && handles().empty());
+    assert(rd8(info)==136 && rd8(info+1)==1 && !rd16(info+2) && rd8(info+136)==77);
+    assert(gm_str(info+8)=="Test.wz");
+    auto h=invoke("OpenFile",{0,info,0x8000});
+    assert(h!=UINT32_MAX && call(k_ReadFile,{h,out,3,hi,0}) && rd32(hi)==3);
+    assert(!memcmp(g_mem+out,"A\r\n",3));
+    assert(!invoke("WriteFile",{h,name,4,hi,0}) && !rd32(hi) && last_error==5);
+    for(auto op:{"FlushFileBuffers","SetEndOfFile"})assert(!invoke(op,{h}) && last_error==5);
+    assert(call(k_SetFilePointer,{h,0,0,1})==3 && call(k_GetFileSize,{h,0})==total);
+    assert(call(k_CloseHandle,{h}));
+    for(auto op:{"FlushFileBuffers","SetEndOfFile"})assert(!invoke(op,{h}) && last_error==6);
+    assert(!invoke("WriteFile",{h,name,4,hi,0}) && last_error==6);
+    assert(invoke("OpenFile",{name,info,0x1000})==UINT32_MAX && rd16(info+2)==5);
+    assert(invoke("OpenFile",{name,GUEST_SIZE-135,0})==UINT32_MAX && last_error==998);
+    memset(g_mem+info+8,'X',128);
+    assert(invoke("OpenFile",{0,info,0x8000})==UINT32_MAX && rd16(info+2)==206);
+    assert(invoke("_lopen",{name,2})==UINT32_MAX && last_error==5);
+    gm_put_str(path,"Missing",32);
+    assert(invoke("_lopen",{path,0})==UINT32_MAX && last_error==2);
+    h=invoke("_lopen",{name,0x40});
+    assert(h!=UINT32_MAX && call(k_ReadFile,{h,out,6,hi,0}) && rd32(hi)==6);
+    assert(!memcmp(g_mem+out,"A\r\nB\x1aZ",6) && call(k_CloseHandle,{h}));
+
+    auto input=handle_new(H_STD), output=handle_new(H_STD), err=handle_new(H_STD);
+    handles()[input].fd=0;handles()[output].fd=1;handles()[err].fd=2;
+    assert(invoke("GetConsoleMode",{input,hi}) && rd32(hi)==7);
+    assert(invoke("GetConsoleMode",{output,hi}) && rd32(hi)==3);
+    assert(!invoke("GetConsoleMode",{h,hi}) && last_error==6);
+    assert(!invoke("WriteConsoleA",{input,name,1,hi,0}) && last_error==6);
+    assert(!invoke("WriteConsoleA",{output,name,1,hi,1}) && last_error==87);
+    assert(!invoke("WriteConsoleW",{output,GUEST_SIZE-3,2,hi,0}) && !rd32(hi) && last_error==998);
+    gm_put_str(path,"OK\n",8);
+    assert(invoke("WriteConsoleA",{output,path,3,hi,0}) && rd32(hi)==3);
+    assert(invoke("WriteFile",{err,path,3,hi,0}) && rd32(hi)==3);
+    gm_put_wstr(path,"測😀\n",8);
+    assert(invoke("WriteConsoleW",{output,path,4,hi,0}) && rd32(hi)==4);
+    for(auto id:{input,output,err})handles().erase(id);
+
+    gm_put_wstr(path,"Dir",32);
+    assert(invoke("PathFileExistsW",{path}));
+    assert(invoke("GetDiskFreeSpaceExW",{path,hi,hi+8,hi+16}));
+    assert(!rd32(hi) && rd32(hi+4)==1 && rd32(hi+12)==2 && rd32(hi+20)==1);
+    wr32(hi,123);
+    assert(!invoke("GetDiskFreeSpaceExW",{path,hi,GUEST_SIZE-7,0}) && rd32(hi)==123);
+    gm_put_wstr(path,"Missing",32);
+    assert(!invoke("PathFileExistsW",{path}) && last_error==2);
+    assert(!invoke("GetDiskFreeSpaceExW",{path,0,0,0}) && last_error==3);
+    gm_put_wstr(path,"Test.wz",32);
+    assert(invoke("PathFileExistsW",{path}));
+    gm_put_wstr(path,"*.wz",32);
+    assert(!invoke("PathFileExistsW",{path}) && last_error==123);
+    gm_put_wstr(path,"C:\\",32);
+    assert(invoke("GetVolumeInformationW",{path,out,8,hi,hi+4,hi+8,scratch,6}));
+    assert(!rd16(out) && rd32(hi+4)==255 && gm_wstr(scratch)=="FAT32");
+    assert(!invoke("GetVolumeInformationW",{path,out,8,hi,0,0,scratch,5}) && last_error==234);
+    gm_put_str(path,"C:\\Temp",32);
+    assert(invoke("GetTempFileNameA",{path,name,0x1abcd,out})==0x1abcd);
+    assert(gm_str(out)=="C:\\Temp\\TesABCD.tmp");
+    assert(!invoke("GetTempFileNameA",{path,name,0,out}) && last_error==5);
+    assert(invoke("SHGetSpecialFolderPathW",{0,out,5,0}) && gm_wstr(out)=="C:\\Docs");
+    assert(!invoke("SHGetSpecialFolderPathW",{0,out,5,1}) && last_error==5);
+    assert(!invoke("SHGetSpecialFolderPathW",{0,out,99,0}) && last_error==87);
+    assert(!invoke("SHGetFolderPathW",{0,5,0,1,out}) && gm_wstr(out)=="C:\\Docs");
+    assert(invoke("SHGetFolderPathW",{0,5,42,0,out})==0x80070057);
+    assert(invoke("SHGetFolderPathW",{0,99,0,0,out})==0x80070057);
+
+    auto escape=[&](const char *src,unsigned flags,const char *expected){
+        gm_put_wstr(path,src,64);
+        wr32(hi,1);wr16(out,0xaaaa);
+        assert(invoke("UrlEscapeW",{path,out,hi,flags})==0x80004003 && rd16(out)==0xaaaa);
+        auto need=rd32(hi);
+        assert(need==strlen(expected)+1);
+        wr16(out+2*need,0xbbbb);
+        assert(!invoke("UrlEscapeW",{path,out,hi,flags}) && rd32(hi)==need-1);
+        assert(gm_wstr(out)==expected && rd16(out+2*need)==0xbbbb);
+    };
+    escape("a b&c?x y%",0,"a%20b%26c?x y%");
+    escape("a<b?x y",0x04000000,"a<b?x%20y");
+    escape("a b?x y",0x06000000,"a%20b?x y");
+    escape("a/b?c#%",0x3000,"a%2Fb%3Fc%23%25");
+    escape("測😀",0x40000,"%E6%B8%AC%F0%9F%98%80");
+    assert(invoke("UrlEscapeW",{path,out,hi,0x04001000})==0x80070057);
+    assert(invoke("UrlEscapeW",{GUEST_SIZE-1,out,hi,0})==0x80070057);
+    char ini[]="tools/bin/s8/semantics/ini-XXXXXX";
+    auto fd=mkstemp(ini);
+    copy_path=ini;
+    constexpr char data[]="\xef\xbb\xbf[Audio]\r\n;comment\r\nRate = 44100\r\nId=0x2A\nPitch=-3\nLabel=\"Stereo\"\n[Other]\n";
+    assert(fd>=0 && write(fd,data,sizeof data-1)==sizeof data-1 && !close(fd));
+    gm_put_wstr(section,"audio",16);gm_put_wstr(path,"Copy.wz",16);
+    auto number=[&](const char *k){
+        gm_put_wstr(key,k,16);
+        return invoke("GetPrivateProfileIntW",{section,key,777,path});
+    };
+    assert(number("rate")==44100 && number("ID")==42 && number("Pitch")==-3u);
+    assert(number("missing")==777 && number("Label")==0);
+    gm_put_wstr(scratch,"default",16);
+    assert(call(k_GetPrivateProfileStringW,{section,key,scratch,out,16,path})==6 && gm_wstr(out)=="Stereo");
+    assert(call(k_GetPrivateProfileStringW,{section,key,scratch,out,4,path})==3 && gm_wstr(out)=="Ste");
+    assert(call(k_GetPrivateProfileStringW,{0,0,0,out,32,path})==12 && gm_wstr(out)=="Audio");
+    assert(gm_wstr(out+12)=="Other" && !rd16(out+24));
+    assert(call(k_GetPrivateProfileStringW,{section,0,0,out,5,path})==3 && !rd32(out+6));
+    gm_put_wstr(key,"missing",16);
+    assert(call(k_GetPrivateProfileStringW,{section,key,scratch,out,16,path})==7 && gm_wstr(out)=="default");
+    assert(!unlink(ini));
+    copy_path.clear();
+    assert(handles().empty() && allocated.empty());
 }
 static void file_test(){
     assert(call(k_GetFileAttributesA,{name})==32 && call(k_GetFileAttributesA,{0})==UINT32_MAX);
@@ -862,6 +991,7 @@ int main(){
     memcpy(bytes.data(),"A\r\nB\x1aZ",6);
     assert(write(fd,bytes.data(),total)==total && !close(fd));
     gm_put_str(name,"Test.wz",32);
+    legacy_files_test();
     stream_test();
     mmio_test();
     file_test();

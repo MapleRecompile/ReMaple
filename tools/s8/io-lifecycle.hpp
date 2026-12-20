@@ -58,7 +58,10 @@ unsigned guest_call(X86*,unsigned fn,const unsigned *p,int n){
 uint32_t imports_alloc_trampoline(const char*,const char*,void(*)(X86*),uint8_t){return 0x345;}
 namespace crt {
 static unsigned trampoline_desc,exit_status,closed_handle,create_result=25;
-static unsigned win32_call(X86*,std::string fn,const unsigned *args,unsigned count){
+static unsigned dispatch_file(X86*,std::string,const unsigned*,unsigned);
+static unsigned win32_call(X86 *c,std::string fn,const unsigned *args,unsigned count){
+    if(fn=="GetStdHandle" || fn=="CreateFileA" || fn=="GetPrivateProfileStringW")
+        return dispatch_file(c,fn,args,count);
     if(fn=="CreateThread"){
         assert(count==6 && args[2]==0x345);
         trampoline_desc=args[3];
