@@ -9,17 +9,18 @@ ROOT=Path(__file__).resolve().parents[2]
 
 
 def kernel_options(shared,trial):
+    if trial=='defaults':
+        return []  # exercise fresh CMake defaults, never inherit the shared cache
     options=[]
     cache=(shared/'CMakeCache.txt').read_text().splitlines()
-    for key in ('V083_CORE_TLS','V083_CORE_WAIT'):
-        enabled=trial or f'{key}:BOOL=ON' in cache
+    # Preserve all three ABI choices, including pre-option caches.
+    truth=('1','ON','YES','TRUE','Y')
+    for key in ('V083_CORE_TLS','V083_CORE_WAIT','V083_CORE_WINMM'):
+        mode=[line.partition('=')[2].upper() for line in cache if line.startswith(key+':BOOL=')]
+        if len(mode)>1 or (mode and mode[0] not in truth+('0','OFF','NO','FALSE','N','')):
+            raise ValueError('unknown build option '+key)
+        enabled=(trial and key!='V083_CORE_WINMM') or (mode and mode[0] in truth)
         options.append('-D'+key+('=ON' if enabled else '=OFF'))
-    # Preserve the media ABI of the observed build, including pre-option caches.
-    mode=[line.partition('=')[2].upper() for line in cache if line.startswith('V083_CORE_WINMM:BOOL=')]
-    if len(mode)>1 or (mode and mode[0] not in ('1','ON','YES','TRUE','Y','0','OFF','NO','FALSE','N','')):
-        raise ValueError('unknown WinMM build option')
-    enabled=mode and mode[0] in ('1','ON','YES','TRUE','Y')
-    options.append('-DV083_CORE_WINMM='+('ON' if enabled else 'OFF'))
     return options
 
 
@@ -88,7 +89,15 @@ def stale(shared,plan):
 def prepare(shared,folder,replace,trial=False):
     configure(folder,shared,trial)
     check_compilers(shared,folder)
-    if trial:
+    if trial=='defaults':
+        kernel=(folder/'generated/s4_kernel32.cpp').read_text()
+        cache=(folder/'CMakeCache.txt').read_text().splitlines()
+        if (not all('V083_CORE_'+setting in cache for setting in
+                    ('WAIT:BOOL=ON','TLS:BOOL=OFF','WINMM:BOOL=ON'))
+                or 'core_tls_mutex' in kernel or kernel.count('core_try_wait(')!=2
+                or 'void core_signal_waiters(uint32_t h) {' not in kernel):
+            raise ValueError('unexpected fresh Wasm wait, TLS or WinMM profile')
+    elif trial:
         kernel=(folder/'generated/s4_kernel32.cpp').read_text()
         if ('std::atomic<bool> g_tls_used[TLS_SLOTS]{};' not in kernel
                 or kernel.count('core_try_wait(')!=2):

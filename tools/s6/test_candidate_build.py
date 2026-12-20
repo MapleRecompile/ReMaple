@@ -57,7 +57,7 @@ build build.ninja: check always
                 (gen/'game_config.h').write_text('layout')
                 for name in ('same','different','flags','dirty','dispatch'):
                     (gen/f'{name}.cpp').write_text(folder.name if name=='different' else name)
-            with patch('candidate_build.configure'),patch('candidate_build.ninja',commands), \
+            with patch('candidate_build.configure'),patch('candidate_build.check_compilers'),patch('candidate_build.ninja',commands), \
                     patch('candidate_build.stale',return_value={'dirty.o'}), \
                     patch('candidate_build.subprocess.run') as build:
                 _,args,reused=prepare(shared,work,{work/'generated/dispatch.cpp'})
@@ -73,9 +73,22 @@ build build.ninja: check always
             folder=Path(tmp)
             cache=folder/'CMakeCache.txt'
             cache.write_text('V083_CORE_TLS:BOOL=ON\nV083_CORE_WAIT:BOOL=OFF\n')
-            self.assertEqual(kernel_options(folder,False),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=OFF'])
-            self.assertEqual(kernel_options(folder,True),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=ON'])
+            self.assertEqual(kernel_options(folder,'defaults'),[])
+            self.assertEqual(kernel_options(folder,False),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=OFF','-DV083_CORE_WINMM=OFF'])
+            self.assertEqual(kernel_options(folder,True),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=ON','-DV083_CORE_WINMM=OFF'])
             self.assertIn('V083_CORE_WAIT:BOOL=OFF',cache.read_text())
+
+    def test_cached_waits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            cache=folder/'CMakeCache.txt'
+            for setting in ('1','True','YES','ON'):
+                cache.write_text('V083_CORE_WAIT:BOOL='+setting)
+                self.assertIn('-DV083_CORE_WAIT=ON',kernel_options(folder,False))
+            for value in ('unsupported','ON\nV083_CORE_WAIT:BOOL=OFF'):
+                cache.write_text('V083_CORE_WAIT:BOOL='+value)
+                with self.assertRaisesRegex(ValueError,'V083_CORE_WAIT'):
+                    kernel_options(folder,False)
 
     def test_duplicate_output(self):
         with self.assertRaisesRegex(ValueError,'duplicate'):

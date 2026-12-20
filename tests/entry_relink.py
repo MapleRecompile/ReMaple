@@ -18,11 +18,11 @@ def check(folder,browser,kernel,scenes):
     out=folder/'candidate'
     env=dict(os.environ,EMCC_CORES='1',BINARYEN_CORES='1',PYTHONDONTWRITEBYTECODE='1',TMPDIR=str(folder))
     subprocess.run([sys.executable,'-B','tools/s6/wasm_candidate.py','--audio-fixture',
-                    '--out',out,'--link',*(['--core-kernel'] if kernel else [])],cwd=ROOT,env=env,check=True)
+                    '--out',out,'--link',*([kernel] if kernel else [])],cwd=ROOT,env=env,check=True)
     data=json.loads((out/'candidate.json').read_text())
     build=digest(out/'v083-startup.wasm')
     if kernel:
-        assert data['kernel']=='core-tls-wait'
+        assert data['kernel']==('fresh-wait-winmm' if kernel=='--fresh-kernel' else 'core-tls-wait')
     assert data['fixture'] and data['status']=='pending-browser'
     assert data['build']==build and len(set(data['entries']))==23
     assert checked_entries((out/'dispatch.cpp').read_text())==checked_entries((SRC/'dispatch.cpp').read_text())
@@ -42,10 +42,12 @@ def check(folder,browser,kernel,scenes):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--browser',action='store_true')
-    parser.add_argument('--core-kernel',action='store_true')
+    profile=parser.add_mutually_exclusive_group()
+    for flag in ('--core-kernel','--fresh-kernel'):
+        profile.add_argument(flag,dest='kernel',action='store_const',const=flag)
     parser.add_argument('--scene',choices=['audio','fourth-job'],action='append')
     args=parser.parse_args()
     if args.scene and not args.browser:
         parser.error('--scene requires --browser')
     with tempfile.TemporaryDirectory(prefix='maple-relink-') as tmp:
-        check(Path(tmp).resolve(),args.browser,args.core_kernel,args.scene or ("audio","fourth-job"))
+        check(Path(tmp).resolve(),args.browser,args.kernel,args.scene or ("audio","fourth-job"))

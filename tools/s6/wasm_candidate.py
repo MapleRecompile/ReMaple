@@ -145,12 +145,14 @@ def main():
     parser.add_argument('--diagnostics',type=Path,help='deduplicated fault directory outside staging')
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--link',action='store_true')
-    parser.add_argument('--core-kernel',action='store_true',help='test Core TLS and waits in a linked audio fixture')
+    profile=parser.add_mutually_exclusive_group()
+    profile.add_argument('--fresh-kernel',action='store_true',help='check fresh Wasm defaults in a linked audio fixture')
+    profile.add_argument('--core-kernel',action='store_true',help='test Core TLS and waits in a linked audio fixture')
     parser.add_argument('--browser-runner',type=Path,help='trusted project Python scene adapter')
     parser.add_argument('--release-root',type=Path,help='isolated directory for verified releases')
     args = parser.parse_args()
-    if args.core_kernel and not (args.audio_fixture and args.link):
-        parser.error('--core-kernel requires --audio-fixture --link')
+    if (args.core_kernel or args.fresh_kernel) and not (args.audio_fixture and args.link):
+        parser.error('kernel trials require --audio-fixture --link')
     if bool(args.browser_runner)!=bool(args.release_root):
         parser.error('specify both --browser-runner and --release-root')
     if args.release_root and (not args.link or args.audio_fixture):
@@ -210,8 +212,10 @@ def main():
         if args.link:
             if args.log and digest(base)!=args.wasm_sha256:
                 raise ValueError('loaded Wasm changed while staging')
-            result['build'] = link(folder,args.audio_fixture,base,trial=args.core_kernel)
-            if args.core_kernel:
+            result['build'] = link(folder,args.audio_fixture,base,trial='defaults' if args.fresh_kernel else args.core_kernel)
+            if args.fresh_kernel:
+                result['kernel']='fresh-wait-winmm'
+            elif args.core_kernel:
                 result['kernel']='core-tls-wait'
         (folder/'candidate.json').write_text(json.dumps(result,indent=2)+'\n')
         if args.release_root:

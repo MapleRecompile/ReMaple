@@ -27,7 +27,15 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/environment-snapshots.cmake")
 if(EMSCRIPTEN)
     option(V083_CORE_TLS "Use RecompCore TLS error handling" OFF)
-    option(V083_CORE_WAIT "Use RecompCore atomic wait selection" OFF)
+    # Fresh Core-backed Wasm trees use shared object waits. Preserve standalone
+    # exports, pre-option caches and explicit choices during reconfiguration.
+    set(wait_default OFF)
+    if(NOT EXISTS "${CMAKE_BINARY_DIR}/CMakeCache.txt" AND
+       (DEFINED ENV{RECOMP_CORE_ROOT} OR EXISTS "${CMAKE_CURRENT_LIST_DIR}/../third_party/RecompCore/runtime/wait.cmake"))
+        set(wait_default ON)
+    endif()
+    option(V083_CORE_WAIT "Use RecompCore object waits and signal handling" ${wait_default})
+    unset(wait_default)
     if(V083_CORE_TLS OR V083_CORE_WAIT)
         execute_process(COMMAND "${Python3_EXECUTABLE}" -c
             "from core_loader import activate; print(activate() / 'runtime')"
