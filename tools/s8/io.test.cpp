@@ -254,8 +254,27 @@ static void file_test(){
     assert(call(k_SetFilePointer,{h,65536,hi,0})==65536 && !rd32(hi));
     assert(call(k_SetFilePointer,{h,1,0,1})==65537);
     assert(call(k_SetFilePointer,{h,UINT32_MAX,0,2})==total-1);
+    auto srcw=heap_alloc(1024,true), dstw=heap_alloc(1024,true);
+    gm_put_wstr(srcw,"Test.wz",32);
+    gm_put_wstr(dstw,"Copy.wz",32);
+    assert(!call(move_readonly_wide,{srcw,dstw}) && last_error==5);
+    assert(!call(move_readonly_wide,{dstw,srcw}) && last_error==2);
+    assert(!call(move_readonly_wide,{0,dstw}) && last_error==2);
+    assert(!call(move_readonly_wide,{srcw,UINT32_MAX}) && last_error==998);
+    gm_put_wstr(dstw,"Missing/Copy.wz",32);
+    assert(!call(move_readonly_wide,{srcw,dstw}) && last_error==3);
+    gm_put_wstr(dstw,"*.wz",32);
+    assert(!call(move_readonly_wide,{srcw,dstw}) && last_error==123);
+    for(unsigned i=0;i<260;++i)wr16(dstw+2*i,'x');
+    assert(!call(move_readonly_wide,{srcw,dstw}) && last_error==206);
+    assert(!call(set_readonly_file_time,{h,0,0,0}) && last_error==5);
+    assert(!call(set_readonly_file_time,{h,srcw,0,dstw}) && last_error==5);
+    assert(!call(set_readonly_file_time,{h,0,UINT32_MAX,0}) && last_error==998);
+    assert(rd16(dstw)=='x' && rd16(srcw)=='T');
+    assert(call(k_SetFilePointer,{h,0,0,1})==total-1);
     mapping_test(h);
     assert(call(k_CloseHandle,{h}) && !call(k_CloseHandle,{h}) && last_error==6);
+    assert(!call(set_readonly_file_time,{h,0,0,0}) && last_error==6);
     assert(!call(k_GetFileType,{h}) && call(k_GetFileSize,{h,0})==UINT32_MAX);
     g_file_list=[](const char*,auto emit,void *ctx){
         for(auto file:{"Test.wz","other.txt","B.WZ"})emit(ctx,file,fixture.c_str());
@@ -275,6 +294,9 @@ static void file_test(){
     int fd=mkstemp(dest);
     assert(fd>=0 && !close(fd));
     copy_path=dest;
+    gm_put_wstr(dstw,"Copy.wz",32);
+    assert(!call(move_readonly_wide,{srcw,dstw}) && last_error==183);
+    assert(heap_free(srcw) && heap_free(dstw));
     gm_put_str(mode,"Copy.wz",16);
     gm_put_wstr(out,"Copy.wz",32);
     assert(!call(k_CopyFileA,{0,mode,0}) && last_error==2);

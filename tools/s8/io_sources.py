@@ -60,6 +60,7 @@ def io_sources():
                 'template <bool Stream> void close_(']:
         yield body(stdio,sig)
     yield '}'
+    yield (ROOT/'runtime/readonly_files.hpp').read_text().removeprefix('#pragma once')
     clipboard=(ROOT/'runtime/clipboard.cpp').read_text()
     yield 'namespace clip {'
     yield section(clipboard,'constexpr uint32_t movable','void s6_register_clipboard()')

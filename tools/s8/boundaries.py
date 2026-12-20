@@ -536,6 +536,8 @@ FACTORY_CONTRACTS={
     'CoCreateInstance':'Aggregation and unknown interface rejection, IUnknown mapped to primary interface.',
 }
 IO_CONTRACTS={
+    'move_readonly_wide':'Read-only volume only. Missing paths, bad names, existing destination and denied rename.',
+    'set_readonly_file_time':'Read-only handles only. Invalid handle, invalid guest range and denied timestamp updates.',
     'transfer<true, true>':'Binary elements, EOF with partial element, zero size, text CRLF and Ctrl-Z.',
     'fopen_<>':'Reject invalid mode and open text and binary synthetic file.',
     'close_<true>':'Clear stream status, close owned descriptor and reject duplicate close.',

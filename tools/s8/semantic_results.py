@@ -13,6 +13,7 @@ PUBLIC=['tools/s8/'+n+'.test.cpp' for n in SUITES[:-1]]+[
     'tools/s8/ui-host.hpp','tools/s8/ui-exception.hpp','tools/s8/factory-fixture.hpp','tools/s8/io-lifecycle.hpp',
     'tools/s8/ui_sources.py','tools/s8/io_sources.py','tools/s8/factory_sources.py',
     'runtime/guest-dialog.cpp','backends/network/adapter-info.cpp','runtime/resources/wz-mapping.cpp',
+    'runtime/readonly_files.hpp',
     'runtime/clipboard.cpp','platforms/wasm/archive.hpp',
     'tools/s8/tone.inc','backends/audio/acm.cpp','runtime/registry-enumeration.hpp','runtime/nls.cpp',
     'tools/s8/gdi-pen.hpp','backends/graphics/gdi-text.cpp',

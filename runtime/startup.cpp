@@ -573,6 +573,9 @@ static bool allowed(std::string_view name)
         "GetWindowsDirectoryA", "GetSystemDirectoryA", "GetCurrentDirectoryA", "SetCurrentDirectoryA", "SetUnhandledExceptionFilter", "RaiseException", "RtlUnwind",
         "CreateEventA", "CreateEventW", "SetEvent", "ResetEvent", "CreateMutexA", "CreateMutexW", "ReleaseMutex",
         "WaitForSingleObject", "WaitForMultipleObjects", "CreateThread", "ResumeThread", "SuspendThread", "Sleep",
+#ifndef V083_LEGACY_READONLY_FILES
+        "MoveFileW", "SetFileTime",
+#endif
         "FindFirstFileA", "FindFirstFileW", "FindNextFileA", "FindNextFileW", "FindClose", "DeleteFileA", "CreateProcessA", "DisableThreadLibraryCalls"
     };
     const auto separator = name.find('!');
@@ -1516,6 +1519,10 @@ static void format_log_message(X86 *c)
     set_eax(c, uint32_t(size));
 }
 
+#ifndef V083_LEGACY_READONLY_FILES
+#include "readonly_files.hpp"
+#endif
+
 static void create_child_process(X86 *c)
 {
     constexpr std::string_view root = RECOMP_GUEST_ROOT "\\";
@@ -2172,6 +2179,10 @@ int main(int argc, char **argv)
         }
     }
     const ImportShim boundaries[] = {
+#ifndef V083_LEGACY_READONLY_FILES
+        {"kernel32.dll", "MoveFileW", 2, move_readonly_wide},
+        {"kernel32.dll", "SetFileTime", 4, set_readonly_file_time},
+#endif
         {"msvcrt.dll", "_lrotr", ARGC_CDECL, rotate_long_right},
         {"msvcrt.dll", "_lrotl", ARGC_CDECL, rotate_long_left},
         {"msvcrt.dll", "__dllonexit", ARGC_CDECL, register_dll_exit_callback},
