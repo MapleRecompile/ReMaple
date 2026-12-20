@@ -1,5 +1,6 @@
 """Rebuild and replay the pilot on Native and Wasm without modifying either build."""
 import argparse
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -142,7 +143,7 @@ ADAPTERS = ('packet-init', 'packet-release', 'item-move', 'move-gate', 'archive-
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'saddle-build', 'riding', 'cleanup')
 
 
-def check(reader_case=None):
+def check(reader_case=None, move_case=None):
     with tempfile.TemporaryDirectory() as temp:
         out = Path(temp)
         generate.generate(out)
@@ -156,7 +157,7 @@ def check(reader_case=None):
         extract_references(out)
         for compiler, suffix, runner in [('c++', '', []), ('em++', '.js', ['node'])]:
             for test in STANDALONE + ADAPTERS:
-                if reader_case and test != 'reader':
+                if (reader_case and test != 'reader') or (move_case and test != 'item-move'):
                     continue
                 program = str(out / (test + suffix))
                 source = db.ROOT / 'tests/e2' / (test + '.cpp')
@@ -166,17 +167,29 @@ def check(reader_case=None):
                 if runner:
                     flags.append('-fwasm-exceptions')
                 subprocess.run([compiler, *flags, str(source), '-o', program], check=True)
-                args = [str(reader_case)] if reader_case else []
-                subprocess.run([*runner, program, *args], check=True)
+                case = reader_case or move_case
+                args = [str(case)] if case else []
+                try:
+                    subprocess.run([*runner, program, *args], check=True)
+                except subprocess.CalledProcessError:
+                    if test == 'item-move':
+                        artifact=Path(program).with_suffix('.wasm') if runner else Path(program)
+                        print(f'{compiler} artifact_sha256={db.digest(artifact.read_bytes())}',
+                              file=sys.stderr)
+                    raise
                 if test == 'hint-adapter':
                     subprocess.run([*runner, program, 'original'], check=True)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--reader-case', type=int, metavar='1..192',
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--move-case', type=int, metavar='1..360', help='replay one offline item move')
+    group.add_argument('--reader-case', type=int, metavar='1..192',
                         help='replay one scalar input and its twelve rejection variants')
     args = parser.parse_args()
     if args.reader_case is not None and not 1 <= args.reader_case <= 192:
         parser.error('reader case must be in 1..192')
-    check(args.reader_case)
+    if args.move_case is not None and not 1 <= args.move_case <= 360:
+        parser.error('move case must be in 1..360')
+    check(args.reader_case, args.move_case)

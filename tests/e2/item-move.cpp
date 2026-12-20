@@ -144,7 +144,9 @@ void recomp_call(X86 *c,uint32_t target) {
     c->r[R_ESP]+=4+pop;
 }
 
-int main() {
+int main(int argc,char **argv) {
+    const unsigned selected=argc>1 ? std::strtoul(argv[1],nullptr,10) : 0;
+    unsigned sequence=0;
     using namespace e2::inventory;
     wr32(owner+0x20b8,state);
     wr32(state+0x65,99);
@@ -157,6 +159,8 @@ int main() {
     for (auto flags : {0u,1u<<22})
     for (ItemMove m : {ItemMove{1,5,-11u,1},ItemMove{1,-11u,12,1},ItemMove{1,12,-11u,1},
                        ItemMove{2,1,0,50},ItemMove{257,65537,65536,65535}}) {
+        ++sequence;
+        if (selected && selected!=sequence) continue;
         wr32(0xbec1f4,ui ? window : 0);
         wr32(window+12,ui==2);
         wr32(context+0x144,flags);
@@ -189,12 +193,31 @@ int main() {
         const auto after=rd32(owner+0x20a4), stamp=rd32(owner+0x20a8);
         reset();
         auto result=request_move(owner,m,trace);
-        assert(result && *result==(!pending && after));
-        assert(events==trace.events && after==rd32(owner+0x20a4) && stamp==rd32(owner+0x20a8));
-        assert(!allocated && (!*result || !rd32(message_address+4)));
+        auto mismatch=[&](const char *field,size_t index,uint32_t expected,uint32_t actual) {
+            std::fprintf(stderr,
+                "entry=00a0900a case=%u ui=%d pending=%u status=%u elapsed=%u flags=%08x "
+                "inventory=%u source=%08x destination=%08x quantity=%u\n"
+                "%s[%zu] expected=%08x actual=%08x translated_words=%zu recovered_words=%zu\n"
+                "python3 -B tools/e2/check.py --move-case %u\n",
+                sequence,ui,pending,status,elapsed,flags,m.inventory,m.source,m.destination,m.quantity,
+                field,index,expected,actual,events.size(),trace.events.size(),sequence);
+            return 1;
+        };
+        for (size_t i=0;i<events.size() && i<trace.events.size();++i)
+            if (events[i]!=trace.events[i]) return mismatch("trace",i,events[i],trace.events[i]);
+        if (events.size()!=trace.events.size())
+            return mismatch("length",0,events.size(),trace.events.size());
+        if (!result || *result!=(!pending && after))
+            return mismatch("decision",0,!pending && after,result ? unsigned(*result) : 2u);
+        if (after!=rd32(owner+0x20a4)) return mismatch("pending",0,after,rd32(owner+0x20a4));
+        if (stamp!=rd32(owner+0x20a8)) return mismatch("stamp",0,stamp,rd32(owner+0x20a8));
+        if (allocated) return mismatch("live allocation",0,0,1);
+        if (*result && rd32(message_address+4))
+            return mismatch("released pointer",0,0,rd32(message_address+4));
         accepted+=*result;
         ++count;
     }
-    assert(accepted==54 && cleanups[0]==6 && cleanups[1]==54*8);
+    if (selected) assert(count==1);
+    else assert(count==360 && accepted==54 && cleanups[0]==6 && cleanups[1]==54*8);
     std::printf("item move %u comparisons, %u accepted\n",count,accepted);
 }

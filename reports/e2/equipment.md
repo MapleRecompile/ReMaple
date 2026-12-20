@@ -118,3 +118,7 @@ Ten standalone scenarios per target check unavailable state, early returns, timi
 ## Integrated offline storage comparison
 
 The 360 caller cases now run translated construction, reserve, scalar writes and release on one side and the recovered methods on the other. For each of 54 accepted moves per target, the local observer compares a cursor of 13, the complete 16-byte object and all 260 allocated bytes, including unused space. Both sides initialize their object and allocation independently. The fixture requires one live allocation at observation, the correct pool address and an empty data field on exit. The allocator and observer remain local callbacks. No transport executes.
+
+## Replay diagnostics
+
+Single-case replay passed for accepted case 11 and pending case 360 on both targets. In disposable source copies only, changing one bit at trace word 12 in case 11 caused both builds to reject that exact index. Expected 00987257 and observed 00987256 were reported with the same 324-word lengths and replay command. This is a deterministic offline trace comparison. No live fallback is attempted.
