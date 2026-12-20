@@ -456,14 +456,25 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
         assert(!dispatch(&cpu,clear_table));
         assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_ESP]==sp);
         wr32(first+8,high|32);
-        for (auto site : {0xa61014u, 0xa61040u}) {
+        // Perturb the callback result and require a clean continuation.
+        static uint32_t site;
+        for (auto address : {0xa61014u, 0xa61040u, old+4, first+4, second+8,
+                             table+12, map+12, bp+8, 0u, 1u}) {
+            site=address;
             auto changed=cpu;
-            auto rotate=[](X86* c) { clear_table(c); arena[0xa61014]^=1; };
-            auto clear=[](X86* c) { clear_table(c); arena[0xa61040]^=1; };
-            assert(dispatch(&changed,site==0xa61014 ? +rotate : +clear));
-            arena[site]^=1;
+            auto perturb=[](X86* c) {
+                clear_table(c);
+                if (!site) g_watch_len=fixture_size;
+                else if (site==1) ++c->r[R_EBX];
+                else arena[site]^=1;
+            };
+            assert(dispatch(&changed,perturb));
+            g_watch_len=0;
+            if (site>1) arena[site]^=1;
             assert(changed.eip==pc && changed.r[R_ESP]==sp+4 && changed.r[R_EDI]==old);
+            assert(changed.r[R_EBX]==table+(site==1) && executed==100);
             assert(!restored_indexes && !restored_nodes && rd32(first+4)==second);
+            assert(!rd32(second+4) && !rd32(table+4));
             std::memset(gm_ptr(table),0xcd,16);
         }
         // A nonlocal return from the original clear must not install links.
@@ -592,7 +603,7 @@ static void index_routes() {
             const auto &counts=growth_counts[i];
             assert(counts.resumed==(warm || recover) && !counts.bypassed);
             assert(counts.diverted==(warm ? 2 : 0));
-            assert(counts.declined==(warm ? 18u : 13u+!recover));
+            assert(counts.declined==(warm ? 26u : 13u+!recover));
             assert(stored_indexes==!warm);
             wz_cache_end(manager);
             wz_cache_unmap(current_base);

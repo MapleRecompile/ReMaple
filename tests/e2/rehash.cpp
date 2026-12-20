@@ -233,6 +233,20 @@ int main() {
         wr32(old+4,nodes+12);
         assert(!BucketPlan::collect(old,table,4,2,narrow,nullptr));
         wr32(old+4,0);
+        const auto pending=BucketPlan::collect(old,table,4,1,narrow,nullptr);
+        assert(pending);
+        for (auto at : {old+4,nodes+4,nodes+8,table+12}) {
+            wr32(at,UINT32_MAX);
+            const std::vector<uint8_t> changed(arena,arena+sizeof arena);
+            X86 cpu{};
+            cpu.r[R_ESP]=bp-64;
+            const auto saved=cpu;
+            uint64_t cost=7;
+            assert(!pending->resume(&cpu,old+8,cost,1000));
+            assert(cost==7 && !std::memcmp(&cpu,&saved,sizeof cpu));
+            assert(!std::memcmp(arena,changed.data(),changed.size()));
+            wr32(at,0);
+        }
         const std::vector<uint8_t> single(arena,arena+sizeof arena);
         for (auto bad : {0u, old+4, nodes-15, nodes+15, GUEST_SIZE-15})
             assert(!BucketPlan::collect(old,bad,4,1,narrow,nullptr));

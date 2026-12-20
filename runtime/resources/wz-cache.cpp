@@ -406,7 +406,11 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
     // The translated continuation still owns the old-table release and epilogue.
     // The clear has already run. A declined plan resumes at its caller,
     // with EDI unchanged, so the translated traversal runs exactly once.
-    if (g_watch_len || !reviewed() || !plan->resume(cpu, end, executed, next_progress)) return true;
+    if (g_watch_len || !reviewed() || cpu->r[R_EBP]!=bp || cpu->r[R_EDI]!=old ||
+        cpu->r[R_ESI]!=map || cpu->r[R_EBX]!=table || rd32(bp-8)!=old ||
+        rd32(bp-4)!=end || rd32(bp+8)!=slots || rd32(map+4)!=table ||
+        rd32(map+8)!=slots || rd32(map+12)!=count ||
+        !plan->resume(cpu, end, executed, next_progress)) return true;
     --counts.declined;
     ++counts.resumed;
     ++restored_indexes;

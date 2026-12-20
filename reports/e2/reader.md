@@ -295,3 +295,9 @@ All 54 runs executed one clear and one modeled release. The three-node traversal
 A warm order can reproduce final bytes while skipping intermediate stack stores. An armed guest write watch therefore keeps the translated traversal. The adapter checks again after the clear so a newly armed watch can observe the remaining work without repeating the clear.
 
 All nine entries ran with a watch covering the 64 KiB snapshot. For each entry both recovered and existing modes matched the original sequence of addresses, widths and values and performed all three rotations. These 27 extra dispatches also checked release state, final state and instruction counts.
+
+## Revalidation after clear
+
+The plan retains the old bucket heads, node links and width-specific keys across the translated clear. Before writing links it checks the old end pointer, reads only previously validated addresses and verifies every destination slot is empty. The Native adapter also checks the saved registers, owner fields and caller locals. A changed input keeps the translated continuation and does not repeat the clear.
+
+Native and Wasm each rejected eight modified snapshots with no change to guest memory, CPU or instruction count. The Native adapter exercised ten changes on each of nine warm paths in both existing and recovered modes. Changes included a new watch, a different table register and a nonempty final slot. The two-target reconstruction and checkpoint suites passed again. The additional retained storage and reads have not been benchmarked.
