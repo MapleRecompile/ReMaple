@@ -1,0 +1,76 @@
+"""Verify actual item moves on the disposable T04 character."""
+from pathlib import Path
+import subprocess as sub
+import time
+
+# Inventory type, slot, item ID, quantity. Only the local test character is used.
+START = [(-1,-11,1322000,1)] + [(1,i,item,1) for i,item in enumerate(
+    (1492000,1462001,1312000,1472000,1302000,1432000,1372005,1452002,1332000,1482000,1442000),1)]
+# Each event includes both affected item identities before and after the move.
+MOVES = [
+    (5,-11,1302000,1322000,1322000,1302000),
+    (5,-11,1322000,1302000,1302000,1322000),
+    (-11,12,1322000,0,0,1322000),
+    (12,-11,1322000,0,0,1322000),
+]
+
+
+def stage(folder,source,replace):
+    path='net/server/channel/handlers/ItemMoveHandler.java'
+    text=(source/path).read_text()
+    text=replace(text,'    @Override','''    private static int observedItem(Client c, short slot) {
+        var item = c.getPlayer().getInventory(slot < 0 ? InventoryType.EQUIPPED : InventoryType.EQUIP)
+                              .getItem(slot);
+        return item == null ? 0 : item.getItemId();
+    }
+
+    @Override''')
+    text=replace(text,'        if (src < 0 && action > 0) {','''        int previousSource = observedItem(c, src);
+        int previousTarget = observedItem(c, action);
+        if (src < 0 && action > 0) {''')
+    text=replace(text,'        c.getPlayer().getAutobanManager().spam(6);','''        c.getPlayer().getAutobanManager().spam(6);
+        System.out.printf("E2_MOVE %d %d %d %d %d %d %d %d%n", c.getPlayer().getId(), type.getType(),
+                src, action, previousSource, previousTarget, observedItem(c, src), observedItem(c, action));''')
+    handler=folder/Path(path).name
+    handler.write_text(text)
+    return handler
+
+
+def snapshot(folder):
+    socket=folder/'db.sock'
+    if not socket.is_socket():
+        raise ValueError('missing disposable database socket')
+    query=('SELECT inventorytype,position,itemid,quantity FROM inventoryitems '
+           'WHERE characterid=2 AND inventorytype IN (1,-1) ORDER BY inventorytype,position')
+    rows=sub.check_output(['mariadb','--no-defaults','--socket='+str(socket),'-uroot','-BN',
+                           'cosmic','-e',query],text=True)
+    return [tuple(map(int,line.split())) for line in rows.splitlines()]
+
+
+def observed(text):
+    rows=[]
+    for line in text.splitlines():
+        if line.startswith('E2_MOVE '):
+            _,actor,kind,*data=line.split()
+            if actor!='2' or kind!='1' or len(data)!=6:
+                raise ValueError('unexpected actor or inventory')
+            rows.append(tuple(map(int,data)))
+    return rows
+
+
+def require(text,count):
+    rows=observed(text)
+    if rows!=MOVES[:count]:
+        raise ValueError(f'expected {count} ordered equipment moves, got {rows}')
+
+
+def wait(server,count,timeout=12):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        log=server.read_text(errors='replace')
+        if len(observed(log))>=count:
+            require(log,count)
+            print('verified move',count,MOVES[count-1],flush=True)
+            return
+        time.sleep(.15)
+    raise RuntimeError(f'no equipment move at step {count}')

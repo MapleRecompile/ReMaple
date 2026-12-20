@@ -15,6 +15,7 @@ from database import ROOT
 import portal
 import portal_scene
 import equipment_scene
+import equipment_moves
 
 BINS = ROOT/'tools/bin'
 SOURCE = BINS/'s8/timing-base-active'
@@ -29,7 +30,7 @@ def replace_once(text, original, replacement):
     return text.replace(original,replacement)
 
 
-def stage_server(folder):
+def stage_server(folder,moves=False):
     db = SOURCE/'db'
     if any(p.is_symlink() for p in db.rglob('*')) or (SOURCE/'sql.pid').exists():
         raise ValueError('expected a stopped private database template')
@@ -46,7 +47,10 @@ def stage_server(folder):
         'portal.enterPortal(c);','''int previousMap = chr.getMapId();
                 portal.enterPortal(c);
                 System.out.printf("E2_PORTAL %d %s %d%n", previousMap, portalName, chr.getMapId());'''))
-    sub.run([JAVA/'javac','-proc:none','-cp',JAR,'-d',folder,handler],check=True)
+    handlers=[handler]
+    if moves:
+        handlers.append(equipment_moves.stage(folder,COSMIC/'src/main/java',replace_once))
+    sub.run([JAVA/'javac','-proc:none','-cp',JAR,'-d',folder,*handlers],check=True)
 
 
 def stage(folder, mode, scenes=False, equipment=False):
@@ -142,13 +146,13 @@ def wait(child, log, marker, seconds=90):
 
 
 @contextmanager
-def fixture():
+def fixture(moves=False):
     for port in (33306,8484,7575,7576,7577):
         with socket.socket() as test:
             test.bind(('127.0.0.1',port))
     with tempfile.TemporaryDirectory(dir=BINS,prefix='e2-web-') as name, ExitStack() as stack:
         folder = Path(name)
-        stage_server(folder)
+        stage_server(folder,moves)
         sock = '--socket='+str(folder/'db.sock')
         db = stack.enter_context(process(['mariadbd','--no-defaults','--datadir='+str(folder/'db'),
             '--port=33306','--bind-address=127.0.0.1',sock,'--pid-file='+str(folder/'db.pid')],
@@ -159,6 +163,8 @@ def fixture():
         query += 'SELECT id,map,spawnpoint FROM characters WHERE accountid=3'
         if sub.check_output([*sql,query],text=True).strip()!='2\t220010300\t3':
             raise ValueError('unexpected synthetic character')
+        if moves and equipment_moves.snapshot(folder)!=equipment_moves.START:
+            raise ValueError('unexpected initial equipment fixture')
         server = folder/'cosmic.log'
         game = stack.enter_context(process([JAVA/'java','-Xmx2g','-cp',f'{folder}:{JAR}',
             'net.server.Server'],folder/'instance',server))
