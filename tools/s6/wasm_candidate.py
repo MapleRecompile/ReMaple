@@ -12,6 +12,7 @@ import tempfile
 from entry_codegen import Images, ROOT, render_dispatch, st, transfers
 from recompcore.entries import recover, verify_table
 from recompcore.release import digest
+from recompcore.wasm_abi import check_abi
 from recompcore.diagnostics import decode, last_stop, record_fault
 from recompcore.pe import Module, load_image
 
@@ -113,6 +114,7 @@ function abi(path){
 }
 assert.deepEqual(abi(process.argv[1]),abi(process.argv[2]))
 """,HOST,wasm],check=True)
+    check_abi(HOST,wasm,grow_indirect_table=True)
     if baseline!=inputs():
         raise ValueError('base objects changed during relink')
     return digest(wasm)
