@@ -17,3 +17,5 @@ Native and Node/Wasm each passed 5,030 comparisons over decimal boundaries and s
 00967376, 0096726b and 0094d682 call 00721c65, 008c46ab and 008c4633 respectively. These entries test the low byte from virtual slot +4 on the state at actor +0xcbc. The translated helper 00725194 releases the lock at +24 before the caller reads the ID at +12. Both targets passed 324 comparisons checking the result, callback order, lock owner and depth. Acquisition and virtual dispatch use synthetic callbacks. Contention and concurrent mutation remain untested.
 
 008c466d first calls 008c46ab then reloads the state pointer and repeats the locked access. The second ID must lie in 1932001 through 1932011 excluding 1932006. The expanded four-entry matrix passed 768 comparisons per target, superseding the earlier count.
+
+Four additional cases replace the actor's state during the first acquisition. The translated and recovered functions both acquire the replacement on the second read and leave both locks clear. The matrix now has 772 comparisons per target. The replacement is synchronous and does not model a data race.
