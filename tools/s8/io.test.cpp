@@ -364,6 +364,18 @@ static void lifecycle_test(){
     assert(rd32(desc+12)==25);
     call(crt::thread_entry,{desc});
     assert(crt::callbacks.back()==456 && crt::exit_status==88 && !allocated.contains(desc));
+    assert(!crt::closed_handle);
+    assert(call(crt::beginthread_<false>,{457,0,89})==25);
+    desc=crt::trampoline_desc;
+    assert(rd32(desc+8)==1 && rd32(desc+12)==25);
+    call(crt::thread_entry,{desc});
+    assert(crt::callbacks.back()==457 && crt::exit_status==0 && !allocated.contains(desc));
+    assert(crt::closed_handle==25 && rd32(crt::errno_address(nullptr)+28)==25);
+    crt::create_result=0;
+    assert(call(crt::beginthread_<false>,{458,0,90})==UINT32_MAX);
+    assert(crt::err==crt::ENOMEM_ && !allocated.contains(crt::trampoline_desc));
+    assert(!call(crt::beginthread_<>,{0,0,459,91,0,0}));
+    assert(!allocated.contains(crt::trampoline_desc));
     gm_put_str(mode,"%d%02d%02d.LOG",32);
     assert(call(format_log_message,{out,mode,2026,7,8})==12 && gm_str(out)=="20260708.LOG");
     gm_put_str(mode,"Unknown error 0x%0lX",32);

@@ -48,12 +48,17 @@ unsigned guest_call(X86*,unsigned fn,const unsigned *p,int n){
 }
 namespace crt {
 static unsigned imports_alloc_trampoline(const char*,const char*,void(*)(X86*),unsigned){return 0x345;}
-static unsigned trampoline_desc,exit_status;
+static unsigned trampoline_desc,exit_status,closed_handle,create_result=25;
 static unsigned win32_call(X86*,std::string fn,const unsigned *args,unsigned count){
     if(fn=="CreateThread"){
         assert(count==6 && args[2]==0x345);
         trampoline_desc=args[3];
-        return 25;
+        return create_result;
+    }
+    if(fn=="CloseHandle"){
+        assert(count==1 && !closed_handle);
+        closed_handle=*args;
+        return 1;
     }
     assert(fn=="ExitThread" && count==1);
     exit_status=*args;

@@ -570,7 +570,7 @@ IO_CONTRACTS={
     'k_RaiseException':'Ignore debugger thread notification and forward structured exception parameters.',
     'initterm<>':'Execute non-null initializer entries in order, ignore callback return values.',
     'beginthread_<>':'Validate CRT trampoline arguments and write thread handle to descriptor.',
-    'thread_entry':'Release descriptor and pass callback result to ExitThread.',
+    'thread_entry':'Release descriptor, propagate extended result or close cdecl handle and exit with zero.',
     'format_log_message':'Date-based log filename and hexadecimal unknown error.',
     'create_child_process':'Missing guest executable error only. No process launched.',
     's_SHGetSpecialFolderPathA':'Copy supplied guest folder and reject null output.',

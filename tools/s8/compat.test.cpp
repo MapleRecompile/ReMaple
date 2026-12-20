@@ -385,6 +385,17 @@ static void thread_test(){
     assert(call(register_dll_exit_callback,{22,p,q})==22 && rd32(p)!=old);
     assert(rd32(rd32(p))==11 && rd32(rd32(p)+4)==22 && rd32(q)==rd32(p)+8);
     assert(!call(register_dll_exit_callback,{22,q,q}));
+    const auto table=rd32(p);
+    wr32(table,table);wr32(q,table+8);
+    assert(!call(register_dll_exit_callback,{33,table,q}));
+    assert(heap_owns(table) && rd32(table)==table && rd32(q)==table+8);
+    wr32(table+4,table+4);
+    assert(!call(register_dll_exit_callback,{33,p,table+4}));
+    assert(rd32(p)==table && rd32(table+4)==table+4);
+    for(unsigned i=1;i<=3;++i){
+        assert(!call(register_dll_exit_callback,{33,p,p+i}));
+        assert(!call(register_dll_exit_callback,{33,p+i,p}));
+    }
 }
 
 int main(){

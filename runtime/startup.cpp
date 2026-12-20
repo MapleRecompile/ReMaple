@@ -1657,7 +1657,8 @@ static void rotate_long_left(X86 *c) { set_eax(c, std::rotl(arg(c, 0), int(arg(c
 static void register_dll_exit_callback(X86 *c)
 {
     const uint32_t callback = arg(c, 0), first = arg(c, 1), last = arg(c, 2);
-    if (!callback || !first || !last || first == last || !gm_valid(first, 4) || !gm_valid(last, 4)) {
+    if (!callback || !first || !last || !gm_valid(first, 4) || !gm_valid(last, 4) ||
+        (first < last ? last - first : first - last) < 4) {
         set_eax(c, 0);
         return;
     }
@@ -1666,6 +1667,14 @@ static void register_dll_exit_callback(X86 *c)
     const uint32_t end = rd32(last);
     if (!heap_owns(start) || end < start || (end - start) % 4 ||
         end - start > heap_size(start) || end - start > GUEST_SIZE - 4) {
+        set_eax(c, 0);
+        return;
+    }
+    // Reallocation would invalidate pointer cells stored inside the table.
+    const auto overlaps = [&](uint32_t cell) {
+        return cell < start ? start - cell < 4 : cell - start < heap_size(start);
+    };
+    if (overlaps(first) || overlaps(last)) {
         set_eax(c, 0);
         return;
     }
