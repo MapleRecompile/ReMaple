@@ -24,7 +24,37 @@ def registration_sources():
     yield 'namespace crt {'
     yield body(crt,'void range(uint32_t address,')
     yield section(crt,'int32_t compare(X86 *c,','void bsearch_(')
-    yield 'const ImportShim sort_entry='+entry+'; }'
+    yield 'const ImportShim sort_entry='+entry+';'
+    runtime=SDK/'runtime'
+    internal=(runtime/'crt_internal.h').read_text()
+    numeric=(runtime/'crt_math.cpp').read_text()
+    strings=(runtime/'crt_strings.cpp').read_text()
+    locale=(runtime/'crt_startup.cpp').read_text()
+    for sig in ['uint32_t string_length(', 'std::string text(', 'std::u16string wtext(']:
+        yield next(line for line in internal.splitlines() if line.startswith(sig))
+    yield section(internal,'struct Args {','} // namespace crt')
+    yield section(crt,'uint32_t string_length(', 'namespace {')
+    yield 'constexpr uint32_t ERANGE_=34; static unsigned err; static void set_errno(X86*,unsigned n){err=n;}'
+    yield 'static bool extended=false; static void reset(){}'
+    yield section(locale,'uint32_t locale_lower(', 'void register_startup()')
+    yield section(locale,'template <bool Wide = false> void lower_(', 'template <bool Wide = false> void pctype_(')
+    yield section(strings,'template <unsigned U> uint32_t at(', 'template <unsigned U, bool Limited = false> void concatenate(')
+    yield body(strings,'template <unsigned U> void substring(')
+    yield section(numeric,'double indefinite()', 'template <Binary Op,')
+    yield body(numeric,'template <unsigned Kind> void classification(')
+    yield body(numeric,'template <bool Wide = false, bool End = true> void strtod_(')
+    yield 'const ImportShim tested_crt[]={'
+    for source,macro,names in [(locale,'E','tolower toupper'),(strings,'CRT','_stricmp strncpy strncmp strstr'),
+                               (numeric,'C','_finite strtod atof'),(numeric,'U','ceil floor sqrt')]:
+        for name in names.split():
+            prefix=macro+'("'+name+'", '
+            line,=[line.strip() for line in source.splitlines() if line.strip().startswith(prefix)]
+            handler=line[len(prefix):].removesuffix('),')
+            if macro=='U':
+                if 'C(name, unary<Unary::op>)' not in source: raise ValueError(name)
+                handler='unary<Unary::'+handler+'>'
+            yield '{"msvcr80.dll","'+name+'",ARGC_CDECL,'+handler+'},'
+    yield '}; }'
     clipboard=(ROOT/'runtime/clipboard.cpp').read_text()
     if startup.count('        s6_register_clipboard();')!=1 or not (
             startup.index('    if (continue_startup) {',startup.index('    s3_register_nls();')) <

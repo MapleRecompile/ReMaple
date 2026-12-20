@@ -531,14 +531,15 @@ static constexpr const char *legacy_crt[] = {
 
 static constexpr const char *media_crt[] = {
     "strcpy", "sprintf", "fopen", "fread", "fclose", "wcsncpy", "towlower",
-    "abs", "cos", "sin", "floor", "fmod", "_finite", "_ftol", "_CIacos", "_beginthreadex"
+    "abs", "cos", "sin", "sqrt", "floor", "fmod", "_finite", "_ftol", "_CIacos", "_beginthreadex"
 };
 
 static constexpr const char *vc71_crt[] = {
     "_CIacos", "_CIasin", "_CIpow", "_CIfmod", "_ftol",
     "malloc", "free", "realloc", "memmove", "_initterm", "??3@YAXPAX@Z",
+    "_finite", "ceil", "floor", "atof", "strtod",
     "tolower", "toupper", "_stricmp", "strncpy", "strncmp", "strstr", "qsort",
-    "fopen", "fclose", "fread", "fseek", "ftell", "sprintf",
+    "fopen", "fclose", "fread", "fseek", "ftell", "fwrite", "fputs", "clearerr", "sprintf",
 };
 
 bool s4_alias_vc71_crt(const char *name);

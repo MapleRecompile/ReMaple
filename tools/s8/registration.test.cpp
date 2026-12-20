@@ -2,6 +2,11 @@
 #define GUEST_SIZE 65536u
 #include "x86.h"
 #include <algorithm>
+#include <bit>
+#include <cmath>
+#include <cerrno>
+#include <cstdlib>
+#include <limits>
 #include <cassert>
 #include <cstring>
 #include <map>
@@ -170,7 +175,69 @@ static void aliases(){
         check("msvcr71.dll",name,"msvcr80.dll",name,[&]{return s4_alias_vc71_crt(name);});
     for(auto [ordinal,name]:oleaut_ordinals)
         check("oleaut32.dll",ordinal,"oleaut32.dll",name,[&]{return s3_alias_oleaut32(ordinal,name);});
-    assert(checked==57);
+    assert(checked==66);
+}
+
+static void crt_alias_test(){
+    imports_register(crt::tested_crt,std::size(crt::tested_crt));
+    auto resolve=[](const char *name,bool legacy=false){
+        auto present=[&](auto &list){return std::find(std::begin(list),std::end(list),std::string_view(name))!=std::end(list);};
+        assert(legacy?present(media_crt):present(vc71_crt));
+        assert(legacy?s3_alias_legacy_crt(name):s4_alias_vc71_crt(name));
+        const auto &entry=registry().at(key_of(legacy?"msvcrt.dll":"msvcr71.dll",name));
+        assert(entry.argc_stdcall==ARGC_CDECL && entry.fn!=marker);
+        return entry.fn;
+    };
+    auto invoke=[&](const char *name,std::initializer_list<unsigned> args,bool legacy=false){
+        X86 cpu{};
+        cpu.r[R_ESP]=64;
+        wr32(64,0x401200);
+        unsigned at=68;
+        for(auto x:args){wr32(at,x);at+=4;}
+        for(auto i:{3,5,6,7})cpu.r[i]=0xabc0+i;
+        crt::err=0;
+        resolve(name,legacy)(&cpu);
+        assert(cpu.r[R_ESP]==64 && rd32(64)==0x401200);
+        for(auto i:{3,5,6,7})assert(cpu.r[i]==0xabc0+i);
+        return cpu;
+    };
+    auto integer=[&](const char *name,std::initializer_list<unsigned> args){
+        return invoke(name,args).r[R_EAX];
+    };
+    constexpr unsigned a=512,b=640,out=768;
+    gm_put_str(a,"TeaCup",32);gm_put_str(b,"teacup",32);
+    assert(integer("_stricmp",{a,b})==0);
+    assert(integer("tolower",{'Q'})=='q' && integer("toupper",{'w'})=='W');
+    assert(integer("tolower",{~0u})==~0u && integer("toupper",{0xe9})==0xe9);
+    gm_put_str(b,"Tea",32);
+    assert(integer("strncmp",{a,b,3})==0 && integer("strncmp",{a,b,4})==1);
+    assert(integer("strncmp",{0,0,0})==0);
+    memset(arena+out,0xcc,10);
+    assert(integer("strncpy",{out,b,6})==out && !memcmp(arena+out,"Tea\0\0",6) && rd8(out+6)==0xcc);
+    assert(integer("strncpy",{out,a,2})==out && rd8(out+2)=='a');
+    assert(integer("strstr",{a,a+3})==a+3 && integer("strstr",{a,b+3})==a);
+    assert(!integer("strstr",{b,a}));
+    try{integer("strncpy",{GUEST_SIZE-1,b,2});assert(false);}catch(int code){assert(code==1);}
+    auto unary=[&](const char *name,double x,bool legacy){
+        const auto bits=std::bit_cast<uint64_t>(x);
+        return invoke(name,{unsigned(bits),unsigned(bits>>32)},legacy);
+    };
+    for(bool legacy:{false,true}){
+        assert(unary("_finite",1.5,legacy).r[R_EAX]==1);
+        assert(!unary("_finite",INFINITY,legacy).r[R_EAX] && !unary("_finite",NAN,legacy).r[R_EAX]);
+        auto cpu=unary("floor",-1.25,legacy);
+        assert(fpop(&cpu)==-2);
+    }
+    auto cpu=unary("ceil",-1.25,false);
+    assert(fpop(&cpu)==-1);
+    cpu=unary("sqrt",9,true);assert(fpop(&cpu)==3);
+    cpu=unary("sqrt",-1,true);assert(std::isnan(fpop(&cpu)) && crt::err==33 && (cpu.fpu_sw&1));
+    gm_put_str(a," -1.25e2x",32);
+    cpu=invoke("atof",{a});assert(fpop(&cpu)==-125);
+    cpu=invoke("strtod",{a,out});assert(fpop(&cpu)==-125 && rd32(out)==a+8);
+    cpu=invoke("strtod",{a+8,out});assert(fpop(&cpu)==0 && rd32(out)==a+8);
+    gm_put_str(a,"1e999",32);
+    cpu=invoke("strtod",{a,0});assert(std::isinf(fpop(&cpu)) && crt::err==34);
 }
 
 static void clipboard_bindings(){
@@ -247,6 +314,7 @@ static void audio(){
 int main(){
     aliases();
     sort_test();
+    crt_alias_test();
     clipboard_bindings();
     audio();
     constexpr unsigned p=512,q=1024;

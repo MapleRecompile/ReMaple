@@ -205,10 +205,20 @@ static void stream_test(){
     assert(!memcmp(g_mem+out,"A\r\nB\x1aZ",6));
     assert(!call(crt::transfer<true,true>,{out,0,1,p}));
     auto &file=crt::files.at(rd32(p+16));
-    assert(lseek(file.host,total-3,SEEK_SET)==total-3);
+    assert(call(crt::seek_<true,false,true>,{p})==6);
+    assert(call(crt::seek_<true>,{p,0,3})==UINT32_MAX && crt::err==22);
+    assert(!call(crt::seek_<true>,{p,unsigned(-3),2}));
+    assert(call(crt::seek_<true,false,true>,{p})==total-3);
     wr8(out+3,255);
     assert(call(crt::transfer<true,true>,{out,2,2,p})==1 && file.eof && rd8(out+3)==255);
+    call(crt::clear_,{p});
+    assert(!file.eof && !file.error);
+    assert(!call(crt::seek_<true>,{p,0,0}));
+    assert(!call(crt::transfer<false,true>,{out,1,2,p}) && file.error);
+    call(crt::clear_,{p});
+    assert(!file.error);
     assert(!call(crt::close_<true>,{p}) && !rd32(p+12));
+    assert(call(crt::seek_<true,false,true>,{p})==UINT32_MAX && crt::err==9);
     assert(call(crt::close_<true>,{p})==UINT32_MAX && crt::err==9);
     gm_put_str(mode,"r",8);
     p=call(crt::fopen_<>,{name,mode});
@@ -392,6 +402,23 @@ static void file_test(){
     dst=fopen(copy_path.c_str(),"rb");
     assert(dst && fread(copied.data(),1,total,dst)==7 && !fclose(dst));
     assert(!memcmp(copied.data(),original.data(),3) && !memcmp(copied.data()+3,"Copy",4));
+    {
+        constexpr unsigned flags=3000,bytes=3100;
+        gm_put_str(flags,"wb",8);
+        auto stream=call(crt::fopen_<>,{mode,flags});
+        assert(stream);
+        gm_put_str(bytes,"one",8);
+        assert(!call(crt::fputs_,{bytes,stream}));
+        wr32(bytes,0x04030001);
+        assert(call(crt::transfer<false,true>,{bytes,2,2,stream})==2);
+        assert(call(crt::seek_<true,false,true>,{stream})==7);
+        assert(!call(crt::close_<true>,{stream}));
+        assert(call(crt::fputs_,{bytes,stream})==UINT32_MAX && crt::err==9);
+        auto check=fopen(copy_path.c_str(),"rb");
+        unsigned char raw[8]{};
+        assert(check && fread(raw,1,sizeof raw,check)==7 && !fclose(check));
+        assert(!memcmp(raw,"one\1\0\3\4",7));
+    }
     assert(!call(k_DeleteFileW,{0}) && last_error==2);
     assert(call(k_DeleteFileW,{out}) && access(copy_path.c_str(),F_OK)!=0);
     assert(call(k_CopyFileA,{name,mode,1}));
