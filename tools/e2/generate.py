@@ -64,7 +64,7 @@ def stage(out):
         bits = {'al': 8, 'ax': 16, 'eax': 32}[result.split(',')[0]]
         if bits != width * 8 or len(present['pcs']) != len(absent['pcs']) + 1:
             raise ValueError('unexpected scalar branch')
-        cases.append(f'    case {width}: wr{bits}(out, rd{bits}(cursor)); '
+        cases.append(f'    case {width}: wr{bits}(out, Paged ? staged : rd{bits}(cursor)); '
                      f'return {len(absent["pcs"])}u + has_written;')
     raw = b''.join(data for _, data in db.instructions(entry['pc']))
     source = (Path(__file__).parent / 'reader.hpp.in').read_text()

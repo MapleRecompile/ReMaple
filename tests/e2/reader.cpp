@@ -143,6 +143,31 @@ int main(int argc, char **argv) {
             else compare_state(ref, candidate, after);
             return 1;
         }
+        constexpr uint32_t view = 0x11000000;
+        memory = before;
+        wr32(slot, view+cursor);
+        wr32(sp+12, view+cursor+n);
+        const auto mapped = memory;
+        candidate = initial;
+        unsigned reads = 0;
+        auto fetch = [&](uint32_t at, uint32_t end, uint8_t *dst, uint32_t size) {
+            assert(at == view+cursor && end == at+n && size == n);
+            std::memcpy(dst, gm_ptr(cursor), ++reads == 1 ? 1 : n);
+            return reads == 2;
+        };
+        assert(!try_paged(&candidate, 64, fetch) && !reads);
+        assert(!try_paged(&candidate, 1000, fetch) && reads == 1);
+        assert(candidate == initial && memory == mapped);
+        assert(try_paged(&candidate, 1000, fetch) == cost && reads == 2);
+        recomp_return(&candidate);
+        assert(rd32(slot) == view+cursor+n && rd32(sp+12) == view+cursor+n);
+        wr32(slot, cursor+n);
+        wr32(sp+12, cursor+n);
+        if (candidate != ref || memory != after) {
+            mismatch(-2);
+            compare_state(ref, candidate, after);
+            return 1;
+        }
         ++accepted;
         for (int scenario=0; scenario<12; ++scenario) {
             memory = before;
@@ -168,6 +193,16 @@ int main(int argc, char **argv) {
                 if (rejected_cost) difference("declined_cost", 0, 0, rejected_cost);
                 else compare_state(initial, cpu, untouched);
                 return 1;
+            }
+            if (scenario != 11) {
+                if (scenario != 5) {
+                    wr32(slot, view+cursor);
+                    wr32(sp+12, view+rd32(sp+12));
+                }
+                const auto snapshot = memory;
+                assert(!try_paged(&cpu, scenario == 10 ? 1 : 1000, fetch));
+                assert(reads == 2 && cpu == initial && memory == snapshot);
+                memory = untouched;
             }
             if (scenario == 1) {
                 // The refused three-byte case must still run through the real AOT entry.

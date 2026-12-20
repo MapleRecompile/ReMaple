@@ -18,7 +18,8 @@ inline bool disjoint(Span a, Span b) {
                                  : a.address - b.address >= b.size;
 }
 
-inline unsigned copy_scalar(uint32_t cursor, uint32_t out, uint32_t n, bool has_written) {
+template<bool Paged>
+inline unsigned copy_scalar(uint32_t cursor, uint32_t out, uint32_t n, bool has_written, uint32_t staged) {
     switch (n) {
 @CASES@
     default: return 0;
@@ -26,7 +27,8 @@ inline unsigned copy_scalar(uint32_t cursor, uint32_t out, uint32_t n, bool has_
 }
 
 // Zero means the original route must handle the untouched state.
-inline unsigned try_read(X86 *c, uint64_t remaining) {
+template<bool Paged, class Fetch>
+inline unsigned try_read_from(X86 *c, uint64_t remaining, Fetch fetch) {
     const auto sp = c->r[R_ESP];
     if (sp < 12 || !gm_valid(sp - 12, 40) || !gm_valid(entry, sizeof code) ||
         std::memcmp(gm_ptr(entry), code, sizeof code)) return 0;
@@ -38,16 +40,23 @@ inline unsigned try_read(X86 *c, uint64_t remaining) {
     const Span spans[] = {{sp - 12, 40}, {slot, 4}, {cursor, n}, {out, n}, {written, 4}};
     for (unsigned i = 0; i < (written ? 5u : 4u); ++i) {
         const auto span = spans[i];
-        if (!span.address || !gm_valid(span.address, span.size) ||
+        const bool source = Paged && i == 2;
+        if (!span.address || (source ? gm_valid(span.address, 1) : !gm_valid(span.address, span.size)) ||
             !disjoint(span, {entry, sizeof code})) return 0;
         for (unsigned j = 0; j < i; ++j)
             if (!disjoint(span, spans[j])) return 0;
     }
     if (remaining <= 64) return 0; // Conservative bound for all scalar paths.
+    uint32_t staged = 0;
+    if constexpr (Paged) {
+        uint8_t bytes[4]{};
+        if (!fetch(cursor, end, bytes, n)) return 0;
+        for (unsigned i = 0; i < n; ++i) staged |= uint32_t(bytes[i]) << (8*i);
+    }
     wr32(sp - 4, c->r[R_EBP]);
     wr32(sp - 8, c->r[R_ESI]);
     wr32(sp - 12, c->r[R_EDI]);
-    const auto cost = copy_scalar(cursor, out, n, written != 0);
+    const auto cost = copy_scalar<Paged>(cursor, out, n, written != 0, staged);
     if (written) wr32(written, n);
     wr32(slot, cursor + n);
     c->eflags_af = ((cursor ^ n ^ (cursor + n)) >> 4) & 1u;
@@ -58,5 +67,14 @@ inline unsigned try_read(X86 *c, uint64_t remaining) {
     c->eip = rd32(sp);
     c->r[R_ESP] += 28;
     return cost;
+}
+
+inline unsigned try_read(X86 *c, uint64_t remaining) {
+    return try_read_from<false>(c, remaining, nullptr);
+}
+
+template<class Fetch>
+inline unsigned try_paged(X86 *c, uint64_t remaining, Fetch fetch) {
+    return try_read_from<true>(c, remaining, fetch);
 }
 }
