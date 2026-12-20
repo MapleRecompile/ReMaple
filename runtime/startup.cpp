@@ -197,6 +197,7 @@ static thread_local uint32_t sta_references;
 static thread_local X86 *local_message_dispatch;
 static std::map<uint32_t, uint32_t> timer_periods;
 #include "guest_process.hpp"
+#include "guest_windows.hpp"
 #include "pe_resources.hpp"
 static std::set<uint32_t> duplicated_threads;
 static uint32_t next_thread_alias = 0x54000000u;
@@ -626,6 +627,9 @@ static bool allowed(std::string_view name)
 #endif
         if (dll == "winmm.dll" && (api.starts_with("waveOut") || api.starts_with("midiOut") ||
 #if V083_CORE_WINMM
+            api == "mixerGetNumDevs" || api == "mixerClose" || api == "mixerGetLineInfoA" ||
+            api == "mixerGetLineControlsA" || api == "mixerGetControlDetailsA" ||
+            api == "mixerSetControlDetails" || api == "mciSendCommandA" ||
             api == "auxGetNumDevs" || api == "auxGetDevCapsA" || api == "auxGetVolume" || api == "auxSetVolume" ||
             api == "waveInGetNumDevs" || api == "waveInGetDevCapsA" || api == "waveInOpen" ||
             api == "waveInClose" || api == "waveInStart" || api == "waveInStop" || api == "waveInReset" ||
@@ -636,6 +640,11 @@ static bool allowed(std::string_view name)
     }
     if (continue_startup && dll == "user32.dll") {
         constexpr std::string_view media_user32[]{
+            "GetWindowTextA", "GetWindowTextLengthA", "GetWindowTextLengthW", "MoveWindow",
+            "GetDlgItem", "SendDlgItemMessageA", "BringWindowToTop", "GetDoubleClickTime",
+            "PostMessageA", "PostMessageW", "SendMessageA", "EnableWindow", "IsWindowEnabled",
+            "IsWindowVisible", "SetForegroundWindow", "EnumThreadWindows", "SystemParametersInfoA",
+            "UnregisterClassW", "CharUpperBuffA", "wvsprintfA",
             "GetDesktopWindow", "GetWindowRect", "GetClientRect", "GetSystemMetrics", "SetWindowPos",
             "ShowWindow", "UpdateWindow", "GetDC", "ReleaseDC", "IsWindow", "FindWindowA", "GetForegroundWindow",
             "GetActiveWindow", "GetFocus", "SetFocus", "GetTopWindow", "GetWindow", "GetWindowThreadProcessId",
@@ -2182,6 +2191,13 @@ int main(int argc, char **argv)
             {"kernel32.dll", "SetThreadPriority", 2, set_media_thread_priority},
             {"kernel32.dll", "CompareFileTime", 2, compare_file_time},
             {"ole32.dll", "CoCreateGuid", 1, create_guid},
+            {"user32.dll", "GetWindowTextA", 3, guest_windows::title},
+            {"user32.dll", "GetWindowTextLengthA", 1, guest_windows::title_length<false>},
+            {"user32.dll", "GetWindowTextLengthW", 1, guest_windows::title_length<true>},
+            {"user32.dll", "BringWindowToTop", 1, guest_windows::bring_top},
+            {"user32.dll", "GetDlgItem", 2, guest_windows::dialog_item},
+            {"user32.dll", "SendDlgItemMessageA", 5, guest_windows::send_item},
+            {"user32.dll", "MoveWindow", 6, guest_windows::move_window},
             {"user32.dll", "UnregisterClassA", 2, unregister_window_class},
             {"user32.dll", "FindWindowA", 2, find_window_ansi},
             {"user32.dll", "OffsetRect", 3, adjust_rect<>},

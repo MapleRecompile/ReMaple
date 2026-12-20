@@ -1,6 +1,7 @@
 // Window lifecycle, modal callbacks, adapter and exception branch tests.
 #define GUEST_SIZE 0x01000000u
 #include "guest.h"
+#include "imports.h"
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -15,8 +16,6 @@ uint8_t *g_mem=arena;
 uint32_t g_watch_len,g_watch_base,g_dirty_count;
 RecompDirty g_dirty[RECOMP_DIRTY_SLOTS];
 void recomp_watch_hit(uint32_t,uint32_t,uint64_t){assert(false);}
-static unsigned arg(X86 *c,unsigned i){return rd32(c->r[R_ESP]+4+4*i);}
-static void set_eax(X86 *c,unsigned v){c->r[R_EAX]=v;}
 static unsigned last_error;
 static void set_last_error(unsigned e){last_error=e;}
 static unsigned call(void(*fn)(X86*),std::initializer_list<unsigned> args,unsigned eax=0){
@@ -50,7 +49,18 @@ static int s4_show_guest_dialog(std::string title,std::string text,bool){
 #define LOGW(...) ((void)0)
 #include "ui-bodies.inc"
 
-uint32_t guest_call(X86*,uint32_t fn,const uint32_t *args,int n){
+static std::vector<unsigned> enumerated;
+static unsigned erase_during_enum;
+uint32_t guest_call(X86 *cpu,uint32_t fn,const uint32_t *args,int n){
+    if(fn==0x3344){
+        assert(n==2 && user32::find_window(args[0]));
+        enumerated.push_back(args[0]);
+        if(erase_during_enum){
+            assert(user32::destroy_window(cpu,erase_during_enum));
+            erase_during_enum=0;
+        }
+        return args[1];
+    }
     if(eh::entered){
         assert(n==4 && fn==2048 && rd8(fn)==0xb8);
         assert(args[0]==1024 && args[1]==1536 && args[2]==4096 && args[3]==0);
@@ -59,6 +69,26 @@ uint32_t guest_call(X86*,uint32_t fn,const uint32_t *args,int n){
     assert(n==4 && (fn==error_dialog_proc || fn==startup_error_proc));
     assert(args[0]==dialog_handle && args[1]==(selection<0?wm_close:wm_command));
     return call(end_dialog,{args[0],args[2]});
+}
+
+static unsigned invoke(const char *api,std::initializer_list<unsigned> args){
+    using namespace user32;
+    if(strcmp(api,"RegisterClassA"))assert(std::count(std::begin(media_user32),std::end(media_user32),api)==1);
+    for(auto &entry:ui_entries)if(!strcmp(entry.name,api)){
+        assert(entry.argc_stdcall==args.size());
+        X86 c{};
+        c.r[R_ESP]=4096;
+        wr32(4096,0x445566);
+        unsigned p=4100;
+        for(auto x:args){wr32(p,x);p+=4;}
+        wr32(p,0x123456);
+        entry.fn(&c);
+        assert(c.r[R_ESP]==4096 && rd32(4096)==0x445566 && rd32(p)==0x123456);
+        p=4100;
+        for(auto x:args){assert(rd32(p)==x);p+=4;}
+        return c.r[R_EAX];
+    }
+    std::abort();
 }
 
 static void window_test(){
@@ -84,12 +114,74 @@ static void window_test(){
     call(u_DefWindowProcA,{h,15});assert(!w.update_pending);
     auto child=call(u_CreateWindowExA,{0,atom,text,0x40000000,0,0,4,4,h,5,7});
     assert(windows().at(child).parent==h);
+    assert(invoke("GetDoubleClickTime",{})==500);
+    assert(invoke("GetWindowTextLengthA",{h})==5 && invoke("GetWindowTextLengthW",{h})==5);
+    wr8(buf+4,0xcc);
+    assert(invoke("GetWindowTextA",{h,buf,4})==3 && gm_str(buf)=="Tit" && rd8(buf+4)==0xcc);
+    assert(!invoke("GetWindowTextA",{h,GUEST_SIZE-1,2}) && last_error==87);
+    w.title_utf8="aΩ😀";
+    assert(invoke("GetWindowTextLengthA",{h})==7 && invoke("GetWindowTextLengthW",{h})==4);
+    assert(!invoke("GetWindowTextLengthW",{999}) && last_error==1400);
+    assert(invoke("GetDlgItem",{h,5})==child && !invoke("GetDlgItem",{child,5}) && last_error==1421);
+    assert(invoke("SendDlgItemMessageA",{h,5,0x421,18,24})==42);
+    assert(!invoke("SendDlgItemMessageA",{h,6,0x421,1,2}) && last_error==1421);
+    assert(invoke("SendMessageA",{child,0x421,7,9})==16);
+    windows().at(child).unicode=true;
+    assert(invoke("SendMessageA",{child,13,7,buf})==5 && gm_str(buf)=="Title" && !busy);
+    assert(!invoke("EnableWindow",{child,0}) && !invoke("IsWindowEnabled",{child}));
+    assert(windows().at(child).style&0x08000000);
+    assert(invoke("EnableWindow",{child,1}) && invoke("IsWindowEnabled",{child}));
+    assert(!invoke("IsWindowEnabled",{999}) && !invoke("IsWindowVisible",{999}));
+    assert(call(u_SetWindowPos,{child,0,0,0,0,0,0x47}) && !invoke("IsWindowVisible",{child}));
+    assert(call(u_SetWindowPos,{h,0,0,0,0,0,0x47}) && invoke("IsWindowVisible",{child}));
+    w.update_pending=false;
+    assert(invoke("MoveWindow",{h,-7u,8,32,24,0}) && w.x==-7 && w.y==8 && w.w==32 && !w.update_pending);
+    assert(invoke("MoveWindow",{h,2,3,33,25,1}) && w.update_pending && messages.back()==0x47);
+    assert(!invoke("MoveWindow",{999,0,0,1,1,0}) && last_error==1400);
+    assert(invoke("SystemParametersInfoA",{48,0,buf,0}) && rd32(buf+8)==33 && rd32(buf+12)==25);
+    assert(!invoke("SystemParametersInfoA",{0,0,buf,0}));
+    auto sibling=call(u_CreateWindowExA,{0,atom,text,0,0,0,5,6,0,0,7});
+    assert(sibling && window_z_order(0).back()==sibling);
+    assert(invoke("BringWindowToTop",{h}) && window_z_order(0).back()==h);
+    assert(!invoke("BringWindowToTop",{999}) && last_error==1400);
+    assert(invoke("SetForegroundWindow",{sibling}) && invoke("GetForegroundWindow",{})==sibling);
+    assert(!invoke("SetForegroundWindow",{999}) && invoke("GetActiveWindow",{})==sibling);
+    focus=h;
+    assert(invoke("SetFocus",{child})==h && focus==child && invoke("SetFocus",{999})==child && focus==child);
+    assert(!invoke("EnumThreadWindows",{1,0x3344,0}) && enumerated==std::vector<unsigned>{h});
+    enumerated.clear();
+    erase_during_enum=sibling;
+    assert(invoke("EnumThreadWindows",{1,0x3344,1}) && enumerated==std::vector<unsigned>{h});
+    assert(!erase_during_enum && !find_window(sibling));
+    queue().clear();
+    assert(!invoke("PostMessageW",{h,13,1,buf}) && last_error==1159);
+    assert(!invoke("PostMessageA",{999,0x420,0,0}) && last_error==1400);
+    assert(invoke("PostMessageA",{child,0x420,3,4}) && invoke("PostMessageW",{h,0x421,5,6}));
+    assert(invoke("GetMessageA",{buf,h,0x421,0x421})==1 && rd32(buf)==h && rd32(buf+8)==5);
+    assert(invoke("GetMessageA",{buf,0,0,0})==1 && rd32(buf)==child && rd32(buf+12)==4);
+    assert(invoke("GetMessageA",{buf,999,0,0})==~0u && last_error==1400);
+    assert(invoke("PostMessageA",{0,18,39,0}) && !invoke("GetMessageA",{buf,h,44,45}) && rd32(buf+8)==39);
+    assert(invoke("GetMessageA",{buf,h,15,15})==1 && rd32(buf+4)==15);
+    w.update_pending=false;
+    assert(invoke("GetMessageA",{buf,h,18,18})==~0u);
+    gm_put_str(buf,"aBc",8);wr8(buf+4,0xe9);
+    assert(invoke("CharUpperBuffA",{buf,5})==5 && gm_str(buf)=="ABC" && rd8(buf+4)==0xc9);
+    assert(invoke("CharUpperBuffA",{GUEST_SIZE-1,3})==1);
+    gm_put_str(buf,"%s %04x %d %%",32);
+    wr32(buf+64,text);wr32(buf+68,42);wr32(buf+72,-7u);
+    assert(invoke("wvsprintfA",{buf+128,buf,buf+64})==15 && gm_str(buf+128)=="Title 002a -7 %");
+    gm_put_wstr(name+128,"Example",32);
+    assert(!invoke("UnregisterClassW",{name+128,7}) && last_error==1412);
     active=focus=capture=child;
     queue().push_back({child});timers[1]={h};
     assert(call(u_DestroyWindow,{h}) && windows().empty() && !call(u_DestroyWindow,{h}));
     assert(!active && !focus && !capture && queue().empty() && timers.empty() && z_order.empty());
     assert(!call(unregister_window_class,{atom,6}) && last_error==1411);
     assert(call(unregister_window_class,{name,7}) && classes().empty());
+    wr32(wc+4,123);wr32(wc+16,7);wr32(wc+36,name);
+    assert(invoke("RegisterClassA",{wc}) && classes().size()==2);
+    assert(invoke("UnregisterClassW",{name+128,7}) && classes().empty());
+    assert(!invoke("UnregisterClassW",{name+128,7}));
 }
 static void dialogs(){
     wr32(error_dialog_object,1024);wr32(startup_error_object,1024);
