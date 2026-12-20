@@ -27,3 +27,7 @@ Each target passed 364 comparisons using the original function, both first-map a
 ### Wrapper reset
 
 0053f8f1 releases the non-null node through 0053f907 before clearing slot +4. Each target passed 16 two-reset sequences, checking null, final and shared references, no duplicate destruction, the preserved first word, ESI and stack cleanup. The model owns its local wrapper only.
+
+### Faulting player comparison
+
+A scoped hold now balances the reference on early return and on C++ comparison failure. Reference-count callbacks must still be nonthrowing. Eight injected faults per target exercise the first through eighth node. The oracle explicitly executes the recorded 0053f8f1 cleanup and translated release on the saved slot. Both routes propagate the fault with identical ordered events and restored counts. There are 348 comparison frame observations including the earlier 312 normal visits. This does not test OS exception delivery.

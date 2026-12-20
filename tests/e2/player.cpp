@@ -1,7 +1,9 @@
 #include "reference-fixture.hpp"
 #include "cleanup-fixture.hpp"
 
+struct ComparisonFault {};
 static unsigned observations;
+static uint32_t fail_at;
 #include "../../src/field/players.hpp"
 #include "../../generated/v083/include/nls-tables.hpp"
 #define rd32 read_import
@@ -10,6 +12,7 @@ static unsigned observations;
 
 static std::optional<bool> equal_name(uint32_t first, uint32_t second) {
     backend.events.push_back(second);
+    if (fail_at && second==fail_at) throw ComparisonFault{};
     while (gm_valid(first, 1) && gm_valid(second, 1)) {
         const auto a=rd8(first++), b=rd8(second++);
         if (cp1252_lowercase[a] != cp1252_lowercase[b]) return false;
@@ -50,21 +53,24 @@ int main() {
     constexpr uint32_t owner=256, query=512, first=1024, sp=62000;
     std::memcpy(gm_ptr(query), "Maple", 6);
     Callbacks calls;
+    auto prepare=[&](unsigned count, unsigned match, bool duplicate) {
+        wr32(owner+0x30, count ? first+16 : 0);
+        for (unsigned i=0; i<count; ++i) {
+            const auto header=first+i*32, ref=2048+i*32, player=4096+6144*i;
+            wr32(header+4, i+1<count ? header+32 : 0);
+            wr32(header+20, ref);
+            wr32(ref+4, i+1);
+            wr32(ref+16, player);
+            wr32(player+0x11ac, player+32);
+            std::memcpy(gm_ptr(player+32), i==match || (duplicate && i+1==count)
+                        ? "MAPLE" : "Other", 6);
+        }
+    };
     unsigned samples=0;
     for (unsigned count=0; count<=8; ++count) {
         for (unsigned match=0; match<=count; ++match) {
             for (bool duplicate : {false,true}) {
-                wr32(owner+0x30, count ? first+16 : 0);
-                for (unsigned i=0; i<count; ++i) {
-                    const auto header=first+i*32, ref=2048+i*32, player=4096+6144*i;
-                    wr32(header+4, i+1<count ? header+32 : 0);
-                    wr32(header+20, ref);
-                    wr32(ref+4, i+1);
-                    wr32(ref+16, player);
-                    wr32(player+0x11ac, player+32);
-                    std::memcpy(gm_ptr(player+32), i==match || (duplicate && i+1==count)
-                                ? "MAPLE" : "Other", 6);
-                }
+                prepare(count,match,duplicate);
                 X86 cpu{};
                 cpu.fs_base=128;
                 wr32(cpu.fs_base, 0x7777);
@@ -85,12 +91,45 @@ int main() {
             }
         }
     }
+    assert(observations==312);
+    // Keep all preceding comparisons unequal. Inject at each position in turn.
+    prepare(8,8,false);
+    for (unsigned index=0; index<8; ++index) {
+        fail_at=4096+6144*index+32;
+        X86 cpu{};
+        cpu.fs_base=128;
+        wr32(cpu.fs_base,0x7777);
+        cpu.r[R_ESP]=sp;
+        cpu.r[R_ECX]=owner;
+        wr32(sp,0x12345678);
+        wr32(sp+4,query);
+        backend.events.clear();
+        try { fn_009727ab(&cpu); std::abort(); }
+        catch (ComparisonFault&) {
+            // Dispatch the real reset routine captured at the thunk's tail jump.
+            const auto slot=events.at(1);
+            assert(events.at(0)==0x53f8f1 && rd32(slot+4)==2048+32*index);
+            assert(rd32(2052+32*index)==index+2);
+            cpu.r[R_ECX]=slot;
+            invoke_cleanup(cpu,fn_0053f8f1);
+            assert(!rd32(slot+4));
+        }
+        const auto expected=backend.events;
+        assert(expected.size()==3*(index+1));
+        for (unsigned i=0; i<8; ++i) assert(rd32(2052+i*32)==i+1);
+        backend.events.clear();
+        try { e2::field::find_player(owner,query,calls,8); std::abort(); }
+        catch (ComparisonFault&) {}
+        assert(backend.events==expected);
+        for (unsigned i=0; i<8; ++i) assert(rd32(2052+i*32)==i+1);
+    }
+    fail_at=0;
     wr32(first+4, first);
     assert(!e2::field::find_player(owner, query, calls, 2));
     wr32(2048+16, UINT32_MAX);
     assert(!e2::field::find_player(owner, query, calls, 2));
     assert(rd32(2052)==1);
-    assert(observations==312);
+    assert(observations==348);
     std::printf("player comparison frames: %u\n", observations);
     std::printf("player lookup comparisons: %u\n", samples);
 }
