@@ -10,6 +10,7 @@ import database as db
 
 
 REFERENCES = {
+    'weapon-callers': {'boot_0046.cpp': ('00460aa0',)},
     'move-context': {'boot_0043.cpp': ('00437a0c',)},
     'packet-init': {
         'boot_00a6.cpp': ('00a60b98',),
@@ -139,6 +140,27 @@ def move_callers():
         yield f'static void caller_{ret:x}(X86 *c) {{\n'+fragment+'}'
 
 
+def weapon_callers():
+    # Stop at the first branch after the caller consumes EAX and reclaims the ID.
+    for filename,start,ret,fall,exits in (
+            ('boot_0076.cpp',0x76479a,0x7647a2,0x7647ac,(0x7648ac,)),
+            ('augment_0045a645_boot_005c.cpp',0x5c9a00,0x5c9a0c,0x5c9a19,(0x5c9aa2,)),
+            ('augment_0045a645_boot_005c.cpp',0x5c9b0a,0x5c9b17,0x5c9b1c,(0x5c9b26,)),
+            ('augment_004b237c_1796973830309536000_boot_0096.inc',
+             0x96ceb0,0x96cecb,0x96ced4,(0x96cf18,0x96cf12))):
+        source=(db.SOURCE/'src'/filename).read_text()
+        begin=source.index(f'    s3_instruction(c, 0x{start:08x}u,')
+        end=source.index(f'    s3_instruction(c, 0x{fall:08x}u,',begin)
+        body=source[begin:end]
+        encoded=(((0x460aa0-ret)&0xffffffff)<<8)|0xe8
+        if (f'0x{ret-5:08x}u, 5u, 0x{encoded:x}ull' not in body or
+                f's3_verify_return(c, 0x{ret:08x}u);' not in body or
+                {int(v,16) for v in re.findall(r'goto L_([0-9a-f]+);',body)}!=set(exits)):
+            raise ValueError(f'changed weapon caller before {ret:08x}')
+        tail=''.join(f'L_{pc:08x}: c->eip=0x{pc:x}; return;\n' for pc in exits)
+        yield f'static void caller_{ret:x}(X86 *c) {{\n'+body+f'    c->eip=0x{fall:x}; return;\n'+tail+'}'
+
+
 def extract_references(out, groups=None):
     for group in (REFERENCES if groups is None else groups):
         files=REFERENCES[group]
@@ -148,6 +170,8 @@ def extract_references(out, groups=None):
             for entry in entries:
                 start = source.index(f'void fn_{entry}(')
                 parts.append(source[start:source.index('\n}', start)+2])
+        if group=='weapon-callers':
+            parts.extend(weapon_callers())
         if group=='item-move':
             (out/'move-callers.inc').write_text('\n'.join(move_callers()))
         if group=='packet-init':
@@ -161,7 +185,7 @@ def extract_references(out, groups=None):
 
 
 STANDALONE = ('bucket-order', 'scalar', 'reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy', 'move-policy')
-ADAPTERS = ('move-context', 'packet-init', 'packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
+ADAPTERS = ('weapon-callers', 'move-context', 'packet-init', 'packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'saddle-build', 'riding', 'cleanup')
 
 
