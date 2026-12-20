@@ -302,11 +302,15 @@ def compat_sources():
     yield body(k,'void load_library_named(X86 *c, const std::string &module_name) {')
     for name in ('GetCurrentDirectoryA','GetSystemDirectoryA','GetModuleFileNameA','GetModuleFileNameW','LoadLibraryA',
                  'LoadLibraryW','FreeLibrary','GetProcAddress','GetCommandLineA','GetEnvironmentStringsW',
+                 'IsBadWritePtr','lstrlenA','LocalAlloc','LocalFree','GetEnvironmentStrings',
                  'GetStartupInfoA','GetSystemInfo','GetVersionExA','GetVersionExW','GetVersion',
                  'GetStdHandle','InitializeCriticalSection','EnterCriticalSection','LeaveCriticalSection',
                  'DeleteCriticalSection','lstrcatA','GetCPInfo','IsValidCodePage','SetErrorMode'):
         yield body(k,'void k_'+name+'(X86 *c) {')
-    yield section((sdk/'kernel32_wide.cpp').read_text(),'void temp_path(', 'void k_GetTempPathW(')
+    wide=(sdk/'kernel32_wide.cpp').read_text()
+    yield section(wide,'void temp_path(', 'void command_line_to_argv(')
+    yield section(wide,'uint32_t wstrlen(', 'void k_lstrcatW(')
+    yield body(wide,'void k_GetCommandLineW(X86 *c) {')
 
 
 if __name__=='__main__':

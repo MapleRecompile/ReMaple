@@ -73,7 +73,7 @@ static unsigned tid=1,surface_calls;
 static void imports_call_leaves_surfaces(){++surface_calls;}
 static void sched_enter_critsec(uint32_t cs){assert(critsec::atomic_ok(cs) && critsec::try_take(cs,tid));}
 static void sched_leave_critsec(uint32_t cs){critsec::leave(cs,tid);}
-static uint32_t g_error_mode,g_cmdline_addr,g_envblockw_addr;
+static uint32_t g_error_mode,g_cmdline_addr,g_cmdline_w,g_envblock_addr,g_envblockw_addr;
 static std::string g_guest_exe_dir="D:\\Test Client",g_cur_dir=g_guest_exe_dir;
 constexpr uint32_t INVALID_HANDLE_VALUE_=UINT32_MAX,ERROR_INVALID_HANDLE_=6,ERROR_NOT_ENOUGH_MEMORY_=8,H_STD=1;
 struct Handle{unsigned kind;int fd;};
@@ -82,6 +82,7 @@ static const char* recomp_env(const char*){return "-test";}
 static std::vector<std::string> environment(){return {"A=1","B=2"};}
 static std::map<uint32_t,uint32_t> chunks;
 static bool fail_alloc;
+static bool heap_free(uint32_t p){return chunks.erase(p)!=0;}
 static bool heap_owns(uint32_t p){return chunks.contains(p);}
 static uint32_t heap_size(uint32_t p){return chunks.at(p);}
 static uint32_t heap_alloc(uint32_t n,bool clear){
@@ -289,6 +290,23 @@ static void module_test(){
     assert(!call(k_GetProcAddress,{0,proc}) && !call(k_GetProcAddress,{pseudo,9}));
     const auto line=call(k_GetCommandLineA,{});
     assert(gm_str(line)=="\"D:\\Test Client\\MapleStory.exe\" -test" && call(k_GetCommandLineA,{})==line);
+    fail_alloc=true;
+    assert(!call(k_GetCommandLineW,{}) && !call(k_GetEnvironmentStrings,{}));
+    assert(!call(k_LocalAlloc,{0x40,16}));
+    fail_alloc=false;
+    const auto wline=call(k_GetCommandLineW,{});
+    assert(wline && gm_wstr(wline)==gm_str(line) && call(k_GetCommandLineW,{})==wline);
+    assert(call(k_lstrlenA,{line})==gm_str(line).size());
+    assert(call(k_lstrlenW,{wline})==gm_str(line).size() && !call(k_lstrlenW,{0}));
+    const auto block=call(k_GetEnvironmentStrings,{});
+    assert(block && gm_str(block)=="A=1" && gm_str(block+4)=="B=2" && !rd8(block+8));
+    assert(call(k_GetEnvironmentStrings,{})==block);
+    assert(heap_free(block) && call(k_GetEnvironmentStrings,{})!=block);
+    const auto local=call(k_LocalAlloc,{0x40,16});
+    assert(local && heap_size(local)==16);
+    for(unsigned i=0;i<16;++i)assert(!rd8(local+i));
+    assert(!call(k_LocalFree,{local}) && !heap_owns(local));
+    assert(call(k_LocalFree,{local})==local && !call(k_LocalFree,{0}));
     const auto env=call(k_GetEnvironmentStringsW,{});
     assert(gm_wstr(env)=="A=1" && gm_wstr(env+8)=="B=2" && !rd16(env+16));
     assert(call(k_GetEnvironmentStringsW,{})==env);
@@ -296,6 +314,11 @@ static void module_test(){
 
 static void xp_test(){
     constexpr unsigned p=512,q=1200;
+    assert(!call(k_IsBadWritePtr,{p,16}));
+    assert(call(k_IsBadWritePtr,{0,1}));
+    assert(!call(k_IsBadWritePtr,{GUEST_SIZE-1,1}));
+    assert(call(k_IsBadWritePtr,{GUEST_SIZE-1,2}));
+    assert(call(k_IsBadWritePtr,{UINT32_MAX-1,8}));
     for(auto wide:{false,true}){
         auto ver=wide?k_GetVersionExW:k_GetVersionExA;
         uint32_t n=wide?276:148;
@@ -325,6 +348,13 @@ static void xp_test(){
     assert(call(k_GetCurrentDirectoryA,{size,p})==size-1 && gm_str(p)==g_cur_dir);
     size=call(k_GetTempPathA,{0,0});
     assert(call(k_GetTempPathA,{size,p})==size-1 && gm_str(p)==RECOMP_GUEST_ROOT "\\Temp\\");
+    assert(call(k_GetTempPathW,{0,0})==size);
+    wr16(q,0x1212);
+    assert(call(k_GetTempPathW,{size-1,q})==size && rd16(q)==0x1212);
+    assert(!call(k_GetTempPathW,{size,bad}) && last_error==87);
+    assert(call(k_GetTempPathW,{size,q})==size-1 && gm_wstr(q)==gm_str(p));
+    wr16(q,0xd83d);wr16(q+2,0xde00);wr16(q+4,0);
+    assert(call(k_lstrlenW,{q})==2);
     gm_put_str(q,"file",20);
     assert(call(k_lstrcatA,{p,q})==p && gm_str(p).ends_with("\\Temp\\file"));
     gm_put_wstr(p,"C:\\",260);gm_put_wstr(q,"Data",260);
