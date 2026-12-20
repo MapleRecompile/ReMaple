@@ -831,6 +831,7 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 - [x] Verify [T03 ladder grab, ascent and descent](../reports/e2/field.md#t03-controlled-ladder) on Native and Chrome in both category modes with monsters omitted on the test map. Knockback, timing, ropes and movement recovery remain open.
 - [ ] Use the call graph and scenario traces to select small groups of functions. Start with UI windows and callbacks, then map and movement logic, characters and monsters, inventory and equipment, skills and other gameplay systems. Revise the order when dependencies require it.
 - [x] Verify [weapon entry state](../reports/e2/equipment.md#weapon-entry-adapter) on both targets. Check 1,006 CPU and stack results per target, exact instruction thresholds and all 60 single-byte code changes.
+- [x] Invoke the [translated weapon caller](../reports/e2/equipment.md#translated-weapon-caller) at 008c470d in both linked clients. Compare 256 nested calls per mode and target, including both return slots and caller decisions.
 - [ ] Move domain expressions into named methods while isolating stack access and register updates in adapters. Verify class boundaries, inherited offsets, virtual dispatch, callbacks and destruction across mixed AOT and recovered callers.
 - [ ] Freeze inputs, time, map and character state. Pair movement with T03, inventory and UI with T04, combat with T05, transitions with T06 and cleanup with T08/T11. Use T12 when its deferred fixtures become available. Record gaps separately.
 

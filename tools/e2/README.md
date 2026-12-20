@@ -64,7 +64,7 @@ With `--scenes`, T01 checks the 800 by 600 RGB565 login frame before sending fix
 
 ## Equipment entry replay
 
-Use `build/macos-arm64/bin/v083-startup --e2-check-equipment --client-dir=.` and `node tools/e2/linked-reader.mjs --equipment` after building. These checks run before guest startup. Each compares three dispatch modes with seed 83 at six equipment and two weapon caller continuations. Require both E2_LINKED_EQUIPMENT (1,536 inputs) and E2_LINKED_WEAPON (512 inputs).
+Use `build/macos-arm64/bin/v083-startup --e2-check-equipment --client-dir=.` and `node tools/e2/linked-reader.mjs --equipment` after building. These checks run before guest startup. Each compares three dispatch modes with seed 83 at six equipment and two weapon caller continuations. Require E2_LINKED_EQUIPMENT (1,536 inputs), E2_LINKED_WEAPON (512 inputs) and E2_LINKED_WEAPON_CALLER (256 inputs through the translated caller).
 
 The three category entry switches are V083_E2_005D07BA, V083_E2_005D07D1 and V083_E2_005D1B69. They override V083_E2_MAPLESTORY, then V083_E2. Use recovered for the candidate, original to force translation or off for the existing route. Unset defaults to existing. E2_EQUIPMENT reports selected untraced main-thread calls per PC on exit. The reader-only browser and Native smoke drivers set V083_E2_NAMESPACE to keep their EXE route unchanged.
 

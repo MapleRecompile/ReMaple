@@ -1,6 +1,6 @@
 # Equipment recovery
 
-Run `python3 -B tools/e2/check.py`. These are offline models. Execution still uses the translated entries.
+Run `python3 -B tools/e2/check.py`. This command compares the offline models with the translated entries. The three category predicates and weapon classifier also have opt-in dispatch checks described below.
 
 ## Category predicates
 
@@ -181,3 +181,9 @@ All 1,006 inputs per target passed register, flags, backedge, return and 20-byte
 The locked EXE now resolves `V083_E2_00460AA0` before the EXE and global settings. The untraced main-thread dispatcher preserves the translated handler on rejection and reports weapon totals separately. The existing category-only scenarios pin this entry to off. The linked check verifies the two CALL encodings ending at 008c4716 and 00950ace before using their return addresses.
 
 An incremental arm64 link and a separate Wasm link in headless Chrome each passed 512 weapon inputs in original, recovered and off modes. Each continuation covers both endpoints of all 100 equipment categories, INT32_MIN and 55 seeded words. Every invocation starts with a fresh scratch slot. The test compares the actual route counters, instruction count, restored PC, eight registers, flags, backedges and 16 stack bytes. All 1,536 previous category inputs per target also passed in three modes. Temporary binaries and browser profiles were removed. These are isolated calls before startup. A live weapon scenario has not been established by this check.
+
+## Translated weapon caller
+
+The linked test now enters 008c470d with the real continuation 00949b95. This translated caller pushes the ID, invokes 00460aa0, removes the argument and selects kinds 45, 46, 47 and 49. The locked-image test compares both full bodies (97 bytes total) and four direct CALL targets. The outer guest function at 00949b90 is represented by its call site only.
+
+Native and Chrome/Wasm each passed 256 more inputs in all three modes. Checks cover the nested route counts, return to 00949b95, the inner return slot at ESP minus eight, the caller's temporary result at ESP minus four, 28 stack bytes, instruction counts, registers, flags and backedges. The first Chrome run exposed a test assumption about the host diagnostic mirror. Native updates it at each translated instruction and ends on the outer RET. Wasm retains the recovered classifier RET. Both checks now require the appropriate diagnostic PC and the same guest EIP. No runtime behavior was changed for this difference.

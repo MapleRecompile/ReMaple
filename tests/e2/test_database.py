@@ -207,6 +207,23 @@ class CombinedPublication(unittest.TestCase):
             start = pc-inventory.BASE
             self.assertEqual(image[start:start+len(raw)], raw, hex(pc))
 
+    @unittest.skipUnless((db.ROOT/'tools/bin/s3/client/MapleStory.exe').is_file(),
+                         'local S3 image required')
+    def test_weapon_call_chain(self):
+        import inventory
+        import weapon
+        _, image = inventory.locked_image()
+        for pc in (weapon.ENTRY, 0x8c470d):
+            raw = b''.join(code for _, code in db.instructions(pc))
+            offset = pc-inventory.BASE
+            self.assertEqual(image[offset:offset+len(raw)], raw)
+        for pc, target in ((0x949b90, 0x8c470d), (0x8c4711, weapon.ENTRY),
+                           (0x950ac9, weapon.ENTRY), (0x9573a4, weapon.ENTRY)):
+            offset = pc-inventory.BASE
+            self.assertEqual(image[offset], 0xe8)
+            delta = int.from_bytes(image[offset+1:offset+5], 'little', signed=True)
+            self.assertEqual(pc+5+delta, target)
+
     def test_weapon_paths(self):
         from unittest.mock import patch
         import weapon

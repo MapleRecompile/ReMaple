@@ -71,9 +71,11 @@ try {
     timer = setTimeout(() => fail(Error(option+' timed out')), 180000)
     const result = JSON.parse(await promise)
     if (result.exit !== 0 || !result.lines?.includes(expected) ||
-        (equipment && !result.lines.includes('E2_LINKED_WEAPON samples=512 modes=3')))
+        (equipment && (!result.lines.includes('E2_LINKED_WEAPON samples=512 modes=3') ||
+                       !result.lines.includes('E2_LINKED_WEAPON_CALLER samples=256 modes=3'))))
         throw Error(JSON.stringify(result))
     if (equipment) console.log('Wasm','E2_LINKED_WEAPON samples=512 modes=3')
+    if (equipment) console.log('Wasm','E2_LINKED_WEAPON_CALLER samples=256 modes=3')
     console.log('Wasm',expected)
 } finally {
     clearTimeout(timer)
