@@ -8,6 +8,10 @@ import database as db
 
 
 REFERENCES = {
+    'packet-release': {
+        'boot_0042.cpp': ('00428cf1','00424704'),
+        'boot_0040.cpp': ('004031ed',),
+    },
     'item-move': {
         'boot_00a6.cpp': ('00a60b98',),
         'augment_00425a17_boot_00a0.cpp': ('00a0900a',),
@@ -123,7 +127,7 @@ def extract_references(out, groups=None):
 
 
 STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy')
-ADAPTERS = ('item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
+ADAPTERS = ('packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'saddle-build', 'riding', 'cleanup')
 
 

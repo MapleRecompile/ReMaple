@@ -96,3 +96,9 @@ The [fixture](../../tests/e2/move-gate.cpp) matched 2,520 cases per target again
 The locked stub 00ae9b94 has two independent states. State zero selects 00ae9b84, which passes EBP+16 to 004062df. State one selects 00ae9b8c, which passes EBP−32 to 00424704. Both parents are −1. A packet unwind must never release the warning string as well.
 
 The separate cleanup fixture now covers 168 valid combinations across six frames per target. In the caller comparison, copies of the CPU state also replay the translated cleanup target and receiver at six warning callbacks and 432 packet callbacks per target. Warning cleanup starts after 00406455 returns. The tests observe destructor selection without raising a real platform exception.
+
+## Packet storage lifetime
+
+Normal completion calls 00428cf1 with the buffer field at packet+4. The exceptional wrapper 00424704 adds four to the packet receiver and tail-calls the same routine. Nonempty storage passes data−4 to pool 00bf0b00 at 004031ed. The pool reads its own header at data−8. The buffer field is cleared after the allocator returns.
+
+The [release comparison](../../tests/e2/packet-release.cpp) runs the translated wrapper, buffer release and pool release together. All 160 cases per target matched the recovered buffer and pool, including an immediate second release, both header encodings, four buckets, simulated heap free and nested lock depth. Lock acquisition and OS heap operations are callbacks. No live allocator substitution is enabled.

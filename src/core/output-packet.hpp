@@ -12,6 +12,19 @@ class PacketBuffer {
 public:
     explicit PacketBuffer(uint32_t address) : slot(address) {}
 
+    // 00428cf1 owns the allocation starting one word before the byte array.
+    // Only clear the field after the guest allocator returns.
+    template<class Release>
+    bool release(Release free_block) const {
+        if (!slot || !gm_valid(slot,4)) return false;
+        const auto data=rd32(slot);
+        if (!data) return true;
+        if (data<8 || !gm_valid(data-8,8)) return false;
+        free_block(data-4);
+        wr32(slot,0);
+        return true;
+    }
+
     template<class Resize>
     bool reserve(uint32_t required, Resize resize) const {
         const auto data = rd32(slot);
