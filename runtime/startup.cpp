@@ -563,6 +563,7 @@ static bool allowed(std::string_view name)
         "GetEnvironmentStrings", "GetEnvironmentStringsW", "FreeEnvironmentStringsA", "FreeEnvironmentStringsW",
         "GetStartupInfoA", "GetStartupInfoW", "GetLastError", "SetLastError", "GetModuleHandleA",
         "GetModuleHandleW", "GetModuleFileNameA", "GetModuleFileNameW", "GetACP", "GetOEMCP",
+        "GetStringTypeA", "GetStringTypeExA", "FileTimeToLocalFileTime", "GetTimeZoneInformation",
         "GetCPInfo", "IsValidCodePage", "MultiByteToWideChar", "WideCharToMultiByte", "GetStringTypeW",
 #ifndef V083_LEGACY_DATE
         "GetDateFormatA", "GetTimeFormatA",
@@ -684,7 +685,9 @@ static bool allowed(std::string_view name)
     if (dll == "iphlpapi.dll") return continue_startup && api == "GetAdaptersInfo";
     if (dll == "version.dll")
         return api == "GetFileVersionInfoSizeA" || api == "GetFileVersionInfoA" || api == "VerQueryValueA";
-    if (dll == "shlwapi.dll") return api == "PathRemoveFileSpecW" || api == "PathAppendW";
+    if (dll == "shlwapi.dll") return api == "PathRemoveFileSpecW" || api == "PathAppendW" ||
+        api == "PathCanonicalizeW" || api == "PathGetDriveNumberW" || api == "PathRemoveBackslashW" ||
+        api == "PathRemoveBlanksW" || api == "PathStripPathW" || api == "StrToIntExW";
     if (dll == "advapi32.dll")
         return api == "RegCreateKeyExA" || api == "RegOpenKeyExA" || api == "RegQueryValueExA" ||
                api == "RegSetValueExA" || api == "RegCloseKey" || api == "OpenProcessToken" ||

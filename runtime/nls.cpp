@@ -5,6 +5,7 @@
 #include "nls-reverse.hpp"
 #include "nls_datetime.hpp"
 #include "nls_locale.hpp"
+#include "xp_path.hpp"
 #include "platform/os.h"
 #include <ctime>
 
@@ -358,11 +359,131 @@ static void time_format_ansi(X86 *c) { format_calendar(c,false); }
 
 #endif
 
+static void type_ansi(X86 *c)
+{
+    const uint32_t src=arg(c,2), dst=arg(c,4);
+    if (!recompcore::nls::english_locale(arg(c,0),xp_locale)) return fail_nls(c,87);
+    if (arg(c,1)!=1) return fail_nls(c,1004);
+    const auto n=input_size(src,int32_t(arg(c,3)),false);
+    if (!n || !dst || n>GUEST_SIZE/2 || !gm_valid(dst,n*2) ||
+        (dst<src+n && src<dst+n*2)) return fail_nls(c,87);
+    for (unsigned i=0;i<n;++i) wr16(dst+2*i,cp1252_type1[rd8(src+i)]);
+    set_eax(c,1);
+}
+
+// Match the kit's UTC virtual machine. No host timezone or DST lookup.
+static void local_file_time(X86 *c)
+{
+    const auto src=arg(c,0), dst=arg(c,1);
+    if (!src || !dst || !gm_valid(src,8) || !gm_valid(dst,8)) return fail_nls(c,87);
+    auto lo=rd32(src), hi=rd32(src+4);
+    wr32(dst,lo);
+    wr32(dst+4,hi);
+    set_eax(c,1);
+}
+
+static void utc_zone(X86 *c)
+{
+    const auto dst=arg(c,0);
+    if (!dst || !gm_valid(dst,172)) {
+        set_last_error(87);
+        set_eax(c,~0u);
+        return;
+    }
+    for (unsigned i=0;i<172;i+=4) wr32(dst+i,0);
+    set_eax(c,0);
+}
+
+static bool path_input(uint32_t src,std::u16string &s)
+{
+    if (!src) return false;
+    for (unsigned i=0;i<260 && gm_valid(src,2*i+2);++i) {
+        auto unit=rd16(src+2*i);
+        if (!unit) return true;
+        s+=char16_t(unit);
+    }
+    return false;
+}
+
+static bool path_write(uint32_t dst,std::u16string_view s)
+{
+    if (!dst || s.size()>=260 || !gm_valid(dst,2*(s.size()+1))) return false;
+    for (unsigned i=0;i<s.size();++i) wr16(dst+2*i,s[i]);
+    wr16(dst+2*s.size(),0);
+    return true;
+}
+
+static void canonical_path(X86 *c)
+{
+    std::u16string s;
+    if (!path_input(arg(c,1),s) || !path_write(arg(c,0),recompcore::xp::canonical(s)))
+        return fail_nls(c,87);
+    set_eax(c,1);
+}
+
+static void drive_number(X86 *c)
+{
+    std::u16string s;
+    set_eax(c,path_input(arg(c,0),s)?recompcore::xp::drive(s):-1);
+}
+
+static void remove_slash(X86 *c)
+{
+    const auto p=arg(c,0);
+    std::u16string s;
+    if (!path_input(p,s)) return fail_nls(c,87);
+    const auto last=p+(s.empty()?0:2*(s.size()-1));
+    if (s.ends_with(u'\\') && !recompcore::xp::root(s)) wr16(last,0);
+    set_eax(c,last);
+}
+
+static void remove_blanks(X86 *c)
+{
+    const auto p=arg(c,0);
+    std::u16string s;
+    if (!path_input(p,s)) return fail_nls(c,87);
+    auto v=std::u16string_view(s);
+    while (v.starts_with(u' ')) v.remove_prefix(1);
+    while (v.ends_with(u' ')) v.remove_suffix(1);
+    path_write(p,v);
+}
+
+static void strip_path(X86 *c)
+{
+    const auto p=arg(c,0);
+    std::u16string s;
+    if (!path_input(p,s)) return fail_nls(c,87);
+    size_t first=0;
+    for (size_t i=0;i+1<s.size();++i)
+        if ((s[i]==u'\\'||s[i]==u'/'||s[i]==u':') && s[i+1]!=u'\\' && s[i+1]!=u'/') first=i+1;
+    path_write(p,std::u16string_view(s).substr(first));
+}
+
+static void string_integer(X86 *c)
+{
+    const auto dst=arg(c,2);
+    std::u16string s;
+    uint32_t value;
+    bool ok=dst && gm_valid(dst,4) && path_input(arg(c,0),s) && recompcore::xp::integer(s,arg(c,1),value);
+    if (ok) wr32(dst,value);
+    set_eax(c,ok);
+}
+
 void s3_register_nls()
 {
     static const ImportShim shims[] = {
         {"kernel32.dll", "MultiByteToWideChar", 6, multi_to_wide},
         {"kernel32.dll", "WideCharToMultiByte", 8, wide_to_multi},
+        {"kernel32.dll", "GetStringTypeA", 5, type_ansi},
+        {"kernel32.dll", "GetStringTypeExA", 5, type_ansi},
+        {"kernel32.dll", "FileTimeToLocalFileTime", 2, local_file_time},
+        {"kernel32.dll", "GetTimeZoneInformation", 1, utc_zone},
+        {"shlwapi.dll", "PathCanonicalizeW", 2, canonical_path},
+        {"shlwapi.dll", "PathGetDriveNumberW", 1, drive_number},
+        {"shlwapi.dll", "PathRemoveBackslashW", 1, remove_slash},
+        {"shlwapi.dll", "PathRemoveBlanksW", 1, remove_blanks},
+        {"shlwapi.dll", "PathStripPathW", 1, strip_path},
+        {"shlwapi.dll", "StrToIntExW", 3, string_integer},
         {"kernel32.dll", "GetStringTypeW", 4, character_type},
         {"kernel32.dll", "CompareStringA", 6, compare_locale_ansi},
         {"kernel32.dll", "CompareStringW", 6, compare_locale_wide},
