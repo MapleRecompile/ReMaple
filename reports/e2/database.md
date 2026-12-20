@@ -37,3 +37,7 @@ The riding actor, riding state and saddle prefixes bring the total to 14. The tw
 ## Skill reference expansion
 
 The skill wrapper and header bring the total to 16 EXE layout prefixes. Both headless passes verified 48 EXE labels and one DLL label. The header distance comes from the two translated arithmetic sequences in 00766ba4 and 00766d3c. The model keeps this distance separate from the reviewed minimum extent.
+
+## Flow identity
+
+The 48 named EXE graphs now consume the same sorted ranges, module digest, RVA key and interior entry search as the full inventory. A synthetic rebase shifts the entry, source ranges, dispatch address and external edge together and preserves the key, range RVAs, alternate RVAs and code digest. The local analysis produced zero alternate candidates within these 48 functions. Unobserved indirect destinations remain possible.

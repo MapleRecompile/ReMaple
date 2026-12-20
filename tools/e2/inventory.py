@@ -53,21 +53,21 @@ def destinations():
     return targets, edges
 
 
-def describe(row, identity, image, targets, edges, addresses):
+def describe(row, identity, image, targets, edges, addresses, base=BASE):
     pc, name, spans, convention, thunk = row
     ranges = sorted(spans)
     def inside(addr):
         return any(start <= addr < stop for start, stop in ranges)
     if not inside(pc):
         raise ValueError(f'entry outside ranges {pc:x}')
-    previous = BASE
+    previous = base
     alternate = []
     digest = hashlib.sha256()
     for start, stop in ranges:
-        if not previous <= start < stop <= BASE + len(image):
+        if not previous <= start < stop <= base + len(image):
             raise ValueError(f'invalid code range at {start:x}')
         previous = stop
-        digest.update(image[start-BASE:stop-BASE])
+        digest.update(image[start-base:stop-base])
         for dest in addresses[bisect_left(addresses, start):bisect_left(addresses, stop)]:
             if dest == pc:
                 continue
@@ -76,22 +76,27 @@ def describe(row, identity, image, targets, edges, addresses):
                 if not inside(site) or 'CALL' in kind:
                     reasons.add(kind)
             if reasons:
-                alternate.append([dest-BASE, sorted(reasons)])
-    return dict(key=f'{identity}:{pc-BASE:08x}', pc=pc, rva=pc-BASE,
-                ranges=[[a-BASE, b-BASE] for a,b in ranges], code_sha256=digest.hexdigest(),
+                alternate.append([dest-base, sorted(reasons)])
+    return dict(key=f'{identity}:{pc-base:08x}', pc=pc, rva=pc-base,
+                ranges=[[a-base, b-base] for a,b in ranges], code_sha256=digest.hexdigest(),
                 alternate_candidates=alternate, name=name, convention=convention,
                 thunk=thunk, status='proposal')
 
 
-def inventory():
-    identity, image = locked_image()
+def index_functions():
     targets, edges = destinations()
     functions = db.load(ANALYSIS / 'functions.json')
     for row in functions:
         targets[row[0]].add('function')
     addresses = sorted(targets.keys() | edges.keys())
+    return functions, (targets, edges, addresses)
+
+
+def inventory():
+    identity, image = locked_image()
+    functions, index = index_functions()
     for row in functions:
-        yield describe(row, identity, image, targets, edges, addresses)
+        yield describe(row, identity, image, *index)
 
 
 if __name__ == '__main__':

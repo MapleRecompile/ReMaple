@@ -92,7 +92,13 @@ def graph(pc, spans, image, handlers):
 
 def reviewed():
     identity, image = inventory.locked_image()
-    spans = {pc: ranges for pc, _, ranges, *_ in db.load(inventory.ANALYSIS / 'functions.json')}
+    functions, index = inventory.index_functions()
+    by_pc = {}
+    for function in functions:
+        pc = function[0]
+        if pc in by_pc:
+            raise ValueError(f'conflicting function proposals at {pc:08x}')
+        by_pc[pc] = function
     handlers = {r['site']: r['target'] for r in
                 db.load(inventory.ANALYSIS / 'entry-seeds.json')['seh_candidates']}
     records = layouts.compile_records()
@@ -100,10 +106,14 @@ def reviewed():
     dispatch = (db.SOURCE / 'src/dispatch.cpp').read_bytes()
     linked = {int(pc,16) for pc in re.findall(rb'\{0x([0-9a-f]{8})u, fn_\1\}',dispatch)}
     for pc in sorted(entries):
-        ranges = spans.get(pc, [])
-        raw = b''.join(image[a-inventory.BASE:b-inventory.BASE] for a,b in ranges)
-        row = dict(graph(pc, ranges, image, handlers), sha256=identity, rva=pc-inventory.BASE,
-                   code_sha256=db.digest(raw), ranges=ranges)
+        if pc not in by_pc:
+            raise ValueError(f'missing function proposal at {pc:08x}')
+        proposal = inventory.describe(by_pc[pc], identity, image, *index)
+        ranges = sorted(by_pc[pc][2])
+        row = dict(graph(pc, ranges, image, handlers), sha256=identity, rva=proposal['rva'],
+                   code_sha256=proposal['code_sha256'], key=proposal['key'], ranges=ranges,
+                   alternate_candidates=proposal['alternate_candidates'],
+                   proposed_convention=proposal['convention'])
         unwind.attach(row,image,linked)
         yield row
 
@@ -137,6 +147,7 @@ def run(out):
         stats['natural_loops'] += len(row['loops'])
         stats['phis'] += sum(len(v['phis']) for v in row['ssa'].values())
         stats['reachable'] += len(row['ssa'])
+        stats['alternate_candidates'] += len(row['alternate_candidates'])
         stats['entries'] += 1
         stats['instructions'] += len(row['nodes'])
         stats['with_issues'] += bool(row['issues'])

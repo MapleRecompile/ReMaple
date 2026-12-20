@@ -23,6 +23,16 @@ class Inventory(unittest.TestCase):
             self.assertEqual(row[field], renamed[field])
         self.assertNotEqual(row['code_sha256'], self.record([(0,5)])['code_sha256'])
 
+    def test_rebased_proposal(self):
+        original = self.record([(0, 5)])
+        base = 0x520000
+        rebased = describe([base, 'Moved', [[base,base+5]], 'unknown', True],
+                           'hash', bytes(range(10)), {base+3: {'dispatch'}},
+                           {base+4: [(base+9, 'FALL_THROUGH')]}, [base+3,base+4], base)
+        self.assertNotEqual(original['pc'], rebased['pc'])
+        for field in ('key','rva','ranges','alternate_candidates','code_sha256'):
+            self.assertEqual(original[field],rebased[field])
+
     def test_bad_ranges(self):
         for spans in [[], [(1,3)], [(0,3),(2,5)], [(0,11)]]:
             with self.assertRaises(ValueError):
