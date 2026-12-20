@@ -222,7 +222,7 @@ export async function presenter(canvas) {
         if(active.lost && !rebuilding){
             active.close()
             stale=true
-            rebuilding=createPresenter(canvas).then(next=>{
+            rebuilding=createPresenter(canvas,()=>closed).then(next=>{
                 if(closed){next.close();throw Error('Presenter closed')}
                 return active=next
             }).finally(()=>{rebuilding=null})
@@ -234,22 +234,30 @@ export async function presenter(canvas) {
         async compute(batch){
             const target=await current()
             // Atlas updates are deltas. Never draw using a partially restored atlas.
-            if(stale && batch.offset!==0)throw Error('Device lost: full atlas upload required')
+            if(stale && (batch.offset!==0 || !Number.isSafeInteger(batch.an) || batch.an<=0))throw Error('Device lost: full atlas upload required')
             await target.compute(batch)
-            stale=false
+            if(active===target&&!target.lost)stale=false
         },
         close(){if(!closed){closed=true;active.close()}}
     }
 }
 
-async function createPresenter(canvas) {
+async function createPresenter(canvas,closed=()=>false) {
     const adapter=await navigator.gpu?.requestAdapter()
     if(!adapter) throw Error('WebGPU unavailable')
     const device=await adapter.requestDevice()
+    try {
+        if(closed())throw Error('Presenter closed')
+        return await configurePresenter(canvas,device,closed)
+    } catch(error) {
+        device.destroy()
+        throw error
+    }
+}
+
+async function configurePresenter(canvas,device,closed) {
     const context=canvas.getContext('webgpu')
     const format=navigator.gpu.getPreferredCanvasFormat()
-    context.configure({device,format,alphaMode:'opaque',
-        usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
     const cache=new CorePipelines().bind(device)
     let texture,target,group,pipeline,depth,previous
     let storage
@@ -275,8 +283,14 @@ async function createPresenter(canvas) {
         })
     }
     const controller=new AbortController()
-    const idle=globalThis.requestIdleCallback?.(()=>warm.run(getPipeline,{limit:2,budgetMs:20,concurrency:1,signal:controller.signal}))
     device.lost?.then(()=>controller.abort())
+    // Complete fallible asynchronous initialization before owning the canvas.
+    const compute=await tileRenderer(device,cache)
+    if(closed()||controller.signal.aborted)throw Error('Presenter closed')
+    context.configure({device,format,alphaMode:'opaque',
+        usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST})
+    let disposed=false
+    const idle=globalThis.requestIdleCallback?.(()=>warm.run(getPipeline,{limit:2,budgetMs:20,concurrency:1,signal:controller.signal}))
     async function allocate(width,height,bpp){
         texture?.destroy()
         target?.destroy()
@@ -297,7 +311,7 @@ async function createPresenter(canvas) {
     }
     return {
         get lost(){return controller.signal.aborted},
-        compute:await tileRenderer(device,cache),
+        compute,
         async draw({width,height,pitch,frame,bpp},verify=false){
             if(![16,32].includes(bpp)||pitch!==width*bpp/8||frame.byteLength!==pitch*height)
                 throw Error('Invalid framebuffer layout')
@@ -343,6 +357,16 @@ async function createPresenter(canvas) {
             } finally {buffer.destroy()}
             return ranges.length
         },
-        close(){controller.abort();globalThis.cancelIdleCallback?.(idle);cache.bind(null);context.unconfigure();texture?.destroy();target?.destroy();device.destroy()}
+        close(){
+            if(disposed)return
+            disposed=true
+            controller.abort()
+            globalThis.cancelIdleCallback?.(idle)
+            cache.bind(null)
+            context.unconfigure()
+            texture?.destroy()
+            target?.destroy()
+            device.destroy()
+        }
     }
 }
