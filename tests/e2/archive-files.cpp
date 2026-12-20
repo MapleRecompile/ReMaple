@@ -9,6 +9,13 @@
 #include "../../generated/e2/candidate.hpp"
 #include <cassert>
 #include <initializer_list>
+#include <array>
+
+static unsigned steps;
+#define s3_instruction(c,pc,...) (++steps,(c)->eip=(pc))
+#define CALL_FN(address) std::abort()
+#define s3_verify_return(c,pc) std::abort()
+#include "original.inc"
 
 uint8_t *g_mem;
 uint32_t g_watch_len,g_watch_base,g_dirty_count;
@@ -51,23 +58,66 @@ static void setup(std::initializer_list<uint32_t> args) {
     for (auto value : args) wr32(p+=4,value);
 }
 
-static unsigned samples;
-static void scalar(int fd,uint32_t base,uint32_t size,uint32_t offset,uint32_t width) {
-    uint8_t expected[4]{};
-    assert(pread(fd,expected,width,offset)==ssize_t(width));
-    setup({0,slot,base+size,dest,width,written});
-    wr32(slot,base+offset);
-    wr32(written,UINT32_MAX);
-    std::memset(g_mem+dest-1,0xcc,6);
+static unsigned samples, fallbacks;
+static void compare(int fd,uint32_t base,uint32_t size,uint32_t offset,uint32_t width,
+                    bool report=true) {
+    const uint32_t count=std::min(width,size-offset);
+    constexpr uint32_t local=8192;
+    assert(pread(fd,g_mem+local,count,offset)==ssize_t(count));
+    auto prepare=[&](uint32_t cursor,uint32_t end) {
+        setup({0,slot,end,dest,width,report ? written : 0u});
+        wr32(slot,cursor);
+        wr32(written,UINT32_MAX);
+        std::memset(g_mem+dest-1,0xcc,6);
+        std::memset(g_mem+sp-12,0x55,12);
+        cpu.r[R_EBX]=0x1234;
+        cpu.r[R_EDI]=0x5678;
+        cpu.r[R_ESI]=0x9876;
+        cpu.r[R_EBP]=0x4321;
+    };
+    auto verify=[&](uint32_t cursor) {
+        assert(!cpu.r[R_EAX] && cpu.r[R_ESP]==sp+28 && cpu.eip==ret);
+        assert(rd32(written)==(report ? count : UINT32_MAX) && rd32(slot)==cursor+count);
+        for (uint32_t i=0;i<8;++i) {
+            if (i!=R_EAX && i!=R_ECX && i!=R_ESP && i!=R_EDX)
+                assert(cpu.r[i]==(i==R_EBX ? 0x1234u : i==R_EDI ? 0x5678u :
+                                  i==R_ESI ? 0x9876u : 0x4321u));
+        }
+        assert(rd8(dest-1)==0xcc && rd8(dest+count)==0xcc);
+        assert(!std::memcmp(g_mem+local,g_mem+dest,count));
+    };
+#ifdef __EMSCRIPTEN__
+    // The original can only dereference contiguous bytes in the guest arena.
+    const auto reference=local;
+    prepare(reference,reference+count);
+#else
+    const auto reference=base+offset;
+    prepare(reference,base+size);
+#endif
+    steps=0;
+    fn_1005bb9c(&cpu);
+    verify(reference);
+    const auto original=cpu;
+    std::array<uint8_t,6> expected;
+    std::memcpy(expected.data(),g_mem+dest-1,expected.size());
+    prepare(base+offset,base+size);
 #ifdef __EMSCRIPTEN__
     assert(s7_archive_read(&cpu));
 #else
-    assert(e2::reader::try_read(&cpu,1000));
+    const auto cost=e2::reader::try_read(&cpu,1000);
+    if (count==width && (width==1 || width==2 || width==4)) {
+        assert(cost && cost==steps);
+    } else {
+        assert(!cost && rd32(slot)==base+offset && rd32(written)==UINT32_MAX);
+        assert(cpu.r[R_ESP]==sp && rd32(dest)==0xcccccccc);
+        fn_1005bb9c(&cpu);
+        ++fallbacks;
+    }
+    assert(!std::memcmp(cpu.r,original.r,sizeof cpu.r));
+    assert(x86_get_eflags(&cpu)==x86_get_eflags(&original));
 #endif
-    assert(!cpu.r[R_EAX] && cpu.r[R_ESP]==sp+28 && cpu.eip==ret);
-    assert(rd32(written)==width && rd32(slot)==base+offset+width);
-    assert(rd8(dest-1)==0xcc && rd8(dest+width)==0xcc);
-    assert(!std::memcmp(expected,g_mem+dest,width));
+    verify(base+offset);
+    assert(!std::memcmp(expected.data(),g_mem+dest-1,expected.size()));
     ++samples;
 }
 
@@ -91,8 +141,13 @@ static void replay(const char* path) {
     assert(close_wz_mapping(handle) && !close_wz_mapping(handle));
     assert(mappings.empty() && views.size()==1);
     for (auto width : {1u,2u,4u}) {
-        for (auto offset : {0u,1u,size/2,size-width}) scalar(fd,base,size,offset,width);
-        if (size>=65540) scalar(fd,base,size,65535,width);
+        for (auto offset : {0u,1u,size/2,size-width}) compare(fd,base,size,offset,width);
+        if (size>=65540) compare(fd,base,size,65535,width);
+    }
+    for (bool report : {false,true}) {
+        for (uint32_t width=0;width<=4;++width)
+            for (uint32_t available=0;available<=4;++available)
+                compare(fd,base,size,size-available,width,report);
     }
     setup({base});
     unmap_view(&cpu);
@@ -127,5 +182,5 @@ int main(int argc,char** argv) {
 #else
     assert(!munmap(g_mem,GUEST_SIZE));
 #endif
-    std::printf("%d archive lifetimes, %u scalar reads\n",argc-1,samples);
+    std::printf("%d archive lifetimes, %u comparisons, %u Native fallbacks\n",argc-1,samples,fallbacks);
 }

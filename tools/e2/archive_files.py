@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import database as db
+import generate
 
 
 def archives():
@@ -29,10 +30,11 @@ def archives():
 def check():
     paths = archives()
     with tempfile.TemporaryDirectory() as folder:
+        generate.generate(Path(folder))
         for compiler, flags, runner in [('c++',[],[]),('em++',['-sNODERAWFS=1'],['node'])]:
             program = Path(folder)/('archive.js' if runner else 'archive')
             subprocess.run([compiler,'-std=c++20','-Itools/vendor/recomp-kit/runtime',
-                            '-Ibuild/macos-arm64/generated','tests/e2/archive-files.cpp',
+                            '-Ibuild/macos-arm64/generated','-iquote',folder,'tests/e2/archive-files.cpp',
                             *flags,'-o',program], cwd=db.ROOT,check=True)
             subprocess.run([*runner,program,*paths],cwd=folder,check=True)
 
