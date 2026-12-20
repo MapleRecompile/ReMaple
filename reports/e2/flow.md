@@ -21,3 +21,7 @@ The maintainer generator checks the 00406567 entry digest, locates its natural l
 ## Constant propagation
 
 The normal-flow pass derives 30 constant register definitions or joins in the 30-entry scan. Values are unsigned 32-bit words, with modulo arithmetic and five-bit shift counts. A phi folds only when all non-self incoming values are known and equal. Tests cover wraparound, shifts, equal and unequal joins and invalidation across a call, an aliased partial write or a memory load. No flag-based pruning, speculative guest reads or floating-point folding is performed.
+
+## Bounded S2 switch
+
+At 0058e12b the unsigned comparison sends indices above seven to 0058e17b. The eight targets of 0058e134 match the locked absolute table at 0058e181 and S2 observed edges. The resolved graph reaches all 22 instructions and joins nine EAX definitions. A changed table or missing edge rejects resolution. This is an S2 analysis entry outside the current S9 linked EXE inventory.
