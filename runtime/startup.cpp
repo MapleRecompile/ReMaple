@@ -597,6 +597,12 @@ static bool allowed(std::string_view name)
                    api == "GetTextExtentPoint32A" || api == "GetTextExtentPoint32W" ||
                    api == "TextOutA" || api == "ExtTextOutA" || api == "ExtTextOutW";
         if (dll == "winmm.dll" && (api.starts_with("waveOut") || api.starts_with("midiOut") ||
+#if V083_CORE_WINMM
+            api == "auxGetNumDevs" || api == "auxGetDevCapsA" || api == "auxGetVolume" || api == "auxSetVolume" ||
+            api == "waveInGetNumDevs" || api == "waveInGetDevCapsA" || api == "waveInOpen" ||
+            api == "waveInClose" || api == "waveInStart" || api == "waveInStop" || api == "waveInReset" ||
+            api == "waveInPrepareHeader" || api == "waveInUnprepareHeader" || api == "waveInAddBuffer" ||
+#endif
             api == "mixerOpen" || api == "timeGetDevCaps" || api == "timeBeginPeriod" || api == "timeEndPeriod"))
             return true;
     }

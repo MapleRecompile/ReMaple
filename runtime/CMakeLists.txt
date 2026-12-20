@@ -123,6 +123,10 @@ target_include_directories(v083-startup PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "$
     "${guest_headers}")
 # Startup validation checks semantics, so favor fast AOT rebuilds.
 target_compile_options(v083-startup PRIVATE -O0 -g0)
+option(V083_CORE_WINMM "Enable optional guest WinMM device adapters" OFF)
+if(V083_CORE_WINMM)
+    target_compile_definitions(v083-startup PRIVATE V083_CORE_WINMM=1)
+endif()
 
 add_executable(v083-wz-probe EXCLUDE_FROM_ALL
     "../tools/s4/wz-probe.cpp" ${S4_RESOURCE_SOURCES} "${POP_ROOT}/runtime/tests/stub_recomp_call.cpp")

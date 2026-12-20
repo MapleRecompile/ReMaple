@@ -335,6 +335,11 @@ CONTRACTS.update(GRAPHICS_CONTRACTS)
 
 
 SOUND_CONTRACTS={
+    'wave_output_caps':'One PCM output, default mapper, partial copies, invalid device and truncated guest range.',
+    'wave_input_open':'No capture device. Query, mapper failure, invalid index and output bounds only.',
+    'no_audio_device_id':'No auxiliary or input devices. Invalid ID and unchanged output only.',
+    'invalid_input_handle':'No capture device. Invalid handle and untouched header only.',
+    'no_input_devices':'No capture device is exposed.',
     'mixer_no_driver':'Five x86 slots, no mixer driver and untouched output handle.',
     'DS_SetCooperativeLevel':'Window and priority storage and invalid device rejection.',
     'DS_GetCaps':'Small descriptor rejection, certification flag and output end sentinel.',

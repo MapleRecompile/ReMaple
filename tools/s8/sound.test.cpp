@@ -87,6 +87,11 @@ static void trace(const char*,...){}
 #define log_once trace
 static bool audio_trace_budget(){return false;}
 static FILE *audio_dump_file(){return nullptr;}
+struct ImportShim {
+    const char *dll, *name;
+    uint8_t argc_stdcall;
+    void (*fn)(X86 *);
+};
 #include "sound-bodies.inc"
 static uint32_t call(void (*fn)(X86*),std::initializer_list<uint32_t> args){
     X86 cpu{};
@@ -227,7 +232,42 @@ static void ring(){
     assert(!call(Buffer_GetStatus,{1,128}) && !rd32(128));
     assert(!host_audio_clipped_samples());
 }
+static void winmm(){
+    auto invoke=[](const char *name,std::initializer_list<uint32_t> args){
+        for (const auto &entry:winmm_devices) if (!std::strcmp(name,entry.name)){
+            assert(!std::strcmp(entry.dll,"winmm.dll") && args.size()==entry.argc_stdcall);
+            return call(entry.fn,args);
+        }
+        assert(false);
+        return uint32_t(-1);
+    };
+    constexpr uint32_t mapper=0xffffffffu, bad=sizeof arena-3;
+    std::memset(arena+127,0xcc,54);
+    assert(invoke("waveOutGetDevCapsA",{1,128,52})==2 && rd32(128)==0xcccccccc);
+    assert(invoke("waveOutGetDevCapsA",{0,bad,52})==11);
+    assert(invoke("waveOutGetDevCapsA",{0,0,52})==11);
+    assert(!invoke("waveOutGetDevCapsA",{mapper,128,8}));
+    assert(rd32(132)==0x100 && rd8(136)==0xcc);
+    assert(!invoke("waveOutGetDevCapsA",{0,128,64}));
+    assert(!std::strcmp(reinterpret_cast<char*>(arena+136),"ReMaple PCM"));
+    assert(rd32(168)==0xfffff && rd16(172)==2 && rd32(176)==4);
+    assert(rd8(127)==0xcc && rd8(180)==0xcc);
+    wr32(128,123);
+    assert(!invoke("waveInGetNumDevs",{}));
+    assert(invoke("waveInOpen",{128,mapper,256,0,0,1})==6 && rd32(128)==123);
+    assert(invoke("waveInOpen",{bad,mapper,256,0,0,0})==11);
+    assert(invoke("waveInOpen",{128,mapper,256,0,0,0})==6 && !rd32(128));
+    assert(invoke("waveInOpen",{128,0,256,0,0,0})==2);
+    wr32(128,456);
+    for (auto name:{"waveInGetDevCapsA","auxGetDevCapsA"})assert(invoke(name,{0,128,48})==2);
+    for (auto name:{"auxGetVolume","auxSetVolume"})assert(invoke(name,{0,128})==2);
+    for (auto name:{"waveInReset","waveInStart","waveInStop","waveInClose"})assert(invoke(name,{42})==5);
+    for (auto name:{"waveInAddBuffer","waveInPrepareHeader","waveInUnprepareHeader"})
+        assert(invoke(name,{42,128,32})==5);
+    assert(invoke("mixerOpen",{128,0,0,0,0})==6 && rd32(128)==456);
+}
 int main(){
+    winmm();
     wr32(128,0xabcddcba);
     assert(call(mixer_no_driver,{128,0,0,0,0})==6 && rd32(128)==0xabcddcba);
     assert(call(mixer_no_driver,{0,0,0,0,0})==6);
