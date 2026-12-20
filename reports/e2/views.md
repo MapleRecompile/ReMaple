@@ -72,3 +72,7 @@ Each target passed 5,938 lookups after the 252 reconstruction cases, including a
 The exact encodings at 00444fd4, 007f26e1, 00538a76, 005dbb92, 0085bc71 and 009ad2a0 read the payload pointer at ECX and return zero for a null payload. Otherwise they read the dword at payload minus four. The second accepted branch encoding explicitly clears EAX on the null path. This value does not establish an element width or prove the owner is an array. It remains separate from the allocation size at minus eight.
 
 Running `python3 -B tools/e2/arrays.py` compares both paths across four alignments and seven count words, including signed boundaries. Each target passed 336 count comparisons and 8,832 existing capacity comparisons. Invalid guest ranges decline. This read-only model does not install a runtime replacement.
+
+## Borrowed array traversal
+
+ArrayView validates the slot, header, stride multiplication and entire guest range before exposing a checked index. Null payloads form empty views. A view is usable only while the allocation stays in place. The caller supplies the observed stride independently of a type's minimum extent. The portal model uses eight bytes in reverse order and the quest filter uses two bytes in forward order. Replays on both targets passed 306 portal cases and 364 quest cases. The standalone checks cover the last valid guest byte, one element past the end, invalid slots and count overflow.
