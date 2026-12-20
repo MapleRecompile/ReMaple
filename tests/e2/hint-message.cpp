@@ -26,12 +26,15 @@ int32_t recomp_index_of(uint32_t) { std::abort(); }
 #define recomp_msvc_frame_leave(cpu) ((void)0)
 #include "packet-original.inc"
 #include "message-original.inc"
+#include "cleanup-fixture.hpp"
 
 static constexpr uint32_t owner = 1024, packet = 6400, base = 7001, anchor = 8000;
 static std::string text;
 static uint32_t layout, duration, x, y, link;
 static unsigned draws, references;
 struct ShortRead {};
+struct DrawFault {};
+static bool fail_draw;
 
 void recomp_call(X86 *c, uint32_t target) {
     const auto sp = c->r[R_ESP];
@@ -73,6 +76,7 @@ void recomp_call(X86 *c, uint32_t target) {
         break;
     case 0x95d980:
         assert(c->r[R_ECX] == owner);
+        if (fail_draw) throw DrawFault{};
         ++draws;
         layout = arg(1);
         duration = arg(2);
@@ -89,7 +93,7 @@ void recomp_call(X86 *c, uint32_t target) {
 }
 
 int main() {
-    unsigned samples = 0;
+    unsigned samples = 0, faults = 0;
     for (auto selector : {0, 1, 255}) for (unsigned length : {0, 1, 5, 31}) {
         std::vector<uint8_t> bytes{uint8_t(length), 0};
         for (unsigned i=0; i<length; ++i) bytes.push_back(uint8_t(73*i));
@@ -112,6 +116,7 @@ int main() {
             draws = references = 0;
             text.clear();
             bool truncated = false;
+            const X86 initial = c;
             try { fn_0095d88b(&c); } catch (ShortRead &) { truncated = true; }
             const auto msg = e2::ui::HintMessage::decode({bytes.data(), n});
             assert(bool(msg) == !truncated);
@@ -124,9 +129,39 @@ int main() {
                 } else {
                     assert(link == anchor && references == 1 && !x && y == 0u-15-37);
                 }
+                // Restart with a fault at the draw boundary, before normal teardown.
+                wr32(packet+20, 0);
+                wr32(12004, packet);
+                c = initial;
+                fail_draw = true;
+                try { fn_0095d88b(&c); std::abort(); }
+                catch (DrawFault &) {
+                    const auto bp = c.r[R_EBP];
+                    const auto state = rd32(bp-4);
+                    assert(state == unsigned(selector==0));
+                    assert((rd32(bp-16)&1) == state);
+                    events.clear();
+                    auto invoke = [&](auto fn) {
+                        c.r[R_ESP] = 32000;
+                        wr32(32000, 12345);
+                        fn(&c);
+                        assert(c.eip == 12345 && c.r[R_ESP] == 32004);
+                    };
+                    if (state) invoke(fn_00adf028);
+                    invoke(fn_00adf020);
+                    const auto expected = events;
+                    events.clear();
+                    Actions actions{bp};
+                    assert(cleanup_frame(Frame::message, state, actions));
+                    assert(events == expected);
+                    ++faults;
+                }
+                fail_draw = false;
             } else assert(!draws && !references);
             ++samples;
         }
     }
+    assert(faults == 4 * (2 + 2 * 10));  // Valid prefixes include trailing bytes.
+    std::printf("draw faults: %u\n", faults);
     std::printf("hint message: %u original-handler comparisons\n", samples);
 }
