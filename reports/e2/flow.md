@@ -59,3 +59,7 @@ The reviewed table seeds ECX at 22 entry points. Copies of full registers preser
 ## Entry stack offsets
 
 Flow export includes near-return immediates and explicit unindexed stack accesses at known offsets from entry ESP. All 48 functions agree internally on their observed return immediate, across 55 reachable near returns. Ten return sites have a proven zero ESP delta before the return. Seventeen memory sites fall above the saved return address. These are argument candidates, not verified parameters or a calling convention. Calls invalidate both tracked registers. Unknown adjustments and divergent incoming offsets lose the corresponding fact. Pop memory destinations are excluded because of their special address calculation.
+
+## Return evidence
+
+Each named graph now exports an ABI summary with source and RVA witnesses. The 55 observed near returns across 48 entries retain individual pop immediates even when they disagree. Entry-relative stack analysis supplies 17 potential argument accesses. The existing receiver review supplies 22 ECX associations. Five returns have an inferred constant EAX value. Normal-flow SSA records entry values, constants or unknown effects per register. An unreviewed call invalidates previous values. This does not establish result types, full argument lists, caller agreement or behavior along unresolved transfers.

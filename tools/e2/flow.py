@@ -11,6 +11,7 @@ import regions
 import unwind
 import typed
 import stack
+import abi
 import re
 import capstone as cs
 
@@ -138,6 +139,9 @@ def run(out):
         stats['typed_fields'] += len(row['types']['fields'])
         stats['typed_values'] += len(row['types']['pointers'])
         row['constants'] = ssa.constants(row, row['ssa'])
+        row['abi'] = abi.summarize(row, receiver)
+        stats['constant_eax_returns'] += sum(
+            isinstance(ret['registers']['eax']['value'], dict) for ret in row['abi']['returns'])
         if 'unwind' in row:
             sites = unwind.propagate(row)
             stats['frame_calls'] += len(sites)

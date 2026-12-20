@@ -156,3 +156,31 @@ class Graph(unittest.TestCase):
         self.assertEqual(result['accesses'][0]['offset'], 4)
         self.assertEqual([r['esp_offset'] for r in result['returns']], [0,0])
         self.assertIsNone(result['observed_pop_bytes'])
+
+
+class ReturnClaims(unittest.TestCase):
+    def describe(self, code):
+        row = dict(decode(code), rva=0, proposed_convention='unknown')
+        row['stack'] = flow.stack.analyze(row)
+        row['ssa'] = flow.ssa.build(row)
+        row['constants'] = flow.ssa.constants(row, row['ssa'])
+        return flow.abi.summarize(row, None)
+
+    def test_constant_and_preservation(self):
+        abi = self.describe('8b 4c 24 04 31 c0 c2 04 00')
+        ret, = abi['returns']
+        self.assertEqual(ret['registers']['eax']['value'], dict(constant=0))
+        self.assertEqual(ret['registers']['ecx']['status'], 'unknown')
+        self.assertEqual(ret['registers']['esi']['value'], 'unchanged')
+        self.assertEqual(ret['pop']['witness_rvas'], [6])
+        self.assertEqual(ret['pop']['status'], 'evidenced')
+        self.assertEqual(abi['stack_candidates'][0]['value']['offset'], 4)
+        self.assertEqual(abi['convention']['status'], 'unknown')
+        self.assertEqual(abi['result_type']['status'], 'unknown')
+
+    def test_conflict_and_call(self):
+        abi = self.describe('74 01 c3 c2 04 00')
+        self.assertIsNone(abi['cleanup']['value'])
+        self.assertEqual([r['pop']['value'] for r in abi['returns']], [0,4])
+        ret, = self.describe('31 c0 e8 00 00 00 00 c3')['returns']
+        self.assertTrue(all(r['status']=='unknown' for r in ret['registers'].values()))
