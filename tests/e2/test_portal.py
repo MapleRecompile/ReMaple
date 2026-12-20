@@ -72,3 +72,16 @@ class PortalReplay(unittest.TestCase):
         self.assertEqual(portal_scene.login_controls(frame), 6)
         with self.assertRaises(ValueError):
             portal_scene.login_controls(frame[:-1])
+
+    def test_stable_regions(self):
+        from array import array
+        import portal_scene
+        a,b,c,d = [array('H',[0]*15) for _ in range(4)]
+        for i in (0,1,2,5,8,14):
+            c[i]=d[i]=7
+        a[2]=4
+        d[8]=6
+        frames = [f.tobytes() for f in (a,b,c,d)]
+        self.assertEqual(portal_scene.stable_regions(*frames,5,3,2), {(0,0):3,(4,2):1})
+        with self.assertRaises(ValueError):
+            portal_scene.stable_regions(*frames,5,4,2)

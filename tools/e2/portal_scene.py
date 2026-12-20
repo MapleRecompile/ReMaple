@@ -1,4 +1,5 @@
 """Sample only the disposable game worker's output, before the test mute gain."""
+from collections import Counter
 from math import isfinite
 import subprocess as sub
 import sys
@@ -106,12 +107,29 @@ def pixels(first,repeat,other,other_repeat):
     return dict(total=len(a),equal=same,stable=stable,stable_equal=matched)
 
 
+def stable_regions(first,repeat,other,other_repeat,width=800,height=600,tile=40):
+    """Count persistent disagreements by tile. A 2-frame match cannot prove a static layer."""
+    if min(width,height,tile)<=0 or any(len(f)!=width*height*2
+                                        for f in (first,repeat,other,other_repeat)):
+        raise ValueError('invalid field geometry')
+    frames = [memoryview(f).cast('H') for f in (first,repeat,other,other_repeat)]
+    counts = Counter()
+    for index,(a,b,c,d) in enumerate(zip(*frames)):
+        if a==b and c==d and a!=c:
+            y,x = divmod(index,width)
+            counts[x//tile*tile,y//tile*tile] += 1
+    return counts
+
+
 def compare(first,second):
     a,one=first
     b,two=second
     for index in (0,2,4):
         counts=pixels(a[index],a[index+1],b[index],b[index+1])
-        print('scene',index//2,counts,flush=True)
+        regions=stable_regions(a[index],a[index+1],b[index],b[index+1])
+        if sum(regions.values())!=counts['stable']-counts['stable_equal']:
+            raise ValueError('inconsistent stable pixel counts')
+        print('scene',index//2,counts,'tiles',len(regions),'top',regions.most_common(5),flush=True)
         for mode,scores in [('original',one),('recovered',two)]:
             if max(scores[index:index+2])<0.7:
                 print('music unconfirmed',mode,index//2,flush=True)
