@@ -31,7 +31,7 @@ REFERENCES = {
         'boot_0072.cpp': ('00721c65', '00725194'),
         'boot_008c.cpp': ('008c4633', '008c46ab', '008c466d'),
     },
-    'saddle-build': {'boot_005d.cpp': ('005d07ba','005dbc61'), 'boot_00a6.cpp': ('00a629e0',)},
+    'saddle-build': {'boot_004b.cpp': ('004b1113',), 'boot_005d.cpp': ('005d07ba','005dbc61'), 'boot_00a6.cpp': ('00a629e0',)},
     'saddle': {'boot_004b.cpp': ('004b1113',), 'boot_00a6.cpp': ('00a629e0',)},
     'equipment': {
         'boot_0046.cpp': ('00460aa0',),
