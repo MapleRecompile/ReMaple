@@ -741,6 +741,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 
 - [x] Reimport the seven local analysis exports twice as proposals. Validate reviewed reader facts and layout prefixes, reject stale identities and verify repeated label imports in disposable projects.
 - [x] Index locked EXE byte ranges, record candidate interior entries with source categories and verify deterministic output. Publish EXE offsets and claims for the field models.
+- [x] Share range and alternate entry checks between the full inventory and 48 named graphs. Verify identity across synthetic rebasing. Attach per-return register and stack claims with RVA witnesses.
 - [ ] Import functions, basic blocks, CFG edges, globals, imports, indirect targets and vtables from `analysis/`. Identify entries by locked module identity and RVA. Record the observed guest PC, code version, covered ranges and all known alternate entries. Keep identities stable across renames and rebasing.
 - [ ] Store calling convention, argument locations, stack cleanup, return values, register effects, object size and alignment, field offsets and widths, base offsets, virtual slots, ownership and lifetime where known. Keep unknown regions opaque.
 - [ ] Give each claim its own status. Use **evidenced** for facts supported by an identified source, **inferred** for interpretations, and **unknown** for unresolved details. For example, a four-byte load at a fixed offset can establish access width without establishing a field name, signedness or ownership. Record the source location, trace or fixture and review history. Preserve conflicting interpretations for review.
@@ -755,6 +756,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 - [x] Generate the eight-way S2 switch at 0058e12b and compare 60 inputs on each target. Keep the S9 dispatch inventory unchanged.
 - [x] Associate six cleanup states with five reviewed frames. Check 132 cleanup sequences, 88 draw faults, eight player comparison faults and 27 skill assignment faults on each target. One call site still has unknown state.
 - [x] Seed 22 inferred receiver types. Follow 43 SSA pointer values and annotate 24 exact field accesses. Record 55 near returns and 17 candidate argument accesses at known stack offsets.
+- [x] Track normal-flow liveness of the six arithmetic flags at 1,348 instructions. Retain all flags at unresolved boundaries and keep whole EFLAGS in SSA.
 - [ ] Start with the existing [S2 analysis and generation tools](../tools/s2/). Build a per-function CFG with call, return, exception and continuation edges. Identify stack slots, register definitions, live flags and memory effects. Preserve a mapping from each transformed region to its guest PCs.
 - [ ] Convert local values to SSA, propagate constants and reviewed types, simplify expressions and recover parameters. Preserve access order across possible aliases, calls and faults. Use explicit widths and helpers for x86 wraparound, shifts, unaligned loads and floating-point behavior.
 - [ ] Recover branches, loops and switches where the CFG supports them. Keep unresolved transfers explicit. Leave an entry on AOT if control flow, exception handling or side effects cannot be represented safely. Report the unresolved PC and reason.
@@ -808,6 +810,7 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 - [x] Separate the hint refresh decision from guest memory and test the adapter with the translated fallback forced in a separate process.
 - [x] Separate Canvas pixel arithmetic and bounded row operations from guest register handling. Test standalone surfaces and force both substitutions to decline through the Canvas override.
 - [x] Compile equipment predicates without guest headers and check every mask bit against all 100 mount suffixes on both targets.
+- [x] Export [static call boundaries](../reports/e2/flow.md#e25-static-boundaries) for the 48 named entries, including 52,305 incoming edges and 101 possible exception sites. Keep 30 unresolved transfers explicit.
 - [ ] Inventory every inbound and outbound call, indirect entry, callback, shared allocation, retained guest pointer, exception and thread boundary. Define C++ interfaces with explicit ownership and error handling.
 - [ ] Move storage behind those interfaces only when no unconverted caller can observe a changed layout or lifetime. Keep conversion at the boundary and retain the compatible implementation for rollback.
 - [ ] Build and test the module without an X86 context or guest memory dependency, then replay the same scenarios through the integrated client on both targets.
