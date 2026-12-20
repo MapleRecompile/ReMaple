@@ -157,3 +157,24 @@ All 12 samples matched the expected music above the diagnostic threshold of 0.7.
 The generated reader stages up to four bytes before writing the saved registers or guest outputs. Both isolated builds compare 192 paged successes with the same translated cases as contiguous reads. Each also tests a rejected fetch after writing one byte into staging. The guest memory and CPU remain unchanged.
 
 With `python3 -B tools/e2/archive_files.py`, each target accepts 518 of 1,096 locked-file reads and declines 578. Wasm uses the production page cache with a materialized reference preserving the low address nibble for AF. Accepted reads match the translated registers, flags, saved stack bytes, instruction count, return address, cursor and output. Declines run through S7 on Wasm and the translated entry on Native. The separate S7 comparison still covers all 1,096 cases.
+
+## Chrome paged candidate verification
+
+The single-job Wasm source build linked successfully and the linked Chrome test passed 192 samples. The following paired run used `python3 -B tools/e2/browser_portal.py --scenes` with the opt-in paged candidate. Earlier zero-hit runs above predate this change.
+
+Both fresh sessions imported all 17 archives, matched the 16 expected views and matched seven of seven RGB565 login controls before fixture input. The server observed west00 from 220010300 to 220010200 and east00 back. Both clients exited with code zero. Counters span startup through exit.
+
+| Mode | Recovered | Of which paged scalar | Translated | S7 fallback |
+|---|---:|---:|---:|---:|
+| original | 0 | 0 | 0 | 1,780,521 |
+| recovered | 965,667 | 965,667 | 0 | 814,674 |
+
+The two sessions differ by 180 total reads. No one-to-one correspondence between live calls is assumed. The 17-file differential remains the controlled byte and state comparison.
+
+| Stop | Original music correlation | Recovered music correlation | Equal first-frame pixels | Stable within both pairs | Differing stable pixels | Affected 40 × 40 tiles |
+|---|---|---|---:|---:|---:|---:|
+| Start | 0.999449, 0.999864 | 0.999247, 0.911233 | 447,775 | 430,173 | 4,972 | 41 |
+| West | 0.999757, 0.997427 | 0.998326, 0.998196 | 465,794 | 427,900 | 140 | 20 |
+| Return | 0.999125, 0.999633 | 0.999395, 0.999505 | 478,866 | 433,174 | 5 | 2 |
+
+All 12 mixer windows matched Bgm06/FantasticThinking. The largest concentration of stable differences at start was the tile at (40, 400) with 1,281 pixels. At west it was (0, 400) with 25. On return all five were in the top-right two tiles. Two samples cannot distinguish transient animation from rendering errors. Tick synchronization, exact frame equivalence, uninterrupted playback and live object release remain open. The temporary databases, browser profiles, scene samples and logs were removed.
