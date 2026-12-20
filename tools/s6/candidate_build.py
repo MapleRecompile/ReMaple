@@ -7,12 +7,21 @@ import sys
 ROOT=Path(__file__).resolve().parents[2]
 
 
-def configure(folder):
+def kernel_options(shared,trial):
+    options=[]
+    cache=(shared/'CMakeCache.txt').read_text().splitlines()
+    for key in ('V083_CORE_TLS','V083_CORE_WAIT'):
+        enabled=trial or f'{key}:BOOL=ON' in cache
+        options.append('-D'+key+('=ON' if enabled else '=OFF'))
+    return options
+
+
+def configure(folder,shared,trial):
     src=ROOT/'generated/v083'
     kit=subprocess.check_output([sys.executable,'-B','tools/s9/bootstrap.py','wasm',
                                  '--check','--print-kit'],cwd=ROOT,text=True).strip()
     subprocess.run(['emcmake','cmake','-S','runtime','-B',folder,'-G','Ninja',
-                    '-DREMAPLE_SOURCE_BUILD=ON','-DS3_GAME_DIR='+str(src/'wasm'),
+                    *kernel_options(shared,trial),'-DREMAPLE_SOURCE_BUILD=ON','-DS3_GAME_DIR='+str(src/'wasm'),
                     '-DSEED_DIR='+str(src/'src'),'-DRECOMP_WASM_KIT='+kit,
                     '-DV083_STRICT_AOT=OFF','-DV083_SIZE_TRIAL=OFF','-DV083_WRITE_GUARD=OFF',
                     '-DS4_NATIVE_MEDIA=OFF','-DCMAKE_CXX_FLAGS=-pthread -fwasm-exceptions -Wno-error',
@@ -46,8 +55,13 @@ def stale(shared,plan):
     return set(compilations(lines))
 
 
-def prepare(shared,folder,replace):
-    configure(folder)
+def prepare(shared,folder,replace,trial=False):
+    configure(folder,shared,trial)
+    if trial:
+        kernel=(folder/'generated/s4_kernel32.cpp').read_text()
+        if ('std::atomic<bool> g_tls_used[TLS_SLOTS]{};' not in kernel
+                or kernel.count('core_try_wait(')!=2):
+            raise ValueError('missing Core TLS or wait implementation')
     current=ninja(folder,'-t','commands')
     old=compilations(ninja(shared,'-t','commands'))
     commands=compilations(current)

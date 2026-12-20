@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from unittest.mock import patch
-from candidate_build import compilations,prepare,stale
+from candidate_build import compilations,kernel_options,prepare,stale
 
 
 class BuildPlan(unittest.TestCase):
@@ -67,6 +67,15 @@ build build.ninja: check always
                 (gen/'game_config.h').write_text('other')
                 with self.assertRaisesRegex(ValueError,'changed guest layout'):
                     prepare(shared,work,set())
+
+    def test_kernel_selection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            cache=folder/'CMakeCache.txt'
+            cache.write_text('V083_CORE_TLS:BOOL=ON\nV083_CORE_WAIT:BOOL=OFF\n')
+            self.assertEqual(kernel_options(folder,False),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=OFF'])
+            self.assertEqual(kernel_options(folder,True),['-DV083_CORE_TLS=ON','-DV083_CORE_WAIT=ON'])
+            self.assertIn('V083_CORE_WAIT:BOOL=OFF',cache.read_text())
 
     def test_duplicate_output(self):
         with self.assertRaisesRegex(ValueError,'duplicate'):

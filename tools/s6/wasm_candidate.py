@@ -78,17 +78,17 @@ def stage(out, targets, fixture, inherited=()):
     return sorted(entries-prior)
 
 
-def link(out,fixture,base=HOST):
+def link(out,fixture,base=HOST,*,trial=False):
     with tempfile.TemporaryDirectory(dir=out) as tmp:
-        return private_link(out,fixture,base,Path(tmp))
+        return private_link(out,fixture,base,Path(tmp),trial)
 
 
-def private_link(out,fixture,base,work):
+def private_link(out,fixture,base,work,trial):
     from candidate_build import prepare, stale
     replace={SRC/'dispatch.cpp'}
     if fixture:
         replace.add(SRC/AUDIO)
-    commands,args,reused=prepare(BUILD,work,replace)
+    commands,args,reused=prepare(BUILD,work,replace,trial)
     compile_line, = [line for line in commands if line.endswith(' -c '+str(SRC/'dispatch.cpp'))]
     flags = shlex.split(compile_line)
     flags = flags[:flags.index('-MD')]
@@ -144,9 +144,12 @@ def main():
     parser.add_argument('--diagnostics',type=Path,help='deduplicated fault directory outside staging')
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--link',action='store_true')
+    parser.add_argument('--core-kernel',action='store_true',help='test Core TLS and waits in a linked audio fixture')
     parser.add_argument('--browser-runner',type=Path,help='trusted project Python scene adapter')
     parser.add_argument('--release-root',type=Path,help='isolated directory for verified releases')
     args = parser.parse_args()
+    if args.core_kernel and not (args.audio_fixture and args.link):
+        parser.error('--core-kernel requires --audio-fixture --link')
     if bool(args.browser_runner)!=bool(args.release_root):
         parser.error('specify both --browser-runner and --release-root')
     if args.release_root and (not args.link or args.audio_fixture):
@@ -201,7 +204,9 @@ def main():
         if args.link:
             if args.log and digest(base)!=args.wasm_sha256:
                 raise ValueError('loaded Wasm changed while staging')
-            result['build'] = link(folder,args.audio_fixture,base)
+            result['build'] = link(folder,args.audio_fixture,base,trial=args.core_kernel)
+            if args.core_kernel:
+                result['kernel']='core-tls-wait'
         (folder/'candidate.json').write_text(json.dumps(result,indent=2)+'\n')
         if args.release_root:
             from recompcore.candidate import browser_runner, promote
