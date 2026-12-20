@@ -345,6 +345,8 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
     }
     // Count every matching call once, including early validation failures.
     ++counts.declined;
+    // Replay preserves final memory but omits intermediate rotate stack stores.
+    if (g_watch_len) return false;
     auto matches = [](uint32_t address, std::string_view bytes) {
         return gm_valid(address, uint32_t(bytes.size())) &&
                !std::memcmp(gm_ptr(address), bytes.data(), bytes.size());
@@ -403,7 +405,7 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *),
     // The translated continuation still owns the old-table release and epilogue.
     // The clear has already run. A declined plan resumes at its caller,
     // with EDI unchanged, so the translated traversal runs exactly once.
-    if (!reviewed() || !plan->resume(cpu, end, executed, next_progress)) return true;
+    if (g_watch_len || !reviewed() || !plan->resume(cpu, end, executed, next_progress)) return true;
     --counts.declined;
     ++counts.resumed;
     ++restored_indexes;

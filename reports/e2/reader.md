@@ -289,3 +289,9 @@ Native and Wasm each passed 1,134 reconstructions, 6,804 checkpoint pairs and 26
 The Native fixture now runs each of the nine translated growth fragments through the production cache adapter and translated clear. Each fragment starts six times from the same 64 KiB guest snapshot. Original mode runs the traversal before and after caching. Recovered mode runs a cold order, a checkpoint fallback and a warm order. Existing mode uses the warm order. Cache rows survive between trials so the reference also proves bypass on a hit.
 
 All 54 runs executed one clear and one modeled release. The three-node traversal called the rotate wrapper three times in both original runs and on checkpoint fallback. The other three runs skipped it. Per-entry counters recorded two bypasses, one decline and three restorations. The test compared guest bytes, instruction counts, return PCs, registers, flags and backedge counts at release and tail transfer. A separate Native incremental link passed the reader smoke check. No full manager startup or real deallocation is inferred from the fixture.
+
+## Watched growth writes
+
+A warm order can reproduce final bytes while skipping intermediate stack stores. An armed guest write watch therefore keeps the translated traversal. The adapter checks again after the clear so a newly armed watch can observe the remaining work without repeating the clear.
+
+All nine entries ran with a watch covering the 64 KiB snapshot. For each entry both recovered and existing modes matched the original sequence of addresses, widths and values and performed all three rotations. These 27 extra dispatches also checked release state, final state and instruction counts.

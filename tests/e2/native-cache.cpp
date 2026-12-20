@@ -8,7 +8,16 @@ static uint8_t arena[GUEST_SIZE];
 uint8_t *g_mem = arena;
 uint32_t g_watch_len, g_watch_base, g_dirty_count;
 RecompDirty g_dirty[RECOMP_DIRTY_SLOTS];
-void recomp_watch_hit(uint32_t, uint32_t, uint64_t) { std::abort(); }
+struct WatchedStore {
+    uint32_t address, size;
+    uint64_t value;
+    bool operator==(const WatchedStore&) const = default;
+};
+static std::vector<WatchedStore> stores;
+void recomp_watch_hit(uint32_t address, uint32_t size, uint64_t value) {
+    assert(g_watch_len);
+    stores.push_back({address,size,value});
+}
 static uint32_t current_parent, current_name, current_base;
 static unsigned bound, lazy_reads, allocations, constructed, destroyed;
 constexpr uint32_t child=30000, vtable=31000, frame=40000;
@@ -676,10 +685,23 @@ static void growth_dispatch() {
         compare("recovered",1000,0);
         const auto &counts=growth_counts[i];
         assert(counts.bypassed==2 && counts.resumed==3 && counts.declined==1 && !counts.diverted);
+        g_watch_len=fixture_size;
+        stores.clear();
+        compare("original",1000,3);
+        const auto trace=stores;
+        assert(!trace.empty());
+        for (auto mode : {"recovered","off"}) {
+            stores.clear();
+            compare(mode,1000,3);
+            assert(stores==trace);
+        }
+        g_watch_len=0;
+        assert(counts.bypassed==3 && counts.resumed==3 && counts.declined==3 && !counts.diverted);
         assert(!unsetenv(code.setting));
         wz_cache_end(code.manager.data());
         wz_cache_unmap(current_base);
     }
+    std::puts("27 watched dispatches matched ordered translated stores");
     std::puts("54 Native growth dispatches matched translated release and tail states");
 }
 
