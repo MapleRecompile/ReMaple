@@ -15,6 +15,7 @@ import abi
 import boundaries
 import re
 import capstone as cs
+import flag_flow
 
 ALIASES = {part: full for full, parts in {
     'eax': 'ah al ax', 'ebx': 'bh bl bx', 'ecx': 'ch cl cx', 'edx': 'dh dl dx',
@@ -78,7 +79,7 @@ def graph(pc, spans, image, handlers):
                 edges.append(['seh_candidate', handlers[at]])
                 issues.append([at, 'unverified SEH registration'])
             nodes[at] = dict(op=op.mnemonic, args=op.op_str, size=op.size, uses=uses,
-                             defs=defs, memory=memory, edges=edges)
+                             defs=defs, memory=memory, edges=edges, flags=flag_flow.effects(op))
             if op.mnemonic in ('push','pop'):
                 nodes[at]['stack_width'] = 2 if 0x66 in op.prefix else 4
         if cursor != stop:
@@ -135,6 +136,8 @@ def run(out):
         stats['pop_consensus'] += row['stack']['observed_pop_bytes'] is not None
         stats['balanced_returns'] += sum(r['esp_offset']==0 for r in row['stack']['returns'])
         stats['argument_sites'] += sum(a['kind']=='argument_candidate' for a in row['stack']['accesses'])
+        row['live_flags'] = flag_flow.liveness(row)
+        stats['partial_flag_inputs'] += sum(0<len(bits)<6 for bits in row['live_flags'].values())
         row['ssa'] = ssa.build(row)
         receiver = receivers.get(f"{row['pc']:08x}")
         row['types'] = typed.annotate(row, receiver, records['types'], records['pointers'])

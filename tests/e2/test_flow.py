@@ -207,3 +207,20 @@ class Boundaries(unittest.TestCase):
         self.assertTrue(call['internal'])
         self.assertFalse(jump['internal'])
         self.assertEqual(jump['target'], BASE+7)
+
+
+class ArithmeticFlags(unittest.TestCase):
+    def live(self, code):
+        return flow.flag_flow.liveness(decode(code))[BASE]
+
+    def test_preservation(self):
+        self.assertEqual(self.live('40 72 00 c3'), ['CF'])
+        self.assertEqual(self.live('11 c0 c3'), ['CF'])
+        self.assertEqual(self.live('39 c8 c3'), [])
+        self.assertEqual(self.live('74 00 39 c8 c3'), ['ZF'])
+        self.assertEqual(self.live('76 00 39 c8 c3'), ['CF','ZF'])
+
+    def test_conservative(self):
+        for code in ('d3 e0 c3','ff d0 39 c8 c3','ff e0','eb 08','c3'):
+            self.assertEqual(self.live(code),sorted(flow.flag_flow.FLAGS))
+        self.assertIn('AF',decode('85 c0 c3')['nodes'][BASE]['flags']['undefined'])
