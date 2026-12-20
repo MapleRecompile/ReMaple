@@ -79,7 +79,7 @@ export async function tileRenderer(device,cache) {
     const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),
         entries:buffers.map((buffer,binding)=>({binding,resource:{buffer}}))})
     const output=device.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
-    async function draw({heap,tris,tn,bins,bn,atlas,an,offset,dest,snapshot}){
+    async function draw({heap,tris,tn,bins,bn,atlas,an,offset,dest,snapshot},prefix){
         // For Present the guest may advance, but cannot reuse the batch or
         // staging pixels until the page acknowledges the completed readback.
         const pixels=snapshot ?? new Uint8Array(heap,dest,size)
@@ -89,6 +89,7 @@ export async function tileRenderer(device,cache) {
         }
         upload(0,tris,tn)
         upload(1,bins,bn)
+        if(prefix)device.queue.writeBuffer(buffers[2],0,prefix)
         upload(2,atlas,an,offset)
         device.queue.writeBuffer(buffers[3],0,pixels)
         const encoder=device.createCommandEncoder()

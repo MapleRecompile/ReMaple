@@ -12,9 +12,15 @@ class CoreWarmup {
             if(!raw || raw.length>65536)return
             const data=JSON.parse(raw)
             if(data.version!==version || !Array.isArray(data.rows))return
-            for(const [key,n] of data.rows) {
-                if(this.allowed.has(key)&&Number.isSafeInteger(n)&&n>0)this.counts.set(key,n)
+            if(data.rows.length>128)return
+            const restored=new Map()
+            for(const row of data.rows) {
+                if(!Array.isArray(row)||row.length!==2)return
+                const [key,n]=row
+                if(!this.allowed.has(key)||restored.has(key)||!Number.isSafeInteger(n)||n<=0||n>1e9)return
+                restored.set(key,n)
             }
+            this.counts=restored
         } catch {this.counts.clear()}
     }
     record(id){
@@ -217,6 +223,9 @@ export {bands}
 
 export async function presenter(canvas) {
     let active=await createPresenter(canvas), rebuilding, closed=false, stale=false
+    // The guest releases uploads after acknowledgement. Keep the current
+    // epoch's contiguous prefix on the CPU until the cursor wraps to zero.
+    let atlas=new Uint8Array(0),used=0
     async function current(){
         if(closed) throw Error('Presenter closed')
         if(active.lost && !rebuilding){
@@ -233,12 +242,24 @@ export async function presenter(canvas) {
         async draw(...args){return (await current()).draw(...args)},
         async compute(batch){
             const target=await current()
-            // Atlas updates are deltas. Never draw using a partially restored atlas.
-            if(stale && (batch.offset!==0 || !Number.isSafeInteger(batch.an) || batch.an<=0))throw Error('Device lost: full atlas upload required')
-            await target.compute(batch)
-            if(active===target&&!target.lost)stale=false
+            const {offset,an}=batch
+            const end=offset+an
+            if(!Number.isSafeInteger(offset)||!Number.isSafeInteger(an)||offset<0||an<0||
+               offset%4||an%4||!end||end>64*1024*1024||(offset!==0&&offset!==used)||!batch.heap)
+                throw Error('Invalid tile batch: full atlas upload required')
+            const prefix=stale && offset ? atlas.subarray(0,offset) : null
+            await target.compute(batch,prefix)
+            if(closed||active!==target||target.lost)throw Error('Presenter closed or lost')
+            if(end>atlas.length){
+                const next=new Uint8Array(Math.min(64*1024*1024,Math.max(end,atlas.length*2)))
+                if(offset)next.set(atlas.subarray(0,offset))
+                atlas=next
+            }
+            if(an)atlas.set(new Uint8Array(batch.heap,batch.atlas,an),offset)
+            used=end
+            stale=false
         },
-        close(){if(!closed){closed=true;active.close()}}
+        close(){if(!closed){closed=true;atlas=null;used=0;active.close()}}
     }
 }
 
@@ -262,7 +283,7 @@ async function configurePresenter(canvas,device,closed) {
     let texture,target,group,pipeline,depth,previous
     let storage
     try {storage=globalThis.localStorage} catch {}
-    const warm=new CoreWarmup(storage,'presenter','v1:'+format+':'+[...(device.features||[])].sort().join(','),[16,32])
+    const warm=new CoreWarmup(storage,'presenter','core-pipelines-1:presenter-wgsl-1:'+format+':'+[...(device.features||[])].sort().join(','),[16,32])
     function getPipeline(bpp){
         return cache.request("render",[format,bpp],()=>{
         const shader=cache.resource("shader",bpp,()=>device.createShaderModule({code:`
