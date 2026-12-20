@@ -11,7 +11,8 @@ struct BucketPlan {
     BucketOrder order;
 
     struct Span { uint32_t address, size; };
-    uint32_t table;
+    uint32_t table, last_key;
+    bool narrow;
 
     static std::optional<BucketPlan> collect(uint32_t old, uint32_t table, uint32_t slots,
             uint32_t count, bool narrow, const cache::Bytes* cached,
@@ -47,6 +48,8 @@ struct BucketPlan {
         auto order = BucketOrder::build(keys, slots, cached);
         if (!order) return {};
         plan.order = std::move(*order);
+        plan.last_key = keys.back();
+        plan.narrow = narrow;
         return plan;
     }
 
@@ -58,6 +61,16 @@ struct BucketPlan {
             wr32(nodes[i]+4, previous == BucketOrder::none ? 0 : nodes[previous]);
             wr32(table+4*bucket, nodes[i]);
         }
+        // The clear has returned. Its three arguments will be discarded by
+        // ADD ESP,12. Recreate the final _rotr call and nested helper frame
+        // relative to that future ESP, including the zero-extended narrow key.
+        const auto sp = cpu->r[R_ESP]+12;
+        wr32(sp-4, 5);
+        wr32(sp-8, last_key);
+        wr32(sp-12, cpu->eip + (narrow ? 33u : 32u));
+        wr32(sp-16, 5);
+        wr32(sp-20, last_key);
+        wr32(sp-24, 0xa61011);
         // The original loop leaves the final bucket address and its previous
         // head in EAX and EDX. ESI is exhausted even if the last bucket is empty.
         const auto [bucket, previous] = order.links.back();

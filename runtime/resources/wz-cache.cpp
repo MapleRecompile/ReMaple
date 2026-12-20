@@ -302,7 +302,7 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
 {
     if (!depth || directory.empty() || !cpu->r[R_EDI]) return false;
     const auto sp = cpu->r[R_ESP], bp = cpu->r[R_EBP];
-    if (bp < 8 || !gm_valid(bp-8, 24) || !gm_valid(sp, 16)) return false;
+    if (bp < 8 || sp < 8 || !gm_valid(bp-8, 24) || !gm_valid(sp-8, 24)) return false;
     const auto pc = rd32(sp);
     bool narrow = false;
     switch (pc) {
@@ -343,7 +343,7 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     const bool cached = it != rows.end() && it->second.kind == bucket_index &&
         it->second.end == slots && it->second.value.size() == count*8;
     auto plan = e2::wz::BucketPlan::collect(old, table, slots, count, narrow,
-        cached ? &it->second.value : nullptr, {{map,24}, {bp-8,24}, {sp,16}});
+        cached ? &it->second.value : nullptr, {{map,24}, {bp-8,24}, {sp-8,24}});
     if (!plan) return false;
     if (!cached) {
         if (rows.size() < max_rows) {

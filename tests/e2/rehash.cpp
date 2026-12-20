@@ -26,8 +26,9 @@ void recomp_call(X86* c, uint32_t target) {
         assert(rd32(sp+4)==table && rd32(sp+8)==0);
         std::memset(gm_ptr(table),0,rd32(sp+12));
         c->r[R_ESP]+=4;
+        c->eip=rd32(sp);
         if (active) active->resume(c,rd32(bp-4));
-        break;
+        return;
     case 0x4031ed:
         assert(rd32(sp+4)==old);
         at_release=*c;
@@ -132,22 +133,7 @@ int main() {
         };
         same(original_release,at_release);
         same(cpu,replay);
-        // At release, the final two pushes overwrite eight bytes of the
-        // 24-byte rotate frame. Check both versions of the remaining scratch.
-        const auto sp=initial.r[R_ESP];
-        assert(!std::memcmp(arena,expected.data(),sp-24));
-        assert(!std::memcmp(arena+sp-8,expected.data()+sp-8,sizeof arena-(sp-8)));
-        auto word=[&](uint32_t address) {
-            uint32_t value;
-            std::memcpy(&value,expected.data()+address,4);
-            return value;
-        };
-        assert(word(sp-24)==0xa61011 && word(sp-16)==5);
-        const auto last=rd32(warm->nodes.back()+8);
-        assert(word(sp-20)==(narrow ? last&0xffffu : last));
-        assert(word(sp-12)==continuation+(narrow ? 33 : 32));
-        assert(!rd32(sp-24) && !rd32(sp-20));
-        assert(rd32(sp-16)==continuation && rd32(sp-12)==table);
+        assert(!std::memcmp(arena,expected.data(),sizeof arena));
         wr32(owner+4,table);
         wr32(owner+8,slots);
         wr32(owner+12,count);

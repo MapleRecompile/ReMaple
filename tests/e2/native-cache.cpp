@@ -366,7 +366,7 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
     cpu.r[R_EDI]=old;
     cpu.r[R_EBX]=table;
     // All arguments agree on the destination, but it aliases live state.
-    for (uint32_t bad : {old, first+12, map+4, bp-4, sp+4}) {
+    for (uint32_t bad : {old, first+12, map+4, bp-4, sp+4, sp-20}) {
         wr32(map+4,bad);
         wr32(sp+4,bad);
         cpu.r[R_EBX]=bad;
@@ -409,6 +409,8 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
     if (warm) {
         assert(cpu.r[R_EDI]==old+8 && cpu.r[R_ESP]==sp+4 && cpu.eip==pc);
         assert(rd32(table+4)==second && rd32(second+4)==first && !rd32(first+4));
+        assert(rd32(sp-8)==0xa61011 && rd32(sp-4)==160 && rd32(sp)==5);
+        assert(rd32(sp+4)==pc+(narrow ? 33 : 32) && rd32(sp+8)==160 && rd32(sp+12)==5);
         assert(cpu.r[R_EAX]==table+4 && cpu.r[R_EDX]==first && !cpu.r[R_ESI]);
         assert(restored_indexes==1 && restored_nodes==2);
     } else {
