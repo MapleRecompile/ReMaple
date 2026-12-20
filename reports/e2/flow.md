@@ -77,3 +77,7 @@ The normal-flow export records input bits, definite overwrites and possibly unde
 ## Move and buffer graphs
 
 The expanded pass covers 52 linked entries and 1,470 instructions with 649 joins, 58 constants, 26 receiver seeds, 50 typed pointer values and 28 exact field accesses. Static boundaries include 53,359 inbound edges, 122 possible exception sites and 30 unresolved transfers. Six frames expose eight cleanup states. Nine of 44 post-setup call sites have unknown state. Eight come from the item move path where ESI supplies the packet lifetime state across a call barrier. The dynamic fixture verifies the observed paths separately. No inferred register preservation was added.
+
+## VC6 stack setup
+
+The normal continuation of a direct five-byte call to 00a60b98 now records ESP at −16 and EBP at −4 relative to the stack just before the call. This requires the matching frame stub, decoded cleanup metadata and all 31 helper bytes. A changed helper leaves both offsets unknown. A 32-bit LEAVE restores ESP from known EBP plus four. Other calls still kill both offsets. The 52-entry pass now identifies 27 argument access sites, up from 18, with ten balanced returns. Argument accesses alone do not establish a prototype.

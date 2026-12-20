@@ -4,6 +4,9 @@ import struct
 BASE = 0x400000
 FRAME = 0xa60b98
 HANDLER = 0xa60836
+# On normal return the helper has replaced its return slot with saved EBP,
+# installed the three-word exception record and resumed at the caller.
+FRAME_CODE = bytes.fromhex('6aff5064a100000000508b44240c64892500000000896c240c8d6c240c50c3')
 
 
 def read(image, address, fmt):
@@ -39,6 +42,9 @@ def attach(graph,image,linked):
     if ['call',FRAME] not in nodes.get(setup,{}).get('edges',[]):
         return
     record = decode(image,int(first['args'][5:],16),linked)
+    if (nodes[setup]['size']==5 and image[setup-BASE:setup-BASE+1]==b'\xe8'
+            and image[FRAME-BASE:FRAME-BASE+len(FRAME_CODE)]==FRAME_CODE):
+        nodes[setup]['frame_setup'] = dict(esp=-16,ebp=-4)
     graph['unwind'] = dict(record,setup=setup)
 
 

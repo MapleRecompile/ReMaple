@@ -10,11 +10,17 @@ def transfer(node, before):
         if reg in node['defs']:
             after[reg] = None
     if any(kind=='call' for kind,_ in node['edges']):
+        setup=node.get('frame_setup')
+        if setup and before['esp'] is not None:
+            return {reg:before['esp']+delta for reg,delta in setup.items()}
         return dict(esp=None, ebp=None)
     if op in ('push','pop'):
         if before['esp'] is not None and not (op=='pop' and dest in ('esp','sp')):
             amount = node['stack_width']
             after['esp'] = before['esp'] + (amount if op=='pop' else -amount)
+    elif op=='leave' and node.get('stack_width')==4 and before['ebp'] is not None:
+        after['esp']=before['ebp']+4
+        after['ebp']=None
     elif dest in after and op=='mov' and src in before:
         after[dest] = before[src]
     elif dest in after and op in ('add','sub') and before[dest] is not None:

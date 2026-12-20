@@ -80,7 +80,7 @@ def graph(pc, spans, image, handlers):
                 issues.append([at, 'unverified SEH registration'])
             nodes[at] = dict(op=op.mnemonic, args=op.op_str, size=op.size, uses=uses,
                              defs=defs, memory=memory, edges=edges, flags=flag_flow.effects(op))
-            if op.mnemonic in ('push','pop'):
+            if op.mnemonic in ('push','pop','leave'):
                 nodes[at]['stack_width'] = 2 if 0x66 in op.prefix else 4
         if cursor != stop:
             issues.append([cursor, 'undecoded range'])

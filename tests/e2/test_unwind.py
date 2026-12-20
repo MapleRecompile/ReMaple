@@ -50,3 +50,26 @@ class Unwind(unittest.TestCase):
         _,image=locked_image()
         states=decode(image,0xae9b94,{0xae9b84,0xae9b8c})['states']
         self.assertEqual(states,[dict(parent=-1,action=0xae9b84),dict(parent=-1,action=0xae9b8c)])
+
+    def test_verified_frame_offsets(self):
+        import flow
+        from unwind import FRAME, FRAME_CODE, attach
+        code=bytearray(FRAME-BASE+len(FRAME_CODE))
+        code[:len(self.image)]=self.image
+        code[-len(FRAME_CODE):]=FRAME_CODE
+        # MOV EAX,stub / CALL frame / MOV EAX,[EBP+8] / MOV ECX,[ESP+4] / LEAVE / RET
+        start=BASE+128
+        struct.pack_into('<BIBi',code,128,0xb8,BASE,0xe8,FRAME-start-10)
+        code[138:147]=bytes.fromhex('8b4508 8b4c2404 c9 c3')
+        def analyze():
+            graph=flow.graph(start,[(start,start+19)],code,{})
+            attach(graph,code,self.linked)
+            return flow.stack.analyze(graph)
+        result=analyze()
+        self.assertEqual([(a['kind'],a['offset']) for a in result['accesses']],
+                         [('argument_candidate',4),('frame',-12)])
+        self.assertEqual(result['returns'][0]['esp_offset'],0)
+        code[-1]^=1
+        result=analyze()
+        self.assertFalse(result['accesses'])
+        self.assertIsNone(result['returns'][0]['esp_offset'])
