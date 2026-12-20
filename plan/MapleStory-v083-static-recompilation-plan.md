@@ -708,7 +708,7 @@ Local server acceptance must cover database persistence, service readiness detec
 
 E2 is an optional workstream. It does not gate S9 or S10. Preserve the S9 clean build contract throughout. Checkmarks refer only to the scope described on that line. Existing fast paths provide comparison points. A passing offline model alone does not enable a replacement.
 
-#### Implementation status — 2026-12-19
+#### Implementation status — 2026-12-20
 
 | Stage | Verified scope | Remaining work |
 |---|---|---|
@@ -716,8 +716,8 @@ E2 is an optional workstream. It does not gate S9 or S10. Preserve the S9 clean 
 | [E2.1 generation](../reports/e2/accessors.md) | Scalar reader, 232 getters, [normal-flow SSA](../reports/e2/flow.md) for 52 EXE functions, 58 constants, packet growth loop, one S2 switch and six VC6 frame maps | Broader type propagation, linked switches, exception dispatch and continuation recovery |
 | [E2.2 core](../reports/e2/views.md) | Strings, packets, array capacity, list and map operations, player references and block pool | Generalize the observed specializations, verify concurrent ownership and unwind |
 | [E2.3 resources](../reports/e2/reader.md) | Opt-in scalar reader, 192 linked comparisons and 1,096 file reads per target, Native cache files, child teardown, [Canvas ARGB4444 pixels and sprite rows](../reports/e2/graphics.md) | Full archive and PCOM lifetimes, graphics device, continuous audio and frame parity |
-| [E2.4 gameplay](../reports/e2/field.md) | [UI hints](../reports/e2/hints.md), portal and player lookup, skill lookup, quest filtering, reference lifetimes and [equipment predicates](../reports/e2/equipment.md) | Broader dispatch parity, movement, character and monster behavior, inventory mutations, equip actions and casting |
-| [E2.5 independence](../reports/e2/hints.md#e25-refresh-policy-boundary) | Standalone equipment predicates, hint refresh, cache codec and pixel operations with adapter tests | Full dependency inventory and integrated scenario parity before awarding L4 |
+| [E2.4 gameplay](../reports/e2/field.md) | [UI hints](../reports/e2/hints.md), portal and player lookup, skill lookup, quest filtering, reference lifetimes, [equipment predicates and weapon moves](../reports/e2/equipment.md) | Broader dispatch parity, movement, character and monster behavior, inventory mutations, equip actions and casting |
+| [E2.5 independence](../reports/e2/hints.md#e25-refresh-policy-boundary) | Standalone move rules, equipment predicates, hint refresh, cache codec and pixel operations with adapter tests | Full dependency inventory and integrated scenario parity before awarding L4 |
 
 The Native title run exercised 752,498 recovered reads. A local character run reached inventory and two map changes using a server warp. A separate Native T06 replay used ordinary portals from 220010300 to 220010200 and back in both modes. The recovered process handled 934,969 reads through the candidate. Both mapped Map.wz from offset zero for 638,428,788 bytes. These checks establish travel and mapping identity. Monster state and frame equivalence remain unverified. Both client targets built locally. A clean-checkout rebuild remains outstanding. Performance tests and frame-time reporting are deferred while other sessions run.
 
@@ -742,7 +742,8 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 - [x] Reimport the seven local analysis exports twice as proposals. Validate reviewed reader facts and layout prefixes, reject stale identities and verify repeated label imports in disposable projects.
 - [x] Index locked EXE byte ranges, record candidate interior entries with source categories and verify deterministic output. Publish EXE offsets and claims for the field models.
 - [x] Share range and alternate entry checks between the full inventory and 48 named graphs. Verify identity across synthetic rebasing. Attach per-return register and stack claims with RVA witnesses.
-- [ ] Import functions, basic blocks, CFG edges, globals, imports, indirect targets and vtables from `analysis/`. Identify entries by locked module identity and RVA. Record the observed guest PC, code version, covered ranges and all known alternate entries. Keep identities stable across renames and rebasing.
+- [x] Import functions, basic blocks, CFG edges, globals, imports, indirect targets and vtables from `analysis/`. Verify [two identical imports](../reports/e2/database.md#reproducible-analysis-import) and rollback after a late failure. The analyzer files have no authenticated binding to the executable.
+- [x] Identify EXE function proposals by locked module identity and RVA. Record the observed guest PC, code version, covered ranges and known alternate candidates. Verify identity across renames and synthetic rebasing. Unobserved indirect entries remain possible.
 - [ ] Store calling convention, argument locations, stack cleanup, return values, register effects, object size and alignment, field offsets and widths, base offsets, virtual slots, ownership and lifetime where known. Keep unknown regions opaque.
 - [ ] Give each claim its own status. Use **evidenced** for facts supported by an identified source, **inferred** for interpretations, and **unknown** for unresolved details. For example, a four-byte load at a fixed offset can establish access width without establishing a field name, signedness or ownership. Record the source location, trace or fixture and review history. Preserve conflicting interpretations for review.
 - [x] Export reviewed facts to Ghidra, the analyzer, C++ declarations and the dispatch manifest from the reviewed pilot records. Import analyzer changes as proposals. Reject incompatible offsets, unaccounted overlaps and stale module versions before publishing generated declarations.
@@ -757,6 +758,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 - [x] Associate six cleanup states with five reviewed frames. Check 132 cleanup sequences, 88 draw faults, eight player comparison faults and 27 skill assignment faults on each target. One call site still has unknown state.
 - [x] Seed 22 inferred receiver types. Follow 43 SSA pointer values and annotate 24 exact field accesses. Record 55 near returns and 17 candidate argument accesses at known stack offsets.
 - [x] Extend [flow analysis](../reports/e2/flow.md#move-and-buffer-graphs) to 52 entries and 1,470 instructions including the move caller and buffer cleanup. Record nine unknown call states separately.
+- [x] Verify the 31-byte [VC6 setup helper](../reports/e2/flow.md#vc6-stack-setup) before propagating stack offsets. Identify 27 argument sites and decline a changed helper.
 - [x] Track normal-flow liveness of the six arithmetic flags at 1,348 instructions. Retain all flags at unresolved boundaries and keep whole EFLAGS in SSA.
 - [ ] Start with the existing [S2 analysis and generation tools](../tools/s2/). Build a per-function CFG with call, return, exception and continuation edges. Identify stack slots, register definitions, live flags and memory effects. Preserve a mapping from each transformed region to its guest PCs.
 - [ ] Convert local values to SSA, propagate constants and reviewed types, simplify expressions and recover parameters. Preserve access order across possible aliases, calls and faults. Use explicit widths and helpers for x86 wraparound, shifts, unaligned loads and floating-point behavior.
@@ -768,6 +770,7 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 #### E2.2 — Recover foundational types
 
 - [x] Exercise observed string, list, map, packet, byte array and pool operations against the fixtures listed in the core report. Keep unsupported ownership paths on AOT.
+- [x] Compare [126 fresh output constructions](../reports/e2/views.md#fresh-output-construction) and 160 buffer releases per target. Verify the 16-byte constructor prefix, special empty case and allocation failure.
 - [x] Compare six raw payload count getters at payload minus four across 336 cases per target. Keep the unit opaque.
 - [x] Replay 92 array capacity getters, player reference release, 252 index reconstructions and 5,938 map lookups on both targets.
 - [x] Compare 16 repeated player reference resets and 34 skill assignments per target, including same-slot assignment and final destruction.
@@ -806,7 +809,9 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 - [x] Compare 1,224 mixed saddle builder calls and 14,400 builder-to-reader checks per target, including duplicate and out-of-width mask bits.
 - [x] Exercise the inventory and equipment windows before T06 on Native and Chrome. Match [166 ordered classifications across four sessions](../reports/e2/equipment.md#worker-order-and-four-session-replay) and replay the 664 captured inputs on both targets. Window pixels still differ. NPC interaction and chat remain open.
 - [x] Verify [four weapon moves and a fresh 12-row inventory save](../reports/e2/equipment.md#four-session-weapon-round-trip) in each of four Native and Chrome sessions. Only category predicates switch modes.
-- [x] Compare 2,520 move eligibility cases and 360 caller traces per target offline. Check both independent unwind states at 438 callback observations per target and compare 160 buffer releases through the pool. Live move dispatch, exact window pixels and item attribute parity remain open.
+- [x] Compare 2,520 move eligibility cases and 360 caller traces per target offline. Check both independent unwind states at 438 callback observations per target and compare 160 buffer releases through the pool. The move candidate remains offline.
+- [x] Replay 60 calls from [five translated fragments](../reports/e2/equipment.md#five-direct-caller-continuations) and compare 96 virtual context lookups per target. Compare complete buffers at the local observer for all 54 accepted requests in the 360-case matrix.
+- [x] Confirm [two live continuations](../reports/e2/equipment.md#native-call-attribution) and 300 saved numeric attributes on Native in both category modes. Chrome call attribution and attribute checks remain open.
 - [ ] Use the call graph and scenario traces to select small groups of functions. Start with UI windows and callbacks, then map and movement logic, characters and monsters, inventory and equipment, skills and other gameplay systems. Revise the order when dependencies require it.
 - [ ] Move domain expressions into named methods while isolating stack access and register updates in adapters. Verify class boundaries, inherited offsets, virtual dispatch, callbacks and destruction across mixed AOT and recovered callers.
 - [ ] Freeze inputs, time, map and character state. Pair movement with T03, inventory and UI with T04, combat with T05, transitions with T06 and cleanup with T08/T11. Use T12 when its deferred fixtures become available. Record gaps separately.
@@ -838,6 +843,7 @@ Use [the rotate helper](../runtime/field-rotate.hpp) and [S6 dispatch checks](..
 
 - [x] Resolve reader overrides in entry, module and global order. Replay individual scalar inputs and report the first differing output. Verify the diagnostic with a deliberately changed byte in a temporary build.
 - [x] Share global, module and entry selection across the NameSpace reader and three EXE predicates. Validate generated entry identities, direct caller continuations, per-entry fallback and the existing default route.
+- [x] Replay [individual move cases](../reports/e2/equipment.md#replay-diagnostics) and report the first trace divergence. Verify a temporary one-bit difference on both targets.
 - [ ] Select modes globally, per module and per entry. Preserve existing platform handlers where AOT cannot consume the input representation. Keep internal entries, return continuations and exception handlers addressable even when the main entry is replaced.
 - [ ] Snapshot registers, memory, allocator state, thread context, time and relevant runtime counters. Replay external effects from fixtures or isolated backends so a comparison cannot send a second packet, write a second file or apply a second server action.
 - [ ] Compare return PC, stack cleanup, registers, defined flags, memory writes, exceptions, callbacks and external results. Check instruction counts, backedges, polls and progress boundaries where the runtime observes them. Document any excluded undefined state.
