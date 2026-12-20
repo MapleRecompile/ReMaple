@@ -200,6 +200,7 @@ static thread_local X86 *local_message_dispatch;
 static std::map<uint32_t, uint32_t> timer_periods;
 #include "guest_kernel.hpp"
 #include "guest_process.hpp"
+#include "offline_internet.hpp"
 #include "guest_windows.hpp"
 #include "pe_resources.hpp"
 static std::set<uint32_t> duplicated_threads;
@@ -716,6 +717,31 @@ static bool allowed(std::string_view name)
                (continue_startup && std::find(std::begin(media_crt), std::end(media_crt), api) != std::end(media_crt));
     if (dll == "winmm.dll") return api == "timeGetTime";
     if (dll == "shell32.dll") return continue_startup && api == "SHGetSpecialFolderPathA";
+    if (dll == "wininet.dll") return continue_startup && (
+        api == "FtpGetFileA" ||
+        api == "FtpGetFileSize" ||
+        api == "FtpOpenFileA" ||
+        api == "HttpAddRequestHeadersA" ||
+        api == "HttpEndRequestW" ||
+        api == "HttpOpenRequestA" ||
+        api == "HttpOpenRequestW" ||
+        api == "HttpQueryInfoW" ||
+        api == "HttpSendRequestA" ||
+        api == "HttpSendRequestExW" ||
+        api == "HttpSendRequestW" ||
+        api == "InternetCloseHandle" ||
+        api == "InternetConnectA" ||
+        api == "InternetConnectW" ||
+        api == "InternetGetLastResponseInfoW" ||
+        api == "InternetOpenA" ||
+        api == "InternetOpenUrlW" ||
+        api == "InternetOpenW" ||
+        api == "InternetQueryDataAvailable" ||
+        api == "InternetReadFile" ||
+        api == "InternetSetCookieW" ||
+        api == "InternetSetFilePointer" ||
+        api == "InternetSetStatusCallbackA" ||
+        api == "InternetWriteFile");
     if (dll == "netapi32.dll") return continue_startup && api == "Netbios";
     if (dll == "iphlpapi.dll") return continue_startup && api == "GetAdaptersInfo";
     if (dll == "version.dll")
@@ -2372,6 +2398,36 @@ int main(int argc, char **argv)
         {"ole32.dll", "CoUninitialize", 0, uninitialize_sta},
     };
     imports_register(boundaries, std::size(boundaries));
+    if (continue_startup) {
+        offline_internet::reset();
+        const ImportShim offline_web[] = {
+            {"wininet.dll", "FtpGetFileA", 7, offline_internet::FtpGetFileA},
+            {"wininet.dll", "FtpGetFileSize", 2, offline_internet::FtpGetFileSize},
+            {"wininet.dll", "FtpOpenFileA", 5, offline_internet::FtpOpenFileA},
+            {"wininet.dll", "HttpAddRequestHeadersA", 4, offline_internet::HttpAddRequestHeadersA},
+            {"wininet.dll", "HttpEndRequestW", 4, offline_internet::HttpEndRequestW},
+            {"wininet.dll", "HttpOpenRequestA", 8, offline_internet::HttpOpenRequestA},
+            {"wininet.dll", "HttpOpenRequestW", 8, offline_internet::HttpOpenRequestW},
+            {"wininet.dll", "HttpQueryInfoW", 5, offline_internet::HttpQueryInfoW},
+            {"wininet.dll", "HttpSendRequestA", 5, offline_internet::HttpSendRequestA},
+            {"wininet.dll", "HttpSendRequestExW", 5, offline_internet::HttpSendRequestExW},
+            {"wininet.dll", "HttpSendRequestW", 5, offline_internet::HttpSendRequestW},
+            {"wininet.dll", "InternetCloseHandle", 1, offline_internet::InternetCloseHandle},
+            {"wininet.dll", "InternetConnectA", 8, offline_internet::InternetConnectA},
+            {"wininet.dll", "InternetConnectW", 8, offline_internet::InternetConnectW},
+            {"wininet.dll", "InternetGetLastResponseInfoW", 3, offline_internet::InternetGetLastResponseInfoW},
+            {"wininet.dll", "InternetOpenA", 5, offline_internet::InternetOpenA},
+            {"wininet.dll", "InternetOpenUrlW", 6, offline_internet::InternetOpenUrlW},
+            {"wininet.dll", "InternetOpenW", 5, offline_internet::InternetOpenW},
+            {"wininet.dll", "InternetQueryDataAvailable", 4, offline_internet::InternetQueryDataAvailable},
+            {"wininet.dll", "InternetReadFile", 4, offline_internet::InternetReadFile},
+            {"wininet.dll", "InternetSetCookieW", 3, offline_internet::InternetSetCookieW},
+            {"wininet.dll", "InternetSetFilePointer", 5, offline_internet::InternetSetFilePointer},
+            {"wininet.dll", "InternetSetStatusCallbackA", 2, offline_internet::InternetSetStatusCallbackA},
+            {"wininet.dll", "InternetWriteFile", 4, offline_internet::InternetWriteFile},
+        };
+        imports_register(offline_web, std::size(offline_web));
+    }
     native_tcp_register_winsock(continue_startup);
     bind_code_sections(loader_sections());
     seen_attached.resize(loader_module_count());
