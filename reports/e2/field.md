@@ -23,3 +23,7 @@ Native and Node/Wasm each passed 70 cases spanning group boundaries, negative in
 007211f7 calls 00724b43. It looks up a 16-bit key in the map at manager +0x120, walks a borrowed array of 16-bit IDs and rejects the request on the first ID found in the second map at actor +0x5ff. Names are inferred. The original second access can grow the first table, so the model declines when the threshold is exceeded.
 
 Each target passed 364 comparisons using the original function, both first-map accesses, second-map membership and rotate helpers. Cases include a missing first key, null array, empty array, absent second table, every match position and no match. Separate model cases decline growth and an invalid count. These checks cover the filter only.
+
+### Wrapper reset
+
+0053f8f1 releases the non-null node through 0053f907 before clearing slot +4. Each target passed 16 two-reset sequences, checking null, final and shared references, no duplicate destruction, the preserved first word, ESI and stack cleanup. The model owns its local wrapper only.

@@ -20,5 +20,12 @@ struct PlayerReference {
             backend.destroy(node);
         }
     }
+    // 0053f8f1 clears the wrapper only after the guest release returns.
+    template<class Backend>
+    void reset(Backend& backend) {
+        if (!node) return;
+        release(backend);
+        node = 0;
+    }
 };
 }

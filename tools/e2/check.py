@@ -41,7 +41,10 @@ REFERENCES = {
         'boot_00a6.cpp': ('00a60b98',),
         'augment_0045a645_boot_0097.cpp': ('009727ab',),
     },
-    'reference': {'boot_0053.cpp': ('0053f907',)},
+    'reference': {
+        'boot_0053.cpp': ('0053f907',),
+        'eh_00463484.cpp': ('0053f8f1',),
+    },
     'portal': {'augment_0045a645_boot_0071.cpp': ('00712b24',)},
     'hint': {
         'augment_0045a645_boot_0096.cpp': ('00961d15', '00961e65'),
