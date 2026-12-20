@@ -241,3 +241,9 @@ The adapter now declines when two opened archives match the manager name. The gr
 ## Nine translated growth fragments
 
 The rehash fixture now extracts three skill and six quest growth functions. Each runs 126 combinations of capacity, occupancy and key collisions. The test checks the clear continuation, exactly one clear and one old-table release, the expected tail transfer and reconstructed bytes. Both targets passed 1,134 growth comparisons and 26,714 lookups, including missing-table cases. The clear and free callbacks are modeled. These counts do not establish whole-function CPU parity.
+
+## Growth loop exit state
+
+The clear callback previously advanced EDI without reproducing three register results of the skipped traversal. The adapter now sets EAX to the last destination slot, EDX to its previous head, ESI to zero and EDI to the end of the old array. The translated continuation performs the comparison and releases the old table.
+
+For each of the 1,134 cases per target, the test runs the translated fragment twice from identical CPU and 64 KiB arena snapshots. The second pass installs the warm plan at the clear callback. All general registers, return PCs and flags matched at the modeled release and tail transfer. Both passes called clear and release once. All arena bytes matched except for 16 bytes below the release stack pointer. The test checks both versions of those four words explicitly. The original leaves rotate arguments and return addresses there. The warm route leaves the earlier clear frame and two untouched words. This difference and the skipped instruction and backedge accounting prevent a claim of full machine-state parity.

@@ -409,6 +409,7 @@ static void rehash(bool warm, uint32_t delta, uint32_t pc=0x76a14b, bool narrow=
     if (warm) {
         assert(cpu.r[R_EDI]==old+8 && cpu.r[R_ESP]==sp+4 && cpu.eip==pc);
         assert(rd32(table+4)==second && rd32(second+4)==first && !rd32(first+4));
+        assert(cpu.r[R_EAX]==table+4 && cpu.r[R_EDX]==first && !cpu.r[R_ESI]);
         assert(restored_indexes==1 && restored_nodes==2);
     } else {
         assert(rd32(table)==0xcdcdcdcdu && cpu.r[R_EDI]==old);

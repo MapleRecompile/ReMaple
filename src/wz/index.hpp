@@ -52,12 +52,19 @@ struct BucketPlan {
 
     // The adapter clears the fresh table first. Do not borrow any cache
     // storage across that callback. Head insertion reverses each chain.
-    void restore() const {
+    void resume(X86 *cpu, uint32_t end) const {
         for (size_t i=0; i<nodes.size(); ++i) {
             const auto [bucket, previous] = order.links[i];
             wr32(nodes[i]+4, previous == BucketOrder::none ? 0 : nodes[previous]);
             wr32(table+4*bucket, nodes[i]);
         }
+        // The original loop leaves the final bucket address and its previous
+        // head in EAX and EDX. ESI is exhausted even if the last bucket is empty.
+        const auto [bucket, previous] = order.links.back();
+        cpu->r[R_EAX] = table+4*bucket;
+        cpu->r[R_EDX] = previous == BucketOrder::none ? 0 : nodes[previous];
+        cpu->r[R_ESI] = 0;
+        cpu->r[R_EDI] = end;
     }
 };
 }

@@ -7,6 +7,8 @@
 static constexpr uint32_t old=1024, table=2048, nodes=4096, owner=256, bp=32000;
 static unsigned freed, lookups, clears;
 static uint32_t continuation;
+static const e2::wz::BucketPlan* active;
+static X86 at_release;
 static std::vector<uint32_t> assignments;
 void recomp_div_error(X86*, uint32_t) { std::abort(); }
 void recomp_call(X86* c, uint32_t target) {
@@ -24,9 +26,11 @@ void recomp_call(X86* c, uint32_t target) {
         assert(rd32(sp+4)==table && rd32(sp+8)==0);
         std::memset(gm_ptr(table),0,rd32(sp+12));
         c->r[R_ESP]+=4;
+        if (active) active->resume(c,rd32(bp-4));
         break;
     case 0x4031ed:
         assert(rd32(sp+4)==old);
+        at_release=*c;
         ++freed;
         c->r[R_ESP]+=8;
         break;
@@ -89,7 +93,7 @@ int main() {
         wr32(bp-8,old);
         wr32(bp-4,old+4*(slots/2));
         wr32(bp+8,slots);
-        std::vector<uint8_t> before(arena,arena+8192);
+        std::vector<uint8_t> before(arena,arena+sizeof arena);
         X86 cpu{};
         cpu.r[R_EAX]=table;
         cpu.r[R_ESI]=owner;
@@ -97,10 +101,12 @@ int main() {
         cpu.r[R_EBP]=bp;
         cpu.r[R_ESP]=bp-64;
         freed=clears=0;
+        const auto initial=cpu;
         continuation=growth.after_clear;
         growth.run(&cpu);
         assert(clears==1 && freed==1 && cpu.eip==growth.exit);
-        std::vector<uint8_t> expected(arena+old,arena+8192);
+        const auto original_release=at_release;
+        std::vector<uint8_t> expected(arena,arena+sizeof arena);
         std::memcpy(arena,before.data(),before.size());
         const auto cold=BucketPlan::collect(old,table,slots,count,narrow,nullptr);
         assert(cold);
@@ -114,8 +120,34 @@ int main() {
         assert(!BucketPlan::collect(old,table,slots,count,narrow,&bytes));
         assert(!std::memcmp(arena,before.data(),before.size()));
         bytes.clear();
-        warm->restore();
-        assert(!std::memcmp(arena+old,expected.data(),expected.size()));
+        auto replay=initial;
+        freed=clears=0;
+        active=&*warm;
+        growth.run(&replay);
+        active=nullptr;
+        assert(clears==1 && freed==1);
+        auto same=[](X86 a, X86 b) {
+            assert(a.eip==b.eip && !std::memcmp(a.r,b.r,sizeof a.r));
+            assert(x86_get_eflags(&a)==x86_get_eflags(&b));
+        };
+        same(original_release,at_release);
+        same(cpu,replay);
+        // At release, the final two pushes overwrite eight bytes of the
+        // 24-byte rotate frame. Check both versions of the remaining scratch.
+        const auto sp=initial.r[R_ESP];
+        assert(!std::memcmp(arena,expected.data(),sp-24));
+        assert(!std::memcmp(arena+sp-8,expected.data()+sp-8,sizeof arena-(sp-8)));
+        auto word=[&](uint32_t address) {
+            uint32_t value;
+            std::memcpy(&value,expected.data()+address,4);
+            return value;
+        };
+        assert(word(sp-24)==0xa61011 && word(sp-16)==5);
+        const auto last=rd32(warm->nodes.back()+8);
+        assert(word(sp-20)==(narrow ? last&0xffffu : last));
+        assert(word(sp-12)==continuation+(narrow ? 33 : 32));
+        assert(!rd32(sp-24) && !rd32(sp-20));
+        assert(rd32(sp-16)==continuation && rd32(sp-12)==table);
         wr32(owner+4,table);
         wr32(owner+8,slots);
         wr32(owner+12,count);

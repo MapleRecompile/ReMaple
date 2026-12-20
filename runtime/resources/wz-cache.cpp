@@ -356,10 +356,8 @@ bool wz_cache_rehash(X86 *cpu, void (*original)(X86 *))
     cpu->eip = 0x00a61040u;
     original(cpu);
     if (cpu->eip != pc || cpu->r[R_ESP] != sp+4) return true;
-    plan->restore();
-    // Advance the original iterator to its end. The original free still uses
-    // [EBP-8], and the normal epilogue restores the caller's EDI.
-    cpu->r[R_EDI] = end;
+    // The translated continuation still owns the old-table release and epilogue.
+    plan->resume(cpu, end);
     ++restored_indexes;
     restored_nodes += count;
     return true;
