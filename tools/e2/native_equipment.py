@@ -74,6 +74,18 @@ def until(child,condition,description,timeout=60):
     raise RuntimeError('Native did not reach '+description)
 
 
+def discard_frames(frames):
+    # The producer may still be writing the latest frame. No sampled frame
+    # is needed on disk after capture has returned its bytes.
+    for path in sorted(frames.glob('present_*.ppm'),key=lambda p:int(p.stem.split('_')[1]))[:-1]:
+        path.unlink()
+
+
+def move_weapon(run,x,y):
+    # The browser driver moves to the slot before the two button pairs.
+    send(run,f'move {x} {y}',f'dblclick {x} {y}')
+
+
 def capture(child,frames):
     after=time.time_ns()
     def fresh():
@@ -110,10 +122,7 @@ def play(folder,server,child,mode,moves,movement,weapon=False):
     login(folder,run)
     log=run/'startup.log'
     def field_ready():
-        # These pre-field dumps are never sampled. Leave the newest frame
-        # alone while the guest may still be writing it.
-        for path in sorted(frames.glob('present_*.ppm'))[:-1]:
-            path.unlink()
+        discard_frames(frames)
         return 'S5_FIELD_HINT_ASSETS' in log.read_text(errors='replace')
     until(child,field_ready,'field hint assets',100)
     print(mode,'field ready',flush=True)
@@ -124,10 +133,17 @@ def play(folder,server,child,mode,moves,movement,weapon=False):
         time.sleep(5 if index==0 else 1.4)
         windows.append(capture(child,frames))
     if moves:
+        def double_click(x,y):
+            discard_frames(frames)
+            if weapon:
+                move_weapon(run,x,y)
+            else:
+                send(run,f'dblclick {x} {y}')
         prior=equipment_moves.exercise(folder,server,lambda key:send(run,'key 12' if key=='i' else 'key 8'),
-                                       lambda x,y:send(run,f'dblclick {x} {y}'))
+                                       double_click)
     for marker in portal.PORTALS:
         time.sleep(4.5)
+        discard_frames(frames)
         send(run,'key 82 down')
         time.sleep(.22)
         send(run,'key 82 up')

@@ -154,6 +154,20 @@ class PortalReplay(unittest.TestCase):
         with self.assertRaises(ValueError):
             eq.weapon_events('original',valid)
 
+    def test_weapon_input_and_cleanup(self):
+        import native_equipment as native
+        import tempfile
+        from unittest.mock import patch
+        with patch.object(native,'send') as send:
+            native.move_weapon('run',48,124)
+            send.assert_called_once_with('run','move 48 124','dblclick 48 124')
+        with tempfile.TemporaryDirectory() as temp:
+            frames=Path(temp)
+            for name in ['present_99999.ppm','present_100000.ppm','other.ppm']:
+                (frames/name).touch()
+            native.discard_frames(frames)
+            self.assertEqual({p.name for p in frames.iterdir()}, {'present_100000.ppm','other.ppm'})
+
     def test_weapon_move_order(self):
         import equipment_moves as moves
         trace='E2_WEAPON_CALL sample\n'+('E2_ITEM_CALL move\nE2_WEAPON_CALL sample\n'*4)
