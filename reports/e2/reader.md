@@ -259,3 +259,9 @@ Cold and warm plans predicted the same deltas. On both Native and Wasm, adding t
 The Native dispatch hook selects only the interactive main CPU. After the original clear returns, the plan reads the current counters. It leaves the traversal to the translated continuation if it would reach 4,096 backedges or if the progress threshold falls within the skipped instructions plus five retained continuation instructions. The clear has already completed, so the dispatcher must return to the caller in either case. Only a successful restoration increments the traversal counters and advances EDI.
 
 The Native adapter tested both exact thresholds and the adjacent accepted case. The two-target replay matched the actual updated instruction and backedge totals across all nine growth fragments. An incremental Native link with both changed translation units passed the 576-dispatch reader smoke check. That smoke check verifies linkage and the reader, not live manager initialization.
+
+## Growth checkpoint replay
+
+The two-target fixture compares six checkpoint placements for each growth input. It places progress at the first retained instruction, inside the traversal, at the final guarded instruction and one instruction beyond it. Polls occur on the first or last traversal backedge. The accepted neighboring case ends at 4,095 backedges. Each pair compares the event kind, instruction number, PC, stack pointer and backedge count, followed by release and tail CPU state, arena bytes and callback counts.
+
+All 6,804 pairs per target matched. Every case executed exactly one clear and one release. The test models progress and polling as observations. It does not run the live scheduler or exercise interleaved threads.

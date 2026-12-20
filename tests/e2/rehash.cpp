@@ -2,11 +2,30 @@
 #include "../../src/core/map-lookup.hpp"
 #include "../../src/wz/index.hpp"
 #define TAIL_FN(pc) (c->eip = 0x##pc)
-static uint64_t instructions;
+static uint64_t instructions, next_progress=UINT64_MAX, at_clear;
+struct Checkpoint {
+    uint64_t instruction;
+    uint32_t pc, sp, edges;
+    bool poll;
+    bool operator==(const Checkpoint&) const = default;
+};
+static std::vector<Checkpoint> events;
+static bool restored;
+static void step(X86 *cpu, uint32_t pc) {
+    cpu->eip=pc;
+    if (++instructions==next_progress)
+        events.push_back({instructions,pc,cpu->r[R_ESP],cpu->backedge_count,false});
+}
+static void backedge(X86 *cpu) {
+    if (++cpu->backedge_count==4096) {
+        cpu->backedge_count=0;
+        events.push_back({instructions,cpu->eip,cpu->r[R_ESP],0,true});
+    }
+}
 #undef s3_instruction
-#define s3_instruction(cpu, pc, ...) (++instructions, (cpu)->eip = (pc))
+#define s3_instruction(cpu, pc, ...) step(cpu,pc)
 #undef RECOMP_BACKEDGE
-#define RECOMP_BACKEDGE(cpu) (++(cpu)->backedge_count)
+#define RECOMP_BACKEDGE(cpu) backedge(cpu)
 #include "rehash-original.inc"
 
 static constexpr uint32_t old=1024, table=2048, nodes=4096, owner=256, bp=32000;
@@ -32,7 +51,8 @@ void recomp_call(X86* c, uint32_t target) {
         std::memset(gm_ptr(table),0,rd32(sp+12));
         c->r[R_ESP]+=4;
         c->eip=rd32(sp);
-        if (active) assert(active->resume(c,rd32(bp-4),instructions,UINT64_MAX));
+        at_clear=instructions;
+        restored=active && active->resume(c,rd32(bp-4),instructions,next_progress);
         return;
     case 0x4031ed:
         assert(rd32(sp+4)==old);
@@ -69,7 +89,7 @@ static void lookup(bool narrow, uint32_t key, uint32_t destination) {
 
 int main() {
     using e2::wz::BucketPlan;
-    unsigned samples=0;
+    unsigned samples=0, boundaries=0;
     struct Growth {
         void (*run)(X86*);
         uint32_t after_clear, exit;
@@ -128,23 +148,50 @@ int main() {
         assert(!BucketPlan::collect(old,table,slots,count,narrow,&bytes));
         assert(!std::memcmp(arena,before.data(),before.size()));
         bytes.clear();
-        auto replay=initial;
-        freed=clears=0;
-        instructions=0;
-        active=&*warm;
-        growth.run(&replay);
-        active=nullptr;
-        assert(clears==1 && freed==1);
+        const auto clear_cost=at_clear;
+        assert(cold->instructions==warm->instructions && cold->backedges==warm->backedges);
         auto same=[](X86 a, X86 b) {
             assert(a.eip==b.eip && !std::memcmp(a.r,b.r,sizeof a.r));
             assert(x86_get_eflags(&a)==x86_get_eflags(&b));
+            assert(a.backedge_count==b.backedge_count);
         };
-        assert(cold->instructions==warm->instructions && cold->backedges==warm->backedges);
-        assert(original_cost==instructions);
-        assert(cpu.backedge_count==replay.backedge_count);
+        auto replay=[&](const BucketPlan *plan, uint32_t edges, uint64_t progress) {
+            std::memcpy(arena,before.data(),before.size());
+            auto current=initial;
+            current.backedge_count=edges;
+            instructions=0;
+            events.clear();
+            next_progress=progress;
+            freed=clears=0;
+            active=plan;
+            growth.run(&current);
+            active=nullptr;
+            next_progress=UINT64_MAX;
+            assert(clears==1 && freed==1 && instructions==original_cost);
+            assert(!std::memcmp(arena,expected.data(),sizeof arena));
+            return current;
+        };
+        const auto normal=replay(&*warm,0,UINT64_MAX);
+        assert(restored && events.empty());
         same(original_release,at_release);
-        same(cpu,replay);
-        assert(!std::memcmp(arena,expected.data(),sizeof arena));
+        same(cpu,normal);
+        auto compare=[&](uint32_t edges, uint64_t progress, bool accept, bool poll) {
+            const auto reference=replay(nullptr,edges,progress);
+            const auto release=at_release;
+            const auto checkpoints=events;
+            assert(checkpoints.size()==1 && checkpoints.front().poll==poll);
+            const auto trial=replay(&*warm,edges,progress);
+            assert(restored==accept && checkpoints==events);
+            same(reference,trial);
+            same(release,at_release);
+            ++boundaries;
+        };
+        compare(0,clear_cost+1,false,false);
+        compare(0,clear_cost+warm->instructions/2,false,false);
+        compare(0,clear_cost+warm->instructions+5,false,false);
+        compare(4095-warm->backedges,clear_cost+warm->instructions+6,true,false);
+        compare(4096-warm->backedges,UINT64_MAX,false,true);
+        compare(4095,UINT64_MAX,false,true);
         wr32(owner+4,table);
         wr32(owner+8,slots);
         wr32(owner+12,count);
@@ -184,5 +231,6 @@ int main() {
         assert(BucketPlan::collect(old,nodes+16,4,1,narrow,nullptr));
         assert(!std::memcmp(arena,single.data(),single.size()));
     }
+    std::printf("growth checkpoint pairs: %u\n",boundaries);
     std::printf("skill and quest index comparisons: %u\n",samples);
 }
