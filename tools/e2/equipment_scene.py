@@ -1,5 +1,6 @@
 """Compare the portions of each window that restore the prior field pixels."""
 import re
+from collections import Counter
 from struct import iter_unpack
 
 
@@ -45,9 +46,58 @@ def compare(first,second,rgb=False):
         if same<10000:
             raise ValueError('insufficient shared window evidence')
     check_coverage(first['equipment'],second['equipment'])
+    check_events(first['events'],second['events'])
 
 
 def check_coverage(original,recovered):
     for pc,(hits,fallback) in recovered.items():
         if not hits or original[pc][0] or hits+fallback!=original[pc][1]:
             raise ValueError(f'equipment route mismatch at {pc}')
+
+
+# Two caller continuations in 005cac3d for each reviewed category.
+CALLERS={
+    '005d07ba':(190,('005cd816','005cf30e')),
+    '005d07d1':(191,('005cd74d','005cf236')),
+    '005d1b69':(181,('005ccf1c','005cd368')),
+}
+
+
+def events(log,counts):
+    sequence=[]
+    for line in log.splitlines():
+        if not line.startswith('E2_CATEGORY '):
+            continue
+        _,pc,ret,raw,result,exit_pc,cleanup=line.split()
+        if pc not in CALLERS or ret not in CALLERS[pc][1] or exit_pc!=ret or cleanup!='4':
+            raise ValueError('unexpected category return at event '+str(len(sequence)))
+        group=CALLERS[pc][0]
+        if not re.fullmatch('[0-9a-f]{8}',raw):
+            raise ValueError('invalid item word')
+        item=int(raw,16)
+        expected=group*10000<=item<(group+1)*10000
+        if result!=f'{int(expected):08x}':
+            raise ValueError('unexpected category result at event '+str(len(sequence)))
+        sequence.append((pc,ret,item,expected))
+    observed=Counter(row[0] for row in sequence)
+    if any(observed[pc]!=sum(counts[pc]) for pc in CALLERS):
+        raise ValueError('category sequence does not match route totals')
+    return sequence
+
+
+def differences(first,second):
+    if first==second:
+        return None
+    i=next((i for i,(a,b) in enumerate(zip(first,second)) if a!=b),min(len(first),len(second)))
+    return dict(index=i,first=first[i:i+1],second=second[i:i+1],
+                same_multiset=Counter(first)==Counter(second),
+                changed=sum(a!=b for a,b in zip(first,second))+abs(len(first)-len(second)),
+                same_callers=[e[:2] for e in first]==[e[:2] for e in second])
+
+
+def check_events(first,second):
+    delta=differences(first,second)
+    if delta:
+        raise ValueError(f'equipment event divergence {delta}')
+    print('matched events',len(first),'continuations',dict(Counter(row[1] for row in first)),
+          'positive results',sum(row[3] for row in first),flush=True)

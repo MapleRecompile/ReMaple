@@ -32,7 +32,7 @@ The inventory and control-flow passes require local S2 analysis tables and the l
 
 ## Generation and publication
 
-Use `python3 -B tools/e2/generate.py` to retain review artifacts under build/e2. Use `python3 -B tools/e2/generate.py --publish` to refresh only the five committed headers from validated records. Inspect the diff and rerun the offline tests. Use `--export` on inventory.py or flow.py only when the JSON files are needed. Analyzer proposals stay separate from reviewed facts.
+Use `python3 -B tools/e2/generate.py` to retain review artifacts under build/e2. Use `python3 -B tools/e2/generate.py --publish` to refresh the committed headers from validated records. Inspect the diff and rerun the offline tests. Use `--export` on inventory.py or flow.py only when the JSON files are needed. Analyzer proposals stay separate from reviewed facts.
 
 ## Linked checks
 
@@ -68,3 +68,5 @@ The three entry switches are V083_E2_005D07BA, V083_E2_005D07D1 and V083_E2_005D
 Run `python3 -B tools/e2/browser_portal.py --equipment` with the same local fixtures as the portal replay. This keeps the archive reader in original mode. It switches the EXE between original and recovered, opens and closes inventory and equipment using I and E before the portal pair, and reports the pixels that changed on open and returned to their previous value on close. The check requires all three predicates to run through recovery and equal per-entry totals across modes. The 10,000 shared matching pixel floor is a diagnostic for a visible change, not an exact frame comparison. This variant takes no audio samples.
 
 For macOS, `python3 -B tools/e2/native_smoke.py --equipment` runs the title control. `python3 -B tools/e2/native_equipment.py` runs the paired window and portal scenario. Both use disposable local Cosmic and MariaDB instances with the same prerequisites and loopback ports as the browser fixture. The full scenario uses the synthetic fixture driver through the separate session's SDL input FIFO. It samples PPM frames, deletes them after reading, and compares RGB triplets. A clean quit, matching map view, both ordinary portal events and matching per-entry call totals are required. No external server or user login is involved.
+
+Use `python3 -B tools/e2/equipment_pair.py` to compare all four isolated sessions in sequence. The runners enable V083_E2_EQUIPMENT_TRACE only for the synthetic equipment scenario. Each selected main-thread call records the entry, return address, input ID, result, exit PC and stack delta in the temporary log. Checks require the expected caller, four-byte cleanup, correct ID classification and identical ordered events within and across platforms. The script prints aggregate counts and the first differing index on failure. Logs are removed after collection.

@@ -10,11 +10,14 @@ struct Route {
     uint64_t original = 0, recovered = 0;
 };
 static Route routes[std::size(entries)];
+static bool observe;
 
 static void configure() {
     const bool locked = loader_image_base()==0x400000 &&
         std::string_view(loader_exe_sha256()) ==
         "e9a991ba3c50185f229dea6e8ef8914e6f67aa5b754c3f066e23e951cce551f8";
+    const auto setting = std::getenv("V083_E2_EQUIPMENT_TRACE");
+    observe = locked && setting && std::string_view(setting)=="1";
     for (size_t i=0; i<std::size(entries); ++i)
         routes[i].mode = locked ? entries[i].mode() : Mode::existing;
 }
@@ -26,20 +29,30 @@ static Route *selected(uint32_t target) {
     return nullptr;
 }
 
-static bool recover(Route &route, X86 *cpu) {
+// Only selected, untraced main-thread entries reach this point. Record one
+// actual invocation in the disposable scenario, without replaying live calls.
+static void dispatch(Route &route, X86 *cpu, void (*original)(X86 *)) {
     const auto &entry = entries[&route-routes];
-    if (route.mode!=Mode::recovered || resource_initializer || resource_return ||
-        trace_wz_preloads || trace_s5_scenarios ||
-        instructions>=checked_opcodes::next_progress ||
-        !try_category(cpu,entry,checked_opcodes::next_progress-instructions)) {
+    const auto sp = cpu->r[R_ESP];
+    const bool trace = observe && gm_valid(sp,8);
+    const auto ret = trace ? rd32(sp) : 0;
+    const auto id = trace ? rd32(sp+4) : 0;
+    if (route.mode==Mode::recovered && !resource_initializer && !resource_return &&
+        !trace_wz_preloads && !trace_s5_scenarios &&
+        instructions<checked_opcodes::next_progress &&
+        try_category(cpu,entry,checked_opcodes::next_progress-instructions)) {
+        instructions += instruction_count;
+        last_pc.store(entry.pc+entry.code().size()-1,std::memory_order_relaxed);
+        ++route.recovered;
+        recomp_return(cpu);
+    } else {
         ++route.original;
-        return false;
+        cpu->eip = entry.pc;
+        original(cpu);
     }
-    instructions += instruction_count;
-    last_pc.store(entry.pc+entry.code().size()-1,std::memory_order_relaxed);
-    ++route.recovered;
-    recomp_return(cpu);
-    return true;
+    if (trace)
+        std::fprintf(stderr,"E2_CATEGORY %08x %08x %08x %08x %08x %u\n",
+                     entry.pc,ret,id,cpu->r[R_EAX],cpu->eip,cpu->r[R_ESP]-sp);
 }
 
 static void report() {

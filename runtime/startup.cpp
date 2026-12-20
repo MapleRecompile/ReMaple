@@ -1063,7 +1063,7 @@ void recomp_call(X86 *c, uint32_t target)
         if (!page->traces(target)) {
             if (c==interactive_main) {
                 if (auto *route=equipment_dispatch::selected(target))
-                    if (equipment_dispatch::recover(*route,c)) return;
+                    return equipment_dispatch::dispatch(*route,c,s3_entries[entry-1].fn);
             }
             c->eip = target;
             s3_entries[entry - 1].fn(c);

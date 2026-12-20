@@ -121,3 +121,28 @@ class PortalReplay(unittest.TestCase):
         opened=b'\x12\x34\x57'+b'\x12\x34\x56'+b'\x12\x34\x77'
         closed=before[:6]+b'\x12\x34\x76'
         self.assertEqual(set(equipment_scene.restored(before,opened,closed,rgb=True)),{0})
+
+    def test_category_events(self):
+        import equipment_scene as eq
+        counts={pc:(0,0) for pc in eq.CALLERS}
+        counts['005d07ba']=(1,1)
+        row=f'E2_CATEGORY 005d07ba 005cd816 {1900000:08x} 00000001 005cd816 4'
+        miss='E2_CATEGORY 005d07ba 005cf30e ffffffff 00000000 005cf30e 4'
+        events=eq.events(row+'\n'+miss,counts)
+        self.assertEqual(len(events),2)
+        for line in (row.replace('00000001','00000000'),row[:-1]+'8',
+                     row.replace('005cd816','005ccf1c'),row.replace('005cd816','005cf30e',1),''):
+            with self.assertRaises(ValueError):
+                eq.events(line+'\n'+miss,counts)
+        with self.assertRaises(ValueError):
+            eq.check_events(events,list(reversed(events)))
+
+    def test_event_reordering(self):
+        import equipment_scene as eq
+        a=('005d07ba','005cd816',1900000,True)
+        b=('005d07ba','005cd816',1900001,True)
+        diff=eq.differences([a,b],[b,a])
+        self.assertTrue(diff['same_multiset'] and diff['same_callers'])
+        self.assertEqual(diff['changed'],2)
+        self.assertEqual(eq.differences([a],[a,b])['index'],1)
+        self.assertIsNone(eq.differences([a],[a]))

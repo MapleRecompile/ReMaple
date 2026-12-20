@@ -60,7 +60,7 @@ def stage(folder, mode, scenes=False, equipment=False):
     js = (build/'v083-startup.js').read_text()
     env = 'V083_E2_NAMESPACE:"'+mode+'"'
     if equipment:
-        env = 'V083_E2_NAMESPACE:"original",V083_E2_MAPLESTORY:"'+mode+'"'
+        env = 'V083_E2_NAMESPACE:"original",V083_E2_EQUIPMENT_TRACE:"1",V083_E2_MAPLESTORY:"'+mode+'"'
     (folder/'bin/v083-startup.js').write_text(replace_once(js,'var ENV = {};',
         'var ENV = {'+env+'};'))
     serve = (ROOT/'tools/s7/serve.mjs').read_text()
@@ -81,7 +81,7 @@ const endpoints=endpointsFor(cosmic)""")
     if equipment:
         worker = (ROOT/'web/worker.js').read_text()
         (folder/'worker.js').write_text(replace_once(worker, "if(line.startsWith('S8_API ')){",
-            "if(line.startsWith('E2_EQUIPMENT ')) log(line)\n            if(line.startsWith('S8_API ')){"))
+            "if(line.startsWith('E2_EQUIPMENT ') || line.startsWith('E2_CATEGORY ')) log(line)\n            if(line.startsWith('S8_API ')){"))
         serve=replace_once(serve,'const resourceTrial=',
             f"routes.set('/worker.js','{relative}/worker.js')\nconst resourceTrial=")
     (folder/'serve.mjs').write_text(serve)
@@ -208,6 +208,7 @@ def run(mode,ref=None,equipment=False):
             result["scenes"]=portal_scene.collect(folder,ref)
         if equipment:
             result['windows']=equipment_scene.collect(folder)
+            result['events']=equipment_scene.events(log,result['equipment'])
         return result
 
 

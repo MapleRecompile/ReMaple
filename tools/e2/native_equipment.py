@@ -128,13 +128,14 @@ def play(folder,server,child,mode):
     reader=portal.verify('original',text,server.read_text(errors='replace'))
     counts=equipment_scene.routes(mode,text)
     print(mode,counts,flush=True)
-    return dict(views=reader['map_views'],windows=windows,equipment=counts)
+    return dict(views=reader['map_views'],windows=windows,equipment=counts,
+                events=equipment_scene.events(text,counts))
 
 
 def run(mode):
     with fixture() as (folder,server):
         env={k:v for k,v in os.environ.items() if not k.startswith('V083_')}
-        env.update(V083_E2_NAMESPACE='original',V083_E2_MAPLESTORY=mode,
+        env.update(V083_E2_NAMESPACE='original',V083_E2_MAPLESTORY=mode,V083_E2_EQUIPMENT_TRACE='1',
                    V083_WZ_CACHE_DIR='',V083_FRAME_DUMP_EVERY='15')
         child=sub.Popen([*LAUNCH,'--session-dir',folder],cwd=ROOT,env=env,start_new_session=True)
         try:
