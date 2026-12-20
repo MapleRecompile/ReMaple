@@ -712,12 +712,12 @@ E2 is an optional workstream. It does not gate S9 or S10. Preserve the S9 clean 
 
 | Stage | Verified scope | Remaining work |
 |---|---|---|
-| [E2.0 database](../reports/e2/database.md) | Seven analysis tables, 98,088 function proposals, 3,380 alternate candidates, 11 EXE layout prefixes, 31 EXE/DLL labels verified twice | Verify candidate entries, inheritance and ownership across more classes |
-| [E2.1 generation](../reports/e2/accessors.md) | Scalar reader, 232 getters, [normal-flow SSA](../reports/e2/flow.md) for 30 EXE functions, 30 propagated constants and a generated packet growth loop | Broader type and constant propagation, switches, exception effects and continuation recovery |
+| [E2.0 database](../reports/e2/database.md) | Seven analysis tables, 98,088 function proposals, 3,380 alternate candidates, 14 EXE layout prefixes, 42 EXE/DLL labels verified twice | Verify candidate entries, inheritance and ownership across more classes |
+| [E2.1 generation](../reports/e2/accessors.md) | Scalar reader, 232 getters, [normal-flow SSA](../reports/e2/flow.md) for 41 EXE functions, 49 constants, packet growth loop, one S2 switch and four VC6 frame maps | Broader type propagation, linked switches, exception dispatch and continuation recovery |
 | [E2.2 core](../reports/e2/views.md) | Strings, packets, array capacity, list and map operations, player references and block pool | Generalize the observed specializations, verify concurrent ownership and unwind |
 | [E2.3 resources](../reports/e2/reader.md) | Opt-in scalar reader, 192 linked comparisons per target, Native cache files and indices, [Canvas ARGB4444 pixels and sprite rows](../reports/e2/graphics.md) | Full archive and PCOM lifetimes, browser gameplay, graphics device and frame parity |
-| [E2.4 gameplay](../reports/e2/field.md) | [UI hints](../reports/e2/hints.md), portal and player lookup, skill lookup, quest filtering and reference lifetimes | Live dispatch parity, movement, character and monster behavior, inventory, equipment and casting |
-| [E2.5 independence](../reports/e2/hints.md#e25-refresh-policy-boundary) | Standalone hint refresh, cache codec and pixel operations with adapter tests | Full dependency inventory and integrated scenario parity before awarding L4 |
+| [E2.4 gameplay](../reports/e2/field.md) | [UI hints](../reports/e2/hints.md), portal and player lookup, skill lookup, quest filtering, reference lifetimes and [equipment predicates](../reports/e2/equipment.md) | Live dispatch parity, movement, character and monster behavior, inventory, equip actions and casting |
+| [E2.5 independence](../reports/e2/hints.md#e25-refresh-policy-boundary) | Standalone equipment predicates, hint refresh, cache codec and pixel operations with adapter tests | Full dependency inventory and integrated scenario parity before awarding L4 |
 
 The Native title run exercised 752,498 recovered reads. A local character run reached inventory and two map changes using a server warp. A separate Native T06 replay used ordinary portals from 220010300 to 220010200 and back in both modes. The recovered process handled 934,969 reads through the candidate. Both mapped Map.wz from offset zero for 638,428,788 bytes. These checks establish travel and mapping identity. Monster state and frame equivalence remain unverified. Both client targets built locally. A clean-checkout rebuild remains outstanding. Performance tests and frame-time reporting are deferred while other sessions run.
 
@@ -751,7 +751,9 @@ For L0–L3, preserve the original guest address, object layout, calling contrac
 #### E2.1 — Generate readable, compilable candidates
 
 - [x] Regenerate the locked scalar paths deterministically and replay them against the translated function. Scan linked EXE entries for single-load getters and verify accepted candidates on both targets.
-- [x] Build instruction graphs, normal-flow SSA and natural loop membership for the 30 named EXE entries. Generate the guarded growth loop for the output packet.
+- [x] Build instruction graphs, normal-flow SSA and natural loop membership for the 41 named EXE entries. Generate the guarded growth loop for the output packet.
+- [x] Generate the eight-way S2 switch at 0058e12b and compare 60 inputs on each target. Keep the S9 dispatch inventory unchanged.
+- [x] Associate five cleanup states with four reviewed frames. Check 108 cleanup sequences and 88 injected draw faults on each target. One call site still has unknown state.
 - [ ] Start with the existing [S2 analysis and generation tools](../tools/s2/). Build a per-function CFG with call, return, exception and continuation edges. Identify stack slots, register definitions, live flags and memory effects. Preserve a mapping from each transformed region to its guest PCs.
 - [ ] Convert local values to SSA, propagate constants and reviewed types, simplify expressions and recover parameters. Preserve access order across possible aliases, calls and faults. Use explicit widths and helpers for x86 wraparound, shifts, unaligned loads and floating-point behavior.
 - [ ] Recover branches, loops and switches where the CFG supports them. Keep unresolved transfers explicit. Leave an entry on AOT if control flow, exception handling or side effects cannot be represented safely. Report the unresolved PC and reason.
@@ -787,6 +789,7 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 
 - [x] Follow the anchored hint call sites. Replay 315 message cases and five list lifecycles per target with ordered callback checks.
 - [x] Compare 306 portal lookups, 90 player lookups, 70 skill lookups and 364 quest filter cases per target. Verify borrowed return identities and callback order before considering promotion.
+- [x] Compare 5,030 equipment classifications, 2,448 saddle mask cases and 772 riding queries per target, including state replacement during acquisition.
 - [ ] Use the call graph and scenario traces to select small groups of functions. Start with UI windows and callbacks, then map and movement logic, characters and monsters, inventory and equipment, skills and other gameplay systems. Revise the order when dependencies require it.
 - [ ] Move domain expressions into named methods while isolating stack access and register updates in adapters. Verify class boundaries, inherited offsets, virtual dispatch, callbacks and destruction across mixed AOT and recovered callers.
 - [ ] Freeze inputs, time, map and character state. Pair movement with T03, inventory and UI with T04, combat with T05, transitions with T06 and cleanup with T08/T11. Use T12 when its deferred fixtures become available. Record gaps separately.
@@ -797,6 +800,7 @@ Start with E2.0 and E2.1 on one resource entry before expanding the type invento
 
 - [x] Separate the hint refresh decision from guest memory and test the adapter with the translated fallback forced in a separate process.
 - [x] Separate Canvas pixel arithmetic and bounded row operations from guest register handling. Test standalone surfaces and force both substitutions to decline through the Canvas override.
+- [x] Compile equipment predicates without guest headers and check every mask bit against all 100 mount suffixes on both targets.
 - [ ] Inventory every inbound and outbound call, indirect entry, callback, shared allocation, retained guest pointer, exception and thread boundary. Define C++ interfaces with explicit ownership and error handling.
 - [ ] Move storage behind those interfaces only when no unconverted caller can observe a changed layout or lifetime. Keep conversion at the boundary and retain the compatible implementation for rollback.
 - [ ] Build and test the module without an X86 context or guest memory dependency, then replay the same scenarios through the integrated client on both targets.

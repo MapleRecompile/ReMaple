@@ -20,12 +20,13 @@ The first two commands verify reviewed layouts, deterministic generation, SSA an
 ```sh
 python3 -B tools/e2/inventory.py
 python3 -B tools/e2/flow.py
+python3 -B tools/e2/switches.py
 python3 -B tools/e2/check_ghidra.py
 python3 -B tools/e2/canvas.py
 python3 -B tools/e2/native_cache.py
 ```
 
-The inventory and control-flow passes require local S2 analysis tables and the locked EXE in tools/bin/s3/client. Headless label verification also needs NameSpace.dll, Ghidra 12.0.4 and JDK 21. Canvas uses the locked Canvas.dll. Native cache replay uses macOS CommonCrypto and a private working directory. Scripts remove temporary builds on exit.
+The inventory and control-flow passes require local S2 analysis tables and the locked EXE in tools/bin/s3/client. Switch replay additionally reads the S2 files `generated/translated.hpp` and `generated/blocks_0058.cpp`. Headless label verification also needs NameSpace.dll, Ghidra 12.0.4 and JDK 21. Canvas uses the locked Canvas.dll. Native cache replay uses macOS CommonCrypto and a private working directory. Scripts remove temporary builds on exit.
 
 ## Generation and publication
 
