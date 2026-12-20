@@ -156,6 +156,8 @@ def main():
             raise ValueError('unexpected executable image')
         modules = [exe]+[Module(name,m['sha256'],m['base'],m['size'])
                          for name,m in images.modules.items()]
+        if args.release_root and raw.get('build')!=args.wasm_sha256:
+            raise ValueError('publication requires a matching Worker build observation')
         fault = decode(raw,modules,args.wasm_sha256,args.scenario,args.step,args.seed)
         if fault.module and fault.image!=st.file_sha(st.OUT/'client'/fault.module):
             raise ValueError('unexpected guest image')
@@ -185,7 +187,7 @@ def main():
             release = promote(folder,args.release_root,HOST,
                 'v083-startup.wasm',['v083-startup.js','dispatch.cpp','boot_candidate.cpp'],
                 ['startup','login','harbor-movement','inventory','map-change','fourth-job','audio'],
-                browser_runner(args.browser_runner))
+                browser_runner(args.browser_runner,timeout=1800))
             print(len(entries),'entries verified',release)
         else:
             folder.rename(out)
