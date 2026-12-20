@@ -231,6 +231,55 @@ static void mapping_test(unsigned fd){
     assert(!call(create_mapping,{0,0,2,0,0,0}) && last_error==6);
     assert(!call(create_mapping,{fd,0,4,0,0,0}) && last_error==87);
     assert(!call(create_mapping,{fd,0,2,0,total+1,0}) && last_error==5);
+    auto invoke=[](const char *api,std::initializer_list<unsigned> args){
+        for(const auto &entry:mapping_entries)if(!strcmp(entry.name,api)){
+            assert(!strcmp(entry.dll,"kernel32.dll") && entry.argc_stdcall==args.size());
+            return call(entry.fn,args);
+        }
+        std::abort();
+    };
+    const unsigned a=3072,w=3200;
+    gm_put_str(a,"Section",32);gm_put_wstr(w,"Section",32);
+    assert(!invoke("OpenFileMappingW",{4,0,w}) && last_error==2);
+    assert(!invoke("OpenFileMappingA",{4,0,0}) && last_error==87);
+    assert(!invoke("OpenFileMappingW",{4,0,GUEST_SIZE-1}) && last_error==87);
+    auto named=invoke("CreateFileMappingW",{fd,0,2,0,32,w});
+    assert(named && !last_error);
+    const int backing=mappings.at(named)->file;
+    struct stat info{};
+    auto again=invoke("CreateFileMappingA",{fd,0,2,0,0,a});
+    assert(again && again!=named && last_error==183);
+    auto alias=invoke("OpenFileMappingA",{4,0,a});
+    assert(alias && alias!=named && alias!=again);
+    assert(!invoke("OpenFileMappingW",{2,0,w}) && last_error==5);
+    assert(close_wz_mapping(named) && !close_wz_mapping(named) && close_wz_mapping(again));
+    assert(!invoke("MapViewOfFile",{named,4,0,0,1}) && last_error==6);
+    assert(!invoke("MapViewOfFile",{alias,4,0,0,33}) && last_error==87);
+    auto view=invoke("MapViewOfFile",{alias,4,0,0,0});
+    assert(view && close_wz_mapping(alias) && mappings.empty());
+    assert(!fstat(backing,&info) && info.st_size==total);
+    assert(invoke("FlushViewOfFile",{view,0}));
+    assert(invoke("FlushViewOfFile",{view+31,1}));
+    for(auto bad:{0u,view-1,view+32,UINT32_MAX})
+        assert(!invoke("FlushViewOfFile",{bad,0}) && last_error==87);
+    assert(!invoke("FlushViewOfFile",{view+1,UINT32_MAX}) && last_error==87);
+    auto reopened=invoke("OpenFileMappingW",{4,0,w});
+    assert(reopened && invoke("UnmapViewOfFile",{view}));
+    assert(!invoke("FlushViewOfFile",{view,1}) && last_error==87);
+    assert(!fstat(backing,&info) && close_wz_mapping(reopened));
+    assert(fstat(backing,&info)==-1 && errno==EBADF);
+    assert(!invoke("OpenFileMappingA",{4,0,a}) && last_error==2);
+    named=invoke("CreateFileMappingA",{fd,0,2,0,32,a});
+    assert(named && !last_error);
+    alias=invoke("OpenFileMappingW",{4,0,w});
+    assert(alias && alias!=named && close_wz_mapping(alias) && close_wz_mapping(named));
+    gm_put_wstr(w,"測試",32);
+    named=invoke("CreateFileMappingW",{fd,0,2,0,32,w});
+    assert(named && !last_error);
+    alias=invoke("OpenFileMappingW",{4,0,w});
+    assert(alias && close_wz_mapping(named) && close_wz_mapping(alias));
+    memset(g_mem+a,'X',260);
+    assert(!invoke("OpenFileMappingA",{4,0,a}) && last_error==87);
     auto h=call(create_mapping,{fd,0,2,0,0,0});
     assert(h);
     assert(!call(map_view,{h,2,0,0,1}) && last_error==5);
@@ -238,7 +287,7 @@ static void mapping_test(unsigned fd){
     assert(!call(map_view,{h,4,0,65536,12}) && last_error==87);
     auto full=call(map_view,{h,4,0,0,0});
     auto tail=call(map_view,{h,4,0,65536,0});
-    assert(full && tail && full!=tail && views.at(full)==131072 && views.at(tail)==65536);
+    assert(full && tail && full!=tail && views.at(full).capacity==131072 && views.at(tail).capacity==65536);
     assert(close_wz_mapping(h) && !close_wz_mapping(h));
     assert(!call(map_view,{h,4,0,0,0}) && last_error==6);
 #ifdef __EMSCRIPTEN__

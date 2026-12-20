@@ -113,8 +113,17 @@ def io_sources():
     yield 'namespace clip {'
     yield section(clipboard,'constexpr uint32_t movable','void s6_register_clipboard()')
     mapping=(ROOT/'runtime/resources/wz-mapping.cpp').read_text()
+    yield (ROOT/'runtime/readonly_mapping.hpp').read_text().removeprefix('#pragma once')
     yield section(mapping,'namespace {\nconstexpr uint32_t mapping_granularity','void register_wz_mappings()').replace(
         '#include "../../platforms/wasm/archive.hpp"','#include "archive.hpp"')
+    allowed=section(startup,'if (continue_startup && (api == "CreateFileMappingA"','return true;')
+    for api in ('OpenFileMappingA','OpenFileMappingW','FlushViewOfFile','CreateFileMappingW'):
+        if allowed.count('api == "'+api+'"')!=1:
+            raise ValueError('missing WZ startup route '+api)
+    if (startup.count('        register_wz_mappings();')!=1 or
+            mapping.count('imports_register(shims, std::size(shims));')!=1):
+        raise ValueError('changed WZ registration')
+    yield section(mapping,'const ImportShim shims[]{','    imports_register(shims,').replace('shims[]','mapping_entries[]')
 
 
 if __name__=='__main__':

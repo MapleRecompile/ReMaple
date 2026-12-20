@@ -708,7 +708,9 @@ static bool allowed(std::string_view name)
                                      api == "getsockname" || api == "WSASetLastError"));
     if (dll != "kernel32.dll") return false;
     if (continue_startup && (api == "CreateFileMappingA" || api == "CreateFileMappingW" ||
+                             api == "OpenFileMappingA" || api == "OpenFileMappingW" || api == "FlushViewOfFile" ||
                              api == "MapViewOfFile" || api == "UnmapViewOfFile" || api == "lstrcpyA" ||
+                             api == "OpenEventW" || api == "GetExitCodeThread" ||
                              api == "OpenMutexA" || api == "OutputDebugStringA" || api == "GetTempPathA" ||
                              api == "FormatMessageA" || api == "LocalAlloc" || api == "LocalFree" ||
                              api == "GetVolumeInformationA" || api == "CreateToolhelp32Snapshot" ||
