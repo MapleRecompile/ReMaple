@@ -10,7 +10,7 @@ sys.path.insert(0, str(db.ROOT / 'tools/vendor'))
 import capstone
 
 OUT = db.ROOT / 'build/e2'
-HEADERS = ('candidate.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp', 'layouts.hpp')
+HEADERS = ('candidate.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp', 'layouts.hpp', 'equipment-entries.hpp')
 READER = 'dac87b3f7d82718b81cb71e34be0a37108f980e129936f1b92b3ee055a67eabd'
 
 

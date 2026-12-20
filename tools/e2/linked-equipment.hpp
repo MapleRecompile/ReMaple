@@ -4,10 +4,6 @@
 static int check_e2_equipment() {
     using namespace e2::equipment;
     using namespace equipment_dispatch;
-    constexpr uint32_t returns[][2] = {
-        {0x005cd816,0x005cf30e}, {0x005cd74d,0x005cf236}, {0x005ccf1c,0x005cd368}
-    };
-    static_assert(std::size(entries)==std::size(returns));
     const auto initial = *loader_context();
     const auto sp = initial.r[R_ESP]-256;
     if (!gm_valid(sp-4,16)) return 65;
@@ -17,7 +13,7 @@ static int check_e2_equipment() {
     unsigned samples=0;
     for (size_t i=0; i<std::size(entries); ++i) {
         const auto &entry = entries[i];
-        for (auto ret : returns[i]) {
+        for (auto ret : entry.returns) {
             if (!recomp_is_call_return(ret)) return 66;
             for (unsigned sample=0; sample<256; ++sample) {
                 const auto id = sample<6 ? entry.group*10000u-2+sample :

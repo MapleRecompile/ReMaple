@@ -9,6 +9,7 @@ struct Entry {
     uint32_t pc;
     const char *setting;
     uint8_t group;
+    std::array<uint32_t,2> returns;
     constexpr std::array<uint8_t,23> code() const {
         return {0x8b,0x44,0x24,0x04,0x99,0xb9,0x10,0x27,0,0,0xf7,0xf9,
                 0x2d,group,0,0,0,0xf7,0xd8,0x1b,0xc0,0x40,0xc3};
@@ -16,11 +17,11 @@ struct Entry {
     Mode mode() const { return entry_mode(setting,"V083_E2_MAPLESTORY"); }
 };
 
-inline constexpr Entry entries[] = {
-    {0x005d07ba,"V083_E2_005D07BA",190},
-    {0x005d07d1,"V083_E2_005D07D1",191},
-    {0x005d1b69,"V083_E2_005D1B69",181},
-};
+}
+
+#include "../../generated/e2/equipment-entries.hpp"
+
+namespace e2::equipment {
 inline constexpr unsigned instruction_count = 9;
 
 // CALL pushes only the return address. The translated callers reclaim the ID.

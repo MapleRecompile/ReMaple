@@ -2,6 +2,7 @@
 import re
 import tomllib
 import typed
+import category_records
 
 import database as db
 
@@ -72,6 +73,7 @@ def compile_records():
 
 def export(out):
     data = compile_records()
+    categories = category_records.review(data)
     labels = [f"{data['sha256']}\t{int(pc, 16)-0x400000:x}\t{name}\n"
               for pc, name in sorted(data['symbols'].items())]
     header = ['#pragma once', '#include <cstdint>', 'namespace e2::layout {']
@@ -85,7 +87,12 @@ def export(out):
     entries = [dict(pc=int(pc,16), rva=int(pc,16)-0x400000, name=label, route='existing',
                     key=f"{data['sha256']}:{int(pc,16)-0x400000:08x}")
                for pc,label in sorted(data['symbols'].items())]
+    for entry in entries:
+        pc = f"{entry['pc']:08x}"
+        if pc in categories:
+            entry['opt_in'] = categories[pc]
     out.mkdir(parents=True, exist_ok=True)
+    (out / 'equipment-entries.hpp').write_text(category_records.header(categories))
     (out / 'layouts.hpp').write_text('\n'.join(header)+'\n')
     (out / 'exe-dispatch.json').write_text(db.encode(entries))
     (out / 'types.json').write_text(db.encode(data))

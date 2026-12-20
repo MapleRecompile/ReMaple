@@ -41,3 +41,7 @@ The skill wrapper and header bring the total to 16 EXE layout prefixes. Both hea
 ## Flow identity
 
 The 48 named EXE graphs now consume the same sorted ranges, module digest, RVA key and interior entry search as the full inventory. A synthetic rebase shifts the entry, source ranges, dispatch address and external edge together and preserves the key, range RVAs, alternate RVAs and code digest. The local analysis produced zero alternate candidates within these 48 functions. Unobserved indirect destinations remain possible.
+
+## Equipment opt-in records
+
+The three category entries now carry a code digest, nine instruction RVAs, caller RVA, two continuation RVAs, sample family, setting and adapter path in the EXE export. Their default route remains existing. The publisher checks the complete instruction sequence and verifies each of the six relative CALL encodings, pushed return addresses and translated return checks in 005cac3d. The generated equipment table feeds both the dispatcher and linked replay. The separate scenario expectations guard against accidental changes to this table. Unit tests reject a mismatched continuation and category.

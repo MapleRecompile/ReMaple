@@ -157,3 +157,16 @@ Saddle = ["004b1113"]
 [pointers]
 "RidingActor.state" = "RidingState"
 "PlayerReference.node" = "PlayerNode"
+
+# Reviewed scalar predicates. Return PCs are continuations in fn_005cac3d.
+[equipment."005d07ba"]
+group = 190
+returns = ["005cd816", "005cf30e"]
+
+[equipment."005d07d1"]
+group = 191
+returns = ["005cd74d", "005cf236"]
+
+[equipment."005d1b69"]
+group = 181
+returns = ["005ccf1c", "005cd368"]

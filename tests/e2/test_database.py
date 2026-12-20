@@ -73,6 +73,25 @@ class Layouts(unittest.TestCase):
             self.assertEqual(before['layouts.hpp'], (db.ROOT / 'generated/e2/layouts.hpp').read_bytes())
             self.assertEqual(len(data['symbols']), len((out / 'exe-symbols.tsv').read_text().splitlines()))
 
+    def test_equipment_records(self):
+        import layouts
+        import category_records
+        import equipment_scene
+        data=layouts.compile_records()
+        rows=category_records.review(data)
+        self.assertEqual(set(rows),set(equipment_scene.CALLERS))
+        for pc,row in rows.items():
+            group,returns=equipment_scene.CALLERS[pc]
+            self.assertEqual(row['category'],group)
+            self.assertEqual(row['returns'],[int(ret,16)-0x400000 for ret in returns])
+            self.assertEqual(len(row['instruction_rvas']),9)
+        data['equipment']['005d07ba']['returns'][0]='005cf236'
+        with self.assertRaisesRegex(ValueError,'continuation'):
+            category_records.review(data)
+        data['equipment']['005d07ba']['group']=191
+        with self.assertRaisesRegex(ValueError,'category code'):
+            category_records.review(data)
+
     def test_invalid_layouts(self):
         import layouts
         for field in (['other', 3, 2], ['other', 4, 8], ['a', 4, 2], ['other', 4, 3]):
