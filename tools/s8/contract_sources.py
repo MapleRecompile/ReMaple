@@ -132,6 +132,7 @@ def graphics_sources():
 
 
 def sound_sources():
+    yield section((ROOT/'backends/audio/miles.cpp').read_text(),'void mixer_no_driver(', 'void enumerate_default_sound(')
     sound=(ROOT/'tools/bin/s8/texture/build/generated/s4_dsound.cpp').read_text()
     current=(ROOT/'tools/bin/s8/sound/build/generated/s4_dsound.cpp').read_text()
     if 'audio/write-cursor.inc"' not in current: raise ValueError('missing audio cursor helper')

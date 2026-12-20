@@ -335,6 +335,7 @@ CONTRACTS.update(GRAPHICS_CONTRACTS)
 
 
 SOUND_CONTRACTS={
+    'mixer_no_driver':'Five x86 slots, no mixer driver and untouched output handle.',
     'DS_SetCooperativeLevel':'Window and priority storage and invalid device rejection.',
     'DS_GetCaps':'Small descriptor rejection, certification flag and output end sentinel.',
     'DS_CreateSoundBuffer':'Primary defaults, no aggregation, empty secondary, allocation failure and stereo PCM.',

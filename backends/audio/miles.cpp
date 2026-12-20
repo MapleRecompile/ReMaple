@@ -13,6 +13,12 @@
 #include <cstring>
 
 namespace {
+void mixer_no_driver(X86 *cpu)
+{
+    // DirectSound output does not provide a WinMM mixer handle.
+    set_eax(cpu, 6); // MMSYSERR_NODRIVER
+}
+
 void enumerate_default_sound(X86 *cpu)
 {
     const uint32_t callback = arg(cpu, 0), context = arg(cpu, 1);
@@ -51,6 +57,9 @@ void s4_start_miles_output(const char *capture_path)
 {
     const ImportShim enumerate{"dsound.dll", "DirectSoundEnumerateA", 2, enumerate_default_sound};
     imports_register(&enumerate, 1);
+    // The pinned kit models six arguments. WinMM mixerOpen has five DWORD slots.
+    const ImportShim mixer{"winmm.dll", "mixerOpen", 5, mixer_no_driver};
+    imports_register(&mixer, 1);
     if (capture_path && !host_capture_open(capture_path, 48000))
         std::fputs("S4_AUDIO_CAPTURE_FAILED\n", stderr);
     std::atexit(s4_stop_miles_output);

@@ -597,7 +597,7 @@ static bool allowed(std::string_view name)
                    api == "GetTextExtentPoint32A" || api == "GetTextExtentPoint32W" ||
                    api == "TextOutA" || api == "ExtTextOutA" || api == "ExtTextOutW";
         if (dll == "winmm.dll" && (api.starts_with("waveOut") || api.starts_with("midiOut") ||
-            api == "timeGetDevCaps" || api == "timeBeginPeriod" || api == "timeEndPeriod"))
+            api == "mixerOpen" || api == "timeGetDevCaps" || api == "timeBeginPeriod" || api == "timeEndPeriod"))
             return true;
     }
     if (continue_startup && dll == "user32.dll") {

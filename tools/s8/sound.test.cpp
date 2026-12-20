@@ -228,6 +228,9 @@ static void ring(){
     assert(!host_audio_clipped_samples());
 }
 int main(){
+    wr32(128,0xabcddcba);
+    assert(call(mixer_no_driver,{128,0,0,0,0})==6 && rd32(128)==0xabcddcba);
+    assert(call(mixer_no_driver,{0,0,0,0,0})==6);
     assert(host_audio_offline_begin(48000,4096));
     configure();volume();cursor();ring();
     host_audio_offline_end();
