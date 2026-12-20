@@ -85,3 +85,32 @@ class PortalReplay(unittest.TestCase):
         self.assertEqual(portal_scene.stable_regions(*frames,5,3,2), {(0,0):3,(4,2):1})
         with self.assertRaises(ValueError):
             portal_scene.stable_regions(*frames,5,4,2)
+
+    def test_equipment_routes(self):
+        import equipment_scene
+        lines = [f'E2_EQUIPMENT pc={pc} recovered=0 original=17'
+                 for pc in ('005d07ba','005d07d1','005d1b69')]
+        log = '\n'.join(lines)
+        live = log.replace('recovered=0','recovered=3')
+        self.assertEqual(equipment_scene.routes('original',log)['005d07ba'],(0,17))
+        self.assertEqual(equipment_scene.routes('recovered',live)['005d1b69'],(3,17))
+        for bad in (live,lines[0],log+'\n'+lines[1],log.replace('005d07ba','005d07d1')):
+            with self.assertRaises(ValueError):
+                equipment_scene.routes('original',bad)
+
+    def test_restored_window_pixels(self):
+        from array import array
+        import equipment_scene
+        frames=[array('H',frame).tobytes() for frame in (
+            [1,2,3,4,5],[1,4,5,6,7],[1,2,6,4,7])]
+        self.assertEqual(equipment_scene.restored(*frames),{1:4,3:6})
+        with self.assertRaises(ValueError):
+            equipment_scene.restored(frames[0],frames[1],b'')
+
+    def test_equipment_coverage(self):
+        import equipment_scene
+        original={'005d07ba':(0,6)}
+        equipment_scene.check_coverage(original,{'005d07ba':(5,1)})
+        for pair in [(0,6),(6,1),(5,0)]:
+            with self.assertRaises(ValueError):
+                equipment_scene.check_coverage(original,{'005d07ba':pair})

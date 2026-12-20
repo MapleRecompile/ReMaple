@@ -24,8 +24,8 @@ def login_controls(frame):
 
 PAGE = """
 let analyser, pendingScene
-globalThis.e2Scene=()=>new Promise((resolve,reject)=>{
-    if(!analyser || pendingScene) return reject(Error('scene unavailable'))
+globalThis.e2Scene=audioSample=>new Promise((resolve,reject)=>{
+    if((audioSample && !analyser) || pendingScene) return reject(Error('scene unavailable'))
     pendingScene=frame=>{
         const encode=bytes=>{
             let text=''
@@ -33,6 +33,7 @@ globalThis.e2Scene=()=>new Promise((resolve,reject)=>{
                 text+=String.fromCharCode(...bytes.subarray(i,i+16384))
             return btoa(text)
         }
+        if(!audioSample) return resolve({frame:encode(new Uint8Array(frame))})
         const mix=new Float32Array(analyser.fftSize)
         analyser.getFloatTimeDomainData(mix)
         resolve({frame:encode(new Uint8Array(frame)),mix:encode(new Uint8Array(mix.buffer))})
@@ -42,10 +43,11 @@ globalThis.e2Scene=()=>new Promise((resolve,reject)=>{
 COMMAND = """
         if(op==='scene'){
             if(!/^[0-6]$/.test(x)) throw Error('scene index')
+            const audioSample=Number(x)!==6 && @AUDIO@
             const {result,exceptionDetails}=await send('Runtime.evaluate',{
-                expression:'globalThis.e2Scene()',awaitPromise:true,returnByValue:true})
+                expression:'globalThis.e2Scene('+audioSample+')',awaitPromise:true,returnByValue:true})
             if(exceptionDetails) throw Error('scene capture failed')
-            for(const key of (Number(x)===6 ? ['frame'] : ['frame','mix']))
+            for(const key of (audioSample ? ['frame','mix'] : ['frame']))
                 writeFileSync(path.join(import.meta.dirname,key+x),Buffer.from(result.value[key],'base64'))
             console.log('E2_SCENE',x)
             continue
@@ -53,10 +55,11 @@ COMMAND = """
 """
 
 
-def stage(folder,serve,replace):
+def stage(folder,serve,replace,frames_only=False):
     page=(ROOT/'web/page.js').read_text()
     page=replace(page,'        audio=new AudioContext',PAGE+'        audio=new AudioContext')
-    page=replace(page,'                        node.connect(volume)', '''                        analyser=audio.createAnalyser()
+    if not frames_only:
+        page=replace(page,'                        node.connect(volume)', '''                        analyser=audio.createAnalyser()
                         analyser.fftSize=32768
                         node.connect(analyser)
                         node.connect(volume)''')
@@ -68,7 +71,8 @@ def stage(folder,serve,replace):
                             keyboard.frame(words)''')
     (folder/'page.js').write_text(page)
     interactive=(ROOT/'tools/s7/interactive.mjs').read_text()
-    interactive=replace(interactive,"        if(op==='shot'){",COMMAND+"        if(op==='shot'){")
+    command=replace(COMMAND,'@AUDIO@','false' if frames_only else 'true')
+    interactive=replace(interactive,"        if(op==='shot'){",command+"        if(op==='shot'){")
     (folder/'interactive.mjs').write_text(interactive)
     serve=replace(serve,"import('../../s7/interactive.mjs')","import('./interactive.mjs')")
     return replace(serve,"const resourceTrial=",f"""routes.set('/page.js','{folder.relative_to(ROOT)}/page.js')

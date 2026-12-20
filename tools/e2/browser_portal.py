@@ -14,6 +14,7 @@ import time
 from database import ROOT
 import portal
 import portal_scene
+import equipment_scene
 
 BINS = ROOT/'tools/bin'
 SOURCE = BINS/'s8/timing-base-active'
@@ -28,7 +29,7 @@ def replace_once(text, original, replacement):
     return text.replace(original,replacement)
 
 
-def stage(folder, mode, scenes=False):
+def stage(folder, mode, scenes=False, equipment=False):
     if mode not in ('original','recovered'):
         raise ValueError('unknown reader mode')
     db = SOURCE/'db'
@@ -55,8 +56,11 @@ def stage(folder, mode, scenes=False):
     build = ROOT/'build/wasm/bin'
     (folder/'bin/v083-startup.wasm').symlink_to(build/'v083-startup.wasm')
     js = (build/'v083-startup.js').read_text()
+    env = 'V083_E2_NAMESPACE:"'+mode+'"'
+    if equipment:
+        env = 'V083_E2_NAMESPACE:"original",V083_E2_MAPLESTORY:"'+mode+'"'
     (folder/'bin/v083-startup.js').write_text(replace_once(js,'var ENV = {};',
-        'var ENV = {V083_E2_NAMESPACE:"'+mode+'"};'))
+        'var ENV = {'+env+'};'))
     serve = (ROOT/'tools/s7/serve.mjs').read_text()
     relative = folder.relative_to(ROOT).as_posix()
     serve = replace_once(serve,"'tools/bin/s7/build/bin'",repr(relative+'/bin'))
@@ -70,8 +74,14 @@ def stage(folder, mode, scenes=False):
     serve = replace_once(serve,'const endpoints=online ? endpointsFor(cosmic) : []',
                          """if (!(test && play && online && local && !strict)) throw Error('local test only')
 const endpoints=endpointsFor(cosmic)""")
-    if scenes:
-        serve=portal_scene.stage(folder,serve,replace_once)
+    if scenes or equipment:
+        serve=portal_scene.stage(folder,serve,replace_once,frames_only=equipment)
+    if equipment:
+        worker = (ROOT/'web/worker.js').read_text()
+        (folder/'worker.js').write_text(replace_once(worker, "if(line.startsWith('S8_API ')){",
+            "if(line.startsWith('E2_EQUIPMENT ')) log(line)\n            if(line.startsWith('S8_API ')){"))
+        serve=replace_once(serve,'const resourceTrial=',
+            f"routes.set('/worker.js','{relative}/worker.js')\nconst resourceTrial=")
     (folder/'serve.mjs').write_text(serve)
     # Use the existing synthetic login driver without printing its inputs.
     play = (BINS/'s9-wnew2/play.py').read_text()
@@ -117,13 +127,13 @@ def wait(child, log, marker, seconds=90):
     raise RuntimeError(f'{log.name} did not reach {marker}')
 
 
-def run(mode,ref=None):
+def run(mode,ref=None,equipment=False):
     for port in (33306,8484,7575,7576,7577):
         with socket.socket() as test:
             test.bind(('127.0.0.1',port))
     with tempfile.TemporaryDirectory(dir=BINS,prefix='e2-web-') as name, ExitStack() as stack:
         folder = Path(name)
-        stage(folder,mode,ref is not None)
+        stage(folder,mode,ref is not None,equipment)
         print(mode,'fixture staged',flush=True)
         sock = '--socket='+str(folder/'db.sock')
         db = stack.enter_context(process(['mariadbd','--no-defaults','--datadir='+str(folder/'db'),
@@ -148,7 +158,7 @@ def run(mode,ref=None):
             driver.stdin.flush()
         wait(driver,client,'S7_TIME navigation_to_art',240)
         send('click 390 257\nkey Escape\nwait 1500\nkey Escape\nwait 10500')
-        if ref is not None:
+        if ref is not None or equipment:
             send('scene 6')
             wait(driver,client,'E2_SCENE 6',35)
             title = folder/'frame6'
@@ -160,6 +170,12 @@ def run(mode,ref=None):
         send('click 490 245\nfixture\nwait 3200\nclick 245 151\nwait 1200\n'
              'double 352 288\nwait 2300\ndouble 255 332')
         wait(driver,client,'S7_TIME field',120)
+        if equipment:
+            for i,key in enumerate(('', 'i', 'i', '', 'e', 'e')):
+                if key:
+                    send('key '+key)
+                send(f'wait {5000 if i==0 else 1400}\nscene {i}')
+                wait(driver,client,f'E2_SCENE {i}',35)
         for i in range(3):
             send('wait 4500')
             if ref is not None:
@@ -173,10 +189,16 @@ def run(mode,ref=None):
         driver.stdin.close()
         if driver.wait(timeout=30):
             raise RuntimeError('browser runner failed')
-        result = portal.browser(mode,client.read_text(errors='replace'),server.read_text(errors='replace'))
+        log = client.read_text(errors='replace')
+        result = portal.browser('original' if equipment else mode,log,server.read_text(errors='replace'))
+        if equipment:
+            result['equipment']=equipment_scene.routes(mode,log)
+            result['equipment_mode']=mode
         print({k:v for k,v in result.items() if k!='views'},len(result['views']),'views',flush=True)
         if ref is not None:
             result["scenes"]=portal_scene.collect(folder,ref)
+        if equipment:
+            result['windows']=equipment_scene.collect(folder)
         return result
 
 
@@ -192,8 +214,15 @@ def pair(ref=None):
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--scenes',action='store_true')
-    if parser.parse_args().scenes:
+    options=parser.add_mutually_exclusive_group()
+    options.add_argument('--scenes',action='store_true')
+    options.add_argument('--equipment',action='store_true')
+    args=parser.parse_args()
+    if args.equipment:
+        first=run('original',equipment=True)
+        second=run('recovered',equipment=True)
+        equipment_scene.compare(first,second)
+    elif args.scenes:
         with tempfile.TemporaryDirectory() as directory:
             ref=Path(directory)
             portal_scene.reference(ref)
