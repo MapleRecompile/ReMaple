@@ -113,6 +113,10 @@ def run(out):
             stats['cleanup_states'] += len(row['unwind']['states'])
         row['ssa'] = ssa.build(row)
         row['constants'] = ssa.constants(row, row['ssa'])
+        if 'unwind' in row:
+            sites = unwind.propagate(row)
+            stats['frame_calls'] += len(sites)
+            stats['unknown_states'] += sum('None' in paths for paths in sites.values())
         stats['constants'] += len(row['constants'])
         row['loops'] = regions.loops(row, row['ssa'])
         stats['natural_loops'] += len(row['loops'])

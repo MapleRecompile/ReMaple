@@ -25,3 +25,20 @@ class Unwind(unittest.TestCase):
             struct.pack_into('<I',image,pos,value)
             with self.assertRaises(ValueError):
                 decode(image,BASE,self.linked)
+
+    def test_branch_cleanup(self):
+        from unwind import propagate
+        nodes = {}
+        def node(at, op, args, edges):
+            nodes[at]=dict(op=op,args=args,edges=edges)
+        node(0,'call','',[['continuation',1]])
+        node(1,'and','dword ptr [ebp - 4], 0',[['next',2],['taken',3]])
+        node(2,'mov','byte ptr [ebp - 4], 1',[['next',3]])
+        node(3,'call','',[['call',99],['continuation',4]])
+        node(4,'or','dword ptr [ebp - 4], 0xffffffff',[['next',5]])
+        node(5,'call','',[['call',99]])
+        record = decode(self.image,BASE,self.linked)
+        record['setup']=0
+        sites = propagate(dict(unwind=record,nodes=nodes))
+        self.assertEqual(sites[3],{'0':[BASE+80],'1':[BASE+88,BASE+80]})
+        self.assertEqual(sites[5],{'-1':[]})
