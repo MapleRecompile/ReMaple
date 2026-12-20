@@ -116,3 +116,5 @@ The Native replay now continues through 1005b8fd, 1005b922, 1005b954 and 1005b0e
 ### Archive teardown model
 
 The recovered destructor passed 128 cases per target against the translated deleting destructor and its cleanup, stream release and pool helpers. The matrix varies the delete flag, name slots, missing, final or shared streams, and lock depth. It checks callback order, direct 32-bit writes to the object and pool, final guest bytes, and the original's stack and FS restoration. The model assumes the locked vtable layout and successful variant clearing. Module detach, stream destruction, name release and lock acquisition are still callbacks.
+
+The extended teardown matrix passes 512 comparisons per target. It covers a scalar variant, a null BSTR, a non-null BSTR and a by-reference tag. Only exact tag 8 takes the local path. The type is cleared before releasing the allocation at text minus four. Other tags delegate to the guest automation callback. The test checks that the pointer field remains observable during release.

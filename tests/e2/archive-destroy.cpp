@@ -16,6 +16,7 @@ static uint32_t word(uint32_t at) {
     case 0x1006eb50: return 0;
     case 0x10067000:
     case 0x10067004:
+    case 0x1006e8b8:
     case 0x1006709c: return at;
     default: return rd32(at);
     }
@@ -42,6 +43,10 @@ struct Calls {
     void clear_variant(uint32_t slot) {
         events.insert(events.end(),{2,slot});
         wr16(slot,0);
+    }
+    void free_string(uint32_t address) {
+        assert(!rd16(object+40) && address==2800 && rd32(object+48)==2804);
+        events.insert(events.end(),{6,address});
     }
     void destroy_stream(uint32_t header) {
         assert(rd32(header+4)==1);
@@ -72,6 +77,7 @@ void recomp_call(X86* c,uint32_t target) {
     case 0x100544b8: return fn_100544b8(c);
     case 0x10067000: c->r[R_EAX]=calls.increment(arg); bytes+=4; break;
     case 0x10067004: c->r[R_EAX]=calls.decrement(arg); bytes+=4; break;
+    case 0x1006e8b8: calls.free_string(arg); bytes+=4; break;
     case 0x1006709c: calls.clear_variant(arg); c->r[R_EAX]=0; bytes+=4; break;
     case 0x100540b6: calls.release_name(self); break;
     case 0x1005254f: calls.destroy_stream(arg); break;
@@ -85,6 +91,7 @@ void recomp_call(X86* c,uint32_t target) {
 
 int main() {
     unsigned samples=0;
+    for (auto variant : {0u,1u,2u,3u})
     for (auto flags : {0u,1u,2u,3u})
     for (auto refs : {0u,1u,2u,17u})
     for (unsigned names=0;names<4;++names)
@@ -95,7 +102,9 @@ int main() {
             wr32(active,7);
             wr32(object+28,refs ? stream : 0);
             wr32(stream-12,refs);
-            wr16(object+40,3);
+            wr16(object+40,variant==0 ? 3 : variant==3 ? 0x4008 : 8);
+            wr32(object+48,variant>=2 ? 2804 : 0);
+            wr32(2800,6);
             wr32(object+56,(names&1) ? 8192 : 0);
             wr32(object+60,(names&2) ? 9216 : 0);
             wr32(pool_base+12,depth ? 42 : 0);

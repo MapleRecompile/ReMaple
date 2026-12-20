@@ -2,6 +2,18 @@
 #include <cstdint>
 
 namespace e2::wz {
+// 100537a7 treats exactly VT_BSTR as a local allocation. Clear its tag
+// before handing the length-prefixed allocation back to the guest.
+template<class Calls>
+void clear_archive_value(uint32_t value,Calls& calls) {
+    if (rd16(value)!=8) {
+        calls.clear_variant(value);
+        return;
+    }
+    wr16(value,0);
+    if (const auto text=rd32(value+8)) calls.free_string(text-4);
+}
+
 // Locked NameSpace layout. Calls supply the guest allocator, module globals
 // and automation operations. Only the successful VariantClear path is modeled.
 template<class Calls>
@@ -21,7 +33,7 @@ uint32_t destroy_archive(uint32_t secondary,uint32_t flags,Calls& calls) {
     };
     clear_name(object+60);
     clear_name(object+56);
-    calls.clear_variant(object+40);
+    clear_archive_value(object+40,calls);
     if (auto stream=rd32(object+28)) {
         if (!calls.decrement(stream-12)) {
             calls.increment(stream-12);
