@@ -174,7 +174,7 @@ static void aliases(){
         check("msvcr71.dll",name,"msvcr80.dll",name,[&]{return s4_alias_vc71_crt(name);});
     for(auto [ordinal,name]:oleaut_ordinals)
         check("oleaut32.dll",ordinal,"oleaut32.dll",name,[&]{return s3_alias_oleaut32(ordinal,name);});
-    assert(checked==66);
+    assert(checked==74);
 }
 
 static void crt_alias_test(){

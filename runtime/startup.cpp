@@ -532,11 +532,13 @@ static constexpr const char *legacy_crt[] = {
 };
 
 static constexpr const char *media_crt[] = {
+    "_onexit",
     "strcpy", "sprintf", "fopen", "fread", "fclose", "wcsncpy", "towlower",
     "abs", "cos", "sin", "sqrt", "floor", "fmod", "_finite", "_ftol", "_CIacos", "_beginthreadex"
 };
 
 static constexpr const char *vc71_crt[] = {
+    "_onexit", "getenv", "??_V@YAXPAX@Z", "_snprintf", "_vsnprintf", "fprintf", "sscanf",
     "_CIacos", "_CIasin", "_CIpow", "_CIfmod", "_ftol",
     "malloc", "free", "realloc", "memmove", "_initterm", "??3@YAXPAX@Z",
     "_finite", "ceil", "floor", "atof", "strtod",

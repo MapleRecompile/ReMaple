@@ -83,8 +83,21 @@ def io_sources():
     yield body(misc,'void s_SHGetSpecialFolderPathA(')
     yield 'namespace crt {'
     yield body((runtime/'crt_core.cpp').read_text(),'uint32_t string_length(').replace('uint32_t limit)', 'uint32_t limit=1u<<24)')
-    yield section(stdio,'constexpr uint32_t bound =','void store(')
-    yield body(stdio,'Units read_units(')
+    core=(runtime/'crt_core.cpp').read_text()
+    yield body(core,'std::string text(').replace('uint32_t limit)', 'uint32_t limit=1u<<20)')
+    yield body(core,'uint32_t allocate(')
+    yield body(core,'void realloc_(')
+    yield body((runtime/'crt_cpp.cpp').read_text(),'void delete_(')
+    for signature in ('std::vector<uint32_t> exits;', 'std::map<std::pair<std::string, bool>, uint32_t> env_values;'):
+        if crt.count(signature)!=1:
+            raise ValueError('changed startup state '+signature)
+        yield signature
+    for sig in ['uint32_t duplicate(', 'std::string wide_text(', 'template <bool Wide = false> void getenv_(',
+                'void onexit_(', 'void cexit_(']:
+        yield body(crt,sig)
+    yield section((runtime/'crt_internal.h').read_text(),'struct Args {','} // namespace crt')
+    yield body(core,'double Args::f64(')
+    yield section(stdio,'constexpr uint32_t bound =','template <bool WideOut = false, bool V = false, bool Count = true>')
     yield section(stdio,'struct File {','uint64_t generation')
     for sig in ['File *file(', 'File *stream(', 'uint32_t stream_address(', 'uint32_t open_file(',
                 'template <bool WidePath = false> void fopen_(', 'int get(File &f)',
@@ -92,6 +105,8 @@ def io_sources():
                 'template <bool Stream, bool Large = false, bool Tell = false> void seek_(',
                 'void clear_(', 'void fputs_(', 'template <bool Stream> void close_(']:
         yield body(stdio,sig)
+    yield body(stdio,'template <bool WideOut = false, bool V = false, bool Stream = false> void file_print(')
+    yield section(stdio,'bool space(','} // namespace')
     yield '}'
     for name,handler in [('fopen','fopen_<>'),('fclose','close_<true>'),('fread','transfer<true, true>'),
                          ('fwrite','transfer<false, true>'),('fseek','seek_<true>'),('ftell','seek_<true, false, true>'),

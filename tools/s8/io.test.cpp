@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
+#include <cmath>
+#include <cctype>
 #include <cstdlib>
 #include <deque>
 #include <map>
@@ -28,10 +30,14 @@ static uint32_t call(void(*fn)(X86*),std::initializer_list<uint32_t> args){
     X86 cpu{};
     cpu.r[R_ESP]=64;
     cpu.r[R_EAX]=123456;
+    wr32(64,0x401200);
+    for(auto i:{3,5,6,7})cpu.r[i]=0xabc0+i;
     memset(g_mem+68,0,64);
     uint32_t p=68;
     for(auto a:args){wr32(p,a);p+=4;}
     fn(&cpu);
+    assert(cpu.r[R_ESP]==64 && rd32(64)==0x401200);
+    for(auto i:{3,5,6,7})assert(cpu.r[i]==0xabc0+i);
     return cpu.r[R_EAX];
 }
 static std::map<unsigned,unsigned> allocated;
@@ -157,7 +163,65 @@ static const LoaderModule *loader_module(unsigned i){
 }
 static unsigned guest_current_thread_id(){return running->is_main?1:running->id;}
 static bool guest_runtime_thread_alive(unsigned h){return h&&h==peer.handle;}
+namespace crt {
+static std::vector<std::string> win32_environment(){return {"UserName=Guest","Blank="};}
+static bool heap_owns(unsigned p){return allocated.contains(p);}
+static unsigned heap_realloc(unsigned p,unsigned n){
+    auto next=heap_alloc(n,false);
+    if(next){
+        memcpy(g_mem+next,g_mem+p,std::min(n,allocated.at(p)));
+        assert(heap_free(p));
+    }
+    return next;
+}
+}
 #include "io-bodies.inc"
+
+static void legacy_crt_test(){
+    constexpr unsigned dst=384,fmt=512,txt=640,va=768;
+    gm_put_str(fmt,"%s:%04x/%d",32);
+    gm_put_str(txt,"ABC",8);
+    auto print=crt::string_print<false>;
+    auto bounded=crt::string_print<false,false,1>;
+    auto vector_print=crt::string_print<false,true,1>;
+    assert(call(print,{dst,fmt,txt,42,-7u})==11 && gm_str(dst)=="ABC:002a/-7");
+    memset(g_mem+dst,'!',32);
+    assert(call(bounded,{dst,11,fmt,txt,42,-7u})==11 && rd8(dst+11)=='!');
+    assert(call(bounded,{dst,3,fmt,txt,42,-7u})==UINT32_MAX && rd8(dst+3)==':');
+    wr32(va,txt);wr32(va+4,42);wr32(va+8,-7u);
+    assert(call(vector_print,{dst,12,fmt,va})==11 && gm_str(dst)=="ABC:002a/-7");
+    assert(call(vector_print,{0,0,fmt,va})==11);
+    memset(g_mem+dst+32,'!',8);
+    assert(call(vector_print,{dst+32,4,fmt,va})==UINT32_MAX);
+    assert(!memcmp(g_mem+dst+32,"ABC:!",5));
+    gm_put_str(fmt,"%3s:%x/%d",32);
+    assert(call(crt::scan_<>,{dst,fmt,txt,va,va+4})==3 && gm_str(txt)=="ABC");
+    assert(rd32(va)==42 && rd32(va+4)==-7u);
+    gm_put_str(fmt,"%d",8);
+    assert(!call(crt::scan_<>,{dst,fmt,va}) && rd32(va)==42);
+    gm_put_str(txt,"USERNAME",16);
+    auto value=call(crt::getenv_<>,{txt});
+    assert(value && gm_str(value)=="Guest" && call(crt::getenv_<>,{txt})==value);
+    gm_put_str(txt,"missing",16);
+    assert(!call(crt::getenv_<>,{txt}));
+    crt::env_values.clear();
+    assert(heap_free(value));
+    assert(call(crt::onexit_,{512})==512 && call(crt::onexit_,{640})==640);
+    assert(!call(crt::cexit_,{}) && !call(crt::cexit_,{}));
+    assert((crt::callbacks==std::vector<unsigned>{640,512}));
+    crt::callbacks.clear();
+    auto p=call(crt::realloc_,{0,8});
+    assert(p);
+    wr32(p,0xfeed);
+    assert(!call(crt::realloc_,{p,UINT32_MAX}) && crt::err==12 && rd32(p)==0xfeed);
+    auto q=call(crt::realloc_,{p,32});
+    assert(q && rd32(q)==0xfeed && !allocated.contains(p));
+    assert(!call(crt::realloc_,{q,0}) && !allocated.contains(q));
+    assert(!call(crt::realloc_,{q,4}) && crt::err==22);
+    call(crt::delete_,{0});
+    call(crt::delete_,{heap_alloc(4,false)});
+    assert(allocated.empty());
+}
 
 static unsigned guest_block(const char *why){
     assert(!strcmp(why,"self-suspend") && child.suspend_count==1);
@@ -572,12 +636,17 @@ static void file_test(){
         assert(!call(crt::fputs_,{bytes,stream}));
         wr32(bytes,0x04030001);
         assert(call(crt::transfer<false,true>,{bytes,2,2,stream})==2);
-        assert(call(crt::seek_<true,false,true>,{stream})==7);
+        auto print=crt::file_print<false,false,true>;
+        gm_put_str(bytes,"%03d",8);
+        assert(call(print,{stream,bytes,7})==3);
+        assert(call(crt::seek_<true,false,true>,{stream})==10);
         assert(!call(crt::close_<true>,{stream}));
         assert(call(crt::fputs_,{bytes,stream})==UINT32_MAX && crt::err==9);
         auto check=fopen(copy_path.c_str(),"rb");
-        unsigned char raw[8]{};
-        assert(check && fread(raw,1,sizeof raw,check)==7 && !fclose(check));
+        assert(call(print,{stream,bytes,7})==UINT32_MAX && crt::err==9);
+        unsigned char raw[11]{};
+        assert(check && fread(raw,1,sizeof raw,check)==10 && !fclose(check));
+        assert(!memcmp(raw+7,"007",3));
         assert(!memcmp(raw,"one\1\0\3\4",7));
     }
     assert(!call(k_DeleteFileW,{0}) && last_error==2);
@@ -783,6 +852,7 @@ int main(){
     g_mem=static_cast<uint8_t*>(mmap(nullptr,GUEST_SIZE,PROT_READ|PROT_WRITE,MAP_ANONYMOUS|MAP_PRIVATE,-1,0));
     assert(g_mem!=MAP_FAILED);
 #endif
+    legacy_crt_test();
     char path[]="tools/bin/s8/semantics/sample-XXXXXX";
     int fd=mkstemp(path);
     assert(fd>=0);
