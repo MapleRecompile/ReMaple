@@ -21,6 +21,9 @@ def transfers(data):
 
 
 def boundary(g, pc, instructions):
+    if st.CORE:
+        from recompcore.entries import boundary as check
+        return check(g, pc, instructions)
     # Never seed a speculative jump into an operand, text or an exception table.
     if not g.exe_code(pc):
         return False
