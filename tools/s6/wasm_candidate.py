@@ -9,7 +9,7 @@ import sys
 import subprocess
 import tempfile
 
-from entry_codegen import Images, ROOT, ROW, render_dispatch, st, transfers
+from entry_codegen import Images, ROOT, render_dispatch, st, transfers
 from recompcore.entries import recover, verify_table
 from recompcore.release import digest
 from recompcore.diagnostics import decode, last_stop, record_fault
@@ -21,13 +21,25 @@ HOST = BUILD/'bin/v083-startup.wasm'
 AUDIO = 'boot_verified_00f20b15.cpp'
 
 
+def checked_entries(source):
+    table=source.split("const S3Entry s3_entries[] = {",1)[1].split("};",1)[0]
+    entries=set()
+    previous=-1
+    for row in table.strip().splitlines():
+        match=re.fullmatch(r"\s*\{0x([0-9a-f]{8})u, fn_\1\},",row)
+        if not match or int(match[1],16)<=previous:
+            raise ValueError("invalid Wasm dispatch")
+        previous=int(match[1],16)
+        entries.add(previous)
+    if not entries:
+        raise ValueError("empty Wasm dispatch")
+    return entries
+
+
 def stage(out, targets, fixture):
     images = Images()
     source = (SRC/'dispatch.cpp').read_text()
-    original = [int(pc,16) for pc in ROW.findall(source)]
-    existing = set(original)
-    if not existing or len(original)!=len(existing):
-        raise ValueError('invalid Wasm dispatch')
+    existing = checked_entries(source)
     if fixture:
         targets = {int(pc,16) for pc in re.findall(r'^void fn_([0-9a-f]{8})\(', (SRC/AUDIO).read_text(),re.M)}
         if len(targets)!=23 or not targets<=existing:
@@ -49,7 +61,7 @@ def stage(out, targets, fixture):
     expected_returns = returns | {int(pc,16) for pc in re.findall(
         r'0x([0-9a-f]{8})u,',source.split('const uint32_t s3_returns[] = {')[1].split('};')[0])}
     code = render_dispatch(source,existing,entries,returns,verified=True)
-    verify_table(existing|entries,{int(pc,16) for pc in ROW.findall(code)})
+    verify_table(existing|entries,checked_entries(code))
     actual_returns = code.split('const uint32_t s3_returns[] = {')[1].split('};')[0]
     verify_table(expected_returns,{int(pc,16) for pc in re.findall(r'0x([0-9a-f]{8})u,',actual_returns)})
     (out/'dispatch.cpp').write_text(code)
