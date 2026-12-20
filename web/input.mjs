@@ -1,3 +1,10 @@
+// RecompCore: mouse
+function coreMouseButton(index, extended=false) {
+    if (index===1) return 2
+    if (index===2) return 1
+    if (index===0 || (extended && (index===3 || index===4))) return index
+}
+// End RecompCore
 export function bind(canvas,ring) {
     const controller=new AbortController()
     const listen=(type,fn)=>canvas.addEventListener(type,fn,{signal:controller.signal})
@@ -50,8 +57,8 @@ export function bind(canvas,ring) {
         send(1,x,y,prev?x-prev[0]:0,prev?y-prev[1]:0,flags(e))
         prev=[x,y]
     })
-    listen('mousedown',e=>{canvas.focus();send(2,[0,2,1][e.button],e.detail===2?2:1,...point(e),flags(e))})
-    listen('mouseup',e=>send(2,[0,2,1][e.button],0,...point(e),flags(e)))
+    listen('mousedown',e=>{canvas.focus();send(2,coreMouseButton(e.button),e.detail===2?2:1,...point(e),flags(e))})
+    listen('mouseup',e=>send(2,coreMouseButton(e.button),0,...point(e),flags(e)))
     listen('contextmenu',e=>e.preventDefault())
     listen('wheel',e=>{e.preventDefault();send(5,-120*Math.sign(e.deltaY),...point(e),0,flags(e))})
     listen('focus',()=>{focused=true;send(4,1)})

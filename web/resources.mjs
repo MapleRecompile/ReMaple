@@ -1,3 +1,4 @@
+// RecompCore: chunks
 async function digest(bytes) {
     const hash = await crypto.subtle.digest('SHA-256',bytes)
     return Array.from(new Uint8Array(hash), n=>n.toString(16).padStart(2,'0')).join('')
@@ -23,6 +24,7 @@ export async function verify(file, meta, writer) {
     }
     return at===file.size
 }
+// End RecompCore
 
 // The version resource says 1.0.0.1. Instead identify the PE layout and
 // entry points used by this translation. Raw offsets may change when an

@@ -1,3 +1,26 @@
+// RecompCore: stream
+function coreRead(stream,output,peek=false) {
+    let n=0
+    for(const chunk of stream.queue){
+        const part=chunk.subarray(0,output.length-n)
+        output.set(part,n)
+        n+=part.length
+        if(n===output.length) break
+    }
+    if(!peek){
+        stream.available-=n
+        let left=n
+        while(left){
+            if(left<stream.queue[0].length){
+                stream.queue[0]=stream.queue[0].subarray(left)
+                break
+            }
+            left-=stream.queue.shift().length
+        }
+    }
+    return n
+}
+// End RecompCore
 export class WebSocketBackend {
     constructor(route) {
         this.queue=[]
@@ -27,25 +50,7 @@ export class WebSocketBackend {
         return n
     }
     read(output,peek=false){
-        let n=0
-        for(const chunk of this.queue){
-            const part=chunk.subarray(0,output.length-n)
-            output.set(part,n)
-            n+=part.length
-            if(n===output.length) break
-        }
-        if(!peek){
-            this.available-=n
-            let left=n
-            while(left){
-                if(left<this.queue[0].length){
-                    this.queue[0]=this.queue[0].subarray(left)
-                    break
-                }
-                left-=this.queue.shift().length
-            }
-        }
-        return n
+        return coreRead(this,output,peek)
     }
 }
 
