@@ -161,7 +161,7 @@ static inline void worker_checkpoint(X86 *c)
 }
 static bool locked_maplestory;
 static e2::Mode reader_mode;
-static uint64_t reader_recovered, reader_original, reader_paged;
+static uint64_t reader_recovered, reader_original, reader_paged, reader_paged_scalar;
 static bool trace_test_input;
 static bool trace_s5_scenarios;
 static std::atomic<unsigned long long> s5_dll_dispatches, s5_platform_stubs, s5_hint_refreshes;
@@ -960,6 +960,25 @@ void recomp_call(X86 *c, uint32_t target)
         }
         if (trace_s5_scenarios && page->auxiliary_code) s5_dll_dispatches.fetch_add(1, std::memory_order_relaxed);
         if (target == LOADER_EXPECTED_ENTRY) trace_module_attachments();
+        auto recover_reader = [&](bool paged) {
+            if (reader_mode != e2::Mode::recovered || c != interactive_main ||
+                page->traces(target) || resource_initializer || resource_return ||
+                trace_wz_preloads || trace_s5_scenarios ||
+                instructions >= checked_opcodes::next_progress) return false;
+            const auto budget = checked_opcodes::next_progress - instructions;
+            const auto cost =
+#ifdef __EMSCRIPTEN__
+                paged ? e2::reader::try_paged(c, budget, s7_fetch_scalar) :
+#endif
+                e2::reader::try_read(c, budget);
+            if (!cost) return false;
+            instructions += cost;
+            last_pc.store(e2::reader::last, std::memory_order_relaxed);
+            ++reader_recovered;
+            if (paged) ++reader_paged_scalar;
+            recomp_return(c);
+            return true;
+        };
 #ifdef __EMSCRIPTEN__
         if (target == 0x0070dc0cu) s5_require_pet_templates(c);
         if (target == 0x0070a9c3u && locked_maplestory) {
@@ -985,7 +1004,7 @@ void recomp_call(X86 *c, uint32_t target)
             s5_handle_player_hint(c,s3_entries[entry - 1].fn);
             return;
         }
-        extern bool s7_archive_read(X86 *);
+        if (target == e2::reader::entry && recover_reader(true)) return;
         if (target == e2::reader::entry && s7_archive_read(c)) {
             if (reader_mode != e2::Mode::existing) ++reader_paged;
             return;
@@ -997,19 +1016,7 @@ void recomp_call(X86 *c, uint32_t target)
         // Paged addresses have already been handled. Force the translated entry
         // on any declined input, bypassing the older native scalar shortcut.
         if (target == e2::reader::entry && reader_mode != e2::Mode::existing) {
-            if (reader_mode == e2::Mode::recovered && c == interactive_main &&
-                !page->traces(target) && !resource_initializer && !resource_return &&
-                !trace_wz_preloads && !trace_s5_scenarios &&
-                instructions < checked_opcodes::next_progress) {
-                const auto budget = checked_opcodes::next_progress - instructions;
-                if (const auto cost = e2::reader::try_read(c, budget)) {
-                    instructions += cost;
-                    last_pc.store(e2::reader::last, std::memory_order_relaxed);
-                    ++reader_recovered;
-                    recomp_return(c);
-                    return;
-                }
-            }
+            if (recover_reader(false)) return;
             ++reader_original;
             c->eip = target;
             s3_entries[entry - 1].fn(c);
@@ -2236,9 +2243,16 @@ int main(int argc, char **argv)
 #endif
         native_tcp_close_all();
         if (reader_mode != e2::Mode::existing)
-            std::fprintf(stderr, "E2_READER recovered=%llu original=%llu paged=%llu\n",
-                         (unsigned long long)reader_recovered, (unsigned long long)reader_original,
-                         (unsigned long long)reader_paged);
+            std::fprintf(stderr, "E2_READER recovered=%llu original=%llu paged=%llu"
+#ifdef __EMSCRIPTEN__
+                         " paged_scalar=%llu"
+#endif
+                         "\n", (unsigned long long)reader_recovered,
+                         (unsigned long long)reader_original, (unsigned long long)reader_paged
+#ifdef __EMSCRIPTEN__
+                         , (unsigned long long)reader_paged_scalar
+#endif
+                         );
 #ifdef S4_NATIVE_MEDIA
         s4_stop_miles_output();
         s4_stop_metal();

@@ -48,6 +48,20 @@ bool read_view(uint32_t cursor, uint32_t end, uint8_t *out, uint32_t count)
 }
 }
 
+[[noreturn]] static void invalid_archive_view(uint32_t cursor, uint32_t end, uint32_t count)
+{
+    std::fprintf(stderr,"S7_INVALID_VIEW %08x end=%08x count=%u\n",cursor,end,count);
+    std::abort();
+}
+
+// Once a virtual read starts, preserve S7 failure semantics without retrying I/O.
+bool s7_fetch_scalar(uint32_t cursor, uint32_t end, uint8_t *out, uint32_t count)
+{
+    if (cursor < large_view_base) return false;
+    if (!read_view(cursor,end,out,count)) invalid_archive_view(cursor,end,count);
+    return true;
+}
+
 // IStream::Read equivalent only for mapped archive cursors. Non-file streams
 // continue through the original checked translation.
 bool s7_archive_read(X86 *c)
@@ -61,8 +75,7 @@ bool s7_archive_read(X86 *c)
     const auto count=std::min(rd32(sp+20),end-cursor);
     if (!gm_valid(out,count) || (written && !gm_valid(written,4)) ||
         !read_view(cursor,end,g_mem+out,count)) {
-        std::fprintf(stderr,"S7_INVALID_VIEW %08x end=%08x count=%u\n",cursor,end,count);
-        std::abort();
+        invalid_archive_view(cursor,end,count);
     }
     if (written) wr32(written,count);
     wr32(at,cursor+count);

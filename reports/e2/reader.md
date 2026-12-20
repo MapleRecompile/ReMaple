@@ -12,7 +12,7 @@ Run `python3 tools/e2/generate.py --publish` to refresh the reviewed headers. Or
 
 The default keeps the existing platform behavior. For a new process set `V083_E2=recovered` to try the guarded entry or `V083_E2=original` to bypass both the new candidate and Native scalar shortcut. The more specific V083_E2_NAMESPACE and V083_E2_1005BB9C settings take priority in that order, with the entry winning. Set the entry to off to restore previous handling. Differential replay runs offline through check.py. It never duplicates live I/O.
 
-The module profile, mapped range and code are checked before substitution. Paged streams stay on the Wasm handler in all modes. The candidate declines traced entries, workers, resource initialization, overlapping and short reads, and imminent progress samples. The E2_READER line reports recovered, original and paged calls on normal exit.
+The module profile, mapped range and code are checked before substitution. Paged streams use the Wasm page cache in all modes. In recovered mode the scalar candidate can stage bytes from that cache. A failed page read keeps the S7 fatal error path without a second I/O attempt. The candidate declines traced entries, workers, resource initialization, overlapping and short reads, and imminent progress samples. The E2_READER line reports three exclusive routes on normal exit. Recovered counts all accepted scalar calls, original counts translated entries and paged counts remaining S7 calls. Wasm also reports paged_scalar as a subset of recovered.
 
 The S8 synthetic archive fixture passed in Node/Wasm with NODERAWFS, including an unaligned split scalar, last partial page, out-of-range requests and failed pread. Keep this candidate opt-in while the remaining game scenarios are unverified.
 

@@ -107,7 +107,7 @@ static void compare(int fd,uint32_t base,uint32_t size,uint32_t offset,uint32_t 
     assert(s7_archive_read(&cpu));
     verify(base+offset);
     prepare(base+offset,base+size);
-    const auto cost=e2::reader::try_paged(&cpu,1000,read_view);
+    const auto cost=e2::reader::try_paged(&cpu,1000,s7_fetch_scalar);
 #else
     const auto cost=e2::reader::try_read(&cpu,1000);
 #endif
