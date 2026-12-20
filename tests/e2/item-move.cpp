@@ -150,6 +150,65 @@ void recomp_call(X86 *c,uint32_t target) {
     c->r[R_ESP]+=4+pop;
 }
 
+#undef CALL_FN
+#define CALL_FN(address) fn_##address(c)
+#include "move-callers.inc"
+
+static void compare_callers() {
+    using namespace e2::inventory;
+    constexpr uint32_t bp=40000,item=24000;
+    struct Caller {
+        void (*invoke)(X86*);
+        uint32_t ret;
+        int receiver,destination;
+    };
+    constexpr Caller callers[]{
+        {caller_4f116f,0x4f116f,-8,-24}, {caller_4f1944,0x4f1944,-40,-48},
+        {caller_4f2b89,0x4f2b89,-68,-40}, {caller_4f3136,0x4f3136,-4,16},
+        {caller_4f3878,0x4f3878,-20,0}
+    };
+    unsigned count=0;
+    for (auto caller : callers)
+    for (auto pending : {0u,1u})
+    for (auto source : {5u,-11u,12u})
+    for (auto dest : {-11u,12u}) {
+        const ItemMove move{1,source,dest,caller.destination ? UINT32_MAX : 17u};
+        auto reset=[&] {
+            assert(!allocated);
+            trace={{},1,500};
+            wr32(0xbec1f4,0);
+            wr32(owner+0x20a4,pending);
+            wr32(owner+0x20a8,0);
+            std::memset(gm_ptr(message_address),0x55,16);
+            std::memset(gm_ptr(block),0xab,260);
+        };
+        reset();
+        X86 cpu{};
+        cpu.fs_base=128;
+        wr32(128,123);
+        cpu.r[R_ESP]=sp+20;
+        cpu.r[R_EBP]=bp;
+        cpu.r[R_EAX]=cpu.r[R_ESI]=item;
+        cpu.r[R_EDI]=17;
+        cpu.r[R_EBX]=caller.destination ? 1 : dest;
+        wr32(bp+caller.receiver,owner);
+        if (caller.destination) wr32(bp+caller.destination,dest);
+        wr32(item+24,1);
+        wr32(item+28,source);
+        wr32(bp+8,source);
+        caller.invoke(&cpu);
+        assert(cpu.eip==caller.ret && cpu.r[R_ESP]==sp+20 && cpu.r[R_EBP]==bp && rd32(128)==123);
+        assert(rd32(sp+4)==1 && rd32(sp+8)==source && rd32(sp+12)==dest && rd32(sp+16)==move.quantity);
+        const auto expected=trace.events;
+        const auto flag=rd32(owner+0x20a4),time=rd32(owner+0x20a8);
+        reset();
+        assert(request_move(owner,move,trace)==!pending);
+        assert(expected==trace.events && !allocated && rd32(owner+0x20a4)==flag && rd32(owner+0x20a8)==time);
+        ++count;
+    }
+    std::printf("move caller comparisons: %u\n",count);
+}
+
 int main(int argc,char **argv) {
     const unsigned selected=argc>1 ? std::strtoul(argv[1],nullptr,10) : 0;
     unsigned sequence=0;
@@ -229,4 +288,5 @@ int main(int argc,char **argv) {
     if (selected) assert(count==1);
     else assert(count==360 && accepted==54 && cleanups[0]==6 && cleanups[1]==54*8);
     std::printf("item move %u comparisons, %u accepted\n",count,accepted);
+    if (!selected) compare_callers();
 }

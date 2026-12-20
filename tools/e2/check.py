@@ -120,6 +120,22 @@ def saddle_fragments():
                f'    c->eip=0x{done}; return;\nL_{error}: c->eip=0x{error};\n}}')
 
 
+def move_callers():
+    source=(db.SOURCE/'src/augment_00425a17_boot_004f.cpp').read_text()
+    for start,ret in ((0x4f115e,0x4f116f),(0x4f1932,0x4f1944),(0x4f2b77,0x4f2b89),
+                      (0x4f3123,0x4f3136),(0x4f3868,0x4f3878)):
+        begin=source.index(f'    s3_instruction(c, 0x{start:08x}u,')
+        end=source.index(f'    s3_instruction(c, 0x{ret:08x}u,',begin)
+        fragment=source[begin:end]
+        encoded=((0xa0900a-ret)<<8)|0xe8
+        if (fragment.count('s3_instruction(')!=6 or fragment.count(' PUSH ')!=4
+                or f'0x{ret-5:08x}u, 5u, 0x{encoded:x}ull' not in fragment
+                or 'CALL_FN(00a0900a);' not in fragment
+                or f's3_verify_return(c, 0x{ret:08x}u);' not in fragment):
+            raise ValueError(f'changed item move call at {ret-5:08x}')
+        yield f'static void caller_{ret:x}(X86 *c) {{\n'+fragment+'}'
+
+
 def extract_references(out, groups=None):
     for group in (REFERENCES if groups is None else groups):
         files=REFERENCES[group]
@@ -129,6 +145,8 @@ def extract_references(out, groups=None):
             for entry in entries:
                 start = source.index(f'void fn_{entry}(')
                 parts.append(source[start:source.index('\n}', start)+2])
+        if group=='item-move':
+            (out/'move-callers.inc').write_text('\n'.join(move_callers()))
         if group=='packet-init':
             source=(db.SOURCE/'src/boot_0049.cpp').read_text()
             start=source.index('static void body_00496ca9(')

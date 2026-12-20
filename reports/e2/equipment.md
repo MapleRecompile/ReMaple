@@ -126,3 +126,9 @@ Single-case replay passed for accepted case 11 and pending case 360 on both targ
 ## Move context lookup
 
 The zero-destination path now compares the translated 00437a0c against [the borrowed lookup](../../src/gameplay/move-context.hpp) in the 360 caller cases. A separate 96-case matrix per target exercises a missing global, unaligned and boundary receivers, two callback identities, zero and nonzero full-word results and global replacement. The callback receives the subobject at +4 and uses the slot at table+0x48. Success returns the previously saved base. Invalid memory declines before the callback. A missing context in the outer method remains unsupported because the translated caller dereferences it. No class identity is assigned to this virtual interface.
+
+## Five direct caller continuations
+
+The translated fragments beginning at 004f115e, 004f1932, 004f2b77, 004f3123 and 004f3868 each load ECX, push four arguments and call 00a0900a. The first four push −1 for quantity and the fifth takes EDI. The 360-case matrix uses synthetic quantities. Its first three slot examples do not establish a live quantity of one.
+
+The extractor checks the relative call encoding and continuation guard. A separate 60 comparisons per target run the actual fragments and translated callee, then replay the same arguments through the recovered adapter. The fixture checks the argument words, caller frame, 16-byte argument cleanup, pending flag, timestamp, callback order and complete observed buffer. Source and destination combinations include synthetic same-slot inputs. The tests stop at 004f116f, 004f1944, 004f2b89, 004f3136 and 004f3878. The paths leading to these fragments are outside the replay. No live double click is attributed to a particular call site.
