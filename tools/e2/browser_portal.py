@@ -13,6 +13,7 @@ import time
 
 from database import ROOT
 import portal
+import portal_scene
 
 BINS = ROOT/'tools/bin'
 SOURCE = BINS/'s8/timing-base-active'
@@ -27,7 +28,7 @@ def replace_once(text, original, replacement):
     return text.replace(original,replacement)
 
 
-def stage(folder, mode):
+def stage(folder, mode, scenes=False):
     if mode not in ('original','recovered'):
         raise ValueError('unknown reader mode')
     db = SOURCE/'db'
@@ -69,6 +70,8 @@ def stage(folder, mode):
     serve = replace_once(serve,'const endpoints=online ? endpointsFor(cosmic) : []',
                          """if (!(test && play && online && local && !strict)) throw Error('local test only')
 const endpoints=endpointsFor(cosmic)""")
+    if scenes:
+        serve=portal_scene.stage(folder,serve,replace_once)
     (folder/'serve.mjs').write_text(serve)
     # Use the existing synthetic login driver without printing its inputs.
     play = (BINS/'s9-wnew2/play.py').read_text()
@@ -114,13 +117,13 @@ def wait(child, log, marker, seconds=90):
     raise RuntimeError(f'{log.name} did not reach {marker}')
 
 
-def run(mode):
+def run(mode,ref=None):
     for port in (33306,8484,7575,7576,7577):
         with socket.socket() as test:
             test.bind(('127.0.0.1',port))
     with tempfile.TemporaryDirectory(dir=BINS,prefix='e2-web-') as name, ExitStack() as stack:
         folder = Path(name)
-        stage(folder,mode)
+        stage(folder,mode,ref is not None)
         print(mode,'fixture staged',flush=True)
         sock = '--socket='+str(folder/'db.sock')
         db = stack.enter_context(process(['mariadbd','--no-defaults','--datadir='+str(folder/'db'),
@@ -148,21 +151,43 @@ def run(mode):
              'click 490 245\nfixture\nwait 3200\nclick 245 151\nwait 1200\n'
              'double 352 288\nwait 2300\ndouble 255 332')
         wait(driver,client,'S7_TIME field',120)
-        for transition in portal.PORTALS:
-            send('wait 4500\nhold ArrowUp 220')
-            wait(driver,server,transition,45)
-        send('wait 5000\nclick 710 581\nwait 900\nclick 700 535\nwait 15000\nclick 638 365')
+        for i in range(3):
+            send('wait 4500')
+            if ref is not None:
+                send(f'scene {2*i}\nwait 900\nscene {2*i+1}')
+                wait(driver,client,f'E2_SCENE {2*i+1}',35)
+            if i<2:
+                send('hold ArrowUp 220')
+                wait(driver,server,portal.PORTALS[i],45)
+        send('wait 500\nclick 710 581\nwait 900\nclick 700 535\nwait 15000\nclick 638 365')
         wait(driver,client,'{"passes":',90)
         driver.stdin.close()
         if driver.wait(timeout=30):
             raise RuntimeError('browser runner failed')
         result = portal.browser(mode,client.read_text(errors='replace'),server.read_text(errors='replace'))
         print({k:v for k,v in result.items() if k!='views'},len(result['views']),'views',flush=True)
+        if ref is not None:
+            result["scenes"]=portal_scene.collect(folder,ref)
         return result
 
 
-if __name__=='__main__':
-    first = run('original')
-    second = run('recovered')
+def pair(ref=None):
+    first = run('original',ref)
+    second = run('recovered',ref)
     if first['views']!=second['views']:
         raise ValueError('different WZ views')
+    if ref is not None:
+        portal_scene.compare(first['scenes'],second['scenes'])
+
+
+if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--scenes',action='store_true')
+    if parser.parse_args().scenes:
+        with tempfile.TemporaryDirectory() as directory:
+            ref=Path(directory)
+            portal_scene.reference(ref)
+            pair(ref)
+    else:
+        pair()

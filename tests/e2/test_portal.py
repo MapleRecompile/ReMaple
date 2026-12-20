@@ -46,3 +46,13 @@ class PortalReplay(unittest.TestCase):
                     log.replace('7576','8484'),log.replace('1999931236','1'),log.replace('map.wz','etc.wz')]:
             with self.assertRaises(ValueError):
                 portal.browser('original',bad,self.server)
+
+    def test_field_pixels(self):
+        from array import array
+        import portal_scene
+        frames = [array('H',values).tobytes() for values in (
+            (0x101,2,3,4,5),(0x101,2,8,4,5),(1,2,3,9,5),(1,2,3,4,5))]
+        self.assertEqual(portal_scene.pixels(*frames),
+                         dict(total=5,equal=3,stable=3,stable_equal=2))
+        with self.assertRaises(ValueError):
+            portal_scene.pixels(*frames[:3],b'')

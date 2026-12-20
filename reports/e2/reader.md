@@ -139,3 +139,15 @@ Both disposable Cosmic instances reported the ordinary west00 portal from 220010
 ### T06 music reference
 
 `node tools/e2/portal_music.mjs` checks the locked Map.wz and Sound.wz digests and v083 metadata. Both map images name Bgm06/FantasticThinking. The corresponding sound contains 1,482,710 bytes. This verifies resource selection metadata only. The local matcher compares a 32,768-sample mono window against a 48 kHz reference using normalized correlation. A deterministic fixture finds a shifted, scaled track with added noise and rejects silence and unrelated noise.
+
+### Chrome scene samples
+
+A second paired T06 run with `--scenes` completed both portal events and exited normally in each mode. Original mode recorded 1,780,557 paged calls and recovered mode recorded 1,780,341. Neither recorded a translated or candidate scalar call. At each stop the driver sampled two 800 by 600 guest frames and two windows of the page's own audio mix before muting. The reference was the decoded Bgm06/FantasticThinking from the locked Sound.wz.
+
+| Stop | Original correlation | Recovered correlation | Equal pixels in first frames / 480,000 | Unchanged in both pairs | Equal among unchanged |
+|---|---|---|---:|---:|---:|
+| 220010300 start | 0.994731, 0.999473 | 0.998710, 0.997504 | 452,485 | 426,404 | 425,028 |
+| 220010200 west00 arrival | 0.868550, 0.993930 | 0.998180, 0.997032 | 447,812 | 413,069 | 412,925 |
+| 220010300 return | 0.997198, 0.996750 | 0.999450, 0.999395 | 457,957 | 427,281 | 426,958 |
+
+All 12 samples matched the expected music above the diagnostic threshold of 0.7. Repeated musical passages can align at different offsets, so this does not establish uninterrupted playback. The two runs were not synchronized by simulation tick. Exact pixel parity failed, including 1,376, 144 and 323 differing pixels among those unchanged within each pair. These differences remain unattributed. The comparison reads the guest frame supplied to the browser, not a final GPU readback. All sampled data and decoded audio were discarded.

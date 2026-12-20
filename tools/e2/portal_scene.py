@@ -1,0 +1,100 @@
+"""Sample only the disposable game worker's output, before the test mute gain."""
+from math import isfinite
+import subprocess as sub
+
+from database import ROOT
+
+PAGE = """
+let analyser, pendingScene
+globalThis.e2Scene=()=>new Promise((resolve,reject)=>{
+    if(!analyser || pendingScene) return reject(Error('scene unavailable'))
+    pendingScene=frame=>{
+        const encode=bytes=>{
+            let text=''
+            for(let i=0;i<bytes.length;i+=16384)
+                text+=String.fromCharCode(...bytes.subarray(i,i+16384))
+            return btoa(text)
+        }
+        const mix=new Float32Array(analyser.fftSize)
+        analyser.getFloatTimeDomainData(mix)
+        resolve({frame:encode(new Uint8Array(frame)),mix:encode(new Uint8Array(mix.buffer))})
+    }
+})
+"""
+COMMAND = """
+        if(op==='scene'){
+            if(!/^[0-5]$/.test(x)) throw Error('scene index')
+            const {result,exceptionDetails}=await send('Runtime.evaluate',{
+                expression:'globalThis.e2Scene()',awaitPromise:true,returnByValue:true})
+            if(exceptionDetails) throw Error('scene capture failed')
+            for(const key of ['frame','mix'])
+                writeFileSync(path.join(import.meta.dirname,key+x),Buffer.from(result.value[key],'base64'))
+            console.log('E2_SCENE',x)
+            continue
+        }
+"""
+
+
+def stage(folder,serve,replace):
+    page=(ROOT/'web/page.js').read_text()
+    page=replace(page,'        audio=new AudioContext',PAGE+'        audio=new AudioContext')
+    page=replace(page,'                        node.connect(volume)', '''                        analyser=audio.createAnalyser()
+                        analyser.fftSize=32768
+                        node.connect(analyser)
+                        node.connect(volume)''')
+    page=replace(page,'                            keyboard.frame(words)', '''                            if(pendingScene && data.width===800 && data.height===600 && data.bpp===16){
+                                const capture=pendingScene
+                                pendingScene=null
+                                capture(data.frame)
+                            }
+                            keyboard.frame(words)''')
+    (folder/'page.js').write_text(page)
+    interactive=(ROOT/'tools/s7/interactive.mjs').read_text()
+    interactive=replace(interactive,"        if(op==='shot'){",COMMAND+"        if(op==='shot'){")
+    (folder/'interactive.mjs').write_text(interactive)
+    serve=replace(serve,"import('../../s7/interactive.mjs')","import('./interactive.mjs')")
+    return replace(serve,"const resourceTrial=",f"""routes.set('/page.js','{folder.relative_to(ROOT)}/page.js')
+const resourceTrial=""")
+
+
+def reference(folder):
+    binary=folder/'music-match'
+    sub.run(['c++','-std=c++20','-O2',ROOT/'tools/e2/music_match.cpp','-o',binary],check=True)
+    sub.run([binary],check=True)
+    source=sub.check_output(['node',ROOT/'tools/e2/portal_music.mjs','--pipe'])
+    sub.run(['ffmpeg','-v','error','-f','mp3','-i','pipe:0','-ac','1','-ar','48000',
+             '-f','f32le',folder/'track'],input=source,check=True)
+
+
+def collect(folder,ref):
+    scores=sub.check_output([ref/'music-match',ref/'track',*[folder/f'mix{i}' for i in range(6)]],
+                            text=True).splitlines()
+    print('music alignment',scores,flush=True)
+    frames=[(folder/f'frame{i}').read_bytes() for i in range(6)]
+    if any(len(frame)!=800*600*2 or not any(frame) for frame in frames):
+        raise ValueError('missing RGB565 field frame')
+    values=[float(line.split()[0]) for line in scores]
+    if len(values)!=6 or not all(isfinite(n) and 0<=n<=1 for n in values):
+        raise ValueError('invalid audio comparison')
+    return frames,values
+
+
+def pixels(first,repeat,other,other_repeat):
+    if not first or not len(first)==len(repeat)==len(other)==len(other_repeat):
+        raise ValueError('mismatched field frame sizes')
+    a,b,c,d=(memoryview(f).cast('H') for f in (first,repeat,other,other_repeat))
+    same=sum(x==y for x,y in zip(a,c))
+    stable=sum(x==y and z==w for x,y,z,w in zip(a,b,c,d))
+    matched=sum(x==y==z==w for x,y,z,w in zip(a,b,c,d))
+    return dict(total=len(a),equal=same,stable=stable,stable_equal=matched)
+
+
+def compare(first,second):
+    a,one=first
+    b,two=second
+    for index in (0,2,4):
+        counts=pixels(a[index],a[index+1],b[index],b[index+1])
+        print('scene',index//2,counts,flush=True)
+        for mode,scores in [('original',one),('recovered',two)]:
+            if max(scores[index:index+2])<0.7:
+                print('music unconfirmed',mode,index//2,flush=True)
