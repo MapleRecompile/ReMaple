@@ -14,4 +14,11 @@ constexpr uint32_t weapon_kind(int32_t id) {
     if (id/1000000!=1) return 0;
     return (kind>=30 && kind<=33) || (kind>=37 && kind<=49) ? kind : 0;
 }
+
+// 004b1113. The original shift helper yields zero for counts above 63.
+constexpr bool compatible_saddle(int32_t item, int32_t target, uint64_t allowed) {
+    if (!saddle(item) || !mount(target)) return false;
+    const auto index = target % 100;
+    return index < 64 && (allowed & (uint64_t{1} << index));
+}
 }

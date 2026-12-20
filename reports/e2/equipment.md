@@ -7,3 +7,7 @@ Run `python3 -B tools/e2/check.py`. These are offline models. Execution still us
 00460aa0 returns the weapon kind for classes 30–33 and 37–49 in the equipment million range. 008c4711 and 009573a4 are callers. 005d07ba, 005d07d1 and 005d1b69 test category 190, 191 and 181. 00451987 checks the word at owner +0x4bc for categories 190 and 193. Names are inferred from local Character.wz categories and callers.
 
 Native and Node/Wasm each passed 5,030 comparisons over decimal boundaries and signed extremes. The tests compare EAX and check translated return and stack cleanup. No class membership or equip action is inferred solely from an ID.
+
+## Saddle compatibility
+
+0090407a calls 004b1113. Its ID provider is modeled at the call boundary. The translated 00a629e0 shift helper checks CL before shifting the two halves of the mask at +0x240 and +0x244. Both targets passed 2,448 comparisons including indices 31, 32, 63, 64 and 99. Indices beyond the 64-bit mask do not wrap.
