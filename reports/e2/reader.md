@@ -192,6 +192,12 @@ Native was checked before adding the optional item call observation. The Wasm lo
 
 ## Scalar source map
 
-Run `python3 -B tools/e2/generate.py` to emit `build/e2/paths.json`. The source_map object identifies the DLL entry and its code hash, the candidate header and its SHA-256. Each mapped guest PC names a region with one-based C++ line numbers. A region can combine instructions or span several statements. The six scalar paths cover 43 distinct PCs. The 14 remaining PCs are the short-read adjustment, bulk copy and three-byte sequence. The fallback reasons also include constraints on inputs reaching shared instructions.
+Run `python3 -B tools/e2/generate.py` to emit `build/e2/paths.json`. The source_map object identifies the DLL entry and its code hash, the candidate and scalar headers and their SHA-256 hashes. Each mapped guest PC names a region and its header with one-based C++ line numbers. A region can combine instructions or span several statements. The six scalar paths cover 43 distinct PCs. The 14 remaining PCs are the short-read adjustment, bulk copy and three-byte sequence. The fallback reasons also include constraints on inputs reaching shared instructions.
 
 Generation rejects missing or duplicate C++ anchors and any incomplete partition of the decoded instructions. Repeated generation matched byte for byte. The Native and Wasm reader fixtures each accepted 192 inputs and declined 2,304 variants. The three-byte case still executed through the translated routine.
+
+## Standalone scalar reads
+
+The generated `scalar.hpp` accepts unsigned cursor, limit, width and count-output presence. A rejected plan has zero size, unchanged cursor and zero instruction count. An accepted plan exposes the next cursor and the instruction count derived from the corresponding translated path. Its decoder borrows a four-byte staging buffer for one call and retains no pointers. The adapter in `candidate.hpp` owns stack access, validation, alias checks, page fetches, memory effects and CPU updates.
+
+The standalone fixture tests 588 combinations of start, end, width and count presence on each target, including a wrapped end and high-bit bytes. The adapter still matches 192 translated cases and declines 2,304 variants per target. The production mapping fixtures exercised 17 locked archives and 1,096 comparisons per target with 578 fallbacks. These isolated builds do not establish parity of a rebuilt full client or independence of the whole resource module.

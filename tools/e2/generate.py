@@ -11,7 +11,7 @@ sys.path.insert(0, str(db.ROOT / 'tools/vendor'))
 import capstone
 
 OUT = db.ROOT / 'build/e2'
-HEADERS = ('candidate.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp', 'layouts.hpp', 'equipment-entries.hpp')
+HEADERS = ('candidate.hpp', 'scalar.hpp', 'reader.hpp', 'packet.hpp', 'growth.hpp', 'layouts.hpp', 'equipment-entries.hpp')
 READER = 'dac87b3f7d82718b81cb71e34be0a37108f980e129936f1b92b3ee055a67eabd'
 
 
@@ -56,7 +56,7 @@ def specialize(graph, pc, width, written):
 def stage(out):
     entry = db.validate(db.load(db.REVIEW))
     cfg = graph(entry)
-    paths, cases = {}, []
+    paths, cases, costs = {}, [], []
     for width in (1, 2, 4):
         absent, present = [specialize(cfg, entry['pc'], width, flag) for flag in (False, True)]
         paths[width] = [absent, present]
@@ -65,8 +65,10 @@ def stage(out):
         bits = {'al': 8, 'ax': 16, 'eax': 32}[result.split(',')[0]]
         if bits != width * 8 or len(present['pcs']) != len(absent['pcs']) + 1:
             raise ValueError('unexpected scalar branch')
-        cases.append(f'    case {width}: wr{bits}(out, Paged ? staged : rd{bits}(cursor)); '
-                     f'return {len(absent["pcs"])}u + has_written;')
+        cases.append(f'    case {width}: wr{bits}(out, Paged ? staged : rd{bits}(cursor)); return;')
+        costs.append(f'    case {width}: return {{n, cursor + n, {len(absent["pcs"])}u + has_written}};')
+    scalar = Path(__file__).with_name('scalar.hpp.in').read_text().replace('@COSTS@', '\n'.join(costs))
+    (out / 'scalar.hpp').write_text(scalar)
     raw = b''.join(data for _, data in db.instructions(entry['pc']))
     source = (Path(__file__).parent / 'reader.hpp.in').read_text()
     source = source.replace('@CASES@', '\n'.join(cases)).replace(
@@ -80,7 +82,7 @@ def stage(out):
     growth.export(out)
     (out / 'candidate.hpp').write_text(source)
     (out / 'paths.json').write_text(db.encode(dict(cfg=cfg, paths=paths,
-        source_map=reader_map.build(entry, cfg, paths, source),
+        source_map=reader_map.build(entry, cfg, paths, source, scalar),
         unresolved=['other sizes', 'short reads', 'aliasing', 'unavailable paged bytes',
                     'invalid ranges', 'changed code', 'insufficient instruction budget'])))
     # The isolated test calls the original body directly, bypassing both dispatch shortcuts.

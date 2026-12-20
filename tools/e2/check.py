@@ -157,7 +157,7 @@ def extract_references(out, groups=None):
         (out / f'{group}-original.inc').write_text('\n'.join(parts))
 
 
-STANDALONE = ('reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy', 'move-policy')
+STANDALONE = ('scalar', 'reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy', 'move-policy')
 ADAPTERS = ('move-context', 'packet-init', 'packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'saddle-build', 'riding', 'cleanup')
 

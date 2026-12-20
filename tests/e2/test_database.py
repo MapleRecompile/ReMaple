@@ -162,6 +162,9 @@ class CombinedPublication(unittest.TestCase):
             mapping = data['source_map']
             source = (out/mapping['file']).read_bytes()
             self.assertEqual(mapping['source_sha256'], db.digest(source))
+            for file, digest in mapping['headers'].items():
+                self.assertEqual(digest, db.digest((out/file).read_bytes()))
+            self.assertEqual(mapping['mapped'][str(0x1005bbb0)]['file'], 'scalar.hpp')
             mapped, excluded = mapping['mapped'], mapping['excluded']
             self.assertFalse(mapped.keys() & excluded.keys())
             self.assertEqual(mapped.keys() | excluded.keys(), data['cfg'].keys())
@@ -185,12 +188,13 @@ class CombinedPublication(unittest.TestCase):
         paths = {w:[generate.specialize(cfg, entry['pc'], w, flag) for flag in (False, True)]
                  for w in (1, 2, 4)}
         source = (db.ROOT/'generated/e2/candidate.hpp').read_text()
+        scalar = (db.ROOT/'generated/e2/scalar.hpp').read_text()
         build = generate.reader_map.build
-        for changed in (source.replace('switch (n)', 'switch (width)'), source+source):
+        for changed in (source.replace('case 1:', 'case 5:'), source+source):
             with self.assertRaisesRegex(ValueError, 'reader anchor'):
-                build(entry, cfg, paths, changed)
+                build(entry, cfg, paths, changed, scalar)
         with self.assertRaisesRegex(ValueError, 'instruction partition'):
-            build(entry, dict(cfg, extra={}), paths, source)
+            build(entry, dict(cfg, extra={}), paths, source, scalar)
 
     def test_late_failure_keeps_prior_export(self):
         from unittest.mock import patch
