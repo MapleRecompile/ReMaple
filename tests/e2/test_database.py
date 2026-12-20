@@ -115,3 +115,30 @@ class CombinedPublication(unittest.TestCase):
                     generate.generate(out)
             self.assertEqual(before, {p.name:p.read_bytes() for p in out.iterdir()})
             self.assertEqual(list(Path(directory).iterdir()), [out])
+
+
+class ProposalImport(unittest.TestCase):
+    def test_repeat_conflicts_and_late_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory=Path(temp)
+            output=directory/'out'
+            for name in ('functions','basic-blocks','cfg','globals','imports','indirect-targets','vtables'):
+                (directory/(name+'.json')).write_text('[[4194304,"a"],[4194304,"b"]]')
+            first=db.import_analysis(directory,output)
+            self.assertEqual(first['rows'],14)
+            self.assertEqual(first['provenance'],'unverified')
+            self.assertEqual(first['sha256'],db.digest((output/'proposals.jsonl').read_bytes()))
+            self.assertEqual(db.import_analysis(directory,output),first)
+            snapshot={p.name:p.read_bytes() for p in output.iterdir()}
+            (directory/'functions.json').write_text('[]')
+            (directory/'vtables.json').write_text('[[0]]')
+            with self.assertRaisesRegex(ValueError,'vtables'):
+                db.import_analysis(directory,output)
+            self.assertEqual(snapshot,{p.name:p.read_bytes() for p in output.iterdir()})
+            (directory/'vtables.json').write_text('[]')
+            manifest=output/'proposals.manifest.json'
+            manifest.unlink()
+            manifest.mkdir()
+            with self.assertRaises(OSError):
+                db.import_analysis(directory,output)
+            self.assertEqual((output/'proposals.jsonl').read_bytes(),snapshot['proposals.jsonl'])

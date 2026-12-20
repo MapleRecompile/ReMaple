@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import tomllib
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'generated/v083'
@@ -23,12 +24,17 @@ def encode(data):
     return json.dumps(data, sort_keys=True, indent=2) + '\n'
 
 
-def proposals(directory):
+def proposals(directory, sources=None):
     """Keep analyzer observations separate, including conflicting names and ranges."""
     identity = load(ROOT / 'inputs.lock.json')['source']['entry']
     for table in ('functions', 'basic-blocks', 'cfg', 'globals', 'imports',
                   'indirect-targets', 'vtables'):
-        data = load(directory / (table + '.json'))
+        path = directory / (table + '.json')
+        raw = path.read_bytes()
+        data = json.loads(raw)
+        if sources is not None:
+            sources[table] = dict(filename=path.name, sha256=digest(raw), rows=0)
+        del raw
         groups = data if isinstance(data, dict) else {table: data}
         for group, rows in sorted(groups.items()):
             if group == 'fields':
@@ -37,7 +43,43 @@ def proposals(directory):
                 pc = row.get('site', row.get('address')) if isinstance(row, dict) else row[0]
                 if not isinstance(pc, int) or pc < 0x400000:
                     raise ValueError(f'{table}: unexpected EXE address {pc}')
+                if sources is not None:
+                    sources[table]['rows'] += 1
                 yield [identity['sha256'], pc - 0x400000, table, group, row]
+
+
+def import_analysis(directory, output):
+    """Stage all seven tables before replacing a previous proposal stream."""
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output) as temp:
+        staged = Path(temp) / 'proposals.jsonl'
+        sources = {}
+        checksum = hashlib.sha256()
+        with staged.open('wb') as stream:
+            for row in proposals(directory, sources):
+                line = (json.dumps(row, sort_keys=True) + '\n').encode()
+                stream.write(line)
+                checksum.update(line)
+        metadata = dict(schema=1, sources=sources, sha256=checksum.hexdigest(),
+                        rows=sum(s['rows'] for s in sources.values()),
+                        expected_module=load(ROOT/'inputs.lock.json')['source']['entry']['sha256'],
+                        provenance='unverified')
+        manifest = Path(temp) / 'proposals.manifest.json'
+        manifest.write_text(encode(metadata))
+        target = output / staged.name
+        previous = Path(temp) / 'previous'
+        if target.exists():
+            previous.hardlink_to(target)
+        staged.replace(target)
+        try:
+            manifest.replace(output / manifest.name)
+        except OSError:
+            if previous.exists():
+                previous.replace(target)
+            else:
+                target.unlink()
+            raise
+        return metadata
 
 
 def instructions(pc):
@@ -105,8 +147,8 @@ if __name__ == '__main__':
     parser.add_argument('--analysis', type=Path)
     args = parser.parse_args()
     output = ROOT / 'build/e2'
-    publish(load(REVIEW), output)
+    record = load(REVIEW)
     if args.analysis:
-        with (output / 'proposals.jsonl').open('w') as stream:
-            for row in proposals(args.analysis):
-                print(json.dumps(row, sort_keys=True), file=stream)
+        validate(record)
+        import_analysis(args.analysis, output)
+    publish(record, output)

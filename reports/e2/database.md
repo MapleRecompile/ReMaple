@@ -49,3 +49,9 @@ The three category entries now carry a code digest, nine instruction RVAs, calle
 ## Move and buffer records
 
 Four new EXE labels cover 00485bf7, 00a0900a, 00424704 and 00428cf1. Both disposable headless imports verified all 52 EXE labels and the DLL label twice. The 19 observed prefixes include the move owner, borrowed status and buffer field. The adapters consume generated owner and status offsets. The numeric fixtures remain independent. No complete class size or inheritance is inferred.
+
+## Reproducible analysis import
+
+The analysis command stages the complete stream before replacing proposals.jsonl. The companion proposals.manifest.json records source filenames, SHA-256 digests, per-table counts, expected module and output digest. Verify the stream digest before consuming the pair since two file renames are not a single atomic transaction. An ordinary manifest replacement error restores the prior stream. A late parse error leaves both files intact.
+
+Two fresh passes each yielded 98,088 functions, 293,908 blocks, 585,027 CFG edges, 42,006 globals, 2,832 imports, 192 indirect-target observations and 855 vtables. The 1,022,908 rows had SHA-256 `9052f723773294ee75823b955c47a39eb381e5827d0f2ecf96dde1e27bd3d375`. The manifest marks provenance unverified because the source tables cannot establish the identity of their input executable.
