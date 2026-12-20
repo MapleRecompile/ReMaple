@@ -17,7 +17,11 @@ int recomp_is_call_return(uint32_t) { std::abort(); }
 int recomp_module_is_call_return(uint32_t) { std::abort(); }
 int32_t recomp_index_of(uint32_t) { std::abort(); }
 int32_t recomp_module_lookup(uint32_t) { std::abort(); }
+constexpr uint32_t pool=32000, stream_object=34000, active_count=35000;
 static uint32_t import_word(uint32_t at) {
+    if (at==0x1006eb4c) return pool;
+    if (at==0x1006eb50) return 0;
+    if (at==0x1006709c) return at;
     if (at==0x10067000 || at==0x10067004) return at;
     if (at==0x100689e8+64) return 0x1005af92;
     return rd32(at);
@@ -28,6 +32,7 @@ static uint32_t import_word(uint32_t at) {
 #define s3_instruction(c,pc,...) ((c)->eip=(pc))
 #define s3_verify_return(c,pc) assert((c)->eip==(pc))
 #include "archive-count-original.inc"
+#include "archive-destroy-original.inc"
 #include "subarchive-original.inc"
 #undef rd32
 
@@ -41,6 +46,8 @@ void recomp_call(X86* c,uint32_t target) {
     case 0x1005b8a8: return fn_1005b8a8(c);
     case 0x1005b8b9: return fn_1005b8b9(c);
     case 0x1005b1af:
+        wr32(active_count,1);
+        wr32(pool+20,0x7777);
         wr32(child,vtable);
         wr32(child+4,vtable+32);
         wr32(vtable+4,0x1005b8a8);
@@ -57,21 +64,51 @@ void recomp_call(X86* c,uint32_t target) {
         assert(self==child && rd32(rd32(sp+4))==current_name);
         assert(rd32(sp+8)==current_parent && rd32(sp+12)==7);
         assert(rd32(current_parent+64)==current_base+37);
+        wr32(child+28,stream_object);
+        wr32(stream_object-12,2);
+        wr32(child+56,36000);
+        wr32(child+60,37000);
         bytes+=12;
         break;
-    case 0x100540b6: assert(self==current_name); break;
-    case 0x10067000:
-    case 0x10067004:
-        assert(rd32(sp+4)==child+12);
-        c->r[R_EAX]=rd32(child+12)+(target==0x10067000 ? 1u : UINT32_MAX);
-        wr32(child+12,c->r[R_EAX]);
+    case 0x100540b6:
+        if (self==37000) assert(rd32(child+56)==36000);
+        else if (self==36000) assert(!rd32(child+60));
+        else assert(self==current_name);
+        break;
+    case 0x1005b922: return fn_1005b922(c);
+    case 0x1005b954: return fn_1005b954(c);
+    case 0x1005b0e3: return fn_1005b0e3(c);
+    case 0x100537a7: return fn_100537a7(c);
+    case 0x100532a9: return fn_100532a9(c);
+    case 0x100544b8: return fn_100544b8(c);
+    case 0x100512a1:
+        assert(self==pool+12 && !rd32(pool+16));
+        wr32(self,99);
+        wr32(self+4,1);
+        break;
+    case 0x100523c7:
+        assert(rd32(sp+4)==child+8 && !rd32(sp+8) && !rd32(sp+12));
+        break;
+    case 0x1006709c:
+        assert(rd32(sp+4)==child+40 && !rd32(child+56) && !rd32(child+60));
+        c->r[R_EAX]=0;
         bytes+=4;
         break;
+    case 0x10067000:
+    case 0x10067004:
+    {
+        auto counter=rd32(sp+4);
+        if (counter==0x1006e594) counter=active_count;
+        assert(counter==child+12 || counter==active_count || counter==stream_object-12);
+        c->r[R_EAX]=rd32(counter)+(target==0x10067000 ? 1u : UINT32_MAX);
+        wr32(counter,c->r[R_EAX]);
+        bytes+=4;
+        break;
+    }
     case 0x1005b8fd:
         assert(self==child+4 && rd32(sp+4)==1 && rd32(child+12)==0);
         ++destroyed;
-        bytes+=4;
-        break;
+        return fn_1005b8fd(c);
     default: std::abort();
     }
     c->eip=rd32(sp);
@@ -175,7 +212,10 @@ static void lazy(uint32_t base, bool warm) {
         wr32(frame+4,0);
         fn_1000ec01(&release);
         assert(release.eip==12345 && release.r[R_ESP]==frame+8);
-        assert(!rd32(entry+32) && destroyed==before+1 && !rd32(child+12));
+        assert(!rd32(entry+32) && destroyed==before+1 && !rd32(active_count));
+        assert(!rd32(child+28) && rd32(stream_object-12)==1);
+        assert(rd32(pool+20)==child && rd32(child)==0x7777);
+        assert(!rd32(pool+12) && !rd32(pool+16));
     }
 }
 

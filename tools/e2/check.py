@@ -8,6 +8,10 @@ import database as db
 
 
 REFERENCES = {
+    'archive-destroy': {
+        'boot_1005.cpp': ('1005b8fd','1005b922','1005b954','1005b0e3',
+                          '100537a7','100532a9','100544b8'),
+    },
     'archive-count': {'boot_1005.cpp': ('1005b8a8','1005b8b9')},
     'subarchive': {
         'boot_1000.cpp': ('1000ec01','1000aa98'),
