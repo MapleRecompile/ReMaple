@@ -200,6 +200,7 @@ static thread_local X86 *local_message_dispatch;
 static std::map<uint32_t, uint32_t> timer_periods;
 #include "guest_kernel.hpp"
 #include "guest_process.hpp"
+#include "guest_policy.hpp"
 #include "offline_internet.hpp"
 #include "guest_windows.hpp"
 #include "pe_resources.hpp"
@@ -717,6 +718,25 @@ static bool allowed(std::string_view name)
                (continue_startup && std::find(std::begin(media_crt), std::end(media_crt), api) != std::end(media_crt));
     if (dll == "winmm.dll") return api == "timeGetTime";
     if (dll == "shell32.dll") return continue_startup && api == "SHGetSpecialFolderPathA";
+    if (continue_startup && dll == "kernel32.dll" && (
+        api == "Process32First" ||
+        api == "Process32Next" ||
+        api == "Thread32First" ||
+        api == "Thread32Next" ||
+        api == "CreateProcessW" ||
+        api == "WinExec" ||
+        api == "EnumSystemLocalesA" ||
+        api == "FormatMessageW")) return true;
+    if (continue_startup && dll == "advapi32.dll" && (
+        api == "AllocateAndInitializeSid" ||
+        api == "FreeSid" ||
+        api == "InitializeSecurityDescriptor" ||
+        api == "SetSecurityDescriptorDacl" ||
+        api == "SetSecurityDescriptorSacl" ||
+        api == "GetSecurityDescriptorSacl" ||
+        api == "SetEntriesInAclW" ||
+        api == "LookupPrivilegeValueA" ||
+        api == "AdjustTokenPrivileges")) return true;
     if (dll == "wininet.dll") return continue_startup && (
         api == "FtpGetFileA" ||
         api == "FtpGetFileSize" ||
@@ -743,7 +763,8 @@ static bool allowed(std::string_view name)
         api == "InternetSetStatusCallbackA" ||
         api == "InternetWriteFile");
     if (dll == "netapi32.dll") return continue_startup && api == "Netbios";
-    if (dll == "iphlpapi.dll") return continue_startup && api == "GetAdaptersInfo";
+    if (dll == "iphlpapi.dll") return continue_startup && (api == "GetAdaptersInfo" || api == "GetBestInterface");
+    if (dll == "icmp.dll") return continue_startup && (api == "IcmpCreateFile" || api == "IcmpCloseHandle" || api == "IcmpSendEcho");
     if (dll == "version.dll")
         return api == "GetFileVersionInfoSizeA" || api == "GetFileVersionInfoA" || api == "VerQueryValueA";
     if (dll == "shlwapi.dll") return api == "PathRemoveFileSpecW" || api == "PathAppendW" ||
@@ -2427,6 +2448,33 @@ int main(int argc, char **argv)
             {"wininet.dll", "InternetWriteFile", 4, offline_internet::InternetWriteFile},
         };
         imports_register(offline_web, std::size(offline_web));
+    }
+    if (continue_startup) {
+        guest_policy::echo.reset();
+        const ImportShim guest_policies[] = {
+            {"iphlpapi.dll", "GetBestInterface", 2, guest_policy::best_interface},
+            {"icmp.dll", "IcmpCreateFile", 0, guest_policy::echo_create},
+            {"icmp.dll", "IcmpCloseHandle", 1, guest_policy::echo_close},
+            {"icmp.dll", "IcmpSendEcho", 8, guest_policy::echo_send},
+            {"advapi32.dll", "AllocateAndInitializeSid", 11, guest_policy::allocate_sid},
+            {"advapi32.dll", "FreeSid", 1, guest_policy::free_sid},
+            {"advapi32.dll", "InitializeSecurityDescriptor", 2, guest_policy::init_descriptor},
+            {"advapi32.dll", "SetSecurityDescriptorDacl", 4, guest_policy::set_dacl},
+            {"advapi32.dll", "SetSecurityDescriptorSacl", 4, guest_policy::set_sacl},
+            {"advapi32.dll", "GetSecurityDescriptorSacl", 4, guest_policy::get_sacl},
+            {"advapi32.dll", "SetEntriesInAclW", 4, guest_policy::entries},
+            {"advapi32.dll", "LookupPrivilegeValueA", 3, guest_policy::lookup},
+            {"advapi32.dll", "AdjustTokenPrivileges", 6, guest_policy::adjust},
+            {"kernel32.dll", "Process32First", 2, guest_policy::process_entry},
+            {"kernel32.dll", "Process32Next", 2, guest_policy::process_entry},
+            {"kernel32.dll", "Thread32First", 2, guest_policy::thread_entry},
+            {"kernel32.dll", "Thread32Next", 2, guest_policy::thread_entry},
+            {"kernel32.dll", "CreateProcessW", 10, guest_policy::create_wide},
+            {"kernel32.dll", "WinExec", 2, guest_policy::execute},
+            {"kernel32.dll", "EnumSystemLocalesA", 2, guest_policy::locales},
+            {"kernel32.dll", "FormatMessageW", 7, guest_policy::message_w},
+        };
+        imports_register(guest_policies, std::size(guest_policies));
     }
     native_tcp_register_winsock(continue_startup);
     bind_code_sections(loader_sections());
