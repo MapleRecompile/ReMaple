@@ -92,6 +92,16 @@ int main(int argc, char **argv) {
         output::check();
         check_archive_view();
         setenv("V083_E2", "original", 1);
+        unsetenv("V083_E2_MAPLESTORY");
+        unsetenv("V083_E2_005D07BA");
+        unsetenv("V083_E2_005D07D1");
+        auto mount_mode = [] { return e2::entry_mode("V083_E2_005D07BA","V083_E2_MAPLESTORY"); };
+        assert(mount_mode() == e2::Mode::original);
+        setenv("V083_E2_MAPLESTORY","recovered",1);
+        assert(mount_mode() == e2::Mode::recovered);
+        setenv("V083_E2_005D07BA","off",1);
+        assert(mount_mode() == e2::Mode::existing);
+        assert(e2::entry_mode("V083_E2_005D07D1","V083_E2_MAPLESTORY")==e2::Mode::recovered);
         unsetenv("V083_E2_NAMESPACE");
         unsetenv("V083_E2_1005BB9C");
         assert(e2::archive_mode() == e2::Mode::original);
