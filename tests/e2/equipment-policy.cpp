@@ -25,5 +25,16 @@ int main() {
             assert(!compatible_saddle(1910000,target+10000,mask));
         }
     }
+    uint64_t accumulated=0;
+    for (int suffix=0; suffix<100; ++suffix) {
+        assert(add_mount(1900000+suffix,accumulated));
+        const auto stored=accumulated;
+        assert(add_mount(1909900+suffix,accumulated)==(suffix>=64));
+        assert(stored==accumulated);
+        assert(compatible_saddle(1910000,1900000+suffix,stored)==(suffix<64));
+    }
+    assert(accumulated==UINT64_MAX);
+    for (auto id : {INT32_MIN,-1900000,0,1899999,1910000,INT32_MAX})
+        assert(!add_mount(id,accumulated) && accumulated==UINT64_MAX);
     std::puts("standalone equipment predicates passed");
 }

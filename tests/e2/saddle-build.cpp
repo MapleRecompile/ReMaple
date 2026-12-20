@@ -57,6 +57,14 @@ int main() {
     for (int id=1899999; id<=1900100; ++id)
     for (uint64_t mask : {0ULL,1ULL,1ULL<<31,1ULL<<32,1ULL<<63,~0ULL}) {
         const auto ref=run(fragment,id,mask,false);
+        auto expected=mask;
+        const bool accepted=e2::equipment::add_mount(id,expected);
+        const bool first=fragment==build_005cd7f8;
+        const uint32_t next=accepted ? (first ? 0x5cd852 : 0x5cf34a) :
+                                       (first ? 0x5cd85f : 0x5cf357);
+        assert(ref.eip==next);
+        assert(rd32(low)==uint32_t(expected) && rd32(high)==uint32_t(expected>>32));
+        assert(calls.size()==(accepted ? 4u : e2::equipment::mount(id) ? 3u : 2u));
         const auto reference_calls=calls;
         const auto count=steps;
         const uint32_t words[]={rd32(low),rd32(high)};
