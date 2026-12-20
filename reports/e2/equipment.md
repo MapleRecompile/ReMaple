@@ -187,3 +187,7 @@ An incremental arm64 link and a separate Wasm link in headless Chrome each passe
 The linked test now enters 008c470d with the real continuation 00949b95. This translated caller pushes the ID, invokes 00460aa0, removes the argument and selects kinds 45, 46, 47 and 49. The locked-image test compares both full bodies (97 bytes total) and four direct CALL targets. The outer guest function at 00949b90 is represented by its call site only.
 
 Native and Chrome/Wasm each passed 256 more inputs in all three modes. Checks cover the nested route counts, return to 00949b95, the inner return slot at ESP minus eight, the caller's temporary result at ESP minus four, 28 stack bytes, instruction counts, registers, flags and backedges. The first Chrome run exposed a test assumption about the host diagnostic mirror. Native updates it at each translated instruction and ends on the outer RET. Wasm retains the recovered classifier RET. Both checks now require the appropriate diagnostic PC and the same guest EIP. No runtime behavior was changed for this difference.
+
+## Mixed equipment replay
+
+The offline replay accepts the weapon classifier alongside the three category predicates. Each weapon record supplies the original caller continuation and ID. It checks translated and candidate return state, the scratch word, exact budget decline and the recorded integer result. A three-event synthetic sequence passed in Native and Node/Wasm with weapon kind 32, a positive mount predicate and a signed negative ID. The two executable builds and input include were disposable.

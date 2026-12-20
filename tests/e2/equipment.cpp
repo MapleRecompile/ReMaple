@@ -43,7 +43,7 @@ static uint32_t compare_entry(const e2::equipment::Entry &entry, void (*original
     return candidate.r[R_EAX];
 }
 
-static void compare_weapon(int32_t id) {
+static uint32_t compare_weapon(int32_t id, uint32_t ret=12345) {
     using namespace e2::weapon;
     const uint32_t sp=32000+(uint32_t(id)&3);
     X86 initial{};
@@ -54,7 +54,7 @@ static void compare_weapon(int32_t id) {
     initial.eflags_of=initial.eflags_sf=initial.eflags_af=1;
     wr32(sp-8,0xdeadbeef);
     wr32(sp-4,0xcdcdcdcd);
-    wr32(sp,12345);
+    wr32(sp,ret);
     wr32(sp+4,id);
     wr32(sp+8,0x76543210);
     std::array<uint8_t,20> before, after;
@@ -75,7 +75,9 @@ static void compare_weapon(int32_t id) {
     assert(ref.backedge_count==candidate.backedge_count);
     assert(x86_get_eflags(&ref)==x86_get_eflags(&candidate));
     assert(!std::memcmp(gm_ptr(sp-8),after.data(),after.size()));
+    assert(candidate.eip==ret && candidate.r[R_ESP]==sp+4);
     ++states;
+    return candidate.r[R_EAX];
 }
 
 static void weapon_guards() {
@@ -148,15 +150,20 @@ int main() {
     };
     void (*const functions[])(X86*)={fn_005d07ba,fn_005d07d1,fn_005d1b69};
     for (const auto &event : events) {
-        size_t index=0;
-        for (const auto &entry : e2::equipment::entries) {
-            if (entry.pc==event.pc) break;
-            ++index;
+        uint32_t actual;
+        if (event.pc==e2::weapon::entry) {
+            actual=compare_weapon(int32_t(event.id),event.ret);
+        } else {
+            size_t index=0;
+            for (const auto &entry : e2::equipment::entries) {
+                if (entry.pc==event.pc) break;
+                ++index;
+            }
+            assert(index<std::size(functions));
+            const auto &entry=e2::equipment::entries[index];
+            assert(entry.returns[0]==event.ret || entry.returns[1]==event.ret);
+            actual=compare_entry(entry,functions[index],int32_t(event.id),event.ret);
         }
-        assert(index<std::size(functions));
-        const auto &entry=e2::equipment::entries[index];
-        assert(entry.returns[0]==event.ret || entry.returns[1]==event.ret);
-        const auto actual=compare_entry(entry,functions[index],int32_t(event.id),event.ret);
         if (actual!=event.result) {
             std::fprintf(stderr,"equipment-category-v1 index=%u pc=%08x ret=%08x id=%08x expected=%u actual=%u\n",
                          states-1,event.pc,event.ret,event.id,event.result,actual);
