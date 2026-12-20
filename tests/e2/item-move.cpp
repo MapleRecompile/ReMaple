@@ -3,10 +3,47 @@
 #include "cleanup-fixture.hpp"
 #include "../../src/gameplay/item-move.hpp"
 #include "move-gate-original.inc"
+#include "../../src/core/output-packet.hpp"
+void fn_00496cce(X86*);
+static void storage_call(X86*,uint32_t);
+#undef CALL_FN
+#define CALL_FN(address) storage_call(c, 0x##address)
+#define TAIL_FN2(address) fn_##address(c)
+#define TAIL_FN(address) fn_##address(c)
+#include "packet-init-original.inc"
 #include "item-move-original.inc"
 
 constexpr uint32_t owner=256, state=12000, window=14000, context=15000, sp=34000;
-constexpr uint32_t packet=sp-36;
+constexpr uint32_t message_address=sp-36, block=20000;
+static bool allocated;
+static uint32_t allocate(uint32_t bytes) {
+    assert(!allocated && bytes==260 && !rd32(message_address+4));
+    allocated=true;
+    return block;
+}
+static void free_block(uint32_t p) {
+    assert(allocated && p==block && rd32(message_address+4)==block+4);
+    allocated=false;
+}
+
+static void storage_call(X86 *c,uint32_t target) {
+    const auto stack=c->r[R_ESP];
+    switch (target) {
+    case 0xa60b98: return fn_00a60b98(c);
+    case 0x496ca9: return fn_00496ca9(c);
+    case 0x428cf1: return fn_00428cf1(c);
+    case 0x6ecaa9: return fn_006ecaa9(c);
+    case 0x6ecacb: return fn_006ecacb(c);
+    case 0x427f74: return fn_00427f74(c);
+    case 0x406567: return fn_00406567(c);
+    case 0x403065: c->r[R_EAX]=allocate(rd32(stack+4)); break;
+    case 0x4031ed: free_block(rd32(stack+4)); break;
+    default: std::abort();
+    }
+    assert(c->r[R_ECX]==0xbf0b00);
+    c->eip=rd32(stack);
+    c->r[R_ESP]+=8;
+}
 struct Trace {
     std::vector<uint32_t> events;
     uint32_t word,now;
@@ -27,12 +64,27 @@ struct Trace {
         event(0x4906b5,style);
         event(0x4062df);
     }
-    void begin(uint32_t id) { event(0x6ec9ce,id); }
-    void write32(uint32_t n) { event(0x4065a6,n); }
-    void write8(uint8_t n) { event(0x406549,n); }
-    void write16(uint16_t n) { event(0x427f74,n); }
-    void observe(uint32_t p) { event(0x49637b,p); }
-    void release() { event(0x428cf1); }
+    void begin(uint32_t id) {
+        event(0x6ec9ce,id);
+        assert(e2::OutputPacket(message_address).construct(id,allocate));
+    }
+    template<class T> void write(uint32_t pc,T n) {
+        event(pc,n);
+        assert(e2::OutputPacket(message_address).scalar(n,[](uint32_t,uint32_t){ std::abort(); }));
+    }
+    void write32(uint32_t n) { write(0x4065a6,n); }
+    void write8(uint8_t n) { write(0x406549,n); }
+    void write16(uint16_t n) { write(0x427f74,n); }
+    void observe(uint32_t p) {
+        event(0x49637b,p);
+        assert(allocated && rd32(message_address+4)==block+4 && rd32(message_address+8)==13);
+        for (auto byte=message_address;byte<message_address+16;++byte) events.push_back(rd8(byte));
+        for (auto byte=block;byte<block+260;++byte) events.push_back(rd8(byte));
+    }
+    void release() {
+        event(0x428cf1);
+        assert(e2::PacketBuffer(message_address+4).release(free_block));
+    }
 } trace;
 
 static unsigned cleanups[2];
@@ -71,16 +123,21 @@ void recomp_call(X86 *c,uint32_t target) {
     case 0x4906b5: assert(arg==18000); trace.event(target,rd32(stack+8)); break;
     case 0x4062df: assert(self==sp+12); trace.event(target); break;
     case 0x6ec9ce: case 0x4065a6: case 0x406549: case 0x427f74:
-        assert(self==packet);
+        assert(self==message_address);
         trace.event(target,target==0x406549 ? uint8_t(arg) : target==0x427f74 ? uint16_t(arg) : arg);
-        pop=4;
-        break;
+        if (target==0x6ec9ce) return fn_006ec9ce(c);
+        if (target==0x4065a6) return fn_004065a6(c);
+        if (target==0x406549) return fn_00406549(c);
+        return fn_00427f74(c);
     case 0x49637b:
-        assert(arg==packet && rd32(sp-8)==1);
+        assert(arg==message_address && rd32(sp-8)==1);
         trace.observe(self);
         pop=4;
         break;
-    case 0x428cf1: assert(self==packet+4 && rd32(sp-8)==UINT32_MAX); trace.release(); break;
+    case 0x428cf1:
+        assert(self==message_address+4 && rd32(sp-8)==UINT32_MAX);
+        trace.event(target);
+        return fn_00428cf1(c);
     default: std::abort();
     }
     c->eip=rd32(stack);
@@ -104,6 +161,9 @@ int main() {
         wr32(window+12,ui==2);
         wr32(context+0x144,flags);
         auto reset=[&] {
+            assert(!allocated);
+            std::memset(gm_ptr(message_address),0x55,16);
+            std::memset(gm_ptr(block),0xab,260);
             trace={{},status,elapsed-501};
             wr32(owner+0x20a4,pending);
             wr32(owner+0x20a8,-501u);
@@ -124,12 +184,14 @@ int main() {
         fn_00a0900a(&cpu);
         assert(cpu.eip==0x12345678 && cpu.r[R_ESP]==sp+20 && rd32(128)==0x1234);
         assert(cpu.r[R_ESI]==11 && cpu.r[R_EDI]==22 && !cpu.r[R_EBP]);
+        assert(!allocated && (pending || !rd32(owner+0x20a4) || !rd32(message_address+4)));
         const auto events=trace.events;
         const auto after=rd32(owner+0x20a4), stamp=rd32(owner+0x20a8);
         reset();
         auto result=request_move(owner,m,trace);
         assert(result && *result==(!pending && after));
         assert(events==trace.events && after==rd32(owner+0x20a4) && stamp==rd32(owner+0x20a8));
+        assert(!allocated && (!*result || !rd32(message_address+4)));
         accepted+=*result;
         ++count;
     }

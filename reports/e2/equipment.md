@@ -114,3 +114,7 @@ All four sessions matched the same 166 ordered category calls with eight positiv
 [The policy](../../src/gameplay/move-policy.hpp) borrows a synchronous state interface. It owns no guest pointer, register, buffer or clock. Missing state returns an empty optional, a refused action returns false and an observed request returns true. Preparation and observation may have side effects. Failure after a callback does not authorize replay. The adapter retains offsets, signed low-word conversion, the context mask, the warning and buffer representation.
 
 Ten standalone scenarios per target check unavailable state, early returns, timing, restrictions, full-width destination checks and repeated requests. The 2,520 eligibility and 360 caller comparisons per target also passed through the separated adapter. The live category sessions do not exercise this policy. Callback ownership, exception propagation and integrated rollback remain open.
+
+## Integrated offline storage comparison
+
+The 360 caller cases now run translated construction, reserve, scalar writes and release on one side and the recovered methods on the other. For each of 54 accepted moves per target, the local observer compares a cursor of 13, the complete 16-byte object and all 260 allocated bytes, including unused space. Both sides initialize their object and allocation independently. The fixture requires one live allocation at observation, the correct pool address and an empty data field on exit. The allocator and observer remain local callbacks. No transport executes.

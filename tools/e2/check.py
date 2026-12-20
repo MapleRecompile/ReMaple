@@ -19,7 +19,7 @@ REFERENCES = {
         'boot_0040.cpp': ('004031ed',),
     },
     'item-move': {
-        'boot_00a6.cpp': ('00a60b98',),
+        'boot_0040.cpp': ('00406549','004065a6'),
         'augment_00425a17_boot_00a0.cpp': ('00a0900a',),
     },
     'move-gate': {'boot_0048.cpp': ('00485bf7',)},
