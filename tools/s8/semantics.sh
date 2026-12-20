@@ -24,11 +24,14 @@ for name in ui factory io compat gdi network input sound graphics system hot con
     if [ "$name" = sound ]; then
         set -- "$src" tools/bin/s7/build/generated/s7_mixer.cpp tools/vendor/recomp-kit/host/audio_math.cpp -Itools/vendor/recomp-kit/host/audio
     fi
+    # Match platforms/wasm/target.cmake for the 64 KiB local copy buffer.
+    stack=
+    if [ "$name" = io ]; then stack=-sSTACK_SIZE=16777216; fi
     for opt in O0 O1 O2 O3 Oz; do
         echo "$name -$opt"
         c++ -std=c++20 -Wall -Wextra -Werror "-$opt" -iquote "$out" -iquote tools/s8 -Ibackends -Itools/bin/s3/gen -Itools/vendor/recomp-kit/runtime -Itools/vendor/recomp-kit -Iruntime -Iplatforms/wasm "$@" -o "$out/$name"
         "$out/$name"
-        em++ -std=c++20 -Wall -Wextra -Werror "-$opt" -iquote "$out" -iquote tools/s8 -Ibackends -Itools/bin/s3/gen -Itools/vendor/recomp-kit/runtime -Itools/vendor/recomp-kit -Iruntime -Iplatforms/wasm "$@" -fwasm-exceptions -sALLOW_MEMORY_GROWTH -sENVIRONMENT=node -sNODERAWFS -o "$out/$name.js"
+        em++ -std=c++20 -Wall -Wextra -Werror "-$opt" -iquote "$out" -iquote tools/s8 -Ibackends -Itools/bin/s3/gen -Itools/vendor/recomp-kit/runtime -Itools/vendor/recomp-kit -Iruntime -Iplatforms/wasm "$@" -fwasm-exceptions -sALLOW_MEMORY_GROWTH -sENVIRONMENT=node -sNODERAWFS ${stack:+"$stack"} -o "$out/$name.js"
         node "$out/$name.js"
         python3 tools/s8/semantic_results.py record "$name" "$opt"
     done

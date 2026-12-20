@@ -18,13 +18,15 @@ def io_sources():
     for sig in ['uint32_t attrs_for(', 'bool wildcard_match_raw(', 'bool wildcard_match(',
                 'void fill_find_data(', 'bool reuse_named_object(', 'bool win32_close_handle(']:
         yield body(kernel,sig)
-    for name in ['create_file_named','get_file_attributes_named','delete_file_named',
+    for name in ['create_file_named','get_file_attributes_named','delete_file_named','copy_file_named',
                  'find_first_named','find_next','volume_information_named','create_event_named',
                  'create_mutex_named','k_CreateFileA','k_GetFileSize','k_GetFileType','k_SetFilePointer',
-                 'k_CloseHandle','k_GetFileAttributesA','k_DeleteFileA','k_FindFirstFileA','k_FindNextFileA',
+                 'k_CloseHandle','k_GetFileAttributesA','k_DeleteFileA','k_CopyFileA','k_FindFirstFileA','k_FindNextFileA',
                  'k_GetVolumeInformationA','k_CreateEventA','k_CreateMutexA','k_SetUnhandledExceptionFilter']:
         yield body(kernel,'void '+name+'(X86 *c'+(') {' if name.startswith('k_') else ','))
-    yield body((runtime/'kernel32_wide.cpp').read_text(),'void k_CreateEventW(')
+    wide=(runtime/'kernel32_wide.cpp').read_text()
+    yield body(wide,'void k_CreateEventW(')
+    yield body(wide,'void k_DeleteFileW(')
     yield section(kernel,'struct VmRegion {','// Pseudo module handles.')
     yield body(kernel,'std::map<uint32_t, VmRegion>::iterator vm_find(')
     for name in ['VirtualAlloc','CreateThread','ResumeThread','ExitThread','ExitProcess','RaiseException']:

@@ -544,6 +544,8 @@ IO_CONTRACTS={
     'k_SetFilePointer':'Absolute, current and signed end-relative seeks.',
     'k_CloseHandle':'Close file, reject duplicate, release shared named event only on final close.',
     'k_GetFileAttributesA':'Regular file attributes and missing path.',
+    'k_CopyFileA':'Synthetic file copy across 64 KiB, overwrite, missing source and kit collision code 183 (Win32 expects 80).',
+    'k_DeleteFileW':'Missing mapping and wide-name removal of a disposable file.',
     'k_DeleteFileA':'Missing mapping and removal of disposable synthetic file.',
     'k_FindFirstFileA':'Case-insensitive wildcard and missing match, file name and size.',
     'k_FindNextFileA':'Continue enumeration and report no more files.',

@@ -53,7 +53,7 @@ constexpr unsigned FILE_ATTRIBUTE_DIRECTORY_=16,FILE_ATTRIBUTE_NORMAL_=128,FILE_
     FILE_ATTRIBUTE_READONLY_=1,ERROR_SUCCESS_=0,ERROR_FILE_NOT_FOUND_=2,ERROR_PATH_NOT_FOUND_=3,
     ERROR_ACCESS_DENIED_=5,ERROR_INVALID_HANDLE_=6,ERROR_NO_MORE_FILES_=18,ERROR_ALREADY_EXISTS_=183,
     INVALID_HANDLE_VALUE_=UINT32_MAX;
-enum {WIN32_FILE_READ,WIN32_FILE_WRITE,WIN32_FILE_DELETE,WIN32_FILE_LIST};
+enum {WIN32_FILE_READ,WIN32_FILE_WRITE,WIN32_FILE_DELETE,WIN32_FILE_RENAME_DST,WIN32_FILE_LIST};
 enum HKind {H_FILE,H_STD,H_FIND,H_MAPPING,H_THREAD,H_EVENT,H_MUTEX};
 struct HObj {
     HKind kind;
@@ -78,8 +78,11 @@ static HObj *handle_get(unsigned h,HKind kind){
 }
 static unsigned g_unhandled_filter;
 static unsigned cur_thread_id(){return 11;}
-static std::string fixture;
-static std::string win32_host_path(std::string name){return name=="Test.wz" || name==RECOMP_GUEST_ROOT?fixture:"";}
+static std::string fixture,copy_path;
+static std::string win32_host_path(std::string name){
+    if(name=="Copy.wz")return copy_path;
+    return name=="Test.wz" || name==RECOMP_GUEST_ROOT?fixture:"";
+}
 static std::string win32_host_path_op(const std::string &name,int){return win32_host_path(name);}
 static std::string normalised_relative(const std::string &s){return s;}
 static void win32_invalidate_dir_cache(){}
@@ -117,7 +120,7 @@ static int os_stat(const char *s,OsStat *out){
 static void put_filetime(unsigned,unsigned){}
 static auto os_fd_seek(int fd,int64_t off,int origin){return lseek(fd,off,origin);}
 static int os_fd_open(const char *s,int flags){assert(fixture==s);return open(s,flags,0600);}
-static int os_unlink(const char *s){assert(fixture==s);return unlink(s);}
+static int os_unlink(const char *s){assert(fixture==s || copy_path==s);return unlink(s);}
 #define os_fd_read ::read
 #define os_fd_write ::write
 #define os_fd_close ::close
@@ -267,6 +270,26 @@ static void file_test(){
     assert(call(k_FindFirstFileA,{mode,out})==UINT32_MAX && last_error==2);
     assert(call(k_GetVolumeInformationA,{0,out,8,hi,hi+4,hi+8,mode,16}));
     assert(!rd8(out) && rd32(hi+4)==255 && gm_str(mode)=="FAT32");
+    // Use a private second file and compare bytes across the 64 KiB copy loop.
+    char dest[]="tools/bin/s8/semantics/copy-XXXXXX";
+    int fd=mkstemp(dest);
+    assert(fd>=0 && !close(fd));
+    copy_path=dest;
+    gm_put_str(mode,"Copy.wz",16);
+    gm_put_wstr(out,"Copy.wz",32);
+    assert(!call(k_CopyFileA,{0,mode,0}) && last_error==2);
+    assert(!call(k_CopyFileA,{name,mode,1}) && last_error==183); // current kit result
+    assert(call(k_CopyFileA,{name,mode,0}));
+    FILE *src=fopen(fixture.c_str(),"rb"),*dst=fopen(copy_path.c_str(),"rb");
+    assert(src && dst);
+    std::vector<uint8_t> original(total),copied(total);
+    assert(fread(original.data(),1,total,src)==total && fread(copied.data(),1,total,dst)==total);
+    assert(original==copied && fgetc(dst)==EOF);
+    assert(!fclose(src) && !fclose(dst));
+    assert(!call(k_DeleteFileW,{0}) && last_error==2);
+    assert(call(k_DeleteFileW,{out}) && access(copy_path.c_str(),F_OK)!=0);
+    assert(call(k_CopyFileA,{name,mode,1}));
+    assert(call(k_DeleteFileW,{out}));
     assert(!call(k_DeleteFileA,{0}) && last_error==2);
     assert(call(k_DeleteFileA,{name}) && access(fixture.c_str(),F_OK)!=0);
 }
