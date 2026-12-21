@@ -200,6 +200,7 @@ static thread_local X86 *local_message_dispatch;
 static std::map<uint32_t, uint32_t> timer_periods;
 #include "guest_kernel.hpp"
 #include "guest_filters.hpp"
+#include "guest_seh3.hpp"
 #include "guest_process.hpp"
 #include "guest_tokens.hpp"
 #include "guest_policy.hpp"
@@ -715,6 +716,7 @@ static bool allowed(std::string_view name)
     if (dll == "msvcr80.dll")
         return api == "__CxxFrameHandler3" || (continue_startup && api == "__recomp_crt_thread");
     if (continue_startup && (dll == "msvcrt.dll" || dll == "msvcr71.dll")) {
+        if (api == "_except_handler3") return true;
         if (api == "??1type_info@@UAE@XZ" || api == "?terminate@@YAXXZ" || api == "_purecall") return true;
         if (dll == "msvcrt.dll" && (api == "div" || api == "_mbsstr")) return true;
     }
@@ -2358,6 +2360,8 @@ int main(int argc, char **argv)
     if (continue_startup) {
         const ImportShim cpp_filters[] = {
             {"msvcr71.dll", "__CppXcptFilter", ARGC_CDECL, guest_filters::cpp},
+            {"msvcr71.dll", "_except_handler3", ARGC_CDECL, guest_filters::seh3},
+            {"msvcrt.dll", "_except_handler3", ARGC_CDECL, guest_filters::seh3},
         };
         imports_register(cpp_filters, std::size(cpp_filters));
     }
