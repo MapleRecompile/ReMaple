@@ -205,6 +205,7 @@ static std::map<uint32_t, uint32_t> timer_periods;
 #include "offline_internet.hpp"
 #include "guest_windows.hpp"
 #include "pe_resources.hpp"
+#include "guest_bitmap.hpp"
 static std::set<uint32_t> duplicated_threads;
 static uint32_t next_thread_alias = 0x54000000u;
 
@@ -665,6 +666,7 @@ static bool allowed(std::string_view name)
     }
     if (continue_startup && dll == "user32.dll") {
         constexpr std::string_view media_user32[]{
+            "LoadBitmapA",
             "GetWindowTextA", "GetWindowTextLengthA", "GetWindowTextLengthW", "MoveWindow",
             "GetDlgItem", "SendDlgItemMessageA", "BringWindowToTop", "GetDoubleClickTime",
             "PostMessageA", "PostMessageW", "SendMessageA", "EnableWindow", "IsWindowEnabled",
@@ -2483,6 +2485,12 @@ int main(int argc, char **argv)
             {"kernel32.dll", "FormatMessageW", 7, guest_policy::message_w},
         };
         imports_register(guest_policies, std::size(guest_policies));
+    }
+    if (continue_startup) {
+        const ImportShim bitmap_resources[] = {
+            {"user32.dll", "LoadBitmapA", 2, guest_load_bitmap},
+        };
+        imports_register(bitmap_resources, std::size(bitmap_resources));
     }
     if (continue_startup) {
         const ImportShim legacy_extensions[] = {
