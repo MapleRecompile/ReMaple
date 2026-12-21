@@ -2004,6 +2004,10 @@ static void in_send_message(X86 *c)
 
 static void duplicate_current_thread(X86 *c)
 {
+#ifdef V083_CORE_OBJECTS
+    extern void core_duplicate_handle(X86 *);
+    return core_duplicate_handle(c);
+#else
     const auto destination = arg(c, 3);
     if (arg(c, 0) != 0xffffffffu || arg(c, 1) != 0xfffffffeu || arg(c, 2) != 0xffffffffu ||
         !destination || !gm_valid(destination, 4) || arg(c, 5) || arg(c, 6) != 2) {
@@ -2015,6 +2019,7 @@ static void duplicate_current_thread(X86 *c)
     duplicated_threads.insert(handle);
     wr32(destination, handle);
     set_eax(c, 1);
+#endif
 }
 
 static void read_miles_profile(X86 *c)
@@ -2035,7 +2040,13 @@ static void read_miles_profile(X86 *c)
 static void set_media_thread_priority(X86 *c)
 {
     const auto handle = arg(c, 0);
-    if (handle != 0xfffffffeu && !duplicated_threads.contains(handle) && !guest_runtime_thread_alive(handle)) {
+#ifdef V083_CORE_OBJECTS
+    extern bool core_priority_target(uint32_t);
+    const bool valid = handle == 0xfffffffeu || core_priority_target(handle);
+#else
+    const bool valid = handle == 0xfffffffeu || duplicated_threads.contains(handle) || guest_runtime_thread_alive(handle);
+#endif
+    if (!valid) {
         set_last_error(6); // ERROR_INVALID_HANDLE
         return set_eax(c, 0);
     }

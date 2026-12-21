@@ -99,7 +99,8 @@ def prepare(shared,folder,replace,trial=False):
                 or 'core_allocate_in(' not in memory or 'V083_CORE_HEAP:BOOL=ON' not in cache):
             raise ValueError('unexpected private heap configuration')
         if (not all('V083_CORE_'+setting in cache for setting in
-                    ('WAIT:BOOL=ON','TLS:BOOL=ON','WINMM:BOOL=ON','VM:BOOL=OFF'))
+                    ('WAIT:BOOL=ON','TLS:BOOL=ON','WINMM:BOOL=ON','VM:BOOL=ON'))
+                or 'core_vm_change(' not in kernel or 'core_duplicate_handle(' not in kernel
                 or 'core_tls_mutex' not in kernel or kernel.count('core_try_wait(')!=2
                 or 'void core_signal_waiters(uint32_t h) {' not in kernel):
             raise ValueError('unexpected fresh Wasm wait, TLS or WinMM profile')
