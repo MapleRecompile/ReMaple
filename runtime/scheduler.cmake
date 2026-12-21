@@ -26,14 +26,14 @@ if(EMSCRIPTEN)
 endif()
 include("${CMAKE_CURRENT_LIST_DIR}/environment-snapshots.cmake")
 if(EMSCRIPTEN)
-    option(V083_CORE_TLS "Use RecompCore TLS error handling" OFF)
-    # Fresh Core-backed Wasm trees use shared object waits. Preserve standalone
+    # Fresh Core-backed Wasm trees use shared TLS and object waits. Preserve standalone
     # exports, pre-option caches and explicit choices during reconfiguration.
     set(wait_default OFF)
     if(NOT EXISTS "${CMAKE_BINARY_DIR}/CMakeCache.txt" AND
        (DEFINED ENV{RECOMP_CORE_ROOT} OR EXISTS "${CMAKE_CURRENT_LIST_DIR}/../third_party/RecompCore/runtime/wait.cmake"))
         set(wait_default ON)
     endif()
+    option(V083_CORE_TLS "Use RecompCore TLS error handling" ${wait_default})
     option(V083_CORE_WAIT "Use RecompCore object waits and signal handling" ${wait_default})
     unset(wait_default)
     if(V083_CORE_HEAP AND NOT V083_CORE_WAIT)
