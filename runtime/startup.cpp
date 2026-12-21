@@ -543,7 +543,7 @@ static constexpr const char *media_crt[] = {
 };
 
 static constexpr const char *vc71_crt[] = {
-    "_onexit", "exit", "getenv", "??_V@YAXPAX@Z", "_snprintf", "_vsnprintf", "fprintf", "sscanf",
+    "_onexit", "exit", "_CxxThrowException", "getenv", "??_V@YAXPAX@Z", "_snprintf", "_vsnprintf", "fprintf", "sscanf",
     "_CIacos", "_CIasin", "_CIpow", "_CIfmod", "_ftol",
     "malloc", "free", "realloc", "memmove", "_initterm", "??3@YAXPAX@Z",
     "_finite", "ceil", "floor", "atof", "strtod",
@@ -2159,7 +2159,10 @@ int main(int argc, char **argv)
     s5_report_scene("cold_start");
     index_compiled_code();
     // x87 lowering uses IEEE division and does not have the Pentium FDIV fault.
-    if (continue_startup) imports_register_data("msvcr71.dll", "_adjust_fdiv", 4);
+    if (continue_startup) {
+        imports_register_data("msvcr71.dll", "_adjust_fdiv", 4);
+        imports_register_data("msvcrt.dll", "_adjust_fdiv", 4);
+    }
     if (!loader_load(argv[1])) {
         std::fprintf(stderr, "S3_LOAD_FAILED %s\n", loader_error());
         return 65;

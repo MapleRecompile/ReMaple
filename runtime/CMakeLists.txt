@@ -70,6 +70,7 @@ string(REPLACE "${S3_MSVC_ANCHOR}" "${S3_MSVC_ANCHOR}
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/msvc_eh.cpp"
     CONTENT "#include \"${CMAKE_CURRENT_SOURCE_DIR}/legacy-msvc-eh.hpp\"
 ${S3_MSVC_CODE}" @ONLY)
+include("legacy-stdio.cmake")
 include("resources/automation.cmake")
 include("heap-index.cmake")
 # Compile the ANSI enumeration entry beside the pinned registry store.
