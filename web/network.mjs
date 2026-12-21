@@ -76,6 +76,7 @@ export async function handshake(route='login') {
 // One outstanding synchronous request per game Worker. Only this worker
 // waits. An independent worker services the asynchronous WebSocket events.
 export function transport(routes) {
+    if(typeof document!=='undefined')throw Error('Guest socket transport requires a dedicated Worker')
     const broker=new Worker('/socket-worker.mjs',{type:'module'})
     const slot=new SharedArrayBuffer(8+65536)
     const state=new Int32Array(slot,0,2)
