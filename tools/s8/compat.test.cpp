@@ -11,6 +11,7 @@
 #include <cctype>
 #include <string_view>
 #include <map>
+#include <mutex>
 #include <set>
 #include <random>
 #include <strings.h>
@@ -554,8 +555,11 @@ static void thread_test(){
     // Deletion in this SDK is a no-op. Do not assume it invalidates storage.
     wr32(p,123);
     assert(!call(k_DeleteCriticalSection,{p}) && rd32(p)==123);
-    assert(!call(open_guest_process_token,{proc,32,p}) && last_error==5 && rd32(p)==123);
-    reject(open_guest_process_token,{proc,0,p});
+    assert(!call(open_guest_process_token,{proc,1,p}) && last_error==5 && rd32(p)==123);
+    assert(!call(open_guest_process_token,{0,32,p}) && last_error==6 && rd32(p)==123);
+    assert(!call(open_guest_process_token,{proc,32,0}) && last_error==998);
+    assert(call(open_guest_process_token,{proc,32,p}));
+    assert(guest_tokens.close(rd32(p)) && !guest_tokens.close(rd32(p)));
     assert(!call(duplicate_current_thread,{proc,self,proc,p,0,0,0}) && last_error==87);
     assert(call(duplicate_current_thread,{proc,self,proc,p,0,0,2}));
     assert(call(set_media_thread_priority,{rd32(p),0}) && call(set_media_thread_priority,{self,0}));

@@ -200,6 +200,7 @@ static thread_local X86 *local_message_dispatch;
 static std::map<uint32_t, uint32_t> timer_periods;
 #include "guest_kernel.hpp"
 #include "guest_process.hpp"
+#include "guest_tokens.hpp"
 #include "guest_policy.hpp"
 #include "guest_crt.hpp"
 #include "offline_internet.hpp"
@@ -1456,7 +1457,7 @@ void recomp_call(X86 *c, uint32_t target)
             std::fputc('\n', stderr);
         }
         if (api.ends_with("!CloseHandle") &&
-            (guest_process.close(arg(c, 0)) || (continue_startup &&
+            (guest_process.close(arg(c, 0)) || guest_tokens.close(arg(c, 0)) || (continue_startup &&
              (close_wz_mapping(arg(c, 0)) || duplicated_threads.erase(arg(c, 0)))))) {
             set_eax(c, 1);
             c->eip = rd32(c->r[R_ESP]);
@@ -1781,13 +1782,10 @@ static void append_path_component(X86 *c)
 
 static void open_guest_process_token(X86 *c)
 {
-    constexpr uint32_t current_process = 0xffffffffu, adjust_privileges = 0x20u;
-    if (arg(c, 0) != current_process || arg(c, 1) != adjust_privileges ||
-        !arg(c, 2) || !gm_valid(arg(c, 2), 4))
-        s3_unsupported_arguments(c);
-    // The isolated startup process exposes no adjustable host privileges.
-    set_last_error(5); // ERROR_ACCESS_DENIED
-    set_eax(c, 0);
+    auto error = guest_process.check(arg(c, 0), 0x400);
+    if (!error) error = guest_tokens.create(arg(c, 1), arg(c, 2));
+    if (error) set_last_error(error);
+    set_eax(c, !error);
 }
 
 static void rotate_long_right(X86 *c) { set_eax(c, std::rotr(arg(c, 0), int(arg(c, 1) & 31))); }
@@ -2349,6 +2347,7 @@ int main(int argc, char **argv)
     };
     imports_register(pe_resources, std::size(pe_resources));
     guest_streams = {};
+    guest_tokens.reset();
     const ImportShim kernel_adapters[] = {
         {"kernel32.dll", "GetStdHandle", 1, guest_get_std},
         {"kernel32.dll", "SetStdHandle", 2, guest_set_std},

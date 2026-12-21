@@ -969,6 +969,12 @@ static void lifecycle_test(){
         auto query=invoke("OpenProcess",{0x400,1,pid});
         auto stop=invoke("OpenProcess",{1,0,pid});
         assert(query&&stop&&query!=stop&&guest_process.handles.at(query).inherit);
+        assert(!call(open_guest_process_token,{stop,40,out})&&last_error==5);
+        assert(call(open_guest_process_token,{query,40,out}));
+        const auto token=rd32(out);
+        assert(!guest_process.close(token)&&!guest_tokens.close(query));
+        assert(!guest_tokens.adjust(token,1,0,0,0,0)&&guest_tokens.close(token));
+        assert(guest_tokens.adjust(token,1,0,0,0,0)==6);
         for(auto id:{query,UINT32_MAX}){
             wr32(out,99);
             assert(invoke("GetExitCodeProcess",{id,out})&&last_error==0xabcd&&rd32(out)==259);

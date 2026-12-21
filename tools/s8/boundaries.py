@@ -567,7 +567,7 @@ COMPAT_CONTRACTS={
     'k_EnterCriticalSection':'Real atomic take and recursion with scripted thread IDs, competing try fails.',
     'k_LeaveCriticalSection':'Non-owner, recursion and final release using the atomic helper.',
     'k_DeleteCriticalSection':'Document SDK no-op behavior, no invalidation claim.',
-    'open_guest_process_token':'Deny adjust privileges, preserve output, reject other requests.',
+    'open_guest_process_token':'Empty guest token for current process, access checks, invalid output and repeated close.',
     'duplicate_current_thread':'Same-access alias and unsupported flags.',
     'set_media_thread_priority':'Current thread and alias, unsupported priority and invalid handle.',
 }

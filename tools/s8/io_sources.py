@@ -69,6 +69,8 @@ def io_sources():
     yield body(kernel,'uint32_t win32_create_event(')
     yield body(kernel,'bool win32_signal_event(')
     yield '#include "guest_process.hpp"'
+    yield '#include "guest_tokens.hpp"'
+    yield body(startup,'static void open_guest_process_token(')
     yield segment.replace('boundaries[]','process_entries[]')+'};'
     for name in ['format_log_message','create_child_process']:
         yield body(startup,'static void '+name+'(')

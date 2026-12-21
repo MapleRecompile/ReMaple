@@ -322,6 +322,8 @@ def compat_sources():
     yield body(nls,'static uint32_t input_size(')
     for name in ('compare_ansi_ignore_case','compare_ansi_control_strings'):
         yield body(nls,'static void '+name+'(')
+    yield (ROOT/'runtime/guest_tokens.hpp').read_text().removeprefix('#pragma once')
+    yield 'static struct { unsigned check(uint32_t h,unsigned n){assert(n==0x400);return h==UINT32_MAX?0:6;} } guest_process;'
     for name in ('processor_feature','windows_directory','initialize_critical_section_and_spin_count',
                  'register_dll_exit_callback','raw_type_name','disable_thread_library_calls',
                  'read_miles_profile','duplicate_current_thread','set_media_thread_priority',
