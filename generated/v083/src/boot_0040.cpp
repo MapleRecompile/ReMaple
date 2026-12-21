@@ -6651,6 +6651,14 @@ L_004030c1: ;
     }
     s3_verify_return(c, 0x004030d8u);
     s3_instruction(c, 0x004030d8u, 2u, 0x1889ull, 0x0ull);
+    if (!c->r[R_EAX]) {
+        const uint32_t info = c->r[R_ESP] - 16;
+        if (info >= GUEST_NULL_LIMIT && info <= GUEST_SIZE - 8) {
+            wr32(info, 1); wr32(info + 4, 0);
+            recomp_seh_raise(c, 0xc0000005u, 0, 2, info);
+        }
+        __builtin_trap();
+    }
     wr32(c->r[0], (uint32_t)(c->r[3]));  /* 004030d8 MOV dword ptr [EAX],EBX */
     s3_instruction(c, 0x004030dau, 3u, 0x4c083ull, 0x0ull);
     {   /* 004030da ADD EAX,0x4 */
@@ -6982,6 +6990,14 @@ void fn_00403196(X86 *RECOMP_CTX c) {
     s3_instruction(c, 0x004031bdu, 4u, 0x1424548bull, 0x0ull);
     c->r[2] = rd32((c->r[4] + 0x14u));  /* 004031bd MOV EDX,dword ptr [ESP + 0x14] */
     s3_instruction(c, 0x004031c1u, 2u, 0x3089ull, 0x0ull);
+    if (!c->r[R_EAX]) {
+        const uint32_t info = c->r[R_ESP] - 16;
+        if (info >= GUEST_NULL_LIMIT && info <= GUEST_SIZE - 8) {
+            wr32(info, 1); wr32(info + 4, 0);
+            recomp_seh_raise(c, 0xc0000005u, 0, 2, info);
+        }
+        __builtin_trap();
+    }
     wr32(c->r[0], (uint32_t)(c->r[6]));  /* 004031c1 MOV dword ptr [EAX],ESI */
     s3_instruction(c, 0x004031c3u, 4u, 0x46083ull, 0x0ull);
     {   /* 004031c3 AND dword ptr [EAX + 0x4],0x0 */

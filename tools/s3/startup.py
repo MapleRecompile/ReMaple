@@ -48,6 +48,22 @@ class BootTranslator(kit.Translator):
         high = int.from_bytes(data[8:], "little")
         check = f"s3_instruction(c, 0x{ins.addr:08x}u, {len(data)}u, 0x{low:x}ull, 0x{high:x}ull);"
         lines = [check]
+        # v083 task allocator writes its header immediately after HeapAlloc.
+        # Preserve the guest null-page fault even in flat-arena Wasm builds.
+        stores = {0x4030d8: b"\x89\x18", 0x4031c1: b"\x89\x30"}
+        if ins.addr in stores:
+            if data != stores[ins.addr]:
+                raise ValueError("changed task allocation store")
+            lines.extend([
+                "if (!c->r[R_EAX]) {",
+                "    const uint32_t info = c->r[R_ESP] - 16;",
+                "    if (info >= GUEST_NULL_LIMIT && info <= GUEST_SIZE - 8) {",
+                "        wr32(info, 1); wr32(info + 4, 0);",
+                "        recomp_seh_raise(c, 0xc0000005u, 0, 2, info);",
+                "    }",
+                "    __builtin_trap();",
+                "}",
+            ])
         if ins.addr in self.unavailable_tls_accesses:
             lines.append("s3_unavailable_static_tls(c);")
         lines.extend(kit.Translator.frame(ins, guarded))
