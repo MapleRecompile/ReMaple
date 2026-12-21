@@ -72,6 +72,7 @@ file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/msvc_eh.cpp"
 #include \"${CMAKE_CURRENT_SOURCE_DIR}/legacy_frame.hpp\"
 ${S3_MSVC_CODE}" @ONLY)
 include("legacy-stdio.cmake")
+include("legacy-cpp.cmake")
 include("resources/automation.cmake")
 include("heap-index.cmake")
 # Compile the ANSI enumeration entry beside the pinned registry store.

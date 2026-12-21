@@ -713,6 +713,13 @@ static bool allowed(std::string_view name)
                 api == "CoTaskMemAlloc" || api == "CoTaskMemFree" || api == "CoTaskMemRealloc" ||
                 api == "CreateStreamOnHGlobal" || api == "GetHGlobalFromStream" ||
                 api.starts_with("HGlobalStream_")));
+    // The CRT invokes these trampolines during guest exception copying and cleanup.
+    if (continue_startup && dll == "msvcp80.dll")
+        return api == "__recomp_crt_error_release" || api == "__recomp_crt_error_copy" ||
+               api == "__recomp_crt_error_base_copy";
+    if (continue_startup && dll == "msvcr80.dll" &&
+        (api == "??_Gexception@std@@UAEPAXI@Z" || api == "?what@exception@std@@UBEPBDXZ")) return true;
+    if (dll == "msvcp71.dll") return continue_startup && api == "?_Nomemory@std@@YAXXZ";
     if (dll == "msvcr80.dll")
         return api == "__CxxFrameHandler3" || (continue_startup && api == "__recomp_crt_thread");
     if (continue_startup && (dll == "msvcrt.dll" || dll == "msvcr71.dll")) {
