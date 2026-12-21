@@ -5,6 +5,8 @@ from fixture import ROOT
 def io_sources():
     runtime=ROOT/'tools/vendor/recomp-kit/runtime'
     kernel=(runtime/'kernel32.cpp').read_text()
+    files=(ROOT/'runtime/file-kernel.inc').read_text()
+    yield files
     stdio=(runtime/'crt_stdio.cpp').read_text()
     def section(src,a,b):
         start=src.index(a)
@@ -20,7 +22,7 @@ def io_sources():
         yield body(kernel,sig)
     for name in ['create_file_named','get_file_attributes_named','delete_file_named','copy_file_named',
                  'find_first_named','find_next','volume_information_named','create_event_named',
-                 'create_mutex_named','k_CreateFileA','k_GetFileSize','k_GetFileType','k_SetFilePointer',
+                 'create_mutex_named','k_CreateFileA','k_GetFileSize','k_GetFileType',
                  'k_CloseHandle','k_GetFileAttributesA','k_DeleteFileA','k_CopyFileA','k_FindFirstFileA','k_FindNextFileA',
                  'k_GetVolumeInformationA','k_CreateEventA','k_CreateMutexA','k_SetUnhandledExceptionFilter']:
         yield body(kernel,'void '+name+'(X86 *c'+(') {' if name.startswith('k_') else ','))
@@ -35,7 +37,7 @@ def io_sources():
     yield body(wide,'void k_DeleteFileW(')
     yield section(kernel,'struct VmRegion {','// Pseudo module handles.')
     yield body(kernel,'std::map<uint32_t, VmRegion>::iterator vm_find(')
-    for name in ['VirtualAlloc','VirtualFree','ReadFile','WriteFile','SetEndOfFile','FlushFileBuffers','CreateThread','ResumeThread','SuspendThread','GetExitCodeThread','ExitThread','ExitProcess','TerminateProcess','RaiseException']:
+    for name in ['VirtualAlloc','VirtualFree','WriteFile','SetEndOfFile','FlushFileBuffers','CreateThread','ResumeThread','SuspendThread','GetExitCodeThread','ExitThread','ExitProcess','TerminateProcess','RaiseException']:
         sig='void k_'+name+'(X86 *c) {'
         code=body(kernel,sig)
         if code not in (ROOT/'tools/bin/s8/current-guard/build/generated/s4_kernel32.cpp').read_text():

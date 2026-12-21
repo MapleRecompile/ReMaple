@@ -243,7 +243,7 @@ static void midi_test(){
 static void wide_registry_test(){
     constexpr unsigned root=0x80000001,sub=512,out=768,disp=772,name=800;
     constexpr unsigned kind=832,len=836,value=840,buffer=900;
-    s5_register_registry();
+
     const ImportShim expected[]={
         {"advapi32.dll","RegOpenKeyExW",5,reg_open_wide},
         {"advapi32.dll","RegCreateKeyExW",9,reg_create_wide},
@@ -284,7 +284,7 @@ static void wide_registry_test(){
     assert(!call(reg_query_wide,{second,name,0,kind,buffer,len}) && !memcmp(g_mem+buffer,g_mem+value,bytes));
     assert(call(reg_query_wide,{second,name,0,kind,bad,len})==87);
     gm_put_str(value,"abc",8);
-    assert(!call(a_RegSetValueExA,{key,0,0,1,value,4}));
+    assert(!call(reg_set_ansi,{key,0,0,1,value,4}));
     assert(!call(reg_query_wide,{second,0,0,kind,buffer,len}) && gm_wstr(buffer)=="abc" && rd32(len)==8);
     assert(!call(reg_query_default_value_ansi,{key,0,0,len}) && rd32(len)==4);
     wr32(len,3);
@@ -296,7 +296,7 @@ static void wide_registry_test(){
         assert(!call(reg_query_wide,{second,name,0,kind,buffer,len}));
         assert(rd32(kind)==type && rd32(buffer)==rd32(value));
     }
-    assert(!call(a_RegCloseKey,{key}) && !call(a_RegCloseKey,{second}));
+    assert(!call(reg_close_checked,{key}) && !call(reg_close_checked,{second}));
     assert(call(reg_query_wide,{key,name,0,kind,buffer,len})==6 && regkeys().empty());
 }
 
@@ -323,24 +323,44 @@ static void system_profile_test(){
 static void registry_test(){
     constexpr unsigned root=0x80000001,sub=512,out=768,disposition=772,name=800;
     constexpr unsigned kind=832,len=836,value=840,buffer=900,capacity=980;
+    const ImportShim expected[]={
+        {"advapi32.dll", "RegOpenKeyA", 3, reg_open_ansi},
+        {"advapi32.dll", "RegOpenKeyExA", 5, reg_open_ex_ansi},
+        {"advapi32.dll", "RegCreateKeyExA", 9, reg_create_ansi},
+        {"advapi32.dll", "RegQueryValueExA", 6, reg_query_ansi},
+        {"advapi32.dll", "RegSetValueExA", 6, reg_set_ansi},
+        {"advapi32.dll", "RegCloseKey", 1, reg_close_checked},
+    };
+    for(const auto &e:expected){
+        const auto &a=registry_entries.at(e.name);
+        assert(a.fn==e.fn && a.argc_stdcall==e.argc_stdcall);
+    }
+    assert(call(reg_create_ansi,{root,sub,0,0,0,3,0,out,bad})==87 && regkeys().empty());
+    assert(call(reg_open_ex_ansi,{root,0,1,3,out})==87);
+    assert(call(reg_open_ansi,{root,GUEST_SIZE,out})==87);
+    assert(call(reg_open_ansi,{root,0,bad})==87);
     gm_put_str(sub,"Software\\Example",64);
-    assert(call(a_RegOpenKeyA,{root,sub,out})==2);
-    assert(!call(a_RegOpenKeyExA,{root,0,0,0,out}) && rd32(out)==root);
-    assert(!call(a_RegCreateKeyExA,{root,sub,0,0,0,0,0,out,disposition}) && rd32(disposition)==1);
+    assert(call(reg_open_ansi,{root,sub,out})==2);
+    assert(!call(reg_open_ex_ansi,{root,0,0,0,out}) && rd32(out)==root);
+    assert(!call(reg_create_ansi,{root,sub,0,0,0,0,0,out,disposition}) && rd32(disposition)==1);
     const uint32_t key=rd32(out);
     gm_put_str(sub,"SOFTWARE\\example",64);
-    assert(!call(a_RegCreateKeyExA,{root,sub,0,0,0,0,0,out,disposition}) && rd32(disposition)==2);
-    assert(!call(a_RegCloseKey,{rd32(out)}));
-    assert(!call(a_RegOpenKeyA,{root,sub,out}));
+    assert(!call(reg_create_ansi,{root,sub,0,0,0,0,0,out,disposition}) && rd32(disposition)==2);
+    assert(!call(reg_close_checked,{rd32(out)}));
+    assert(!call(reg_open_ansi,{root,sub,out}));
     const auto second=rd32(out);
     gm_put_str(name,"Item",32);
     wr32(value,12345);
-    assert(!call(a_RegSetValueExA,{key,name,0,4,value,4}) && g_registry_dirty);
+    assert(call(reg_set_ansi,{key,name,0,4,value,3})==87);
+    assert(call(reg_set_ansi,{key,name,0,3,bad,8})==87);
+    assert(call(reg_query_ansi,{key,name,1,kind,buffer,len})==87);
+    assert(call(reg_query_ansi,{key,name,0,kind,buffer,len})==2);
+    assert(!call(reg_set_ansi,{key,name,0,4,value,4}) && g_registry_dirty);
     gm_put_str(name,"item",32);
     wr32(len,3);wr32(buffer,777);
-    assert(call(a_RegQueryValueExA,{second,name,0,kind,buffer,len})==234);
+    assert(call(reg_query_ansi,{second,name,0,kind,buffer,len})==234);
     assert(rd32(kind)==4 && rd32(len)==4 && rd32(buffer)==777);
-    assert(!call(a_RegQueryValueExA,{second,name,0,kind,buffer,len}) && rd32(buffer)==12345);
+    assert(!call(reg_query_ansi,{second,name,0,kind,buffer,len}) && rd32(buffer)==12345);
     wr32(capacity,4);
     assert(call(reg_enum_value_ansi,{key,0,buffer,capacity})==234);
     wr32(capacity,5);
@@ -348,18 +368,19 @@ static void registry_test(){
     assert(rd32(capacity)==4 && gm_str(buffer)=="Item" && rd32(value)==12345);
     assert(call(reg_enum_value_ansi,{key,1,buffer,capacity})==259);
     gm_put_str(value,"sample",32);
-    assert(!call(a_RegSetValueExA,{second,name,0,1,value,7}));
-    assert(!call(a_RegQueryValueExA,{key,name,0,kind,0,len}) && rd32(len)==7);
-    assert(!call(a_RegQueryValueExA,{key,name,0,kind,buffer,len}) && gm_str(buffer)=="sample");
-    assert(!call(a_RegSetValueExA,{key,name,0,3,value,3}));
-    assert(!call(a_RegQueryValueExA,{key,name,0,kind,buffer,len}) && rd32(len)==3 && rd32(kind)==3);
+    assert(!call(reg_set_ansi,{second,name,0,1,value,7}));
+    assert(!call(reg_query_ansi,{key,name,0,kind,0,len}) && rd32(len)==7);
+    assert(!call(reg_query_ansi,{key,name,0,kind,buffer,len}) && gm_str(buffer)=="sample");
+    assert(!call(reg_set_ansi,{key,name,0,3,value,3}));
+    assert(!call(reg_query_ansi,{key,name,0,kind,buffer,len}) && rd32(len)==3 && rd32(kind)==3);
     assert(!memcmp(arena+buffer,arena+value,3));
     assert(!call(reg_delete_value_ansi,{key,name}) && call(reg_delete_value_ansi,{key,name})==2);
-    assert(call(a_RegQueryValueExA,{second,name,0,kind,buffer,len})==2);
+    assert(call(reg_query_ansi,{second,name,0,kind,buffer,len})==2);
     assert(call(reg_query_default_value_ansi,{key,0,buffer,len})==2);
     assert(call(reg_query_default_value_ansi,{key,GUEST_SIZE,buffer,len})==87);
-    assert(!call(a_RegCloseKey,{second}) && !call(a_RegCloseKey,{key}) && regkeys().empty());
-    assert(call(a_RegOpenKeyExA,{key,0,0,0,out})==6 && flushes==6);
+    assert(!call(reg_close_checked,{second}) && !call(reg_close_checked,{key}) && regkeys().empty());
+    assert(call(reg_open_ex_ansi,{key,0,0,0,out})==6 && flushes==6);
+    assert(call(reg_close_checked,{key})==6 && flushes==6);
 }
 
 static void module_test(){
@@ -605,6 +626,7 @@ static void thread_test(){
 int main(){
     codec_test();
     midi_test();
+    s5_register_registry();
     registry_test();
     system_profile_test();
     wide_registry_test();

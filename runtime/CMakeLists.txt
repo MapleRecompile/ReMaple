@@ -75,7 +75,11 @@ include("legacy-stdio.cmake")
 include("legacy-cpp.cmake")
 include("resources/automation.cmake")
 include("heap-index.cmake")
-# Compile the ANSI enumeration entry beside the pinned registry store.
+# Keep the pinned store and persistence, with checked Core handlers.
+option(V083_CORE_REGISTRY "Use checked Core ANSI registry handlers" ON)
+if(NOT V083_CORE_REGISTRY)
+    target_compile_definitions(recomp_runtime PRIVATE V083_LEGACY_REGISTRY=1)
+endif()
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/registry.cpp" CONTENT [=[
 #include "${POP_ROOT}/runtime/misc.cpp"
 #include "${CMAKE_CURRENT_SOURCE_DIR}/registry-enumeration.hpp"

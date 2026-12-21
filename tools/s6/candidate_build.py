@@ -17,7 +17,8 @@ def kernel_options(shared,trial):
     cache=(shared/'CMakeCache.txt').read_text().splitlines()
     # Preserve the existing ABI choices, including pre-option caches.
     truth=('1','ON','YES','TRUE','Y')
-    for key in ('V083_CORE_TLS','V083_CORE_WAIT','V083_CORE_WINMM','V083_CORE_HEAP','V083_CORE_VM'):
+    for key in ('V083_CORE_TLS','V083_CORE_WAIT','V083_CORE_WINMM','V083_CORE_HEAP','V083_CORE_VM',
+                'V083_CORE_FILES','V083_CORE_REGISTRY'):
         mode=[line.partition('=')[2].upper() for line in cache if line.startswith(key+':BOOL=')]
         if len(mode)>1 or (mode and mode[0] not in truth+('0','OFF','NO','FALSE','N','')):
             raise ValueError('unknown build option '+key)
@@ -99,7 +100,9 @@ def prepare(shared,folder,replace,trial=False):
                 or 'core_allocate_in(' not in memory or 'V083_CORE_HEAP:BOOL=ON' not in cache):
             raise ValueError('unexpected private heap configuration')
         if (not all('V083_CORE_'+setting in cache for setting in
-                    ('WAIT:BOOL=ON','TLS:BOOL=ON','WINMM:BOOL=ON','VM:BOOL=ON'))
+                    ('WAIT:BOOL=ON','TLS:BOOL=ON','WINMM:BOOL=ON','VM:BOOL=ON',
+                     'FILES:BOOL=ON','REGISTRY:BOOL=ON'))
+                or (ROOT/'runtime/file-kernel.inc').read_text() not in kernel
                 or 'core_vm_change(' not in kernel or 'core_duplicate_handle(' not in kernel
                 or 'core_tls_mutex' not in kernel or kernel.count('core_try_wait(')!=2
                 or 'void core_signal_waiters(uint32_t h) {' not in kernel):

@@ -662,6 +662,28 @@ static void file_test(){
     assert(h!=UINT32_MAX && call(k_GetFileType,{h})==1);
     wr32(hi,7);
     assert(call(k_GetFileSize,{h,hi})==total && !rd32(hi));
+#ifdef CORE_SEEK_CASES
+    for(const auto &row:seek_cases){
+        wr32(hi,unsigned(row[2]));
+        last_error=77;
+        const unsigned high_ptr=row[1]==2 ? GUEST_SIZE-1 : row[1] ? hi : 0;
+        assert(call(k_SetFilePointer,{h,unsigned(row[0]),high_ptr,unsigned(row[3])})==row[4]);
+        assert(rd32(hi)==row[5] && last_error==row[6]);
+        assert(os_fd_seek(handle_get(h,H_FILE)->fd,0,OS_SEEK_CUR)==int64_t(row[7]));
+    }
+#else
+    assert(call(k_SetFilePointer,{h,0x80000001u,hi,0})==0x80000001u && !rd32(hi));
+    last_error=77;
+    assert(call(k_SetFilePointer,{h,UINT32_MAX,hi,0})==UINT32_MAX && !last_error && !rd32(hi));
+    assert(call(k_SetFilePointer,{h,1,0,1})==UINT32_MAX && last_error==87);
+    assert(call(k_SetFilePointer,{h,1,hi,1})==0 && rd32(hi)==1);
+    wr32(hi,UINT32_MAX);
+    assert(call(k_SetFilePointer,{h,UINT32_MAX,hi,1})==UINT32_MAX && !last_error && !rd32(hi));
+    assert(call(k_SetFilePointer,{h,UINT32_MAX,0,0})==UINT32_MAX && last_error==131);
+    assert(call(k_SetFilePointer,{h,0,0,3})==UINT32_MAX && last_error==87);
+    assert(call(k_SetFilePointer,{h,0,GUEST_SIZE-1,0})==UINT32_MAX && last_error==998);
+    assert(call(k_SetFilePointer,{h,0,hi,1})==UINT32_MAX && !last_error && !rd32(hi));
+#endif
     assert(call(k_SetFilePointer,{h,65536,hi,0})==65536 && !rd32(hi));
     assert(call(k_SetFilePointer,{h,1,0,1})==65537);
     assert(call(k_SetFilePointer,{h,UINT32_MAX,0,2})==total-1);
@@ -672,10 +694,14 @@ static void file_test(){
     auto wide=call(k_CreateFileW,{srcw,0x80000000u,0,0,3,0,0});
     assert(wide!=UINT32_MAX && call(k_SetFilePointer,{wide,total-2,0,0})==total-2);
     readonly_test(h,wide);
+    assert(!call(k_ReadFile,{wide,out,4,GUEST_SIZE-1,0}) && last_error==998);
+    assert(!call(k_ReadFile,{wide,out,4,hi,1}) && last_error==50 && !rd32(hi));
+    assert(call(k_ReadFile,{wide,0,0,hi,0}) && !rd32(hi));
+    assert(call(k_SetFilePointer,{wide,0,0,1})==total-2);
     wr32(out,UINT32_MAX);
     assert(call(k_ReadFile,{wide,out,4,hi,0}) && rd32(hi)==2 && rd32(out)==0xffff0a09);
     assert(call(k_ReadFile,{wide,out,4,hi,0}) && rd32(hi)==0 && rd32(out)==0xffff0a09);
-    assert(!call(k_ReadFile,{wide,GUEST_SIZE-1,4,hi,0}) && last_error==5);
+    assert(!call(k_ReadFile,{wide,GUEST_SIZE-1,4,hi,0}) && last_error==998 && !rd32(hi));
     assert(call(k_CloseHandle,{wide}));
     assert(!call(readonly_handle_info,{wide,out})&&last_error==6);
     assert(!call(k_ReadFile,{wide,out,4,hi,0}) && last_error==6);
