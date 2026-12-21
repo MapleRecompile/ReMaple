@@ -50,6 +50,20 @@ def check_compilers(shared, folder):
         raise ValueError('changed compiler requires a fresh base build')
 
 
+def build_path(folder):
+    # CMake can spell /private/tmp as /tmp. Use its exact spelling for
+    # command comparison only after checking that it names this build.
+    cache=(folder/'CMakeCache.txt').read_text()
+    paths=re.findall(r'^CMAKE_CACHEFILE_DIR:INTERNAL=(.+)$',cache,re.M)
+    if len(paths)!=1 or not Path(paths[0]).is_absolute() or Path(paths[0]).resolve()!=folder.resolve():
+        raise ValueError('wrong CMake cache directory')
+    return paths[0]
+
+
+def compile_source(line):
+    return Path(shlex.split(line)[-1]).resolve()
+
+
 def configure(folder,shared,trial):
     src=ROOT/'generated/v083'
     kit=subprocess.check_output([sys.executable,'-B','tools/s9/bootstrap.py','wasm',
@@ -122,7 +136,8 @@ def prepare(shared,folder,replace,trial=False):
     args=shlex.split(link.split(' && ')[1])
     # Generate any build-time sources first. A configure-time source can
     # differ even if the previous Ninja graph considers its object fresh.
-    generated={name:Path(shlex.split(commands[name])[-1]) for name in args if name.endswith('.o')}
+    private_path,shared_path=build_path(folder),build_path(shared)
+    generated={name:compile_source(commands[name]) for name in args if name.endswith('.o')}
     missing=[src.relative_to(folder) for src in generated.values()
              if src.is_relative_to(folder) and not src.is_file()]
     if missing:
@@ -139,7 +154,7 @@ def prepare(shared,folder,replace,trial=False):
         if source in replace:
             continue
         old_source=shared/source.relative_to(folder) if source.is_relative_to(folder) else source
-        if (name in dirty or old.get(name)!=line.replace(str(folder),str(shared))
+        if (name in dirty or old.get(name)!=line.replace(private_path+'/',shared_path+'/')
                 or not old_source.is_file()
                 or source!=old_source and source.read_bytes()!=old_source.read_bytes()):
             rebuild.append(name)

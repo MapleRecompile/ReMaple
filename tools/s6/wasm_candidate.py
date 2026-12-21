@@ -85,12 +85,12 @@ def link(out,fixture,base=HOST,*,trial=False):
 
 
 def private_link(out,fixture,base,work,trial):
-    from candidate_build import prepare, stale
+    from candidate_build import compile_source, prepare, stale
     replace={SRC/'dispatch.cpp'}
     if fixture:
         replace.add(SRC/AUDIO)
     commands,args,reused=prepare(BUILD,work,replace,trial)
-    compile_line, = [line for line in commands if line.endswith(' -c '+str(SRC/'dispatch.cpp'))]
+    compile_line, = [line for line in commands if ' -c ' in line and compile_source(line)==SRC/'dispatch.cpp']
     flags = shlex.split(compile_line)
     flags = flags[:flags.index('-MD')]
     if Path(args[0]).name!='em++' or Path(flags[0]).name!='em++':

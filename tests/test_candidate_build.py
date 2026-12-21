@@ -4,10 +4,26 @@ import tempfile
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools/s6'))
-from candidate_build import check_compilers, kernel_options
+from candidate_build import build_path, check_compilers, compile_source, kernel_options
 
 
 class CompilerIdentity(unittest.TestCase):
+    def test_cache_alias(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            build=root/'private'
+            build.mkdir()
+            alias=root/'short path'
+            alias.symlink_to(build,target_is_directory=True)
+            cache=build/'CMakeCache.txt'
+            cache.write_text(f'CMAKE_CACHEFILE_DIR:INTERNAL={alias}\n')
+            self.assertEqual(build_path(build),str(alias))
+            self.assertEqual(compile_source(f'em++ -c "{alias}/dispatch.cpp"'),build/'dispatch.cpp')
+            for path in (root,root/'other'):
+                cache.write_text(f'CMAKE_CACHEFILE_DIR:INTERNAL={path}\n')
+                with self.assertRaises(ValueError):
+                    build_path(build)
+
     def test_media_profile(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
