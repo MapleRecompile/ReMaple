@@ -199,6 +199,7 @@ static thread_local uint32_t sta_references;
 static thread_local X86 *local_message_dispatch;
 static std::map<uint32_t, uint32_t> timer_periods;
 #include "guest_kernel.hpp"
+#include "guest_filters.hpp"
 #include "guest_process.hpp"
 #include "guest_tokens.hpp"
 #include "guest_policy.hpp"
@@ -592,7 +593,7 @@ static bool allowed(std::string_view name)
         "LoadLibraryA", "LoadLibraryW", "FreeLibrary", "CloseHandle", "GetFileAttributesA",
         "GetFileAttributesW", "CreateFileA", "CreateFileW", "ReadFile", "GetFileSize", "SetFilePointer",
         "GetWindowsDirectoryA", "GetSystemDirectoryW", "GetTempPathW", "lstrlenW", "GlobalMemoryStatus",
-        "GetSystemDirectoryA", "GetCurrentDirectoryA", "SetCurrentDirectoryA", "SetUnhandledExceptionFilter", "RaiseException", "RtlUnwind",
+        "GetSystemDirectoryA", "GetCurrentDirectoryA", "SetCurrentDirectoryA", "SetUnhandledExceptionFilter", "UnhandledExceptionFilter", "RaiseException", "RtlUnwind",
         "CreateEventA", "CreateEventW", "SetEvent", "ResetEvent", "CreateMutexA", "CreateMutexW", "ReleaseMutex",
         "WaitForSingleObject", "WaitForMultipleObjects", "CreateThread", "ResumeThread", "SuspendThread", "Sleep",
 #ifndef V083_LEGACY_READONLY_FILES
@@ -718,7 +719,7 @@ static bool allowed(std::string_view name)
         if (dll == "msvcrt.dll" && (api == "div" || api == "_mbsstr")) return true;
     }
     if (dll == "msvcr71.dll" && continue_startup)
-        return api == "__dllonexit" || std::find(std::begin(vc71_crt), std::end(vc71_crt), api) != std::end(vc71_crt);
+        return api == "__CppXcptFilter" || api == "__dllonexit" || std::find(std::begin(vc71_crt), std::end(vc71_crt), api) != std::end(vc71_crt);
     if (dll == "msvcrt.dll")
         return api == "_lrotr" || api == "_lrotl" || api == "__dllonexit" ||
                api == "?raw_name@type_info@@QBEPBDXZ" ||
@@ -2348,6 +2349,18 @@ int main(int argc, char **argv)
     imports_register(pe_resources, std::size(pe_resources));
     guest_streams = {};
     guest_tokens.reset();
+    guest_filters::reset();
+    const ImportShim kernel_filters[] = {
+        {"kernel32.dll", "SetUnhandledExceptionFilter", 1, guest_filters::exchange},
+        {"kernel32.dll", "UnhandledExceptionFilter", 1, guest_filters::unhandled},
+    };
+    imports_register(kernel_filters, std::size(kernel_filters));
+    if (continue_startup) {
+        const ImportShim cpp_filters[] = {
+            {"msvcr71.dll", "__CppXcptFilter", ARGC_CDECL, guest_filters::cpp},
+        };
+        imports_register(cpp_filters, std::size(cpp_filters));
+    }
     const ImportShim kernel_adapters[] = {
         {"kernel32.dll", "GetStdHandle", 1, guest_get_std},
         {"kernel32.dll", "SetStdHandle", 2, guest_set_std},
