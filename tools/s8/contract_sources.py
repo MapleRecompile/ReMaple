@@ -354,11 +354,11 @@ def compat_sources():
     yield body(k,'void k_OutputDebugStringA(')
     yield '#undef LOGW\n#define LOGW(...) ((void)0)'
     yield 'static const ImportShim g_kernel32_shims[] = {'
-    for name in ('LoadLibraryA','LoadLibraryW','GetStdHandle'):
+    for name in ('LoadLibraryA','LoadLibraryW','GetStdHandle','OutputDebugStringA'):
         line='{"KERNEL32.dll", "'+name+'", 1, k_'+name+'}'
         if k.count(line)!=1: raise ValueError(name)
         yield line+','
-    yield '}; static constexpr size_t g_kernel32_shim_count=3;'
+    yield '}; static constexpr size_t g_kernel32_shim_count=4;'
     yield (ROOT/'runtime/guest_kernel.hpp').read_text().removeprefix('#pragma once')
     if startup.count('imports_register(kernel_adapters, std::size(kernel_adapters));')!=1:
         raise ValueError('missing kernel adapter registration')

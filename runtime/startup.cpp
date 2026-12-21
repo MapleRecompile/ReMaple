@@ -677,7 +677,7 @@ static bool allowed(std::string_view name)
             "UnregisterClassW", "CharUpperBuffA", "wvsprintfA",
             "GetDesktopWindow", "GetWindowRect", "GetClientRect", "GetSystemMetrics", "SetWindowPos",
             "ShowWindow", "UpdateWindow", "GetDC", "ReleaseDC", "IsWindow", "FindWindowA", "GetForegroundWindow",
-            "GetActiveWindow", "GetFocus", "SetFocus", "GetTopWindow", "GetWindow", "GetWindowThreadProcessId",
+            "GetActiveWindow", "GetFocus", "SetFocus", "AttachThreadInput", "GetTopWindow", "GetWindow", "GetWindowThreadProcessId",
             "GetWindowLongA", "SetWindowLongA", "SetRect", "SetRectEmpty", "OffsetRect", "PtInRect",
             "IsRectEmpty", "InflateRect", "CopyRect", "EqualRect", "UnionRect", "ValidateRect",
             "IntersectRect", "InvalidateRect", "GetUpdateRect", "ShowCursor", "GetCursorPos", "SetCursor", "LoadCursorA",
@@ -2376,6 +2376,8 @@ int main(int argc, char **argv)
         imports_register(cpp_filters, std::size(cpp_filters));
     }
     const ImportShim kernel_adapters[] = {
+        {"kernel32.dll", "IsDebuggerPresent", 0, guest_debug_present},
+        {"kernel32.dll", "OutputDebugStringA", 1, guest_debug_output},
         {"kernel32.dll", "GetStdHandle", 1, guest_get_std},
         {"kernel32.dll", "SetStdHandle", 2, guest_set_std},
         {"kernel32.dll", "LoadLibraryExA", 3, guest_load_a},

@@ -14,7 +14,11 @@ static void ensure_system_classes(){}
 static void forget_window_services(unsigned){}
 static void gdi_destroy_window(unsigned){}
 static void win32_forget_scrollbars(unsigned){}
-static unsigned guest_current_thread_id(){return 1;}
+static unsigned current_input_thread=1;
+static std::set<unsigned> live_threads{1,2,3,4};
+static uint8_t g_key_state[256]{};
+static bool guest_thread_exists(unsigned id){return live_threads.count(id);}
+static unsigned guest_current_thread_id(){return current_input_thread;}
 static void post_geometry(unsigned,Window*,bool,bool){}
 static void (*g_window_shown)(unsigned);
 static void window_created(unsigned h){z_order.push_back(h);}

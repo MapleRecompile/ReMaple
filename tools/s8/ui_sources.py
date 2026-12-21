@@ -61,13 +61,18 @@ def ui_sources():
     yield '}'
     yield '#include "guest_windows.hpp"'
     yield 'namespace user32 {'
+    yield (ROOT/'runtime/guest_input.inc').read_text()
     yield 'const ImportShim ui_entries[]={'
+    patch=(ROOT/'runtime/mouse-wait.cmake').read_text()
+    for name in ('SetFocus','GetFocus','AttachThreadInput'):
+        entry,=re.findall(r'U\("'+name+r'", (\d+), ((?:queue_|attach_)\w+)\)',patch)
+        yield '{"USER32.dll","%s",%s,%s},'%(name,*entry)
     yield from rows
     if '{"PostMessageA", "PostMessageW"}' not in wide:
         raise ValueError('missing PostMessageW alias')
     yield rows[plain.index('PostMessageA')].replace('"PostMessageA"','"PostMessageW"')
     for source,macro,names in [(wide,'W','UnregisterClassW CharUpperBuffA'),
-                               (vcl,'U','EnableWindow IsWindowEnabled IsWindowVisible EnumThreadWindows SetForegroundWindow GetForegroundWindow GetActiveWindow SetFocus')]:
+                               (vcl,'U','EnableWindow IsWindowEnabled IsWindowVisible EnumThreadWindows SetForegroundWindow GetForegroundWindow GetActiveWindow')]:
         if '#define '+macro+'(name, n, fn) {"USER32.dll", name, n, fn}' not in source:
             raise ValueError('changed User32 macro')
         for api in names.split():

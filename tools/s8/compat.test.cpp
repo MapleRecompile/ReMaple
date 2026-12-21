@@ -365,6 +365,8 @@ static void registry_test(){
 static void module_test(){
     constexpr unsigned name=1024,wide=1280,output=1600,proc=0x11000;
     const ImportShim expected[]={
+        {"kernel32.dll","IsDebuggerPresent",0,guest_debug_present},
+        {"kernel32.dll","OutputDebugStringA",1,guest_debug_output},
         {"kernel32.dll","GetStdHandle",1,guest_get_std},
         {"kernel32.dll","SetStdHandle",2,guest_set_std},
         {"kernel32.dll","LoadLibraryExA",3,guest_load_a},
@@ -409,7 +411,20 @@ static void module_test(){
     last_error=42;
     call(k_OutputDebugStringA,{name});
     assert(debug_line==mapped_dll.path.substr(0,3)+"Mapped.DLL" && gm_str(name)==debug_line);
-    assert(!call(k_IsDebuggerPresent,{}) && last_error==42);
+    assert(!call(k_IsDebuggerPresent,{}) && !call(guest_debug_present,{}) && last_error==42);
+    static std::string received;
+    auto sink=+[](const char *s,const uint32_t *regs){assert(regs[R_ESP]);received=s;};
+    assert(!guest_debugger::attach(nullptr) && guest_debugger::attach(sink));
+    assert(!guest_debugger::attach(sink) && call(guest_debug_present,{})==1);
+    guest_debugger::detach(nullptr);
+    debug_line.clear();
+    call(guest_debug_output,{name});
+    assert(received==gm_str(name) && debug_line==received && last_error==42);
+    guest_debugger::detach(sink);
+    received.clear();debug_line.clear();
+    call(guest_debug_output,{name});
+    assert(received.empty() && !call(guest_debug_present,{}) && last_error==42);
+    assert(debug_line==gm_str(name));
     assert(call(k_LoadLibraryW,{wide})==base && call(k_LoadLibraryA,{name})==base);
     assert(call(k_GetModuleHandleA,{name})==base && mapped_dll.load_refs==2);
     assert(call(k_GetProcAddress,{base,proc})==456 && call(k_GetProcAddress,{base,1})==123);
