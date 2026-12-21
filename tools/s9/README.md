@@ -1,6 +1,6 @@
 # Source builds
 
-Use Python 3.11+, Git, CMake 3.24+ and Ninja. For macOS arm64 install Apple Clang and the macOS SDK via Xcode Command Line Tools and install SDL3 with CMake package files (tested with 3.4.18). For Wasm activate emsdk 6.0.0. Run from the repository root.
+Use Python 3.11+, Git, CMake 3.24+ and Ninja. For macOS arm64 install Apple Clang and the macOS SDK via Xcode Command Line Tools and install SDL3 with CMake package files (tested with 3.4.18). For Wasm activate emsdk 7.0.5. Run from the repository root.
 
 ```sh
 python3 tools/s9/bootstrap.py macos-arm64

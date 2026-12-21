@@ -78,7 +78,7 @@ git -C tools/vendor/recomp-kit checkout --detach 4a7da07447e59f02491484c17e4b355
 git clone https://github.com/Dhaiwat10/cricket07-browser.git tools/vendor/cricket07-browser
 git -C tools/vendor/cricket07-browser checkout --detach 7faa180f9ea9f35e1cc7310973906a339310e7fa
 git clone https://github.com/emscripten-core/emsdk.git tools/vendor/emsdk
-(cd tools/vendor/emsdk && ./emsdk install 6.0.0 && ./emsdk activate 6.0.0)
+(cd tools/vendor/emsdk && ./emsdk install 7.0.5 && ./emsdk activate 7.0.5)
 ```
 
 Run the following command on the local terminal. In the current Codex default sandbox, Unicorn JIT and Metal require host access. Use `S1_CC`, `S1_EMCC`, `S1_CHROME` to specify existing tools.

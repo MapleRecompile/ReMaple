@@ -19,7 +19,7 @@ python3 tools/s9/bootstrap.py macos-arm64
 
 ### WebAssembly (Wasm)
 
-Activate Emscripten first.
+Activate Emscripten 7.0.5 first.
 
 ```sh
 python3 tools/s9/bootstrap.py wasm

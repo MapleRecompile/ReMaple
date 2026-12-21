@@ -1,3 +1,5 @@
+#include <cstdlib>
+
 // Ordered, screen-space D3D sprite triangles, binned in 16x16 tiles.
 // Each invocation shades one pair of RGB565 pixels. No framebuffer races.
 namespace tile_batch {

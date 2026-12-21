@@ -23,7 +23,15 @@ fn fetch(t:vec4u, uv:vec2f)->vec4f {
     return mix(mix(texel(t,a),texel(t,a+vec2i(1,0)),f.x),
                mix(texel(t,a+vec2i(0,1)),texel(t,a+vec2i(1,1)),f.x),f.y);
 }
-fn edge(a:vec2f,b:vec2f)->f32 {return a.x*b.y-b.x*a.y;}
+// A fused multiply-subtract can round the two edge directions differently.
+// Evaluate both in the same endpoint order, then restore the winding sign.
+fn edge(a:vec2f,b:vec2f,q:vec2f)->f32 {
+    let reverse=a.y>b.y || (a.y==b.y && a.x>b.x);
+    let u=select(a,b,reverse)-q;
+    let v=select(b,a,reverse)-q;
+    let d=u.x*v.y-v.x*u.y;
+    return select(d,-d,reverse);
+}
 fn covers(v:f32,a:vec2f,b:vec2f)->bool {
     return v>0 || (v==0 && (b.y<a.y || (b.y==a.y && b.x>a.x)));
 }
@@ -37,7 +45,7 @@ fn shade(pos:vec2u, start:u32, end:u32, initial:u32)->u32 {
         let b=triangles[id].p[1];
         let c=triangles[id].p[2];
         let q=vec2f(pos);
-        let e=vec3f(edge(b.xy-q,c.xy-q),edge(c.xy-q,a.xy-q),edge(a.xy-q,b.xy-q));
+        let e=vec3f(edge(b.xy,c.xy,q),edge(c.xy,a.xy,q),edge(a.xy,b.xy,q));
         if(!covers(e.x,b.xy,c.xy)||!covers(e.y,c.xy,a.xy)||!covers(e.z,a.xy,b.xy)){continue;}
         let w=e/(e.x+e.y+e.z);
         let uv=w.x*a.zw+w.y*b.zw+w.z*c.zw;
@@ -144,5 +152,22 @@ export async function checkTiles(draw) {
         const expected=i%800<2 && i<1600 ? (16<<11)|15 : 31
         if(sync[i]!==expected || staged[i]!==expected || pixels[i]!==0x1234)
             throw Error('Tile coverage or staging mismatch at '+i)
+    }
+    // A scrolling sprite can straddle the viewport at fractional coordinates.
+    // The two triangles share x+y=15 across the first tile. Check for both
+    // missing pixels and duplicate blends with opposite rounding errors.
+    for(const delta of [1/1024,31/1024]){
+        const l=-241+delta,r=15-l
+        for(const [i,points] of [[[l,l],[r,l],[l,r]],[[r,l],[r,r],[l,r]]].entries()){
+            const floats=new Float32Array(heap,tris+128*i,24)
+            points.forEach(([x,y],j)=>floats.set([x,y],j*4))
+            new Uint32Array(heap,tris+128*i+96,4).set([0,0,15,15])
+        }
+        pixels.fill(31)
+        await draw({heap,dest,tris,tn:256,bins,bn,atlas,an:4,offset:0})
+        for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+            if(pixels[y*800+x]!==((16<<11)|15))
+                throw Error('Fractional tile coverage mismatch at '+x+','+y)
+        }
     }
 }

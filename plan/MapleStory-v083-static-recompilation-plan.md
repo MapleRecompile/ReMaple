@@ -640,7 +640,7 @@ Publish **one downloadable client**, `ReMaple-web.zip`, through [GitHub Releases
 **Build and verification**
 
 - [x] Add a GitHub Actions workflow under `.github/workflows/`. Skip documentation-only and screenshot-only changes on branch and PR runs. Include changes to workflows, configuration, dependencies and packaging scripts.
-- [x] Configure the Linux job to start from a clean checkout. Pin the Emscripten 6.0.0 toolchain and install CMake, Ninja, Python and Node.js. Run `python3 tools/s9/bootstrap.py wasm` and `./build.sh wasm`. Verify that a cache miss requires no original EXE, DLL, XP image, WZ archive or private fixture.
+- [x] Configure the Linux job to start from a clean checkout. Pin the Emscripten 7.0.5 toolchain and install CMake, Ninja, Python and Node.js. Run `python3 tools/s9/bootstrap.py wasm` and `./build.sh wasm`. Verify that a cache miss requires no original EXE, DLL, XP image, WZ archive or private fixture.
 - [x] Verify the generated source inventory and initializer digests. Run the fixture-independent Python and JavaScript tests, validate the Wasm module and check that its matching JS loader can load it. Keep diagnostic logs and symbols in short-lived Actions artifacts.
 
 **Standalone Web package**

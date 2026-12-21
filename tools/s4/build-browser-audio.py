@@ -11,7 +11,7 @@ import wave
 root = Path(__file__).resolve().parents[2]
 tools = root / "tools"
 kit = tools / "vendor/recomp-kit"
-emsdk = tools / "vendor/emsdk"
+emsdk = Path(os.environ.get("EMSDK") or tools / "vendor/emsdk")
 output = tools / "bin/s4/browser-audio"
 profile = json.loads((root / "profiles/retro-img-v083/profile.json").read_text())
 capture = tools / "bin/s4/login-acceptance/input.wav"

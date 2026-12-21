@@ -3,6 +3,8 @@ if(S4_NATIVE_MEDIA)
 endif()
 target_link_options(v083-startup PRIVATE
     -pthread -fwasm-exceptions -sMODULARIZE=1 -sEXPORT_NAME=createV083
+    # The worker supplies the pthread script URL and can pass verified Wasm bytes.
+    -sINCOMING_MODULE_JS_API=mainScriptUrlOrBlob,wasmBinary,instantiateWasm,print,printErr,onAbort
     -sENVIRONMENT=worker -sPTHREAD_POOL_SIZE=8 -sPTHREAD_POOL_SIZE_STRICT=2 -sSTACK_SIZE=16777216
     -sINITIAL_MEMORY=536870912 -sALLOW_MEMORY_GROWTH=1
     -sEXPORTED_RUNTIME_METHODS=FS,WORKERFS,callMain,HEAPU8 -lworkerfs.js

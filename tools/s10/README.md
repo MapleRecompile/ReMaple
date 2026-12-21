@@ -7,7 +7,7 @@ plan skip this workflow. Changes to the packaged README still build.
 
 ## Build and check locally
 
-Activate emsdk 6.0.0 and install the [S9 prerequisites](../s9/README.md).
+Activate emsdk 7.0.5 and install the [S9 prerequisites](../s9/README.md).
 Use Python 3.11+ and Node.js 22.12+. From the repository root run
 
 ```sh
