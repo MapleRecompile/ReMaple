@@ -49,6 +49,22 @@ static int s4_show_guest_dialog(std::string title,std::string text,bool){
 #define LOGW(...) ((void)0)
 #include "ui-bodies.inc"
 
+static int allocated=-1, releases, attempts, stops, submitted;
+static std::vector<int16_t> tone;
+int32_t dx_alloc_audio_channel(){++attempts;return allocated;}
+void dx_free_audio_channel(int32_t ch){assert(ch==7&&stops==releases+1);++releases;}
+void host_audio_stop(int32_t ch){assert(ch==7);++stops;}
+void host_audio_play(const HostAudioPlay *p){
+    assert(p->channel==7&&p->channels==1&&p->bits==16&&p->bytes==4800&&p->sample_rate==24000);
+    assert(!p->loop&&!p->start_offset&&!p->pan&&!p->volume);
+    auto samples=static_cast<const int16_t*>(p->pcm);
+    tone.assign(samples,samples+2400);
+    assert(!tone.front()&&!tone.back());
+    assert(*std::max_element(tone.begin(),tone.end())>4000);
+    assert(*std::min_element(tone.begin(),tone.end())<-4000);
+    ++submitted;
+}
+
 static std::vector<unsigned> enumerated;
 static unsigned erase_during_enum;
 uint32_t guest_call(X86 *cpu,uint32_t fn,const uint32_t *args,int n){
@@ -114,6 +130,24 @@ static void window_test(){
     call(u_DefWindowProcA,{h,15});assert(!w.update_pending);
     auto child=call(u_CreateWindowExA,{0,atom,text,0x40000000,0,0,4,4,h,5,7});
     assert(windows().at(child).parent==h);
+    assert(!invoke("MessageBeep",{0})&&last_error==21&&!attempts);
+    guest_beep::submit=guest_beep::play;
+    assert(!invoke("MessageBeep",{0})&&last_error==21&&attempts==1&&!submitted);
+    allocated=7;
+    last_error=123;
+    assert(invoke("MessageBeep",{0})==1&&last_error==123);
+    auto fallback=tone;
+    std::set<std::vector<int16_t>> alerts;
+    for(unsigned type:{0x10,0x20,0x30,0x40}){
+        assert(invoke("MessageBeep",{type})==1&&tone!=fallback);
+        assert(alerts.insert(tone).second);
+    }
+    assert(invoke("MessageBeep",{0xffffffff})==1&&tone==fallback);
+    assert(attempts==2&&submitted==6);
+    guest_beep::close();
+    guest_beep::close();
+    assert(stops==1&&releases==1&&guest_beep::channel==-1);
+    assert(!invoke("MessageBeep",{0})&&attempts==2);
     assert(invoke("GetDoubleClickTime",{})==500);
     assert(invoke("GetWindowTextLengthA",{h})==5 && invoke("GetWindowTextLengthW",{h})==5);
     wr8(buf+4,0xcc);

@@ -1,4 +1,5 @@
 #include "miles.hpp"
+#include "../../runtime/guest_beep.hpp"
 
 #include "host/audio.h"
 #include "host/audio_capture.h"
@@ -112,6 +113,7 @@ void enumerate_default_sound(X86 *cpu)
 
 void s4_start_miles_output(const char *capture_path)
 {
+    guest_beep::submit=guest_beep::play;
     const ImportShim enumerate{"dsound.dll", "DirectSoundEnumerateA", 2, enumerate_default_sound};
     imports_register(&enumerate, 1);
     // The pinned kit models six arguments. WinMM mixerOpen has five DWORD slots.
@@ -130,6 +132,7 @@ void s4_start_miles_output(const char *capture_path)
 
 void s4_stop_miles_output()
 {
+    guest_beep::close();
     host_audio_shutdown();
     if (!host_capture_active()) return;
     HostCaptureStats stats{};

@@ -671,7 +671,7 @@ static bool allowed(std::string_view name)
         constexpr std::string_view media_user32[]{
             "LoadBitmapA",
             "GetWindowTextA", "GetWindowTextLengthA", "GetWindowTextLengthW", "MoveWindow",
-            "GetDlgItem", "SendDlgItemMessageA", "BringWindowToTop", "GetDoubleClickTime",
+            "GetDlgItem", "SendDlgItemMessageA", "BringWindowToTop", "MessageBeep", "GetDoubleClickTime",
             "PostMessageA", "PostMessageW", "SendMessageA", "EnableWindow", "IsWindowEnabled",
             "IsWindowVisible", "SetForegroundWindow", "EnumThreadWindows", "SystemParametersInfoA",
             "UnregisterClassW", "CharUpperBuffA", "wvsprintfA",
@@ -2300,6 +2300,7 @@ int main(int argc, char **argv)
             {"ole32.dll", "OleUninitialize", 0, uninitialize_sta},
             {"ole32.dll", "CoCreateGuid", 1, create_guid},
             {"user32.dll", "GetWindowTextA", 3, guest_windows::title},
+            {"user32.dll", "MessageBeep", 1, guest_windows::message_beep},
             {"user32.dll", "GetWindowTextLengthA", 1, guest_windows::title_length<false>},
             {"user32.dll", "GetWindowTextLengthW", 1, guest_windows::title_length<true>},
             {"user32.dll", "BringWindowToTop", 1, guest_windows::bring_top},
