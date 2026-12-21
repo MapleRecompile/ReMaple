@@ -59,6 +59,11 @@ class SourceBuild(unittest.TestCase):
             line=text.count('\n',0,text.index('"DuplicateHandle"',start))+1
             return captured_registration_line(text,line)
         self.assertEqual(mapped(source),2031)
+        for api,expected in [('CoCreateGuid',2035),('UnregisterClassA',2036),('CoUninitialize',2104),
+                             ('MessageBeep',None)]:
+            pos=source.index('"'+api+'"',source.index('const ImportShim media_platform[]'))
+            line=source.count('\n',0,pos)+1
+            self.assertEqual(captured_registration_line(source,line),expected or line)
         self.assertEqual(mapped('\n'+source),2031)
         with self.assertRaises(ValueError):
             mapped(source.replace('7, duplicate_current_thread','8, duplicate_current_thread'))

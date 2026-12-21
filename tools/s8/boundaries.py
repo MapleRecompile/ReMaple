@@ -115,7 +115,7 @@ SUBSTITUTIONS=[
 
 
 def captured_registration_line(source, line):
-    """Use S8 source coordinates only for its byte-identical registration block."""
+    """Project unchanged registrations onto their S8 capture coordinates."""
     from hashlib import sha256
     rows=source.splitlines(keepends=True)
     # runtime/startup.cpp at 343291b, lines 2030 through 2106 inclusive.
@@ -123,11 +123,19 @@ def captured_registration_line(source, line):
     if rows.count(anchor)!=1:
         raise ValueError('Missing or ambiguous startup registrations')
     start=rows.index(anchor)
-    if not start < line <= start+77:
+    # S11 inserted OLE, window, resource and policy bindings. Never
+    # assign a historical coordinate to an insertion. Check all original
+    # bytes together so a changed handler or a shifted span fails closed.
+    offset=line-start-1
+    if not 0 <= offset < 166:
         return line
-    if sha256(''.join(rows[start:start+77]).encode()).hexdigest() != '1dadf7adbfe3fc47b01320685e6adead1124e2d52765ba09b96f7aca77cfaf89':
+    digest='1dadf7adbfe3fc47b01320685e6adead1124e2d52765ba09b96f7aca77cfaf89'
+    if sha256(''.join(rows[start:start+77]).encode()).hexdigest()==digest:
+        return 2030+offset if offset<77 else line
+    indices=[*range(5),7,*range(16,59),93,*range(139,166)]
+    if len(rows)<start+166 or sha256(''.join(rows[start+i] for i in indices).encode()).hexdigest()!=digest:
         raise ValueError('S8 startup registration block changed')
-    return line-start+2029
+    return 2030+indices.index(offset) if offset in indices else line
 
 
 def inventory(interfaces, *, s8_capture=False):
