@@ -230,10 +230,11 @@ def input_sources():
     yield body(startup,'static void in_send_message(')
     yield (ROOT/'backends/input/keyboard-hooks.inc').read_text().split('bool consumed_by_guest_hook(')[0]
     yield 'namespace ime_test {'
-    yield section(ime,'constexpr uint32_t comp_string','SDL_Window *native_window;')
+    yield section(ime,'constexpr uint32_t ime_start','SDL_Window *native_window;')
     yield section(ime,'uint32_t create()','void get_open(')
     # Exercise the browser path without an SDL window on either host.
     yield section(ime,'void get_open(', 'void set_composition_window(')
+    yield section(ime,'void s4_ime_candidates(', 'void s4_register_ime()')
     yield section(ime,'void set_composition_window(', '#ifndef __EMSCRIPTEN__')
     yield section(ime,'#endif\n    set_eax(cpu, 1);','\n}\n\nvoid s4_set_ime_window').removeprefix('#endif')
     if startup.count('        s4_register_ime();')!=2 or 's4_register_gdi_text();\n        s4_register_ime();' not in startup:

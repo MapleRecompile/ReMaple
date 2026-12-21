@@ -29,7 +29,7 @@ for suite,handlers,scope in [
     ('input','get_string','Cursor and result size, short output, invalid kind and address.'),
     ('input','set_composition_window','Browser form validation only, no native SDL placement.'),
     ('input','set_candidate get_candidate','32-byte candidate form round trip, index and range errors.'),
-    ('input','candidate_list','Zero candidates returned, host panel not tested.'),
+    ('input','candidate_list','Simulated ANSI candidate page, offsets, selection, short and invalid buffers, replacement, close, commit and cancel. No OS candidate UI.'),
     ('gdi','extent_ansi','Shared ANSI extent handler, simulated ASCII conversion.'),
     ('registration','create_ansi','Font height, weight and ASCII family forwarded to simulated wide call.'),
     ('registration','text_out_ansi<true> draw_text_ansi','Extended text arguments, null-terminated text and modify-string rejection. No glyph rendering.'),

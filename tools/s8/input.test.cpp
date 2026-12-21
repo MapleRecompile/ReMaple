@@ -82,9 +82,9 @@ unsigned host_dispatch_to_wndproc(X86*,unsigned h,unsigned m,unsigned w,unsigned
     event={h,m,w,l};return 43;
 }
 unsigned host_window_proc(unsigned h){return find_window(h)!=nullptr;}
-std::string committed;
-void s4_commit_ime(const std::string&s){committed=s;}
-void s4_edit_ime(const char*s,int cursor){assert(!*s && !cursor);committed.clear();}
+unsigned host_main_window(){return 1;}
+std::vector<unsigned> ime_messages;
+void host_post_key_message(unsigned message,unsigned,unsigned){ime_messages.push_back(message);}
 #include <span>
 unsigned last_error;
 void set_last_error(unsigned err){last_error=err;}
@@ -301,10 +301,36 @@ void composition(){
     wr32(p,~0u);
     assert(call(get_string_fn,{b,0x800,p,2})==2 && rd32(p)==0xffff6261);
     assert(call(get_string_fn,{b,0,0,0})==unsigned(-1));
-    context(b)->composing=true;context(b)->composition="输入";
+    const auto list=[&](unsigned out=0,unsigned bytes=0){return call(candidate_list_fn,{b,0,out,bytes});};
+    s4_ime_candidates({"late"},0);
+    assert(!list());
+    s4_edit_ime("in",2);
+    s4_ime_candidates({"a","bc"},1);
+    assert(list()==40 && !call(candidate_list_fn,{a,0,0,0}) && !call(candidate_list_fn,{42,0,0,0}));
+    memset(g_mem+q,0xcc,44);
+    assert(!list(q,39) && !list(0,40) && !list(bad,40) && !call(candidate_list_fn,{b,1,q,40}));
+    for(unsigned i=0;i<44;++i)assert(g_mem[q+i]==0xcc);
+    assert(list(q,40)==40 && rd32(q)==40 && !rd32(q+4) && rd32(q+8)==2 && rd32(q+12)==1);
+    assert(!rd32(q+16) && rd32(q+20)==2 && rd32(q+24)==32 && rd32(q+28)==34);
+    assert(!memcmp(g_mem+q+32,"a\0bc\0\0\0",8) && rd32(q+40)==0xcccccccc);
+    s4_ime_candidates({"new"},-1);
+    assert(list(q,40)==32 && !rd32(q+12) && !memcmp(g_mem+q+28,"new",4));
+    s4_ime_candidates({},-1);
+    assert(!list());
+    s4_ime_candidates({"old"},0);
+    s4_edit_ime("输入",2);
+    assert(!list());
+    s4_ime_candidates({"candidate"},0);
     assert(!call(notify,{b,0,1}) && !call(notify,{b,0x15,3}));
-    assert(call(notify,{b,0x15,1}) && committed=="输入");
-    assert(call(notify,{b,0x15,4}) && committed.empty());
+    assert(call(notify,{b,0x15,1}) && context(b)->result=="输入" && !list());
+    assert(ime_messages.back()==ime_end);
+    s4_edit_ime("again",1);
+    s4_ime_candidates({"again"},0);
+    assert(call(set_open_fn,{b,0}) && !list());
+    s4_ime_candidates({"stale"},0);
+    assert(call(set_open_fn,{b,1}) && !list());
+    s4_ime_candidates({"again"},0);
+    assert(call(notify,{b,0x15,4}) && !list() && !context(b)->composing);
     assert(call(destroy_context,{b}) && !call(get_context,{1}) && !call(destroy_context,{b}));
     assert(call(destroy_context,{a}));
 }

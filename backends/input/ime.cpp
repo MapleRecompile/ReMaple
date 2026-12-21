@@ -21,6 +21,8 @@ struct Context {
     uint32_t cursor = 0;
     std::string composition, result;
     std::array<uint32_t, 8> candidates{};
+    std::vector<std::string> choices;
+    uint32_t selection = 0;
 };
 std::map<uint32_t, Context> contexts;
 std::map<uint32_t, uint32_t> associations;
@@ -81,6 +83,7 @@ void set_open(X86 *cpu)
     auto *item = context(arg(cpu, 0));
     if (!item) return set_eax(cpu, 0);
     item->open = arg(cpu, 1) != 0;
+    if (!item->open) item->choices.clear();
     set_eax(cpu, 1);
 }
 
@@ -163,16 +166,55 @@ void notify(X86 *cpu)
     set_eax(cpu, 1);
 }
 
-void candidate_list(X86 *cpu) { set_eax(cpu, 0); } // the host input method owns the candidate panel
+// One host-owned candidate page. Offsets are bytes from the guest
+// CANDIDATELIST header, not pointers into the host event.
+void candidate_list(X86 *cpu)
+{
+    const auto *item = context(arg(cpu, 0));
+    const auto out = arg(cpu, 2), capacity = arg(cpu, 3);
+    if (!item || arg(cpu, 1) || item->choices.empty()) return set_eax(cpu, 0);
+    const auto &list = item->choices;
+    uint64_t bytes = 24 + 4ull * list.size();
+    for (const auto &text : list) bytes += text.size() + 1;
+    if (bytes > UINT32_MAX - 3) return set_eax(cpu, 0);
+    const uint32_t required = (uint32_t(bytes) + 3) & ~3u;
+    if (!capacity) return set_eax(cpu, required);
+    if (!out || capacity < required || !gm_valid(out, required)) return set_eax(cpu, 0);
+    const uint32_t count = uint32_t(list.size());
+    wr32(out, required);
+    wr32(out + 4, 0); // IME_CAND_UNKNOWN
+    wr32(out + 8, count);
+    wr32(out + 12, item->selection);
+    wr32(out + 16, 0);
+    wr32(out + 20, count);
+    uint32_t offset = 24 + 4 * count;
+    for (uint32_t i = 0; i < count; ++i) {
+        wr32(out + 24 + i * 4, offset);
+        const auto size = list[i].size() + 1;
+        std::memcpy(g_mem + out + offset, list[i].c_str(), size);
+        offset += uint32_t(size);
+    }
+    if (offset < required) std::memset(g_mem + out + offset, 0, required - offset);
+    set_eax(cpu, required);
+}
 }
 
 void s4_set_ime_window(SDL_Window *window) { native_window = window; }
+
+void s4_ime_candidates(std::vector<std::string> choices, int selected)
+{
+    auto *item = context(lookup(host_main_window()));
+    if (!item || !item->open || !item->composing) return;
+    item->selection = selected >= 0 && size_t(selected) < choices.size() ? uint32_t(selected) : 0;
+    item->choices = std::move(choices);
+}
 
 void s4_edit_ime(std::string text, int cursor)
 {
     const auto window = host_main_window();
     auto *item = context(lookup(window));
     if (!item) return;
+    item->choices.clear();
     if (text.empty()) {
         if (item->composing) host_post_key_message(ime_end, 0, 0);
         item->composing = false;
@@ -191,6 +233,7 @@ bool s4_commit_ime(const std::string &text)
 {
     auto *item = context(lookup(host_main_window()));
     if (!item || !item->composing) return false;
+    item->choices.clear();
     item->result = text;
     item->composition.clear();
     item->composing = false;

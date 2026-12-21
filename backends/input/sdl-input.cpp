@@ -15,6 +15,7 @@
 #include <cmath>
 #include <map>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -163,6 +164,14 @@ void s4_poll_input()
         case SDL_EVENT_TEXT_INPUT:
             text_input(event.text.text);
             break;
+        case SDL_EVENT_TEXT_EDITING_CANDIDATES: {
+            const auto &edit = event.edit_candidates;
+            std::vector<std::string> choices;
+            for (int i = 0; edit.candidates && i < edit.num_candidates; ++i)
+                choices.push_back(ansi_text(edit.candidates[i]));
+            s4_ime_candidates(std::move(choices), edit.selected_candidate);
+            break;
+        }
         case SDL_EVENT_TEXT_EDITING:
             s4_edit_ime(ansi_text(event.edit.text), event.edit.start);
             break;
