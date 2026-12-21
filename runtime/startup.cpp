@@ -717,6 +717,8 @@ static bool allowed(std::string_view name)
         return api == "__CxxFrameHandler3" || (continue_startup && api == "__recomp_crt_thread");
     if (continue_startup && (dll == "msvcrt.dll" || dll == "msvcr71.dll")) {
         if (api == "_except_handler3") return true;
+        if (dll == "msvcr71.dll" && (api == "__security_error_handler" || api == "_callnewh" ||
+            api == "?_set_new_handler@@YAP6AHI@ZP6AHI@Z@Z")) return true;
         if (api == "??1type_info@@UAE@XZ" || api == "?terminate@@YAXXZ" || api == "_purecall") return true;
         if (dll == "msvcrt.dll" && (api == "div" || api == "_mbsstr")) return true;
     }
@@ -2509,7 +2511,11 @@ int main(int argc, char **argv)
         imports_register(bitmap_resources, std::size(bitmap_resources));
     }
     if (continue_startup) {
+        guest_crt::new_handler.store(0);
         const ImportShim legacy_extensions[] = {
+            {"msvcr71.dll", "__security_error_handler", ARGC_CDECL, guest_crt::fatal},
+            {"msvcr71.dll", "_callnewh", ARGC_CDECL, guest_crt::call_new_handler},
+            {"msvcr71.dll", "?_set_new_handler@@YAP6AHI@ZP6AHI@Z@Z", ARGC_CDECL, guest_crt::set_new_handler},
             {"msvcrt.dll", "div", ARGC_CDECL, guest_crt::divide},
             {"msvcrt.dll", "_mbsstr", ARGC_CDECL, guest_crt::find_bytes},
             {"msvcrt.dll", "??1type_info@@UAE@XZ", 0, guest_crt::destroy_type},
