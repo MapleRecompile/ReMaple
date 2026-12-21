@@ -546,7 +546,7 @@ static constexpr const char *media_crt[] = {
 };
 
 static constexpr const char *vc71_crt[] = {
-    "_onexit", "exit", "_CxxThrowException", "getenv", "??_V@YAXPAX@Z", "_snprintf", "_vsnprintf", "fprintf", "sscanf",
+    "_onexit", "exit", "_CxxThrowException", "__CxxFrameHandler", "getenv", "??_V@YAXPAX@Z", "_snprintf", "_vsnprintf", "fprintf", "sscanf",
     "_CIacos", "_CIasin", "_CIpow", "_CIfmod", "_ftol",
     "malloc", "free", "realloc", "memmove", "_initterm", "??3@YAXPAX@Z",
     "_finite", "ceil", "floor", "atof", "strtod",

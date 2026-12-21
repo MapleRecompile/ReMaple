@@ -114,6 +114,8 @@ bool s3_alias_legacy_crt(const char *name)
 
 bool s4_alias_vc71_crt(const char *name)
 {
+    if (std::string_view(name) == "__CxxFrameHandler")
+        return alias_import("msvcr80.dll", "__CxxFrameHandler3", "msvcr71.dll", name);
     return alias_import("msvcr80.dll", name, "msvcr71.dll", name);
 }
 

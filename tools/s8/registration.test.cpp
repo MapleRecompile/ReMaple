@@ -170,11 +170,13 @@ static void aliases(){
     };
     for(auto name:legacy_crt)legacy(name);
     for(auto name:media_crt)legacy(name);
-    for(auto name:vc71_crt)
-        check("msvcr71.dll",name,"msvcr80.dll",name,[&]{return s4_alias_vc71_crt(name);});
+    for(auto name:vc71_crt){
+        auto target=std::string_view(name)=="__CxxFrameHandler"?"__CxxFrameHandler3":name;
+        check("msvcr71.dll",name,"msvcr80.dll",target,[&]{return s4_alias_vc71_crt(name);});
+    }
     for(auto [ordinal,name]:oleaut_ordinals)
         check("oleaut32.dll",ordinal,"oleaut32.dll",name,[&]{return s3_alias_oleaut32(ordinal,name);});
-    assert(checked==76);
+    assert(checked==77);
 }
 
 static void crt_alias_test(){

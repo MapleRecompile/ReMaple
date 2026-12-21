@@ -64,11 +64,12 @@ endif()
 string(REPLACE "${S3_MSVC_ANCHOR}" "${S3_MSVC_ANCHOR}
     if (s3_legacy_msvc_handler(target)) return true;
     if (const char *symbol = imports_describe(target)) {
-        if (std::string_view(symbol) == \"MSVCRT.dll!__CxxFrameHandler\") return true;
+        if (core_legacy_frame(symbol)) return true;
     }"
     S3_MSVC_CODE "${S3_MSVC_CODE}")
 file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/generated/msvc_eh.cpp"
     CONTENT "#include \"${CMAKE_CURRENT_SOURCE_DIR}/legacy-msvc-eh.hpp\"
+#include \"${CMAKE_CURRENT_SOURCE_DIR}/legacy_frame.hpp\"
 ${S3_MSVC_CODE}" @ONLY)
 include("legacy-stdio.cmake")
 include("resources/automation.cmake")
