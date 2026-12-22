@@ -21,9 +21,12 @@ async function checkPage() {
     const script = location.origin+'/v083-startup.js'
     const worker = new Worker(URL.createObjectURL(new Blob([`
         importScripts(${JSON.stringify(script)})
-        createV083({mainScriptUrlOrBlob:${JSON.stringify(script)},
-            locateFile:path=>new URL(path,${JSON.stringify(script)}).href,
-            onAbort:e=>postMessage(String(e))}).then(m=>{
+        fetch(${JSON.stringify(location.origin+'/v083-startup.wasm')}).then(response=>{
+            if(!response.ok)throw Error('Wasm HTTP '+response.status)
+            return response.arrayBuffer()
+        }).then(bytes=>createV083({mainScriptUrlOrBlob:${JSON.stringify(script)},
+            wasmBinary:new Uint8Array(bytes),
+            onAbort:e=>postMessage(String(e))})).then(m=>{
                 if(typeof m.callMain!=='function' || !(m.HEAPU8.buffer instanceof SharedArrayBuffer))
                     throw Error('Missing runtime')
                 postMessage(m._s7_audio_check())
