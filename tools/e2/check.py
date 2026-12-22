@@ -185,7 +185,7 @@ def extract_references(out, groups=None):
 
 
 STANDALONE = ('bucket-order', 'scalar', 'reader', 'cache', 'graphics', 'hint-refresh', 'equipment-policy', 'move-policy')
-ADAPTERS = ('weapon-callers', 'move-context', 'packet-init', 'packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-message', 'block-pool', 'portal', 'reference',
+ADAPTERS = ('weapon-callers', 'move-context', 'packet-init', 'packet-release', 'item-move', 'move-gate', 'archive-destroy', 'subarchive', 'archive-reference', 'hint-adapter', 'hint-panel', 'hint-message', 'block-pool', 'portal', 'reference',
             'player', 'rehash', 'skill', 'quest', 'equipment', 'saddle', 'saddle-build', 'riding', 'cleanup')
 
 

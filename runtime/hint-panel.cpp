@@ -10,10 +10,10 @@
 #include <cstring>
 
 namespace {
-constexpr uint32_t draw_panel = 0x0098d25du, panel_return = 0x0098dc49u;
+using namespace hint_panel;
+constexpr uint32_t panel_return = 0x0098dc49u;
 constexpr uint32_t hint_panel_return = 0x0095eb19u;
-constexpr uint32_t canvas_copy = 0x1010d516u, canvas_blit = 0x10107540u;
-constexpr uint32_t lock_canvas = 0x10806d98u, surface_offset = 0x64;
+constexpr uint32_t surface_offset = 0x64;
 constexpr uint32_t tile_edge = 9;
 
 struct Tile {
@@ -104,6 +104,8 @@ void copy_tile(X86 *cpu, uint32_t caller, void (*original)(X86 *))
     panel.trial.source = 0;
 }
 }
+
+bool hint_panel::active() { return panel.stack != 0; }
 
 bool s5_hint_panel_call(X86 *cpu, uint32_t target, void (*original)(X86 *))
 {

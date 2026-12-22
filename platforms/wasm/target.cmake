@@ -127,7 +127,11 @@ target_sources(v083-startup PRIVATE "${V083_AUDIO_MIXER}" "${CMAKE_CURRENT_LIST_
     ../backends/audio/miles.cpp "${POP_ROOT}/host/audio_math.cpp"
     "${POP_ROOT}/host/audio_capture.cpp" "${POP_ROOT}/host/audio/midi_synth.cpp")
 include("${CMAKE_CURRENT_LIST_DIR}/rgb565.cmake")
-target_sources(v083-startup PRIVATE player-hint.cpp)
+target_sources(v083-startup PRIVATE player-hint.cpp hint-panel.cpp)
+
+# Keep the large player-hint layout routine (0099dd54) small enough for
+# fast first-use compilation when the character passes a tutorial sign.
+set_property(SOURCE "${SEED_DIR}/boot_0099.cpp" APPEND PROPERTY COMPILE_OPTIONS "-Oz")
 
 # Apply the Native opcode fast path to the busiest field shards. Keep the
 # scheduler checks on other threads, and retain the lazy manager header.

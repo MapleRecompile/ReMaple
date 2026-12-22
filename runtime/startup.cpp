@@ -9,6 +9,7 @@
 #include "canvas-blend.hpp"
 #include "canvas-fill.hpp"
 #include "player-hint.hpp"
+#include "hint-panel.hpp"
 static bool queue_wz_initializers;
 static uint64_t flash_returns_without_media;
 void s7_start_window();
@@ -1055,7 +1056,8 @@ void recomp_call(X86 *c, uint32_t target)
             }
             const auto page = code_page(target);
             const auto index = compiled_entry(page, target);
-            if (index && !page->traces(target) && !equipment_dispatch::selected(target)) {
+            if (index && !page->traces(target) && !equipment_dispatch::selected(target) &&
+                !hint_panel::needs_dispatch(target)) {
                 if (auto fn = hot_functions[index]) {
                     c->eip = target;
                     fn(c);
@@ -1219,8 +1221,9 @@ void recomp_call(X86 *c, uint32_t target)
                 s5_hint_refreshes.fetch_add(1, std::memory_order_relaxed);
             return;
         }
-        if (locked_maplestory && (target == 0x0098d25du || target == 0x1010d516u ||
-                                 target == 0x10107540u || target == 0x10806d98u) &&
+#endif
+#if defined(S4_NATIVE_MEDIA) || defined(__EMSCRIPTEN__)
+        if (locked_maplestory && (target == hint_panel::draw_panel || hint_panel::canvas_entry(target)) &&
             s5_hint_panel_call(c, target, s3_entries[entry - 1].fn)) return;
 #endif
         if (!page->traces(target)) {
